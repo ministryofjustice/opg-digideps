@@ -7,6 +7,9 @@ namespace OPG\Digideps\Frontend\Report\Section;
 use OPG\Digideps\Common\Report\ReportMetadata;
 use OPG\Digideps\Common\Report\Section\ReportSection;
 use OPG\Digideps\Common\Utility\Ghost;
+use OPG\Digideps\Frontend\Components\OPG\RichText\RichTextParser;
+use OPG\Digideps\Frontend\Components\RenderableInterface;
+use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -22,6 +25,10 @@ abstract class AbstractSectionTexts
         private readonly ReportSection $section,
         private readonly ReportMetadata $metadata,
         private readonly TranslatorInterface $translator,
+        private readonly RouterInterface $router,
+        /**
+         * @var array<string, string>
+         */
         private readonly array $parameters
     ) {
         $previousSection = $this->metadata->getSectionBefore($this->section);
@@ -30,6 +37,7 @@ abstract class AbstractSectionTexts
                 $previousSection,
                 $this->metadata,
                 $this->translator,
+                $this->router,
                 $this->parameters
             );
         }) : null;
@@ -39,6 +47,7 @@ abstract class AbstractSectionTexts
                 $nextSection,
                 $this->metadata,
                 $this->translator,
+                $this->router,
                 $this->parameters
             );
         }) : null;
@@ -60,5 +69,28 @@ abstract class AbstractSectionTexts
     {
         $key = $this->getKey($key, $common);
         return $this->translator->trans($key, $this->parameters, 'report-sections');
+    }
+
+    final protected function richText(string $key, bool $common = false): RenderableInterface
+    {
+        $key = $this->getKey($key, $common);
+        $parser = new RichTextParser($this->translator, $this->parameters, fn (string $sectionId) => $this->sectionLinkResolver($sectionId));
+        return $parser->parse($this->getKey($key, $common), 'report-sections', 2);
+    }
+
+    /**
+     * @return array{string, string}
+     */
+    private function sectionLinkResolver(string $sectionId): array
+    {
+        $section = ReportSection::tryFrom($sectionId);
+        if ($section !== null) {
+            $section = $this->metadata->getSectionLike($section);
+        }
+        $link = $section !== null ? $this->metadata->getSectionLink($section) : $this->metadata->getOverviewLink();
+        return [
+            $this->translator->trans($link->text->key, domain: $link->text->domain),
+            $this->router->generate($link->url->name, $link->url->parameters),
+        ];
     }
 }

@@ -32,7 +32,7 @@ final readonly class ReportSectionService
         $metadata = $reportOrMetadata instanceof Report ? self::getReportMetadata($reportOrMetadata) : $reportOrMetadata;
         $section = $metadata->getSectionLike($section);
         return $section !== null ? new SectionMetadata(
-            new SectionTexts($section, $metadata, $this->translator, $parameters),
+            new SectionTexts($section, $metadata, $this->translator, $this->router, $parameters),
             $this->resolveLink($metadata->getOverviewLink()),
             $this->resolveLink($metadata->getSectionLink($section)),
             $this->resolveLink($metadata->getSectionBeforeLink($section)),
