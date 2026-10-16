@@ -215,6 +215,9 @@ class Report
     #[ORM\Column(name: 'type', type: 'string', length: 10, nullable: false)]
     private string $type;
 
+    #[ORM\Column(name: 'sub_type', type: 'string', length: 6, nullable: false, enumType: CourtOrderReportType::class)]
+    private CourtOrderReportType $subType;
+
     #[JMS\Groups(['report-client'])]
     #[JMS\Type('OPG\Digideps\Backend\Entity\Client')]
     #[ORM\JoinColumn(name: 'client_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
@@ -419,6 +422,7 @@ class Report
         if ($reportType === null) {
             throw new \InvalidArgumentException("$type not a valid report type");
         }
+        $this->subType = $reportType->courtOrderReportType;
         $this->reportType = $reportType;
         $this->sections = Sections::new($this->reportType);
         $this->type = $type;
@@ -483,7 +487,12 @@ class Report
 
     public function getType(): string
     {
-        return $this->type;
+        return new ReportType(
+            $this->subType,
+            $this->getCourtOrder()->getOrderType(),
+            $this->getCourtOrder()->getOrderKind(),
+            $this->getCourtOrder()->getDeputyType(),
+        )->__toString();
     }
 
     /**
@@ -492,6 +501,7 @@ class Report
     public function setType(string $type): static
     {
         $this->reportType = ReportType::from($type);
+        $this->subType = $this->reportType->courtOrderReportType;
         $this->sections = Sections::new($this->reportType);
         $this->type = $type;
 

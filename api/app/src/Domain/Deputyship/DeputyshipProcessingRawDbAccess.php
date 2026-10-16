@@ -94,6 +94,7 @@ class DeputyshipProcessingRawDbAccess
                         'client_id' => ':clientId',
                         'order_kind' => ':courtOrderKind',
                         'order_report_type' => ':courtOrderReportType',
+                        'deputy_type' => ':deputyType'
                     ]
                 )
                 ->setParameter('courtOrderUid', $insertOrder['orderUid'])
@@ -103,6 +104,7 @@ class DeputyshipProcessingRawDbAccess
                 ->setParameter('clientId', $insertOrder['clientId'] ?? '')
                 ->setParameter('courtOrderKind', $insertOrder['courtOrderKind'])
                 ->setParameter('courtOrderReportType', $insertOrder['reportType'])
+                ->setParameter('deputyType', 'LAY')
                 ->executeQuery();
 
             return new DeputyshipProcessingRawDbAccessResult(DeputyshipCandidateAction::InsertOrder, true, $result);

@@ -77,6 +77,9 @@ class CourtOrder
     #[ORM\Column(name: 'order_kind', type: 'string', length: 6, nullable: false)]
     private string $orderKind;
 
+    #[ORM\Column(name: 'deputy_type', type: 'string', length: 3, nullable: false, enumType: DeputyType::class)]
+    private DeputyType $deputyType;
+
     /**
      * @var Collection<int, Report> $pfaReports
      */
@@ -104,7 +107,8 @@ class CourtOrder
         CourtOrderKind $orderKind,
         \DateTime $orderMadeDate,
         Client $client,
-        string $status = 'ACTIVE'
+        string $status = 'ACTIVE',
+        DeputyType $deputyType = DeputyType::LAY,
     ) {
         $this->courtOrderDeputyRelationships = new ArrayCollection();
         $this->pfaReports = new ArrayCollection();
@@ -117,6 +121,7 @@ class CourtOrder
         $this->orderKind = $orderKind->value;
         $this->status = $status;
         $this->client->addCourtOrder($this);
+        $this->deputyType = $deputyType;
     }
 
     /**
@@ -331,15 +336,6 @@ class CourtOrder
     public function getDesiredReportType(): ReportType
     {
         if ($this->desiredReportType === null) {
-            $deputyType = DeputyType::LAY;
-            foreach ($this->getActiveDeputies() as $deputy) {
-                if ($deputy->getDeputyType() !== DeputyType::LAY) {
-                    $deputyType = $deputy->getDeputyType();
-                    //PA and PROF are mutually exclusive in valid data and have higher priority than LAY.
-                    break;
-                }
-            }
-
             $courtOrderReportType = $this->getOrderReportType();
             if ($this->getOrderKind() === CourtOrderKind::Hybrid && $courtOrderReportType === CourtOrderReportType::OPG104) {
                 $courtOrderReportType = $this->getSibling()?->getOrderReportType() ?? CourtOrderReportType::OPG103;
@@ -349,7 +345,7 @@ class CourtOrder
                 $courtOrderReportType,
                 $this->getOrderType(),
                 $this->getOrderKind(),
-                $deputyType
+                $this->getDeputyType(),
             );
         }
 
@@ -364,5 +360,10 @@ class CourtOrder
             }
         }
         return null;
+    }
+
+    public function getDeputyType(): DeputyType
+    {
+        return $this->deputyType;
     }
 }
