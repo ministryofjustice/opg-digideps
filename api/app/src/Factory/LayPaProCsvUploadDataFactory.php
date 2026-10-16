@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace OPG\Digideps\Backend\Factory;
 
-use Aws\S3\Exception\S3Exception;
-use Aws\S3\S3Client;
 use Doctrine\ORM\EntityManagerInterface;
+use OPG\Digideps\Backend\Ingest\IngestParameters;
+use OPG\Digideps\Backend\Ingest\Utility\AwsFileSystem;
+use OPG\Digideps\Backend\Ingest\Utility\FileSystemInterface;
 use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
 use OPG\Digideps\Common\CourtOrder\CourtOrderType;
 use OPG\Digideps\Common\Deputy\DeputyType;
 use OPG\Digideps\Backend\Entity\Staging\StagingLayIngest;
 use OPG\Digideps\Backend\Entity\Staging\StagingPaProIngest;
 use OPG\Digideps\Backend\Service\DataImporter\CsvToArray;
-use OPG\Digideps\Backend\Service\File\Storage\S3Storage;
 use OPG\Digideps\Common\Validating\ValidatingArray;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 class LayPaProCsvUploadDataFactory implements DataFactoryInterface
@@ -87,7 +88,9 @@ class LayPaProCsvUploadDataFactory implements DataFactoryInterface
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly ParameterBagInterface $parameters,
-        private readonly S3Client $s3,
+        #[Autowire(AwsFileSystem::class)]
+        private readonly FileSystemInterface $fileSystem,
+        private readonly ?IngestParameters $override = null
     ) {
         $this->production = $this->parameters->get('workspace') === 'production';
         $this->errors = [];
@@ -102,15 +105,16 @@ class LayPaProCsvUploadDataFactory implements DataFactoryInterface
     {
         try {
             $layCount = $paCount = $proCount = 0;
+            $parameters = $this->override ?? IngestParameters::fromParameterBag($this->parameters);
 
-            $localPaths = $this->fetchFromAWS();
-            if ($localPaths !== null) {
-                ['layPath' => $layPath, 'proPaPath' => $proPaPath] = $localPaths;
-                $layCount = $this->runLay($layPath, $dryRun);
-                $this->deleteLocalFile($layPath);
-                ['paCount' => $paCount, 'proCount' => $proCount] = $this->runPaPro($proPaPath, $dryRun);
-                $this->deleteLocalFile($proPaPath);
-            }
+            $layCount = $this->fileSystem->withFileDo(
+                $parameters->layCsvPath,
+                fn (string $layPath) => $this->runLay($layPath, $dryRun)
+            );
+            ['paCount' => $paCount, 'proCount' => $proCount] = $this->fileSystem->withFileDo(
+                $parameters->paProCsvPath,
+                fn (string $proPaPath) => $this->runPaPro($proPaPath, $dryRun)
+            );
         } catch (\Throwable $e) {
             $this->errors[] = "Unexpected exception during LayPaProCsvUpload: {$e->getMessage()}";
         }
@@ -123,64 +127,6 @@ class LayPaProCsvUploadDataFactory implements DataFactoryInterface
             ],
             'errors' => $this->errors,
         ]);
-    }
-
-    /**
-     * @return array{'layPath': string, 'proPaPath': string}|null
-     */
-    private function fetchFromAWS(): ?array
-    {
-        $paProAWS = $this->parameters->get('pa_pro_report_csv_filename');
-        $layAWS = $this->parameters->get('lay_report_csv_filename');
-        if (!is_string($paProAWS) || $paProAWS === '' || !is_string($layAWS) || $layAWS === '') {
-            $this->errors[] = "The CSV paths of the ay and PaPro ingest are not properly configured!";
-            return null;
-        }
-        $paProLocalPath = $this->copyFromAWS($paProAWS);
-        $layLocalPath = $this->copyFromAWS($layAWS);
-        if ($paProLocalPath === null || $layLocalPath === null) {
-            if ($layLocalPath !== null) {
-                unlink($layLocalPath);
-            }
-            if ($paProLocalPath !== null) {
-                unlink($paProLocalPath);
-            }
-            return null;
-        }
-        return [
-            'layPath' => $layLocalPath,
-            'proPaPath' => $paProLocalPath,
-        ];
-    }
-
-    private function copyFromAWS(string $awsPath): ?string
-    {
-        $bucket = $this->parameters->get('s3_sirius_bucket');
-        if (!is_string($bucket)) {
-            $this->errors[] = "AWS bucket not configured or configured in an unexpected way.";
-            return null;
-        }
-        $localPath = "/tmp/{$awsPath}";
-        if (file_exists($localPath)) {
-            unlink($localPath);
-        }
-
-        try {
-            $this->s3->getObject([
-                'Bucket' => $bucket,
-                'Key' => $awsPath,
-                'SaveAs' => $localPath,
-            ]);
-        } catch (S3Exception $e) {
-            if (in_array($e->getAwsErrorCode(), S3Storage::MISSING_FILE_AWS_ERROR_CODES)) {
-                $this->errors[] = "File {$awsPath} not found in bucket {$bucket}";
-            } else {
-                $this->errors[] = "Error getting file {$awsPath} from bucket {$bucket}: {$e->getMessage()}";
-            }
-            return null;
-        }
-
-        return $localPath;
     }
 
     /**
@@ -389,12 +335,5 @@ class LayPaProCsvUploadDataFactory implements DataFactoryInterface
         $this->entityManager->createQuery("DELETE FROM {$className} cn")->execute();
         $this->entityManager->flush();
         $this->entityManager->commit();
-    }
-
-    private function deleteLocalFile(string $path): void
-    {
-        if (!unlink($path)) {
-            $this->errors[] = "Could not unlink {$path}";
-        }
     }
 }

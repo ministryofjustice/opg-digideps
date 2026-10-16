@@ -494,6 +494,10 @@ services:
             - "%workspace%"
             - "%env(VALIDATION_KEY_PEPPER)%"
 
+    OPG\Digideps\Backend\Ingest\IngestParameters:
+        factory:
+            ['OPG\Digideps\Backend\Ingest\IngestParameters', "fromParameterBag"]
+
     OPG\Digideps\Common\Mail\MailSenderInterface: '@OPG\Digideps\Backend\Mail\MailSender'
 
     Http\Adapter\Guzzle7\Client:

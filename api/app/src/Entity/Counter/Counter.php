@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping\Table;
 class Counter
 {
     public const int FIXTURE_ID = 1;
+    public const int INGEST_FIXTURE_ID = 2;
 
     public function __construct(
         #[Id, Column(name: 'id', type: 'integer', nullable: false)]

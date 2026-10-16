@@ -36,6 +36,26 @@ final readonly class UpdateDeputyTypeDataFactory implements DataFactoryInterface
                         AND ds.deputy_type IS NOT NULL
                 ')->rowCount();
                 $messages[] = "Updated {$count} deputy entities.";
+                $this->entityManager->getConnection()->executeQuery("
+                    UPDATE court_order co
+                    SET deputy_type = dt.deputy_type
+                    FROM (
+                        SELECT
+                            cod.court_order_id,
+                            CASE
+                                WHEN 'PRO' = ANY (ARRAY_AGG(d.deputy_type)) THEN 'PRO'
+                                WHEN 'PA' = ANY (ARRAY_AGG(d.deputy_type)) THEN 'PA'
+                                ELSE 'LAY'
+                            END AS deputy_type
+                        FROM court_order_deputy cod
+                        JOIN deputy d
+                            ON d.id = cod.deputy_id
+                        GROUP BY cod.court_order_id
+                    ) dt
+                    WHERE
+                        co.status = 'ACTIVE'
+                        AND dt.court_order_id = co.id
+                ");
             }
         } catch (\Throwable $throwable) {
             $errorMessages[] = $throwable->getMessage();

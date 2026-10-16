@@ -37,26 +37,8 @@ parameters:
 			path: api/app/src/Command/ApiComparison.php
 
 		-
-			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: api/app/src/Command/ApiComparison.php
-
-		-
-			message: '#^Cannot access offset ''user_id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/src/Command/ApiComparison.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 1
-			path: api/app/src/Command/ApiComparison.php
-
-		-
-			message: '#^Parameter \#1 \$row of method OPG\\Digideps\\Backend\\Command\\ApiComparison\:\:extractNonUserIds\(\) expects array, mixed given\.$#'
-			identifier: argument.type
 			count: 1
 			path: api/app/src/Command/ApiComparison.php
 
@@ -1771,12 +1753,6 @@ parameters:
 			path: api/app/src/Domain/Deputyship/DeputyshipProcessingRawDbAccess.php
 
 		-
-			message: '#^Parameter \#1 \$array \(list\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: api/app/src/Entity/Client.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Backend\\Entity\\PreRegistration\:\:getCaseNumber\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -2563,12 +2539,6 @@ parameters:
 			path: api/app/src/Repository/ChecklistRepository.php
 
 		-
-			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, list given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Repository/ChecklistRepository.php
-
-		-
 			message: '#^Possibly invalid array key type mixed\.$#'
 			identifier: offsetAccess.invalidOffset
 			count: 1
@@ -2716,18 +2686,6 @@ parameters:
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(mixed\)\: mixed\)\|null, Closure\(array\)\: mixed given\.$#'
 			identifier: argument.type
 			count: 1
-			path: api/app/src/Repository/DocumentRepository.php
-
-		-
-			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array given\.$#'
-			identifier: argument.type
-			count: 2
-			path: api/app/src/Repository/DocumentRepository.php
-
-		-
-			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, list given\.$#'
-			identifier: argument.type
-			count: 2
 			path: api/app/src/Repository/DocumentRepository.php
 
 		-
@@ -15145,12 +15103,6 @@ parameters:
 			path: api/app/tests/Integration/ApiIntegrationTestCase.php
 
 		-
-			message: '#^Cannot call method getContainer\(\) on Symfony\\Component\\HttpKernel\\KernelInterface\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/ApiIntegrationTestCase.php
-
-		-
 			message: '#^Static property Tests\\OPG\\Digideps\\Backend\\Integration\\ApiIntegrationTestCase\:\:\$entityManager \(Doctrine\\ORM\\EntityManager\) does not accept mixed\.$#'
 			identifier: assign.propertyType
 			count: 1
@@ -15453,7 +15405,7 @@ parameters:
 		-
 			message: '#^Binary operation "\." between ''/client/'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
-			count: 4
+			count: 3
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
 
 		-
@@ -15573,7 +15525,7 @@ parameters:
 		-
 			message: '#^Cannot call method getId\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
 
 		-
@@ -15603,7 +15555,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$user of method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:createClient\(\) expects OPG\\Digideps\\Backend\\Entity\\User\|null, mixed given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
 
 		-
@@ -15644,12 +15596,6 @@ parameters:
 
 		-
 			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\ClientControllerTest\:\:\$primaryAccountClient has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/ClientControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\ClientControllerTest\:\:\$primaryAccountDischargedClient has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
@@ -16135,7 +16081,7 @@ parameters:
 			path: api/app/tests/Integration/Controller/SelfRegisterControllerTest.php
 
 		-
-			message: '#^Parameter \#1 \$needle of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, string\|false given\.$#'
+			message: '#^Parameter \#1 \$needle of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects non\-empty\-string, non\-empty\-string\|false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/tests/Integration/Controller/SelfRegisterControllerTest.php
@@ -16329,7 +16275,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 2
 			path: api/app/tests/Integration/Controller/UserControllerTest.php
 
 		-
@@ -16569,7 +16515,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 8
+			count: 1
 			path: api/app/tests/Integration/ControllerReport/ContactControllerTest.php
 
 		-
@@ -16617,7 +16563,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 1
 			path: api/app/tests/Integration/ControllerReport/DecisionControllerTest.php
 
 		-
@@ -17629,12 +17575,6 @@ parameters:
 			path: api/app/tests/Integration/Entity/Repository/DocumentRepositoryTest.php
 
 		-
-			message: '#^Cannot call method getContainer\(\) on Symfony\\Component\\HttpKernel\\KernelInterface\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Entity/Repository/DocumentRepositoryTest.php
-
-		-
 			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Entity\\Repository\\DocumentRepositoryTest\:\:createFailedDocumentSubmission\(\) has parameter \$archived with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
@@ -17793,12 +17733,6 @@ parameters:
 		-
 			message: '#^Cannot access offset ''id'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Entity/Repository/UserRepositoryTest.php
-
-		-
-			message: '#^Cannot call method getContainer\(\) on Symfony\\Component\\HttpKernel\\KernelInterface\|null\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: api/app/tests/Integration/Entity/Repository/UserRepositoryTest.php
 
@@ -18097,7 +18031,7 @@ parameters:
 			path: api/app/tests/Integration/Service/DeputyServiceIntegrationTest.php
 
 		-
-			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), covariant mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\*, \*\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/tests/Integration/Service/DeputyServiceIntegrationTest.php
@@ -18307,12 +18241,6 @@ parameters:
 			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
 
 		-
-			message: '#^Cannot access offset ''registrationToken'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
-
-		-
 			message: '#^Cannot access offset ''reports'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -18343,24 +18271,6 @@ parameters:
 			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
 
 		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\v2\\Controller\\CourtOrderControllerTest\:\:testInviteDeputyActionNoAuthFail\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\v2\\Controller\\CourtOrderControllerTest\:\:testInviteLayDeputyActionInvalidPayloadFail\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\v2\\Controller\\CourtOrderControllerTest\:\:testInviteLayDeputyActionSuccess\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
-
-		-
 			message: '#^Parameter \#1 \$datetime of class DateTime constructor expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -18368,18 +18278,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
-
-		-
-			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
-
-		-
-			message: '#^Parameter \#2 \$string of static method PHPUnit\\Framework\\Assert\:\:assertMatchesRegularExpression\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
@@ -18742,12 +18640,6 @@ parameters:
 			message: '#^Cannot access property \$orderUid on OPG\\Digideps\\Backend\\Entity\\Staging\\StagingDeputyship\|null\.$#'
 			identifier: property.nonObject
 			count: 2
-			path: api/app/tests/Integration/v2/Registration/DeputyshipProcessing/DeputyshipsCandidatesSelectorIntegrationTest.php
-
-		-
-			message: '#^Cannot call method getContainer\(\) on Symfony\\Component\\HttpKernel\\KernelInterface\|null\.$#'
-			identifier: method.nonObject
-			count: 1
 			path: api/app/tests/Integration/v2/Registration/DeputyshipProcessing/DeputyshipsCandidatesSelectorIntegrationTest.php
 
 		-
@@ -28549,6 +28441,12 @@ parameters:
 			path: client/app/tests/Unit/Sync/Command/ChecklistSyncCommandTest.php
 
 		-
+			message: '#^Call to an undefined static method OPG\\Digideps\\Frontend\\Sync\\Command\\DocumentSyncCommand\:\:getDefaultName\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: client/app/tests/Unit/Sync/Command/DocumentSyncCommandTest.php
+
+		-
 			message: '#^Method Tests\\OPG\\Digideps\\Frontend\\Unit\\Sync\\Command\\DocumentSyncCommandTest\:\:testSleepsWhenTurnedOff\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -28673,9 +28571,3 @@ parameters:
 			identifier: missingType.parameter
 			count: 1
 			path: client/app/tests/Unit/Validator/Constraints/ClientBenefitsCheck/ReportClientBenefitsCheckValidatorTest.php
-
-		-
-			message: '#^Cannot call method getContainer\(\) on Symfony\\Component\\HttpKernel\\KernelInterface\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/tests/Unit/Validator/RouteValidatorTest.php
