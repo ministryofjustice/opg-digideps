@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\OPG\Digideps\Backend\Integration\TestHelpers;
+namespace Tests\OPG\Digideps\Backend\Integration\Stats\Query;
 
 use OPG\Digideps\Backend\Service\Stats\Query\Query;
 

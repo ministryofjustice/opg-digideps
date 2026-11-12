@@ -124,8 +124,9 @@ trait FixturesTrait
     public function aClientHasSubmittedTwoReports(): void
     {
         $userDetails = $this->twoReportsUserDetails = $this->createLayCombinedHighSubmitted(null, $this->testRunId . 'A');
+        $user = $this->em->find(User::class, $userDetails->getUserId()) ?? throw new \LogicException("Bad fixture");
         $newReport = $this->em->getRepository(Report::class)->find($userDetails->getCurrentReportId());
-        $this->reportTestHelper->submitReport($newReport, $this->em);
+        $this->reportTestHelper->submitReport($newReport, $this->em, $user);
     }
 
     /**

@@ -330,20 +330,6 @@ class Fixtures
     /**
      * @throws ORMException
      */
-    public function addClientToOrganisation(int $clientId, int $orgId): void
-    {
-        /** @var Organisation $org */
-        $org = $this->em->getRepository(Organisation::class)->find($orgId);
-
-        /** @var Client $client */
-        $client = $this->em->getRepository(Client::class)->find($clientId);
-
-        $client->setOrganisation($org);
-    }
-
-    /**
-     * @throws ORMException
-     */
     public function deleteOrganisation(int $orgId): void
     {
         /** @var Organisation $org */

@@ -555,7 +555,7 @@ trait IngestTrait
             throw new BehatException('Existing client has no associated Deputy');
         }
 
-        if (is_null($existingClient->getOrganisation())) {
+        if (empty($existingClient->getOrganisations())) {
             throw new BehatException('Existing client has no associated Organisation');
         }
 
@@ -577,14 +577,14 @@ trait IngestTrait
     {
         $this->em->clear();
 
-        $organisationAfterCsvUpload = $this->clientAfterCsvUpload->getOrganisation();
+        $organisationAfterCsvUpload = $this->clientAfterCsvUpload->getOrganisations()[0] ?? null;
 
         if (is_null($organisationAfterCsvUpload)) {
             throw new BehatException('An organisation is not associated with client after CSV upload');
         }
 
         $this->assertEntitiesAreTheSame(
-            $this->clientBeforeCsvUpload->getOrganisation(),
+            $this->clientBeforeCsvUpload->getOrganisations()[0] ?? null,
             $organisationAfterCsvUpload,
             'Comparing organisation associated with client before CSV upload against organisation associated with client after CSV upload'
         );
@@ -595,7 +595,7 @@ trait IngestTrait
      */
     public function organisationAssociatedWitClientShouldBeUpdatedToNewOrganisation(): void
     {
-        $newOrganisation = $this->clientAfterCsvUpload->getOrganisation();
+        $newOrganisation = $this->clientAfterCsvUpload->getOrganisations()[0] ?? null;
 
         if (is_null($newOrganisation)) {
             throw new BehatException('An organisation is not associated with client after CSV upload');

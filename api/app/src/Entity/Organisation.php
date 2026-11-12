@@ -53,16 +53,15 @@ class Organisation
     private Collection $users;
 
     /**
-     * @var Collection<int, Client>
+     * @var Collection<int, Deputy>
      */
-    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Clients>')]
-    #[ORM\OneToMany(mappedBy: 'organisation', targetEntity: Client::class)]
-    private Collection $clients;
+    #[ORM\OneToMany(targetEntity: Deputy::class, mappedBy: 'organisation')]
+    private Collection $deputies;
 
     public function __construct(string $name, string $emailIdentifier, bool $isActivated = false)
     {
         $this->users = new ArrayCollection();
-        $this->clients = new ArrayCollection();
+        $this->deputies = new ArrayCollection();
         $this->name = $name;
         $this->emailIdentifier = $emailIdentifier;
         $this->isActivated = $isActivated;
@@ -147,32 +146,20 @@ class Organisation
     }
 
     /**
-     * @return Collection<int, Client>
+     * @return array<Client>
      */
-    public function getClients(): Collection
+    #[JMS\VirtualProperty(name: 'clients')]
+    #[JMS\Type('array<OPG\Digideps\Backend\Entity\Clients>')]
+    public function getClients(): array
     {
-        return $this->clients;
-    }
-
-    public function addClient(Client $client): static
-    {
-        if (!$this->clients->contains($client)) {
-            $this->clients->add($client);
+        $clients = [];
+        foreach ($this->deputies as $deputy) {
+            foreach ($deputy->getActiveCourtOrders() as $courtOrder) {
+                $client = $courtOrder->getClient();
+                $clients[$client->getId()] = $client;
+            }
         }
-
-        return $this;
-    }
-
-    public function removeClient(Client $client): static
-    {
-        $this->clients->removeElement($client);
-
-        return $this;
-    }
-
-    public function containsUser(User $user): bool
-    {
-        return $this->users->contains($user);
+        return array_values($clients);
     }
 
     #[JMS\VirtualProperty]
@@ -190,6 +177,6 @@ class Organisation
     #[JMS\Groups(['total-client-count'])]
     public function getTotalClientCount(): int
     {
-        return $this->getClients()->count();
+        return count($this->getClients());
     }
 }
