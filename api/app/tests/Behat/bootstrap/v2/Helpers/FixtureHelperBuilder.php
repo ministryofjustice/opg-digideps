@@ -73,7 +73,7 @@ class FixtureHelperBuilder
     public static function buildOrgUserDetails(User $user): array
     {
         $organisation = $user->getOrganisations()->first();
-        $deputy = $organisation?->getClients()[0]->getDeputy();
+        $deputy = $organisation?->getClients()[0]?->getDeputy();
 
         if ($deputy) {
             $details = [

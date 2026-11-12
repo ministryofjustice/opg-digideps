@@ -150,7 +150,7 @@ class FixtureHelper
             if ($submitted) {
                 $this->storeFileInS3(getenv(FixtureHelperBuilder::S3_BUCKETNAME), 'dd_doc_1234_9876543219876');
                 $this->storeFileInS3(getenv(FixtureHelperBuilder::S3_BUCKETNAME), 'dd_doc_1234_123456789123456');
-                $this->reportTestHelper->submitReport($report, $this->em);
+                $this->reportTestHelper->submitReport($report, $this->em, $user);
             }
 
             $this->em->persist($client);
@@ -213,10 +213,9 @@ class FixtureHelper
         $client = $this->clientTestHelper->generateClient($this->em, $user, $organisation, $caseNumber);
         $deputy = $this->deputyTestHelper->generateDeputy($deputyEmail, $deputyUid, $user, $this->em);
         $deputy->setDeputyType($structuredReportType->deputyType);
-        $client->setOrganisation($organisation);
+        $deputy->setOrganisation($organisation);
         $client->setDeputy($deputy);
 
-        $organisation->addClient($client);
         $organisation->addUser($user);
 
         $user->addOrganisation($organisation);
@@ -254,7 +253,7 @@ class FixtureHelper
             $this->reportTestHelper->completeReport($report, $this->em);
         }
 
-        $currentReport = $submitted ? $this->reportTestHelper->submitReport($report, $this->em) : null;
+        $currentReport = $submitted ? $this->reportTestHelper->submitReport($report, $this->em, $user) : null;
 
         $this->em->persist($report);
         $this->em->persist($user);
