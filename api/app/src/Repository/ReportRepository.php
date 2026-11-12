@@ -110,9 +110,8 @@ class ReportRepository extends ServiceEntityRepository
         }
 
         $qb = $this->createQueryBuilder('r')
-            ->select(($select === 'count') ? 'COUNT(DISTINCT r)' : 'r,c,o')
+            ->select(($select === 'count') ? 'COUNT(DISTINCT r)' : 'r,c')
             ->leftJoin('r.client', 'c')
-            ->leftJoin('c.organisation', 'o')
             ->andWhere('r.submitted = false OR r.submitted is null');
         $qb->andWhere($qb->expr()->in('r.id', $reportIds));
 

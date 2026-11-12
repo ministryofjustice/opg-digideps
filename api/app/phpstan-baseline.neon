@@ -2817,7 +2817,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Doctrine\\ORM\\Query\\Filter\\SQLFilter\:\:disableForEntity\(\)\.$#'
 			identifier: method.notFound
-			count: 4
+			count: 3
 			path: src/Repository/OrganisationRepository.php
 
 		-
@@ -11323,12 +11323,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/Helpers/FixtureHelperBuilder.php
 
 		-
-			message: '#^Cannot call method getDeputy\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Behat/bootstrap/v2/Helpers/FixtureHelperBuilder.php
-
-		-
 			message: '#^Cannot call method getEmailIdentifier\(\) on OPG\\Digideps\\Backend\\Entity\\Organisation\|false\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -18496,90 +18490,6 @@ parameters:
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Binary operation "\." between mixed and '' '' results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 2
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method contains\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getClients\(\) on object\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getDeputy\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getOrganisation\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getReports\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getType\(\) on OPG\\Digideps\\Backend\\Entity\\Report\\Report\|false\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getType\(\) on OPG\\Digideps\\Backend\\Entity\\Report\\Report\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$data of function gzcompress expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$email1 of method OPG\\Digideps\\Backend\\Entity\\Deputy\:\:setEmail1\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$row of method OPG\\Digideps\\Backend\\v2\\Registration\\Assembler\\SiriusToOrgDeputyshipDtoAssembler\:\:assembleSingleDtoFromArray\(\) expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$string of function base64_encode expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#2 \$string of function explode expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
 			path: tests/Integration/v2/Controller/CourtOrderControllerTest.php
 
 		-
@@ -18663,7 +18573,7 @@ parameters:
 		-
 			message: '#^Binary operation "\." between ''/v2/organisation/'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
-			count: 22
+			count: 19
 			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
 
 		-
@@ -18675,7 +18585,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''data'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 11
+			count: 8
 			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
 
 		-
@@ -18711,7 +18621,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''records'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 6
+			count: 3
 			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
 
 		-
@@ -18753,7 +18663,7 @@ parameters:
 		-
 			message: '#^Cannot call method getId\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 20
+			count: 19
 			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
 
 		-
@@ -18859,12 +18769,6 @@ parameters:
 			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
 
 		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\v2\\Controller\\OrganisationControllerTest\:\:getClientsReturnsTheCorrectAmountOfClients\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
-
-		-
 			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\v2\\Controller\\OrganisationControllerTest\:\:getUsersReturnsTheCorrectAmountOfUsers\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -18933,13 +18837,13 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$array of function end expects array\|object, mixed given\.$#'
 			identifier: argument.type
-			count: 4
+			count: 3
 			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
 
 		-
 			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
 			identifier: argument.type
-			count: 16
+			count: 13
 			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
 
 		-
@@ -18951,13 +18855,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
 			identifier: argument.type
-			count: 7
-			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
-
-		-
-			message: '#^Parameter \#2 \$orgId of method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:addClientToOrganisation\(\) expects int, mixed given\.$#'
-			identifier: argument.type
-			count: 1
+			count: 4
 			path: tests/Integration/v2/Controller/OrganisationControllerTest.php
 
 		-
