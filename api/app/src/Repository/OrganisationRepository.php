@@ -5,7 +5,6 @@ namespace OPG\Digideps\Backend\Repository;
 use OPG\Digideps\Backend\Entity\Organisation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Doctrine\ORM\NonUniqueResultException;
 
 class OrganisationRepository extends ServiceEntityRepository
 {
@@ -89,34 +88,6 @@ class OrganisationRepository extends ServiceEntityRepository
         }
 
         return false;
-    }
-
-    /**
-     * @throws NonUniqueResultException
-     */
-    public function organisationExists(string $email): bool
-    {
-        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
-        $filter->disableForEntity(Organisation::class);
-
-        $email = strtolower($email);
-        $queryString = 'SELECT COUNT(o.id) FROM OPG\Digideps\Backend\Entity\Organisation o WHERE o.emailIdentifier = ?1';
-        $queryParams = [1 => $email];
-
-        if (false !== ($atSymbolPosition = strpos($email, '@'))) {
-            $domain = substr($email, $atSymbolPosition + 1);
-            $queryString .= ' OR o.emailIdentifier = ?2';
-            $queryParams[2] = $domain;
-        }
-
-        $query = $this
-            ->getEntityManager()
-            ->createQuery($queryString)
-            ->setParameters($queryParams);
-
-        $count = $query->getSingleScalarResult();
-
-        return $count >= 1;
     }
 
     public function findByEmailIdentifier(string $email): ?Organisation
