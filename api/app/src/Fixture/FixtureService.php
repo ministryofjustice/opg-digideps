@@ -218,7 +218,6 @@ final class FixtureService
             }
             if ($organisation !== null) {
                 $persons['organisations'][$deputyDescriptor->emailDomain] = $organisation;
-                $client->setOrganisation($organisation);
             }
             if ($user !== null) {
                 $persons['users'][$deputyDescriptor->deputyReference] = $user;
@@ -285,7 +284,6 @@ final class FixtureService
             ->setAddress5($address[4] ?? '')
             ->setPostcode($this->faker->postcode())
             ->setEmail(null)
-            ->setOrganisation(null)
             ->setDateOfBirth(new \DateTime()->sub(new \DateInterval('P50Y')))
             ->setCountry('GB')
             ->setCourtDate(null)

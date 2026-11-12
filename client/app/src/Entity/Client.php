@@ -764,19 +764,6 @@ class Client
         return $this;
     }
 
-    public function userBelongsToClientsOrganisation(User $user): bool
-    {
-        if ($this->getOrganisation() instanceof Organisation && $this->getOrganisation()->isActivated()) {
-            foreach ($user->getOrganisations() as $organisation) {
-                if ($organisation->getId() === $this->getOrganisation()->getId()) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     /**
      * @return Deputy|User|null
      */

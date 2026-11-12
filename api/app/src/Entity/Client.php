@@ -147,11 +147,6 @@ class Client
     #[ORM\Column(name: 'archived_at', type: 'datetime', nullable: true)]
     private ?\DateTime $archivedAt = null;
 
-    #[JMS\Type('OPG\Digideps\Backend\Entity\Organisation')]
-    #[JMS\Groups(['client-organisations'])]
-    #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'clients')]
-    private ?Organisation $organisation = null;
-
     public function __construct()
     {
         $this->users = new ArrayCollection();
@@ -649,34 +644,23 @@ class Client
         return $earliest;
     }
 
-    public function getOrganisation(): ?Organisation
+    /**
+     * @return array<Organisation>
+     */
+    #[JMS\VirtualProperty(name: 'organisations')]
+    #[JMS\Groups(['client-organisations'])]
+    public function getOrganisations(): array
     {
-        if ($this->organisation === null) {
-            foreach ($this->getActiveCourtOrders() as $courtOrder) {
-                $organisation = $courtOrder->getOrganisation();
-                if ($organisation !== null) {
-                    return $organisation;
+        $organisations = [];
+        foreach ($this->getActiveCourtOrders() as $order) {
+            foreach ($order->getActiveDeputies() as $deputy) {
+                $organisation = $deputy->getOrganisation();
+                if ($organisation !== null && $organisation->isActivated()) {
+                    $organisations[$organisation->getId()] = $organisation;
                 }
             }
         }
-        return $this->organisation;
-    }
-
-    public function setOrganisation(?Organisation $organisation): static
-    {
-        $this->organisation = $organisation;
-
-        return $this;
-    }
-
-    public function userBelongsToClientsOrganisation(User $user): bool
-    {
-        $org = $this->getOrganisation();
-        if ($org instanceof Organisation && $org->isActivated()) {
-            return $org->containsUser($user);
-        }
-
-        return false;
+        return array_values($organisations);
     }
 
     /**
