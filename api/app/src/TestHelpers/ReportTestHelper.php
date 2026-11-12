@@ -66,23 +66,8 @@ class ReportTestHelper
         self::completeClientBenefitsCheck($report);
     }
 
-    public static function submitReport(Report $report, EntityManagerInterface $em, ?User $submittedBy = null, ?\DateTime $submitDate = null): Report
+    public static function submitReport(Report $report, EntityManagerInterface $em, User $submittedBy, ?\DateTime $submitDate = null): Report
     {
-        if (is_null($submittedBy)) {
-            if ($report->getClient()->getOrganisation()) {
-                $users = $report->getClient()->getOrganisation()->getUsers();
-            } else {
-                $users = $report->getClient()->getUsers();
-            }
-
-            if (count($users) === 0) {
-                throw new \Exception('No users found for client organisation or client to set as submitter of report');
-            }
-
-            /** @var User $submittedBy */
-            $submittedBy = $users[0];
-        }
-
         if (is_null($submitDate)) {
             $submitDate = clone $report->getStartDate();
             $submitDate->modify('+365 day');

@@ -48,7 +48,7 @@ class ClientFactory
             ->setCourtDate($courtDate ? new \DateTime($courtDate) : new \DateTime());
 
         $client->setDeputy($deputy);
-        $client->setOrganisation($organisation);
+        $deputy->setOrganisation($organisation);
 
         return $client;
     }

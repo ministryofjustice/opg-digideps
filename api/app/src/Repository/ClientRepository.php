@@ -2,6 +2,7 @@
 
 namespace OPG\Digideps\Backend\Repository;
 
+use Doctrine\ORM\Query\Expr\Join;
 use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
@@ -75,12 +76,14 @@ class ClientRepository extends ServiceEntityRepository
         $dql = <<<DQL
         SELECT c, r, o, nd, u, hwCo, pfaCo
         FROM {$table} c
+        LEFT JOIN c.courtOrders co
         LEFT JOIN c.reports r
-        LEFT JOIN c.deputy nd
-        LEFT JOIN c.organisation o
-        LEFT JOIN c.users u
         LEFT JOIN r.hwCourtOrder hwCo
         LEFT JOIN r.pfaCourtOrder pfaCo
+        LEFT JOIN co.courtOrderDeputyRelationships cod
+        LEFT JOIN cod.deputy nd
+        LEFT JOIN nd.organisation o
+        LEFT JOIN c.users u
         WHERE c.id = ?1
         DQL;
 
@@ -182,6 +185,10 @@ class ClientRepository extends ServiceEntityRepository
     ): array {
         // BASE QUERY BUILDER with filters (for both count and results)
         $qb = $this->createQueryBuilder('c');
+        $qb->join('c.courtOrders', 'co');
+        $qb->join('co.courtOrderDeputyRelationships', 'cod', Join::WITH, 'cod.isActive');
+        $qb->join('cod.deputy', 'd');
+        $qb->join('d.organisation', 'o');
         $qb->andWhere('c.organisation = :id');
         $qb->setParameter('id', $id);
 

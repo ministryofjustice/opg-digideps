@@ -41,10 +41,6 @@ class ClientTestHelper
             return $client->addUser($user ?: (UserTestHelper::create())->createAndPersistUser($em));
         }
 
-        if ($organisation) {
-            return $client->setOrganisation($organisation);
-        }
-
         return $client;
     }
 
