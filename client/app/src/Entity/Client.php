@@ -174,13 +174,6 @@ class Client
     private $dateOfBirth;
 
     /**
-     * @var array<Note>
-     */
-    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Note>')]
-    #[JMS\Groups(['notes'])]
-    private array $notes;
-
-    /**
      * @var int
      */
     #[JMS\Type('integer')]
@@ -636,24 +629,6 @@ class Client
         }
 
         return null;
-    }
-
-    /**
-     * @return array<Note>
-     */
-    public function getNotes(): array
-    {
-        return $this->notes;
-    }
-
-    /**
-     * @param array<Note>$notes
-     */
-    public function setNotes(array $notes): static
-    {
-        $this->notes = $notes;
-
-        return $this;
     }
 
     /**

@@ -55,7 +55,7 @@ class ClientController extends RestController
             $data['case_number'] = ''; // Set a default value if missing
         }
 
-        if (!is_null($user) && $request->getMethod() == 'POST') {
+        if (!is_null($user) && $request->getMethod() === 'POST') {
             $client = new Client();
             $client->addUser($user);
         } else {
