@@ -92,12 +92,6 @@
                 </div>
             </div>
         {% endif %}
-
-        {% include '@App/Org/ClientProfile/_notes.html.twig' with {
-            'notes': client.notes,
-            'client': client
-        } %}
-
         {% include '@App/Org/ClientProfile/_reports.html.twig' with {
             'reports': client.submittedReports,
             'client': client
