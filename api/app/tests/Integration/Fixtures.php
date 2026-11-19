@@ -8,7 +8,6 @@ use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
 use OPG\Digideps\Common\CourtOrder\CourtOrderType;
 use OPG\Digideps\Common\Deputy\DeputyType;
 use OPG\Digideps\Backend\Entity\CourtOrderDeputy;
-use OPG\Digideps\Backend\Entity\Note;
 use OPG\Digideps\Backend\Entity\Report\Asset;
 use OPG\Digideps\Backend\Entity\Report\BankAccount;
 use OPG\Digideps\Backend\Entity\Report\Contact;
@@ -283,16 +282,6 @@ class Fixtures
         $this->em->persist($decision);
 
         return $decision;
-    }
-
-    public function createNote(Client $client, User $createdBy, $cat, $title, $content): Note
-    {
-        $note = new Note($client, $cat, $title, $content);
-        $note->setCreatedBy($createdBy);
-
-        $this->em->persist($note);
-
-        return $note;
     }
 
     /**
