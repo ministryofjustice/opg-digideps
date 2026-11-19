@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OPG\Digideps\Backend\v2\Assembler;
 
 use OPG\Digideps\Backend\Entity\Client;
@@ -18,7 +20,8 @@ class ClientAssembler
 
     public function __construct(
         private readonly ReportSummaryAssembler $reportDtoAssembler,
-        private readonly DeputyAssembler $deputyAssembler
+        private readonly DeputyAssembler $deputyAssembler,
+        private readonly OrganisationAssembler $orgAssembler,
     ) {
     }
 
@@ -65,6 +68,34 @@ class ClientAssembler
         $dto->setFirstName($client->getFirstname());
         $dto->setLastName($client->getLastname());
         $dto->setReportCount($client->getTotalReportCount());
+
+        $email = $client->getEmail();
+        if (!empty($email)) {
+            $dto->setEmail($email);
+        }
+
+        $archivedAt = $client->getArchivedAt();
+        if ($archivedAt !== null) {
+            $dto->setArchivedAt($archivedAt);
+        }
+
+        $reports = [];
+        foreach ($client->getReports() as $report) {
+            $reports[] = $this->reportDtoAssembler->assembleFromEntity($report);
+        }
+        $dto->setReports($reports);
+
+        $deputy = $client->getDeputy();
+        if ($deputy !== null) {
+            $dto->setDeputy($this->deputyAssembler->assembleFromEntity($deputy));
+        }
+
+        $org = $client->getOrganisation();
+
+        if ($org !== null) {
+            $orgDto = $this->orgAssembler->assembleFromEntity($org);
+            $dto->setOrganisation($orgDto);
+        }
 
         return $dto;
     }
