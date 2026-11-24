@@ -10,6 +10,7 @@
         <testsuite name="Client unit tests">
             <directory>./Command</directory>
             <directory>./Components</directory>
+            <directory>./Controller</directory>
             <directory>./Entity</directory>
             <directory>./Event</directory>
             <directory>./EventListener</directory>
