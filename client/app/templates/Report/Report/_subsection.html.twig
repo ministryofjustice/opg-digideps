@@ -7,7 +7,7 @@
 {% set sectionNeedsAttention = report.isSectionFlaggedForAttention(sectionId) %}
 
 {% if linkToSubSection is not defined %}
-    {% set linkToSubSection = path(subSection, {reportId: report.id}) %}
+    {% set linkToSubSection = link_to_section(subSection, report.id) %}
 {% endif %}
 
 <div href="{{ linkToSubSection }}" class="opg-overview-section {{ sectionNeedsAttention ? ('behat-region-section-' ~ sectionId ~ '-needs-attention opg-overview-section--error') : '' }}"
