@@ -36,7 +36,12 @@ class ReportSectionsMetaService
             if ($section = ReportSection::tryFrom($sectionId)) {
                 $routeName = RoutedUrl::snakeCase($section->getValueForRouting());
 
-                $sectionStateFunction = 'get' . ucfirst($section->value) . 'State';
+                $sectionStateFunction = match($section->value) {
+                    'deputyExpenses' => 'getExpensesState',
+                    'paDeputyExpenses' => 'getPaFeesExpensesState',
+                    default => 'get' . ucfirst($section->value) . 'State'
+                };
+
                 /** @var String[] $sectionState */
                 $sectionState = $status->$sectionStateFunction();
 
