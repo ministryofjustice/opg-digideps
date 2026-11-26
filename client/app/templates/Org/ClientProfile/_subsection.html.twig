@@ -7,28 +7,28 @@
 {% set sectionNeedsAttention = report.isSectionFlaggedForAttention(sectionId) %}
 
 {% if linkToSubSection is not defined %}
-    {% set linkToSubSection = path(subSection, {reportId: report.id}) %}
+    {% set linkToSubSection = link_to_section(sectionId, report.id) %}
 {% endif %}
 
-<li id="{{ subSection }}-section{{ incompleteAppend }}" class="opg-overview-section  {{ sectionNeedsAttention ? ('behat-region-section-' ~ sectionId ~ '-needs-attention opg-overview-section--error') : '' }}">
+<li id="{{ sectionId }}-section{{ incompleteAppend }}" class="opg-overview-section  {{ sectionNeedsAttention ? ('behat-region-section-' ~ sectionId ~ '-needs-attention opg-overview-section--error') : '' }}">
     <a
-        id="edit-{{ subSection }}{{ incompleteAppend }}"
-        class="opg-overview-section__header behat-link-edit-{{ subSection }}"
+        id="edit-{{ sectionId }}{{ incompleteAppend }}"
+        class="opg-overview-section__header behat-link-edit-{{ sectionId }}"
         href="{{ linkToSubSection }}"
-        aria-label="{{ 'Edit '~ (subSection ~ '.subSectionTitle') | trans }}"
+        aria-label="{{ 'Edit '~ (sectionId ~ '.subSectionTitle') | trans }}"
     >
-        {{ (subSection ~ '.subSectionTitle') | trans }}
+        {{ (sectionId ~ '.subSectionTitle') | trans }}
     </a>
     {% if sectionNeedsAttention %}
-        <span class="opg-overview-section__status govuk-tag opg-tag--small {{ 'needs-attention' | status_to_tag_css }} behat-region-{{ subSection }}-state-{{ state.state }}">
+        <span class="opg-overview-section__status govuk-tag opg-tag--small {{ 'needs-attention' | status_to_tag_css }} behat-region-{{ sectionId }}-state-{{ state.state }}">
             {{ 'labels.needs-attention' |  trans }}
         </span>
     {% else %}
-        <span class="opg-overview-section__status govuk-tag opg-tag--small {{ state.state | status_to_tag_css }} behat-region-{{ subSection }}-state-{{ state.state }}">
+        <span class="opg-overview-section__status govuk-tag opg-tag--small {{ state.state | status_to_tag_css }} behat-region-{{ sectionId }}-state-{{ state.state }}">
             {% if state.state == 'done' or customiseAllLabels | default(false) %}
-                {{ (subSection ~ '.label.' ~ state.state) | trans({'%count%': state.nOfRecords}) }}
+                {{ (sectionId ~ '.label.' ~ state.state) | trans({'%count%': state.nOfRecords}) }}
             {% elseif state.state == 'low-assets-done' %}
-                {{ (subSection ~ '.label.' ~ state.state) | trans }}
+                {{ (sectionId ~ '.label.' ~ state.state) | trans }}
             {% else %}
                 {{ ('labels.' ~ state.state) | trans }}
             {% endif %}
