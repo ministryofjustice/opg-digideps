@@ -159,28 +159,12 @@
                 {% if report.hasSection('balance')%}
                     <!-- [DEBUG INFO: status {{ reportStatus.balanceState['state'] }}, due: {{ report.isDue() ? 't':'f' }}] -->
 
-                    {# calculate description text based on scenario (https://opgtransform.atlassian.net/wiki/spaces/DEPDS/pages/152502291) #}
-                    {% set labelIndex = 'default' %}
-                    {% if report.isDue() and reportStatus.balanceState['state'] == 'not-matching' %}
-                        {% set descLink = true %}
-                        {% set linkAction = 'add' %}
-                    {% elseif report.isDue() and reportStatus.balanceState['state'] == 'explained' %}
-                        {% set descLink = true %}
-                        {% set linkAction = 'edit' %}
-                    {% else %}
-                        {% set linkAction = '' %}
-                    {% endif %}
-
                     {% include '@App/Report/Report/_subsection.html.twig' with {
                         sectionId: 'balance',
                         report: report,
                         state: reportStatus.balanceState,
                         description: true,
-                        descriptionLeft: ('balance.subSectionDescription.' ~ labelIndex ~ '.beforeMarkupText') | trans(transOptions),
-                        descriptionRight: ('balance.subSectionDescription.' ~ labelIndex ~ '.afterMarkupText') | trans(transOptions),
                         customiseAllLabels: true,
-                        descriptionLink: descLink | default(false),
-                        descriptionLinkAction: linkAction
                     } %}
                 {% endif %}
 

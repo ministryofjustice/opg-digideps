@@ -153,12 +153,7 @@ moneyOutShort:
     low-assets-done: "money out"
 balance:
   subSectionTitle: "Accounts balance check"
-  subSectionDescription:
-    default:
-      beforeMarkupText: "Check that "
-      afterMarkupText: "'s accounts balance"
-    addExplanation: "Add explanation"
-    editExplanation: "Edit explanation"
+  subSectionDescription: "Check that %client%'s accounts balance"
   label:
     not-started: "More information needed"
     not-matching: "Not balanced"
