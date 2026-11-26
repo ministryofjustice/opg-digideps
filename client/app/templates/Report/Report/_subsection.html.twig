@@ -19,20 +19,11 @@ data-role="report-overview-subsection">
             </a>
         </h3>
 
-        <div class="opg-overview-section__description">
-            {% if description | default(false) %}
-                {% if descriptionLeft | default(false) %}
-                    {{ descriptionLeft }}{{ report.client.firstname | striptags }}{{ descriptionRight }}
-                {% else %}
-                    {{ (sectionId ~ '.subSectionDescription') | trans(transOptions) }}
-                {% endif %}
-            {% elseif descriptionLink | default(false) %}
-                <a href="{{ linkToSubSection }}#cantFindTheProblem">
-                    {{ (sectionId ~ '.subSectionDescription.' ~ descriptionLinkAction ~ 'Explanation') | trans(transOptions) }}
-                </a>
-            {% endif %}
-        </div>
-
+        {% if description | default(false) %}
+            <div class="opg-overview-section__description">
+                {{ (sectionId ~ '.subSectionDescription') | trans(transOptions) }}
+            </div>
+        {% endif %}
     </div>
 
     {% if sectionNeedsAttention %}
@@ -51,16 +42,10 @@ data-role="report-overview-subsection">
         </span>
     {% endif %}
 
-    <a href="{{ linkToSubSection }}" class="opg-overview-section__link behat-link-edit-{{ sectionId }}" id="edit-{{ sectionId }}">
-        {% if sectionId == 'balance' %}
-            {{ 'view' | trans({}, 'common') | capitalize }} <span class="govuk-visually-hidden">{{ (sectionId ~ '.subSectionTitle') | trans }}</span>
-        {% else %}
-            {% if state.state == 'not-started' %}
-                {{ 'start' | trans({}, 'common') | capitalize }} <span class="govuk-visually-hidden">{{ (sectionId ~ '.subSectionTitle') | trans }}</span>
-            {% else %}
-                {{ 'edit' | trans({}, 'common') | capitalize }} <span class="govuk-visually-hidden">{{ (sectionId ~ '.subSectionTitle') | trans }}</span>
-            {% endif %}
-        {% endif %}
+    {% set displayText = (state.state == 'not-started') ? 'start' : (sectionId != 'balance') ? 'edit' : 'view' %}
+    <a href="{{ linkToSubSection }}" class="opg-overview-section__link behat-link-edit-{{ sectionId }}" id="{{ edit }}-{{ sectionId }}">
+        {{ displayText | trans({}, 'common') | capitalize }}
+        <span class="govuk-visually-hidden">{{ (sectionId ~ '.subSectionTitle') | trans }}</span>
     </a>
 
 </div>
