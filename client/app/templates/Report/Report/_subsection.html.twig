@@ -7,7 +7,7 @@
 {% set sectionNeedsAttention = report.isSectionFlaggedForAttention(sectionId) %}
 
 {% if linkToSubSection is not defined %}
-    {% set linkToSubSection = link_to_section(subSection, report.id) %}
+    {% set linkToSubSection = link_to_section(sectionId, report.id) %}
 {% endif %}
 
 <div href="{{ linkToSubSection }}" class="opg-overview-section {{ sectionNeedsAttention ? ('behat-region-section-' ~ sectionId ~ '-needs-attention opg-overview-section--error') : '' }}"
@@ -15,7 +15,7 @@ data-role="report-overview-subsection">
     <div class="opg-overview-section__header">
         <h3 class="govuk-heading-m opg-overview-section__label">
             <a href="{{ linkToSubSection }}" class="opg-overview-section__label-link" data-role="report-overview-subsection-name">
-                {{ (subSection ~ '.subSectionTitle') | trans }}
+                {{ (sectionId ~ '.subSectionTitle') | trans }}
             </a>
         </h3>
 
@@ -24,11 +24,11 @@ data-role="report-overview-subsection">
                 {% if descriptionLeft | default(false) %}
                     {{ descriptionLeft }}{{ report.client.firstname | striptags }}{{ descriptionRight }}
                 {% else %}
-                    {{ (subSection ~ '.subSectionDescription') | trans(transOptions) }}
+                    {{ (sectionId ~ '.subSectionDescription') | trans(transOptions) }}
                 {% endif %}
             {% elseif descriptionLink | default(false) %}
                 <a href="{{ linkToSubSection }}#cantFindTheProblem">
-                    {{ (subSection ~ '.subSectionDescription.' ~ descriptionLinkAction ~ 'Explanation') | trans(transOptions) }}
+                    {{ (sectionId ~ '.subSectionDescription.' ~ descriptionLinkAction ~ 'Explanation') | trans(transOptions) }}
                 </a>
             {% endif %}
         </div>
@@ -36,29 +36,29 @@ data-role="report-overview-subsection">
     </div>
 
     {% if sectionNeedsAttention %}
-        <span data-role="report-overview-subsection-status" class="opg-overview-section__status govuk-tag {{ 'needs-attention' | status_to_tag_css }} behat-region-{{ subSection }}-state-{{ state.state }}">
+        <span data-role="report-overview-subsection-status" class="opg-overview-section__status govuk-tag {{ 'needs-attention' | status_to_tag_css }} behat-region-{{ sectionId }}-state-{{ state.state }}">
             {{ 'labels.needs-attention' |  trans }}
         </span>
     {% else %}
-        <span data-role="report-overview-subsection-status" class="opg-overview-section__status govuk-!-padding-right-2 govuk-!-padding-left-2 govuk-!-padding-bottom-1 {{ state.state | status_to_tag_css }} behat-region-{{ subSection }}-state-{{ state.state }}">
+        <span data-role="report-overview-subsection-status" class="opg-overview-section__status govuk-!-padding-right-2 govuk-!-padding-left-2 govuk-!-padding-bottom-1 {{ state.state | status_to_tag_css }} behat-region-{{ sectionId }}-state-{{ state.state }}">
             {% if state.state == 'done' or customiseAllLabels | default(false) %}
-                {{ (subSection ~ '.label.' ~ state.state) | trans({'%count%': state.nOfRecords}) }}
+                {{ (sectionId ~ '.label.' ~ state.state) | trans({'%count%': state.nOfRecords}) }}
             {% elseif state.state == 'low-assets-done' %}
-                {{ (subSection ~ '.label.' ~ state.state) | trans }}
+                {{ (sectionId ~ '.label.' ~ state.state) | trans }}
             {% else %}
                 {{ ('labels.' ~ state.state) | trans }}
             {% endif %}
         </span>
     {% endif %}
 
-    <a href="{{ linkToSubSection }}" class="opg-overview-section__link behat-link-edit-{{ subSection }}" id="edit-{{ subSection }}">
-        {% if subSection == 'balance' %}
-            {{ 'view' | trans({}, 'common') | capitalize }} <span class="govuk-visually-hidden">{{ (subSection ~ '.subSectionTitle') | trans }}</span>
+    <a href="{{ linkToSubSection }}" class="opg-overview-section__link behat-link-edit-{{ sectionId }}" id="edit-{{ sectionId }}">
+        {% if sectionId == 'balance' %}
+            {{ 'view' | trans({}, 'common') | capitalize }} <span class="govuk-visually-hidden">{{ (sectionId ~ '.subSectionTitle') | trans }}</span>
         {% else %}
             {% if state.state == 'not-started' %}
-                {{ 'start' | trans({}, 'common') | capitalize }} <span class="govuk-visually-hidden">{{ (subSection ~ '.subSectionTitle') | trans }}</span>
+                {{ 'start' | trans({}, 'common') | capitalize }} <span class="govuk-visually-hidden">{{ (sectionId ~ '.subSectionTitle') | trans }}</span>
             {% else %}
-                {{ 'edit' | trans({}, 'common') | capitalize }} <span class="govuk-visually-hidden">{{ (subSection ~ '.subSectionTitle') | trans }}</span>
+                {{ 'edit' | trans({}, 'common') | capitalize }} <span class="govuk-visually-hidden">{{ (sectionId ~ '.subSectionTitle') | trans }}</span>
             {% endif %}
         {% endif %}
     </a>
