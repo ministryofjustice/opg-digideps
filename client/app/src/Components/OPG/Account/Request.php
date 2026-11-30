@@ -43,6 +43,6 @@ final class Request
             '%signIn%' => $signInText,
             '%signInCaps%' => ucfirst($signInText),
             '%telephoneNumber%' => $telephoneNumber
-        ])->parse($contentKey, 'twig-components');
+        ])->parse($contentKey, 'twig-components', h: 2);
     }
 }
