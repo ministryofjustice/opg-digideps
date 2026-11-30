@@ -3,6 +3,9 @@
 # -------------------------
 FROM golang:1.27.3-alpine3.24@sha256:d530cf60723abf1ffae0cd16bb546b379ec0550d2f3815e5b16ed69dbc00fba4 AS gobuilder
 
+# TODO Remove as temporary workaround until Alpine ships the patched package
+RUN apk update && apk add --upgrade "zlib==1.4-r0"
+
 COPY sleep_mode /app/sleep_mode
 WORKDIR /app/sleep_mode
 RUN go build -o environment_status main.go
@@ -63,7 +66,7 @@ RUN apk add --no-cache --update nodejs
 # Use 16 as later versions can cause issues with our backup and restore
 RUN apk add --no-cache \
     --repository http://dl-cdn.alpinelinux.org/alpine/v3.22/main \
-    postgresql16-client=16.15-r0
+    postgresql16-client=16.16-r0
 
 RUN mkdir certs && chmod 755 certs \
  && wget -O certs/eu-west-1-bundle.pem https://truststore.pki.rds.amazonaws.com/eu-west-1/eu-west-1-bundle.pem

@@ -8,6 +8,8 @@ use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManagerInterface;
 use OPG\Digideps\Backend\Entity\Deputy;
 use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Common\Account\AcceptRequest;
+use OPG\Digideps\Common\Account\AcceptResponse;
 use OPG\Digideps\Common\Account\AccountError;
 use OPG\Digideps\Common\Account\AccountRequest;
 use OPG\Digideps\Common\Account\AccountResponse;
@@ -33,13 +35,24 @@ final readonly class AccountService
 
         $user = $this->getUserFromDeputy($deputy);
         if ($user->getPassword() !== null) {
-            return $user->getEmail() === strtolower($request->deputyEmail->value)
-                ? AccountError::PasswordSet : AccountError::AccountTaken;
+            return AccountError::AccountTaken;
+        }
+        $existingUser = $this->getUserFromEmail($request->deputyEmail);
+        if ($existingUser !== null && $existingUser->getId() !== $user->getId()) {
+            return AccountError::AccountTaken;
         }
 
         $user->setEmail($request->deputyEmail->value);
         $this->entityManager->persist($user);
         $this->entityManager->flush();
+        if ($deputy->getOrganisation() !== null) {
+            $organisation = $deputy->getOrganisation();
+            $organisation->addUser($user);
+            $user->addOrganisation($organisation);
+            $this->entityManager->persist($user);
+            $this->entityManager->persist($organisation);
+            $this->entityManager->flush();
+        }
 
         return $this->requestPasswordResetForUser($user);
     }
@@ -47,10 +60,22 @@ final readonly class AccountService
     public function requestPasswordReset(ResetRequest $request): AccountResponse|AccountError
     {
         $user = $this->getUserFromEmail($request->userEmail);
-        if ($user instanceof AccountError) {
-            return $user;
+        if ($user === null) {
+            return AccountError::UnknownEmail;
         }
         return $this->requestPasswordResetForUser($user);
+    }
+
+    public function acceptTerms(AcceptRequest $request): AcceptResponse|AccountError
+    {
+        $user = $this->entityManager->find(User::class, $request->userId);
+        if ($user === null) {
+            return AccountError::UnknownUser;
+        }
+        $user->setAgreeTermsUse(true);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+        return new AcceptResponse();
     }
 
     private function requestPasswordResetForUser(User $user): AccountResponse
@@ -76,19 +101,19 @@ final readonly class AccountService
             $deputy->getLastname(),
             $deputy->getEmail1(),
         );
+        $user->setRegistrationRoute(User::ACCOUNT_REQUEST);
         $user->setRoleName(match ($deputy->getDeputyType()) {
             DeputyType::LAY => User::ROLE_LAY_DEPUTY,
             DeputyType::PRO => User::ROLE_PROF_NAMED,
             DeputyType::PA => User::ROLE_PA_NAMED,
         });
-        $user->setActive(true);
         $user->setDeputyUid($deputy->getDeputyUid());
         $deputy->setUser($user);
         $user->setDeputy($deputy);
 
-        $user->getOrganisations()->clear();
         if ($deputy->getOrganisation() !== null) {
             $user->getOrganisations()->add($deputy->getOrganisation());
+            $deputy->getOrganisation()->addUser($user);
         }
         $user->setAddress1($deputy->getAddress1());
         $user->setAddress2($deputy->getAddress2());
@@ -98,6 +123,11 @@ final readonly class AccountService
         $user->setAddressPostcode($deputy->getAddressPostcode());
         $user->setPhoneMain($deputy->getPhoneMain());
         $user->setPhoneAlternative($deputy->getPhoneAlternative());
+
+        //Todo Remove asap
+        foreach ($deputy->getClients() as $client) {
+            $user->addClient($client);
+        }
 
         return $user;
     }
@@ -143,9 +173,8 @@ final readonly class AccountService
         }
     }
 
-    private function getUserFromEmail(Email $email): User|AccountError
+    private function getUserFromEmail(Email $email): ?User
     {
-        return $this->entityManager->getRepository(User::class)
-            ->findOneBy(['email' => strtolower($email->value)]) ?? AccountError::UnknownEmail;
+        return $this->entityManager->getRepository(User::class)->findOneBy(['email' => strtolower($email->value)]);
     }
 }

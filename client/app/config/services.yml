@@ -79,7 +79,7 @@ services:
       ]
 
   OPG\Digideps\Frontend\Service\HtmlToPdfGenerator:
-    arguments: ["%htmltopdf_address%", 30]
+    arguments: ["%htmltopdf_address%", 60, "@logger"]
 
   htmltopdf:
     alias: OPG\Digideps\Frontend\Service\HtmlToPdfGenerator
@@ -102,7 +102,7 @@ services:
       $requestSigner: '@OPG\Digideps\Frontend\Service\AWS\RequestSigner'
       $baseUrl: "%env(SIRIUS_API_BASE_URI)%"
       $serializer: "@serializer"
-      $logger: "@logger"
+      $verboseLogger: "@monolog.logger.verbose"
 
   OPG\Digideps\Frontend\Service\Client\Sirius\SiriusHealthCheckClient:
     class: OPG\Digideps\Frontend\Service\Client\Sirius\SiriusHealthCheckClient
@@ -116,12 +116,6 @@ services:
     arguments:
       $credentialProvider: '@OPG\Digideps\Frontend\Service\AWS\DefaultCredentialProvider'
       $signer: '@OPG\Digideps\Frontend\Service\AWS\SignatureV4Signer'
-
-  OPG\Digideps\Frontend\Service\Client\GovUK\BankHolidaysAPIClient:
-    class: OPG\Digideps\Frontend\Service\Client\GovUK\BankHolidaysAPIClient
-    arguments:
-      $httpClient: '@GuzzleHttp\Client'
-      $logger: "@logger"
 
   OPG\Digideps\Frontend\Service\AWS\DefaultCredentialProvider:
     class: OPG\Digideps\Frontend\Service\AWS\DefaultCredentialProvider
@@ -142,10 +136,6 @@ services:
 
   Aws\SecretsManager\SecretsManagerClient:
     arguments: ["%secrets_manager_client_params%"]
-
-  OPG\Digideps\Frontend\Service\SecretManagerService:
-    arguments:
-      ['@Aws\SecretsManager\SecretsManagerClient', "%env(SECRETS_PREFIX)%"]
 
   OPG\Digideps\Frontend\Sync\Serializer\SiriusDocumentUploadNormalizer:
     tags: ["serializer.normalizer"]

@@ -16,7 +16,15 @@ final readonly class ValidatingArray
 
     protected function getUnvalidated(int|string|null $key): mixed
     {
-        return $key === null ? null : $this->data[$key] ?? null;
+        return $key === null ? array_first($this->data) : $this->data[$key] ?? null;
+    }
+
+    /**
+     * @return array<int|string>
+     */
+    public function keys(): array
+    {
+        return array_keys($this->data);
     }
 
     public function getValidatingArrayOrNull(string|int|null $key): ?ValidatingArray
