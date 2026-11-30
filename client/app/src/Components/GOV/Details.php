@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace OPG\Digideps\Frontend\Components\OPG\Renderable;
+namespace OPG\Digideps\Frontend\Components\GOV;
 
 use OPG\Digideps\Frontend\Components\RenderableInterface;
 
 final class Details implements RenderableInterface
 {
     public function __construct(
-        private readonly RenderableArray $summary,
-        private readonly RenderableArray $content,
+        private readonly RenderableInterface $summary,
+        private readonly ?RenderableInterface $content,
     ) {
     }
 
     public string $componentName {
-        get => 'OPG:Renderable:Details';
+        get => 'GOV:Details';
     }
 
     public array $props {

@@ -1,0 +1,11 @@
+{
+    "link": "https://design-system.service.gov.uk/components/details/",
+    "props": [
+        { "name": "summary", "type": "RenderableInterface", "required": true },
+        {
+            "name": "content",
+            "type": "RenderInterface | null",
+            "required": false
+        }
+    ]
+}

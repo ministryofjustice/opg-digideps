@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace OPG\Digideps\Frontend\Components\OPG\RichText;
 
+use OPG\Digideps\Frontend\Components\GOV\Details;
 use OPG\Digideps\Frontend\Components\GOV\List\ListBuilder;
 use OPG\Digideps\Frontend\Components\GOV\List\UnorderedList;
 use OPG\Digideps\Frontend\Components\GOV\Renderable\Heading;
 use OPG\Digideps\Frontend\Components\GOV\Renderable\Link;
 use OPG\Digideps\Frontend\Components\GOV\Renderable\Paragraph;
-use OPG\Digideps\Frontend\Components\OPG\Renderable\Details;
 use OPG\Digideps\Frontend\Components\OPG\Renderable\RenderableArray;
 use OPG\Digideps\Frontend\Components\RenderableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;

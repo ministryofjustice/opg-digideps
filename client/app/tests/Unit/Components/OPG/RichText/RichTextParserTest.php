@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\OPG\Digideps\Frontend\Unit\Components\OPG\RichText;
 
+use OPG\Digideps\Frontend\Components\GOV\Details;
 use OPG\Digideps\Frontend\Components\GOV\Renderable\Paragraph;
-use OPG\Digideps\Frontend\Components\OPG\Renderable\Details;
 use OPG\Digideps\Frontend\Components\OPG\Renderable\RenderableArray;
 use OPG\Digideps\Frontend\Components\OPG\RichText\RichTextParser;
 use PHPUnit\Framework\TestCase;
