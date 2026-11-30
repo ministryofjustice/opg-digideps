@@ -1,7 +1,11 @@
-{%- props summary, content=null -%}
-
+{% props summary, content=null %}
 <details class="govuk-details" data-module="govuk-details">
-    <summary class="govuk-details__summary"><twig:Render self="{{ summary }}"/></summary>
+    <summary class="govuk-details__summary">
+        <span class="govuk-details__summary-text">
+            <twig:Render self="{{ summary }}"/>
+        </span>
+    </summary>
+
     <div class="govuk-details__text">
         {%- if content === null -%}
             {% with outerScope %}{% block content %}{% endblock %}{% endwith %}
