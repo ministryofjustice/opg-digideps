@@ -17,9 +17,9 @@ final class DetailsTemplateTest extends KernelTestCase
     {
         $html = $this->renderTemplate(<<<'TWIG'
             {% set message = 'Content <inside> & more' %}
-            <twig:OPG:Renderable:Details summary="{{ heading }}">
+            <twig:GOV:Details summary="{{ heading }}">
                 <p class="govuk-body">{{ message }}</p>
-            </twig:OPG:Renderable:Details>
+            </twig:GOV:Details>
             TWIG, ['heading' => 'More <information> & guidance']);
 
         $document = HTMLDocument::createFromString('<!DOCTYPE html><html lang="en"><body>' . $html . '</body></html>');
@@ -29,7 +29,8 @@ final class DetailsTemplateTest extends KernelTestCase
 
         $summary = $details->querySelector('summary.govuk-details__summary');
         self::assertInstanceOf(Element::class, $summary);
-        self::assertSame('More <information> & guidance', $summary->textContent);
+        self::assertIsString($summary->textContent);
+        self::assertSame('More <information> & guidance', mb_trim($summary->textContent));
 
         $content = $details->querySelector('div.govuk-details__text > p.govuk-body');
         self::assertInstanceOf(Element::class, $content);
@@ -41,9 +42,9 @@ final class DetailsTemplateTest extends KernelTestCase
     public function testExplicitContentTakesPrecedenceOverTheContentBlock(): void
     {
         $html = $this->renderTemplate(<<<'TWIG'
-            <twig:OPG:Renderable:Details summary="Summary" content="{{ value }}">
+            <twig:GOV:Details summary="Summary" content="{{ value }}">
                 <p>Block content</p>
-            </twig:OPG:Renderable:Details>
+            </twig:GOV:Details>
             TWIG, ['value' => '0']);
 
         $document = HTMLDocument::createFromString('<!DOCTYPE html><html lang="en"><body>' . $html . '</body></html>');
@@ -68,7 +69,8 @@ final class DetailsTemplateTest extends KernelTestCase
         $document = HTMLDocument::createFromString('<!DOCTYPE html><html lang="en"><body>' . $html . '</body></html>');
         $summary = $document->querySelector('details.govuk-details > summary');
         self::assertInstanceOf(Element::class, $summary);
-        self::assertSame('Markdown summary', $summary->textContent);
+        self::assertIsString($summary->textContent);
+        self::assertSame('Markdown summary', mb_trim($summary->textContent));
 
         $link = $document->querySelector('details.govuk-details div.govuk-details__text p.govuk-body a');
         self::assertInstanceOf(Element::class, $link);
