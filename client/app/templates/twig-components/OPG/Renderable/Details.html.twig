@@ -1,0 +1,8 @@
+{%- props summary, content -%}
+
+<details class="govuk-details" data-module="govuk-details">
+    <summary class="govuk-details__summary"><twig:Render self="{{ summary }}"/></summary>
+    <div class="govuk-details__text">
+        <twig:Render self="{{ content }}"/>
+    </div>
+</details>{#--#}
