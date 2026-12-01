@@ -129,7 +129,6 @@ class Report
     public const string SECTION_PA_DEPUTY_EXPENSES = 'paDeputyExpenses'; // 106, AKA Fee and expenses
 
     // prof only
-    public const string SECTION_PROF_CURRENT_FEES = 'profCurrentFees';
     public const string SECTION_PROF_DEPUTY_COSTS = 'profDeputyCosts';
     public const string SECTION_PROF_DEPUTY_COSTS_ESTIMATE = 'profDeputyCostsEstimate';
 
