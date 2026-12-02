@@ -274,6 +274,30 @@ jobs:
           fi
         working-directory: ${{ matrix.sub_folder }}
 
+      - name: Debug sync image dependencies
+        if: matrix.svc_name == 'sync'
+        env:
+          IMAGE_NAME: ${{ matrix.svc_name }}
+        run: |
+          echo "=== Locate requirements files ==="
+          docker run --rm "${IMAGE_NAME}:latest" \
+            sh -c 'find / -name requirements.txt 2>/dev/null | sort'
+
+          echo
+          echo "=== Contents of /tests/smoke-tests-python/requirements.txt ==="
+          docker run --rm "${IMAGE_NAME}:latest" \
+            sh -c 'cat /tests/smoke-tests-python/requirements.txt || true'
+
+          echo
+          echo "=== Installed urllib3 ==="
+          docker run --rm "${IMAGE_NAME}:latest" \
+            sh -c 'python -m pip show urllib3 || true'
+
+          echo
+          echo "=== Full pip freeze ==="
+          docker run --rm "${IMAGE_NAME}:latest" \
+            sh -c 'pip freeze | sort | grep -i urllib3 || true'
+
       - name: calculate docker image checksum
         id: image_checksum
         env:
@@ -411,6 +435,23 @@ jobs:
             docker save -o "${CACHE_FILE}" "${SNYK_IMAGE}"
             docker load -i "${CACHE_FILE}"
           fi
+
+      - name: Show image ID
+        if: matrix.svc_name == 'sync'
+        run: |
+          docker image inspect sync:latest \
+            --format '{{.Id}}'
+
+      - name: Show history
+        if: matrix.svc_name == 'sync'
+        run: |
+          docker history sync:latest --no-trunc
+
+      - name: Inspect image before Snyk
+        if: matrix.svc_name == 'sync'
+        run: |
+          docker image inspect sync:latest \
+            --format 'ID={{.Id}}'
 
       - name: Run Snyk Scan
         id: snyk_scan
