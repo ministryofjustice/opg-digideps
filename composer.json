@@ -12,7 +12,7 @@
     "lint:phpstan:baseline:force": "phpstan --memory-limit=512M --generate-baseline"
   },
   "require": {
-    "php": "^8.4.28"
+    "php": "^8.5.0"
   },
   "require-dev": {
     "phpstan/phpstan": "^2.3.7",
