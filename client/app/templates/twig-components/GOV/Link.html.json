@@ -7,6 +7,7 @@
         { "name": "inNewTab", "type": "bool", "default": "false" },
         { "name": "accessibilityText", "type": "string", "default": null },
         { "name": "text", "type": "string", "default": null },
+        { "name": "title", "type": "string", "default": null },
         {
             "name": "class",
             "type": "string",
