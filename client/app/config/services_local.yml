@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../vendor/digideps/common/vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 services:
   data_collector.apiCollectorss:
     class: OPG\Digideps\Frontend\Service\ApiCollector
@@ -5,7 +6,7 @@ services:
     tags:
       - {
           name: data_collector,
-          template: "@OPG/Digideps/Frontend/Manage/api-collector",
+          template: "@App/Health/api-collector",
           id: "api-collector",
         }
   data_collector.CssClassCollector:
@@ -13,7 +14,7 @@ services:
     tags:
       - {
           name: data_collector,
-          template: "@OPG/Digideps/Frontend/Manage/css-class-collector",
+          template: "@App/Health/css-class-collector",
           id: "css-class-collector",
         }
     public: false
