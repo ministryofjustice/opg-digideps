@@ -7,7 +7,6 @@ use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
 use OPG\Digideps\Backend\Entity\Report\Document;
 use OPG\Digideps\Backend\Entity\Report\Fee;
 use OPG\Digideps\Backend\Entity\Report\Report;
-use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Fixture\CourtOrderDescriptor;
 use OPG\Digideps\Backend\Fixture\DeputyDescriptor;
 use OPG\Digideps\Backend\Fixture\DeputySet;
@@ -48,7 +47,7 @@ class ReportControllerTest extends AbstractTestController
         self::assertSame('103-4', $archived->getType());
 
         $options = [
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $this->loginAsAdmin(),
             'data' => ['replaceReport' => $active->getId(), 'withReport' => $archived->getId()],
         ];
         $result = $this->assertJsonRequest('POST', '/report/restore', $options);
@@ -63,8 +62,8 @@ class ReportControllerTest extends AbstractTestController
 
     public function testRestoreRejectsInvalidRequests(): void
     {
-        $this->assertEndpointNotAllowedFor('POST', '/report/restore', self::$tokenDeputy);
-        $options = ['AuthToken' => self::$tokenAdmin, 'mustFail' => true];
+        $this->assertEndpointNotAllowedFor('POST', '/report/restore', $this->loginAsDeputy());
+        $options = ['AuthToken' => $this->loginAsAdmin(), 'mustFail' => true];
 
         $this->assertJsonRequest('POST', '/report/restore', $options + ['data' => [], 'assertResponseCode' => 400]);
 
