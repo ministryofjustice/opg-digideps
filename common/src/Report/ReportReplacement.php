@@ -20,6 +20,9 @@ class ReportReplacement implements \JsonSerializable
         public int $replaceReport,
         public int $withReport
     ) {
+        if ($replaceReport < 1 || $withReport < 1 || $replaceReport === $withReport) {
+            throw new \InvalidArgumentException('Report numbers must be positive integers and not equal');
+        }
     }
 
     /**
