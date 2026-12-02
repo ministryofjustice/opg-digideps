@@ -45,21 +45,16 @@
         </div>
 
         {% if '104' not in report.type %}
-            <details class="govuk-details" data-module="govuk-details">
-                <summary class="govuk-details__summary">
-                    <span class="govuk-details__summary-text">{{ 'form.doYouExpectFinancialDecisions.hiddenText01.summary' | trans(transOptions) }}</span>
-                </summary>
-                <div class="govuk-details__text">
-                    <p class="govuk-body">{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para01' |trans(transOptions) }}</p>
-                    <p class="govuk-body">{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para02' |trans(transOptions) }}</p>
-                    <p class="govuk-body">{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para03' |trans(transOptions) }}</p>
-                    <p class="govuk-body">
-                        <a href="{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para04.link' |trans(transOptions) }}">
-                            {{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para04.linkText' |trans(transOptions) }}
-                        </a>
-                    </p>
-                </div>
-            </details>
+            <twig:GOV:Details summary="{{ 'form.doYouExpectFinancialDecisions.hiddenText01.summary' | trans(transOptions) }}">
+                <twig:GOV:Paragraph>{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para01' | trans(transOptions, 'report-actions') }}</twig:GOV:Paragraph>
+                <twig:GOV:Paragraph>{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para02' | trans(transOptions, 'report-actions') }}</twig:GOV:Paragraph>
+                <twig:GOV:Paragraph>{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para03' | trans(transOptions, 'report-actions') }}</twig:GOV:Paragraph>
+                <twig:GOV:Paragraph>
+                    <a href="{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para04.link' | trans(transOptions, 'report-actions') }}">
+                        {{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para04.linkText' | trans(transOptions, 'report-actions') }}
+                    </a>
+                </twig:GOV:Paragraph>
+            </twig:GOV:Details>
         {% endif %}
 
     {% endif %}
