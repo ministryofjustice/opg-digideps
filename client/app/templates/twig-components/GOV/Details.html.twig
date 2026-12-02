@@ -1,5 +1,5 @@
-{% props summary, content=null %}
-<details class="govuk-details" data-module="govuk-details">
+{% props summary, content=null, open=false %}
+<details {{ attributes.defaults({class: 'govuk-details', 'data-module': 'govuk-details'}) }} {% if open %}open{% endif %}>
     <summary class="govuk-details__summary">
         <span class="govuk-details__summary-text">
             <twig:Render self="{{ summary }}"/>

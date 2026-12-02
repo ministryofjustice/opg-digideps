@@ -6,6 +6,12 @@
             "name": "content",
             "type": "RenderInterface | null",
             "required": false
+        },
+        {
+            "name": "open",
+            "type": "boolean",
+            "default": "false",
+            "info": "Show the content expanded on initial render"
         }
     ]
 }
