@@ -7,7 +7,6 @@ namespace Tests\OPG\Digideps\Backend\Unit\Repository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Parameter;
@@ -35,19 +34,19 @@ final class ReportRepositoryTest extends TestCase
 
     public function setUp(): void
     {
-        $mockMetaClass = self::createMock(ClassMetadata::class);
-        $mockMetaClass->name = Report::class;
+        $stubMetaClass = self::createStub(ClassMetadata::class);
+        $stubMetaClass->name = Report::class;
 
-        $this->mockEm = self::createConfiguredMock(EntityManagerInterface::class, ['getClassMetadata' => $mockMetaClass]);
+        $this->mockEm = self::createConfiguredMock(EntityManagerInterface::class, ['getClassMetadata' => $stubMetaClass]);
 
-        $mockManagerRegistry = self::createConfiguredMock(ManagerRegistry::class, ['getManagerForClass' => $this->mockEm]);
+        $stubManagerRegistry = self::createConfiguredStub(ManagerRegistry::class, ['getManagerForClass' => $this->mockEm]);
 
-        $clientSearchFilter = self::createMock(ClientSearchFilter::class);
+        $stubClientSearchFilter = self::createStub(ClientSearchFilter::class);
 
         $this->sut = new ReportRepository(
-            $mockManagerRegistry,
-            $clientSearchFilter,
-            new ReportAccessService($this->createStub(EntityManagerInterface::class))
+            $stubManagerRegistry,
+            $stubClientSearchFilter,
+            new ReportAccessService($this->mockEm)
         );
     }
 
