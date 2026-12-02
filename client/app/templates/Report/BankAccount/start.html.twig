@@ -34,9 +34,9 @@
             <twig:GOV:Details summary="{{ 'startPage.hiddenText01.summary' | trans(transOptions) }}">
                 <twig:GOV:Paragraph>
                     {{ 'startPage.hiddenText01.content.para01.beforeMarkupText' | trans(transOptions, 'report-bank-accounts') }}
-                    <a href="{{ 'startPage.hiddenText01.content.para01.link' | trans(transOptions, 'report-bank-accounts') }}">
+                    <twig:GOV:Link href="{{ 'startPage.hiddenText01.content.para01.link' | trans(transOptions, 'report-bank-accounts') }}">
                         {{ 'startPage.hiddenText01.content.para01.linkText' | trans(transOptions, 'report-bank-accounts') }}
-                    </a>
+                    </twig:GOV:Link>
                     {{ 'startPage.hiddenText01.content.para01.afterMarkupText' | trans(transOptions, 'report-bank-accounts') }}
                 </twig:GOV:Paragraph>
             </twig:GOV:Details>
