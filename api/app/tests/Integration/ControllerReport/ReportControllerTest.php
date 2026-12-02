@@ -29,7 +29,7 @@ class ReportControllerTest extends AbstractTestController
         $this->assertEndpointAllowedFor('GET', $url, $tokenDeputy);
     }
 
-    public function testRestoreSwapsStoredCourtOrderLinksAndUpdatesRestoredReportType(): void
+    public function testRestoreSwapsCourtOrderLinksAndUpdatesReportTypes(): void
     {
         $deputies = DeputySet::oneLay();
         ['orders' => [
@@ -67,11 +67,19 @@ class ReportControllerTest extends AbstractTestController
 
         $this->assertJsonRequest('POST', '/report/restore', $options + ['data' => [], 'assertResponseCode' => 400]);
 
-        $id = self::$report103->getId();
-        foreach ([$id, -1, self::$report2->getId()] as $otherId) {
+        ['orders' => [
+            ['pfa' => ['reports' => $activePfaReports], 'hw' => ['reports' => $activeHwReports]],
+        ]] = self::$fixtureService->instantiateScenario(new Scenario(
+            new CourtOrderDescriptor(DeputySet::oneLay(), active: true, single: false)
+        ));
+
+        $id = $activeHwReports[0]->getId();
+
+        // trying to swap hw with self|non-existent ID|pfa report should fail
+        foreach ([$id, -1, $activePfaReports[0]->getId()] as $otherId) {
             $this->assertJsonRequest('POST', '/report/restore', $options + [
                 'data' => ['replaceReport' => $id, 'withReport' => $otherId],
-                'assertResponseCode' => 200,
+                'assertResponseCode' => 400,
             ]);
         }
     }
