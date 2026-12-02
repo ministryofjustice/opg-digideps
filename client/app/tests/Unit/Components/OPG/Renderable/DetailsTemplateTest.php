@@ -7,6 +7,7 @@ namespace Tests\OPG\Digideps\Frontend\Unit\Components\OPG\Renderable;
 use Dom\Element;
 use Dom\HTMLDocument;
 use OPG\Digideps\Frontend\Components\OPG\RichText\RichTextParser;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
@@ -17,15 +18,17 @@ final class DetailsTemplateTest extends KernelTestCase
     {
         $html = $this->renderTemplate(<<<'TWIG'
             {% set message = 'Content <inside> & more' %}
-            <twig:GOV:Details summary="{{ heading }}">
-                <p class="govuk-body">{{ message }}</p>
+            <twig:GOV:Details summary="{{ heading }}" class="govuk-!-padding-top-5 behat-region-details" open="{{ true }}">
+                <twig:GOV:Paragraph class="govuk-heading-s">{{ message }}</twig:GOV:Paragraph>
             </twig:GOV:Details>
             TWIG, ['heading' => 'More <information> & guidance']);
 
         $document = HTMLDocument::createFromString('<!DOCTYPE html><html lang="en"><body>' . $html . '</body></html>');
         $details = $document->querySelector('details.govuk-details');
         self::assertInstanceOf(Element::class, $details);
+        self::assertSame('govuk-details govuk-!-padding-top-5 behat-region-details', $details->getAttribute('class'));
         self::assertSame('govuk-details', $details->getAttribute('data-module'));
+        self::assertTrue($details->hasAttribute('open'));
 
         $summary = $details->querySelector('summary.govuk-details__summary');
         self::assertInstanceOf(Element::class, $summary);
@@ -34,9 +37,59 @@ final class DetailsTemplateTest extends KernelTestCase
 
         $content = $details->querySelector('div.govuk-details__text > p.govuk-body');
         self::assertInstanceOf(Element::class, $content);
-        self::assertSame('Content <inside> & more', $content->textContent);
+        self::assertSame('govuk-body govuk-heading-s', $content->getAttribute('class'));
+        self::assertIsString($content->textContent);
+        self::assertSame('Content <inside> & more', mb_trim($content->textContent));
         self::assertStringContainsString('More &lt;information&gt; &amp; guidance', $html);
         self::assertStringContainsString('Content &lt;inside&gt; &amp; more', $html);
+    }
+
+    #[TestWith([true, 'govuk-details govuk-!-margin-bottom-0'])]
+    #[TestWith([false, 'govuk-details'])]
+    public function testRendersConditionalClasses(bool $collapseMargin, string $expectedClasses): void
+    {
+        $html = $this->renderTemplate(<<<'TWIG'
+            <twig:GOV:Details summary="Summary" class="{{ collapseMargin ? 'govuk-!-margin-bottom-0' : '' }}" role="group">
+                Content
+            </twig:GOV:Details>
+            TWIG, ['collapseMargin' => $collapseMargin]);
+
+        $document = HTMLDocument::createFromString('<!DOCTYPE html><html lang="en"><body>' . $html . '</body></html>');
+        $details = $document->querySelector('body > details');
+        self::assertInstanceOf(Element::class, $details);
+        self::assertSame($expectedClasses, trim($details->getAttribute('class') ?? ''));
+        self::assertSame('group', $details->getAttribute('role'));
+        self::assertSame('govuk-details', $details->getAttribute('data-module'));
+        self::assertFalse($details->hasAttribute('open'));
+    }
+
+    public function testDetailsMacroPreservesClassesAndContent(): void
+    {
+        $html = $this->renderTemplate(<<<'TWIG'
+            {% from '@App/Macros/macros.html.twig' import details %}
+            {% set text %}
+                <twig:GOV:Paragraph>{{ message }}</twig:GOV:Paragraph>
+            {% endset %}
+            {{ details({
+                summaryText: 'Summary',
+                classes: 'behat-region-lodging-summary',
+                text: text,
+            }) }}
+            {{ details({summaryText: 'No optional content'}) }}
+            TWIG, ['message' => 'Macro <content>']);
+
+        $document = HTMLDocument::createFromString('<!DOCTYPE html><html lang="en"><body>' . $html . '</body></html>');
+        $details = $document->querySelector('body > details.behat-region-lodging-summary');
+        self::assertInstanceOf(Element::class, $details);
+        self::assertSame('govuk-details behat-region-lodging-summary', $details->getAttribute('class'));
+        $content = $details->querySelector('div.govuk-details__text > p.govuk-body');
+        self::assertInstanceOf(Element::class, $content);
+        self::assertIsString($content->textContent);
+        self::assertSame('Macro <content>', mb_trim($content->textContent ?? ''));
+
+        $emptyDetails = $document->querySelector('body > details:last-child');
+        self::assertInstanceOf(Element::class, $emptyDetails);
+        self::assertSame('govuk-details', trim($emptyDetails->getAttribute('class') ?? ''));
     }
 
     public function testExplicitContentTakesPrecedenceOverTheContentBlock(): void

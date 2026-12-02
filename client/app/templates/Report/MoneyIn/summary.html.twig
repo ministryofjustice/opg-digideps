@@ -29,21 +29,16 @@
             <p class="govuk-body">{{ 'startPage.moneyIn.pageSectionDescription1' | trans(transOptions) }}</p>
 
             {# More details (from the start page) #}
-            <details class="govuk-details" data-module="govuk-details">
-                <summary class="govuk-details__summary">
-                    <span class="govuk-details__summary-text">{{ 'summaryPage.moneyIn.moreDetails' |trans }}</span>
-                </summary>
-                <div class="govuk-details__text">
-                    <p class="govuk-body">
-                        {{ 'startPage.moneyIn.pageSectionDescription2.beforeMarkupText' | trans(transOptions) }}
-                        <a href="{{ path('money_transfers', {reportId: report.id}) }}">money transfers</a>
-                        {{ 'startPage.moneyIn.pageSectionDescription2.afterMarkupText' | trans(transOptions) }}
-                    </p>
-                    <p class="govuk-body">{{ 'startPage.moneyIn.pageSectionDescription3' | trans }}</p>
-                    <p class="govuk-body"><strong>{{ 'startPage.moneyIn.totalOrIndividualHeading' | trans }}</strong></p>
-                    <p class="govuk-body">{{ 'startPage.moneyIn.totalOrIndividualPara' | trans }}</p>
-                </div>
-            </details>
+            <twig:GOV:Details summary="{{ 'summaryPage.moneyIn.moreDetails' | trans }}">
+                <twig:GOV:Paragraph>
+                    {{ 'startPage.moneyIn.pageSectionDescription2.beforeMarkupText' | trans(transOptions, 'report-money-transaction') }}
+                    <a href="{{ path('money_transfers', {reportId: report.id}) }}">money transfers</a>
+                    {{ 'startPage.moneyIn.pageSectionDescription2.afterMarkupText' | trans(transOptions, 'report-money-transaction') }}
+                </twig:GOV:Paragraph>
+                <twig:GOV:Paragraph>{{ 'startPage.moneyIn.pageSectionDescription3' | trans({}, 'report-money-transaction') }}</twig:GOV:Paragraph>
+                <twig:GOV:Paragraph><strong>{{ 'startPage.moneyIn.totalOrIndividualHeading' | trans({}, 'report-money-transaction') }}</strong></twig:GOV:Paragraph>
+                <twig:GOV:Paragraph>{{ 'startPage.moneyIn.totalOrIndividualPara' | trans({}, 'report-money-transaction') }}</twig:GOV:Paragraph>
+            </twig:GOV:Details>
 
             {# Check answers text #}
             <p class="govuk-body"><strong>{{ 'weHaveListed' | trans(transOptions, 'common') }}</strong></p>

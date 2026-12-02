@@ -10,15 +10,10 @@
 
 {% block pageContent %}
 
-    <details class="govuk-details" data-module="govuk-details">
-        <summary class="govuk-details__summary">
-            <span class="govuk-details__summary-text">{{ 'overdueHelpTextHeader' | trans }}</span>
-        </summary>
-        <div class="govuk-details__text">
-            <p class="govuk-body">{{ 'overdueHelpTextParagraph1' | trans }}</p>
-            <p class="govuk-body">{{ 'overdueHelpTextParagraph2' | trans }}</p>
-        </div>
-    </details>
+    <twig:GOV:Details summary="{{ 'overdueHelpTextHeader' | trans }}">
+        <twig:GOV:Paragraph>{{ 'overdueHelpTextParagraph1' | trans({}, 'org-dashboard') }}</twig:GOV:Paragraph>
+        <twig:GOV:Paragraph>{{ 'overdueHelpTextParagraph2' | trans({}, 'org-dashboard') }}</twig:GOV:Paragraph>
+    </twig:GOV:Details>
 
     <form action="{{ path('org_dashboard') }}" method="GET">
         <div class="govuk-form-group">
