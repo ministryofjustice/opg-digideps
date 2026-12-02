@@ -22,6 +22,7 @@ resource "aws_rds_cluster" "cluster_serverless" {
   tags                                = var.tags
   iam_database_authentication_enabled = var.iam_database_authentication_enabled
   allow_major_version_upgrade         = var.allow_major_version_upgrade
+  enabled_cloudwatch_logs_exports     = ["postgresql"]
 
   serverlessv2_scaling_configuration {
     min_capacity = var.min_acu
