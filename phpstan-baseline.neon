@@ -127,84 +127,6 @@ parameters:
 			path: api/app/src/Command/ProcessLayCSVCommand.php
 
 		-
-			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 2
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Binary operation "\+\=" between mixed and int\<0, max\> results in an error\.$#'
-			identifier: assignOp.invalid
-			count: 2
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Binary operation "\+\=" between mixed and mixed results in an error\.$#'
-			identifier: assignOp.invalid
-			count: 2
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Cannot access offset ''count'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Cannot access offset ''messages'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Cannot access offset mixed on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#1 \$args of method Aws\\S3\\S3Client\:\:getObject\(\) expects array\{Bucket\?\: string, IfMatch\?\: string, IfModifiedSince\?\: DateTimeInterface\|int\|string, IfNoneMatch\?\: string, IfUnmodifiedSince\?\: DateTimeInterface\|int\|string, Key\?\: string, Range\?\: string, ResponseCacheControl\?\: string, \.\.\., \.\.\.\}, array\{Bucket\: array\|bool\|float\|int\|string\|UnitEnum\|null, Key\: mixed, SaveAs\: non\-falsy\-string\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#2 \$array of function implode expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 4
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, array\|bool\|float\|int\|string\|UnitEnum\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#4 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
 			message: '#^Part \$limit \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
 			count: 1
@@ -229,27 +151,15 @@ parameters:
 			path: api/app/src/Command/UserRetentionPolicyCommand.php
 
 		-
-			message: '#^Property OPG\\Digideps\\Backend\\Command\\UserRetentionPolicyCommand\:\:\$excludedUsers \(array\) does not accept mixed\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: api/app/src/Command/UserRetentionPolicyCommand.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Backend\\Controller\\AccountController\:\:decode\(\) should return T of OPG\\Digideps\\Common\\Account\\AccountRequest\|OPG\\Digideps\\Common\\Account\\PasswordRequest\|OPG\\Digideps\\Common\\Account\\ResetRequest but returns OPG\\Digideps\\Common\\Account\\AccountRequest\|OPG\\Digideps\\Common\\Account\\PasswordRequest\|OPG\\Digideps\\Common\\Account\\ResetRequest\.$#'
-			identifier: return.type
-			count: 1
-			path: api/app/src/Controller/AccountController.php
-
-		-
 			message: '#^Cannot access property \$headers on mixed\.$#'
 			identifier: property.nonObject
-			count: 2
+			count: 1
 			path: api/app/src/Controller/AuthController.php
 
 		-
 			message: '#^Cannot call method set\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: api/app/src/Controller/AuthController.php
 
 		-
@@ -341,36 +251,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: api/app/src/Controller/CoDeputyController.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Backend\\Controller\\JWTController\:\:\$authService is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: api/app/src/Controller/JWTController.php
-
-		-
-			message: '#^Method Doctrine\\Persistence\\ObjectManager\:\:flush\(\) invoked with 1 parameter, 0 required\.$#'
-			identifier: arguments.count
-			count: 2
-			path: api/app/src/Controller/NoteController.php
-
-		-
-			message: '#^Parameter \#2 \$category of class OPG\\Digideps\\Backend\\Entity\\Note constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Controller/NoteController.php
-
-		-
-			message: '#^Parameter \#3 \$title of class OPG\\Digideps\\Backend\\Entity\\Note constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Controller/NoteController.php
-
-		-
-			message: '#^Parameter \#4 \$content of class OPG\\Digideps\\Backend\\Entity\\Note constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Controller/NoteController.php
 
 		-
 			message: '#^Call to an undefined method Doctrine\\ORM\\EntityRepository\<OPG\\Digideps\\Backend\\Entity\\Client\>\:\:findByCaseNumber\(\)\.$#'
@@ -1627,12 +1507,6 @@ parameters:
 			path: api/app/src/Controller/SelfRegisterController.php
 
 		-
-			message: '#^Cannot call method setIsPrimary\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/src/Controller/SelfRegisterController.php
-
-		-
 			message: '#^Cannot call method setPreRegisterValidatedDate\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -2151,18 +2025,6 @@ parameters:
 		-
 			message: '#^Property OPG\\Digideps\\Backend\\Entity\\User\:\:\$active \(bool\|null\) is never assigned null so it can be removed from the property type\.$#'
 			identifier: property.unusedType
-			count: 1
-			path: api/app/src/Entity/User.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Backend\\Entity\\User\:\:\$deletionProtection \(bool\|null\) is never assigned bool so it can be removed from the property type\.$#'
-			identifier: property.unusedType
-			count: 1
-			path: api/app/src/Entity/User.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Backend\\Entity\\User\:\:\$deletionProtection is never read, only written\.$#'
-			identifier: property.onlyWritten
 			count: 1
 			path: api/app/src/Entity/User.php
 
@@ -2965,12 +2827,6 @@ parameters:
 			path: api/app/src/Repository/MoneyTransactionShortRepository.php
 
 		-
-			message: '#^Class OPG\\Digideps\\Backend\\Repository\\NoteRepository extends generic class Doctrine\\Bundle\\DoctrineBundle\\Repository\\ServiceEntityRepository but does not specify its types\: T$#'
-			identifier: missingType.generics
-			count: 1
-			path: api/app/src/Repository/NoteRepository.php
-
-		-
 			message: '#^Call to an undefined method Doctrine\\ORM\\Query\\Filter\\SQLFilter\:\:disableForEntity\(\)\.$#'
 			identifier: method.notFound
 			count: 4
@@ -3200,12 +3056,6 @@ parameters:
 
 		-
 			message: '#^Method OPG\\Digideps\\Backend\\Repository\\UserRepository\:\:getAllAdminAccountsUsedWithin\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: api/app/src/Repository/UserRepository.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Backend\\Repository\\UserRepository\:\:getAllDeletionProtectedAccounts\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: api/app/src/Repository/UserRepository.php
@@ -4243,48 +4093,6 @@ parameters:
 			path: api/app/src/Service/Formatter/RestFormatter.php
 
 		-
-			message: '#^Cannot access offset ''e'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/src/Service/JWT/JWTService.php
-
-		-
-			message: '#^Cannot access offset ''n'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/src/Service/JWT/JWTService.php
-
-		-
-			message: '#^Cannot access offset ''rsa'' on array\|false\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: api/app/src/Service/JWT/JWTService.php
-
-		-
-			message: '#^Parameter \#1 \$contents of static method Lcobucci\\JWT\\Signer\\Key\\InMemory\:\:plainText\(\) expects non\-empty\-string, string given\.$#'
-			identifier: argument.type
-			count: 3
-			path: api/app/src/Service/JWT/JWTService.php
-
-		-
-			message: '#^Parameter \#1 \$key of function openssl_pkey_get_details expects OpenSSLAsymmetricKey, OpenSSLAsymmetricKey\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Service/JWT/JWTService.php
-
-		-
-			message: '#^Parameter \#1 \$string of function base64_decode expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 3
-			path: api/app/src/Service/JWT/JWTService.php
-
-		-
-			message: '#^Parameter \#1 \$string of function base64_encode expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: api/app/src/Service/JWT/JWTService.php
-
-		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
 			count: 1
@@ -4751,12 +4559,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: api/app/src/Service/RestHandler/Report/DeputyCostsReportUpdateHandler.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Backend\\Service\\SecretManagerService\:\:getSecret\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: api/app/src/Service/SecretManagerService.php
 
 		-
 			message: '#^Call to an undefined method object\:\:setTime\(\)\.$#'
@@ -8475,7 +8277,7 @@ parameters:
 		-
 			message: '#^Cannot access constant ADMIN_ROLES on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: classConstant.nonObject
-			count: 6
+			count: 5
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
@@ -8703,7 +8505,7 @@ parameters:
 		-
 			message: '#^Cannot call method getUserRole\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 11
+			count: 10
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
@@ -8727,7 +8529,7 @@ parameters:
 		-
 			message: '#^Cannot call method setDeletedAt\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
@@ -8763,12 +8565,6 @@ parameters:
 		-
 			message: '#^Method Doctrine\\Persistence\\ObjectManager\:\:flush\(\) invoked with 1 parameter, 0 required\.$#'
 			identifier: arguments.count
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\BaseFeatureContext\:\:aLayDeputyTriesToLoginWithTheirEmailAddress\(\) has parameter \$isPrimary with no type specified\.$#'
-			identifier: missingType.parameter
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
@@ -9043,25 +8839,7 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\BaseFeatureContext\:\:theyChooseTheirDischargedClient\(\) has parameter \$isPrimary with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\BaseFeatureContext\:\:theyChooseTheirFirstClient\(\) has parameter \$isPrimary with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
-
-		-
 			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\BaseFeatureContext\:\:theyDischargeTheDeputyFromNonPrimaryClient\(\) has parameter \$countOfClientAccounts with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\BaseFeatureContext\:\:theyShouldBeOnThatClientSDashboard\(\) has parameter \$isPrimary with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
@@ -9117,7 +8895,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$clientId of method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\BaseFeatureContext\:\:getAdminClientDetailsUrl\(\) expects int, int\|null given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
@@ -9189,13 +8967,13 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$object of method Doctrine\\Persistence\\ObjectManager\:\:detach\(\) expects object, OPG\\Digideps\\Backend\\Entity\\Client\|null given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
 			message: '#^Parameter \#1 \$object of method Doctrine\\Persistence\\ObjectManager\:\:persist\(\) expects object, OPG\\Digideps\\Backend\\Entity\\Client\|null given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
@@ -9567,7 +9345,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of function in_array expects array, mixed given\.$#'
 			identifier: argument.type
-			count: 6
+			count: 5
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
@@ -9884,12 +9662,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$email of method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\:\:setUserEmail\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Common/UserDetails.php
-
-		-
-			message: '#^Parameter \#1 \$isPrimary of method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\:\:setIsPrimary\(\) expects bool\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Common/UserDetails.php
@@ -15583,12 +15355,6 @@ parameters:
 			path: api/app/tests/Integration/ApiIntegrationTestCase.php
 
 		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\v2\\Registration\\DeputyshipProcessing\\DeputyshipsCSVIngester\|PHPUnit\\Framework\\MockObject\\MockObject\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: api/app/tests/Integration/Command/IngestDeputyshipsCSVCommandTest.php
-
-		-
 			message: '#^Return type of call to method PHPUnit\\Framework\\TestCase\:\:createMock\(\) contains unresolvable type\.$#'
 			identifier: method.unresolvableReturnType
 			count: 1
@@ -15634,12 +15400,6 @@ parameters:
 			message: '#^Cannot access offset ''success'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
-			path: api/app/tests/Integration/Controller/AbstractTestController.php
-
-		-
-			message: '#^Cannot call method createNewJWT\(\) on OPG\\Digideps\\Backend\\Service\\JWT\\JWTService\|null\.$#'
-			identifier: method.nonObject
-			count: 1
 			path: api/app/tests/Integration/Controller/AbstractTestController.php
 
 		-
@@ -15781,12 +15541,6 @@ parameters:
 			path: api/app/tests/Integration/Controller/AbstractTestController.php
 
 		-
-			message: '#^Static property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\AbstractTestController\:\:\$jwtService \(OPG\\Digideps\\Backend\\Service\\JWT\\JWTService\|null\) does not accept object\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: api/app/tests/Integration/Controller/AbstractTestController.php
-
-		-
 			message: '#^Call to an undefined method object\:\:expire\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -15897,7 +15651,7 @@ parameters:
 		-
 			message: '#^Binary operation "\." between ''/client/'' and mixed results in an error\.$#'
 			identifier: binaryOp.invalid
-			count: 7
+			count: 4
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
 
 		-
@@ -15909,7 +15663,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Doctrine\\ORM\\EntityRepository\<OPG\\Digideps\\Backend\\Entity\\User\>\:\:findOneByEmail\(\)\.$#'
 			identifier: method.notFound
-			count: 4
+			count: 3
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
 
 		-
@@ -16017,7 +15771,7 @@ parameters:
 		-
 			message: '#^Cannot call method getId\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 10
+			count: 5
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
 
 		-
@@ -16045,27 +15799,15 @@ parameters:
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
 
 		-
-			message: '#^Cannot call method getUsers\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Controller/ClientControllerTest.php
-
-		-
 			message: '#^Parameter \#1 \$user of method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:createClient\(\) expects OPG\\Digideps\\Backend\\Entity\\User\|null, mixed given\.$#'
 			identifier: argument.type
-			count: 3
-			path: api/app/tests/Integration/Controller/ClientControllerTest.php
-
-		-
-			message: '#^Parameter \#1 \$userId of method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:addUserToOrganisation\(\) expects int, mixed given\.$#'
-			identifier: argument.type
-			count: 1
+			count: 2
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
 
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 2
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
 
 		-
@@ -16094,18 +15836,6 @@ parameters:
 
 		-
 			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\ClientControllerTest\:\:\$deputy4 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/ClientControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\ClientControllerTest\:\:\$pa1 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/ClientControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\ClientControllerTest\:\:\$pa1Client1 has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
 			path: api/app/tests/Integration/Controller/ClientControllerTest.php
@@ -16261,12 +15991,6 @@ parameters:
 			path: api/app/tests/Integration/Controller/DocumentControllerTest.php
 
 		-
-			message: '#^Cannot call method getId\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Controller/DocumentControllerTest.php
-
-		-
 			message: '#^Constant API_TOKEN_DEPUTY not found\.$#'
 			identifier: constant.notFound
 			count: 7
@@ -16303,42 +16027,6 @@ parameters:
 			path: api/app/tests/Integration/Controller/DocumentControllerTest.php
 
 		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\DocumentControllerTest\:\:\$document2 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/DocumentControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\DocumentControllerTest\:\:\$document3 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/DocumentControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\DocumentControllerTest\:\:\$repo \(OPG\\Digideps\\Backend\\Repository\\DocumentRepository\) does not accept Doctrine\\ORM\\EntityRepository\<OPG\\Digideps\\Backend\\Entity\\Report\\Document\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: api/app/tests/Integration/Controller/DocumentControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\DocumentControllerTest\:\:\$report2 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/DocumentControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\DocumentControllerTest\:\:\$reportSubmission2 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/DocumentControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\DocumentControllerTest\:\:\$tokenDeputy has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/DocumentControllerTest.php
-
-		-
 			message: '#^Cannot access offset ''errors'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -16369,96 +16057,6 @@ parameters:
 			path: api/app/tests/Integration/Controller/HealthControllerTest.php
 
 		-
-			message: '#^Cannot access offset ''code'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Cannot access offset ''data'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Cannot access offset ''email'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Cannot access offset ''id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Cannot access offset ''success'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\JsonHttpTestClient\:\:assertEndpointNeedsAuth\(\) has parameter \$authToken with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\JsonHttpTestClient\:\:assertEndpointNeedsAuth\(\) has parameter \$method with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\JsonHttpTestClient\:\:assertEndpointNeedsAuth\(\) has parameter \$uri with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\JsonHttpTestClient\:\:assertJsonRequest\(\) has parameter \$method with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\JsonHttpTestClient\:\:assertJsonRequest\(\) has parameter \$uri with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\JsonHttpTestClient\:\:assertJsonRequest\(\) should return array but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Parameter \#1 \$assertion of function assert expects bool\|string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Parameter \#1 \$method of method Symfony\\Component\\BrowserKit\\AbstractBrowser\:\:request\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Parameter \#2 \$uri of method Symfony\\Component\\BrowserKit\\AbstractBrowser\:\:request\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
-			message: '#^Parameter \#6 \$content of method Symfony\\Component\\BrowserKit\\AbstractBrowser\:\:request\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Controller/JsonHttpTestClient.php
-
-		-
 			message: '#^Cannot call method getId\(\) on OPG\\Digideps\\Backend\\Entity\\Report\\MoneyReceivedOnClientsBehalf\|false\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -16469,270 +16067,6 @@ parameters:
 			identifier: method.nonObject
 			count: 2
 			path: api/app/tests/Integration/Controller/MoneyReceivedOnOthersBehalfControllerTest.php
-
-		-
-			message: '#^Binary operation "\." between ''/note/'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 2
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Call to an undefined method Doctrine\\ORM\\EntityRepository\<OPG\\Digideps\\Backend\\Entity\\User\>\:\:findOneByEmail\(\)\.$#'
-			identifier: method.notFound
-			count: 4
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot access offset ''category'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot access offset ''content'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot access offset ''created_by'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot access offset ''created_on'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot access offset ''email'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot access offset ''id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot access offset ''title'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot call method addClient\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot call method getCategory\(\) on OPG\\Digideps\\Backend\\Entity\\Note\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot call method getContent\(\) on OPG\\Digideps\\Backend\\Entity\\Note\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot call method getCreatedOn\(\) on OPG\\Digideps\\Backend\\Entity\\Note\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot call method getId\(\) on OPG\\Digideps\\Backend\\Entity\\Note\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot call method getId\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 5
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot call method getTimestamp\(\) on DateTime\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Cannot call method getTitle\(\) on OPG\\Digideps\\Backend\\Entity\\Note\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:testAdd\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:testDeleteCreator\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:testgetOneById\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:testupdateNote\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Parameter \#1 \$datetime of function strtotime expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Parameter \#1 \$user of method OPG\\Digideps\\Backend\\Entity\\Client\:\:addUser\(\) expects OPG\\Digideps\\Backend\\Entity\\User, OPG\\Digideps\\Backend\\Entity\\User\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Parameter \#1 \$user of method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:createClient\(\) expects OPG\\Digideps\\Backend\\Entity\\User\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 4
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Parameter \#1 \$userId of method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:addUserToOrganisation\(\) expects int, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Parameter \#2 \$createdBy of method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:createNote\(\) expects OPG\\Digideps\\Backend\\Entity\\User, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$client1 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$deputy1 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$pa1 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$pa1Client1 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$pa1Client1Note1 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$pa1Client2 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$pa2 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$pa3 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$pa3Client1 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$tokenAdmin has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$tokenDeputy has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$tokenPa has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$tokenPa2 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$tokenPa3 has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Static property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$client1 is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Static property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$pa1Client2 is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Static property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$pa3Client1 is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
-
-		-
-			message: '#^Static property Tests\\OPG\\Digideps\\Backend\\Integration\\Controller\\NoteControllerTest\:\:\$tokenDeputy is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: api/app/tests/Integration/Controller/NoteControllerTest.php
 
 		-
 			message: '#^Call to an undefined method Doctrine\\ORM\\EntityRepository\<OPG\\Digideps\\Backend\\Entity\\User\>\:\:findOneByEmail\(\)\.$#'
@@ -16945,12 +16279,6 @@ parameters:
 			path: api/app/tests/Integration/Controller/SelfRegisterControllerTest.php
 
 		-
-			message: '#^Cannot access offset ''is_primary'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/SelfRegisterControllerTest.php
-
-		-
 			message: '#^Cannot access offset ''pre_register_validated_date'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -16988,12 +16316,6 @@ parameters:
 
 		-
 			message: '#^Cannot call method getFirstname\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: api/app/tests/Integration/Controller/SelfRegisterControllerTest.php
-
-		-
-			message: '#^Cannot call method getIsPrimary\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 2
 			path: api/app/tests/Integration/Controller/SelfRegisterControllerTest.php
@@ -17144,12 +16466,6 @@ parameters:
 
 		-
 			message: '#^Cannot access offset ''id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Controller/UserControllerTest.php
-
-		-
-			message: '#^Cannot access offset ''is_primary'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: api/app/tests/Integration/Controller/UserControllerTest.php
@@ -18073,12 +17389,6 @@ parameters:
 			path: api/app/tests/Integration/ControllerReport/ReportControllerTest.php
 
 		-
-			message: '#^Cannot call method getId\(\) on OPG\\Digideps\\Backend\\Entity\\Report\\Report\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/ControllerReport/ReportControllerTest.php
-
-		-
 			message: '#^Cannot call method getInformation\(\) on OPG\\Digideps\\Backend\\Entity\\Report\\ChecklistInformation\|null\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -18127,12 +17437,6 @@ parameters:
 			path: api/app/tests/Integration/ControllerReport/ReportControllerTest.php
 
 		-
-			message: '#^Parameter \#1 \$wishToProvideDocumentation of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setWishToProvideDocumentation\(\) expects string\|null, true given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/ControllerReport/ReportControllerTest.php
-
-		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
 			identifier: argument.type
 			count: 4
@@ -18140,12 +17444,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/ControllerReport/ReportControllerTest.php
-
-		-
-			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/tests/Integration/ControllerReport/ReportControllerTest.php
@@ -18829,24 +18127,6 @@ parameters:
 			path: api/app/tests/Integration/Fixtures.php
 
 		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:createNote\(\) has parameter \$cat with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Integration/Fixtures.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:createNote\(\) has parameter \$content with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Integration/Fixtures.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:createNote\(\) has parameter \$title with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Integration/Fixtures.php
-
-		-
 			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Integration\\Fixtures\:\:createReportExpense\(\) has parameter \$type with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
@@ -18889,25 +18169,7 @@ parameters:
 			path: api/app/tests/Integration/Fixtures.php
 
 		-
-			message: '#^Parameter \#2 \$category of class OPG\\Digideps\\Backend\\Entity\\Note constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Fixtures.php
-
-		-
 			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Fixtures.php
-
-		-
-			message: '#^Parameter \#3 \$title of class OPG\\Digideps\\Backend\\Entity\\Note constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/Fixtures.php
-
-		-
-			message: '#^Parameter \#4 \$content of class OPG\\Digideps\\Backend\\Entity\\Note constructor expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/tests/Integration/Fixtures.php
@@ -19903,50 +19165,8 @@ parameters:
 			path: api/app/tests/Unit/Factory/OrganisationFactoryTest.php
 
 		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\Repository\\ClientRepository\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/Model/DeputyshipProcessingLookupCacheTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\Repository\\CourtOrderRepository\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/Model/DeputyshipProcessingLookupCacheTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\Repository\\DeputyRepository\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/Model/DeputyshipProcessingLookupCacheTest.php
-
-		-
-			message: '#^Cannot call method method\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: api/app/tests/Unit/Model/DeputyshipProcessingLookupCacheTest.php
-
-		-
-			message: '#^Cannot call method willReturn\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: api/app/tests/Unit/Model/DeputyshipProcessingLookupCacheTest.php
-
-		-
-			message: '#^Call to an undefined method Doctrine\\ORM\\EntityManagerInterface\:\:method\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: api/app/tests/Unit/Repository/SatisfactionRepositoryTest.php
-
-		-
 			message: '#^Cannot access offset ''count'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: api/app/tests/Unit/Repository/SatisfactionRepositoryTest.php
-
-		-
-			message: '#^Cannot call method willReturn\(\) on mixed\.$#'
-			identifier: method.nonObject
 			count: 2
 			path: api/app/tests/Unit/Repository/SatisfactionRepositoryTest.php
 
@@ -20093,54 +19313,6 @@ parameters:
 			identifier: assign.propertyType
 			count: 1
 			path: api/app/tests/Unit/Service/RequestIdLoggerProcessorTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\Repository\\DeputyRepository\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 6
-			path: api/app/tests/Unit/Service/UserDeputyServiceTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\Repository\\UserRepository\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 5
-			path: api/app/tests/Unit/Service/UserDeputyServiceTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\Service\\DeputyService\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/Service/UserDeputyServiceTest.php
-
-		-
-			message: '#^Call to an undefined method Psr\\Log\\LoggerInterface\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/Service/UserDeputyServiceTest.php
-
-		-
-			message: '#^Cannot call method method\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 13
-			path: api/app/tests/Unit/Service/UserDeputyServiceTest.php
-
-		-
-			message: '#^Cannot call method willReturn\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 6
-			path: api/app/tests/Unit/Service/UserDeputyServiceTest.php
-
-		-
-			message: '#^Cannot call method willReturnCallback\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: api/app/tests/Unit/Service/UserDeputyServiceTest.php
-
-		-
-			message: '#^Cannot call method with\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 7
-			path: api/app/tests/Unit/Service/UserDeputyServiceTest.php
 
 		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''OPG\\\\Digideps\\\\Backend\\\\Service\\\\Stats\\\\Query\\\\Query'' and OPG\\Digideps\\Backend\\Service\\Stats\\Query\\Query will always evaluate to true\.$#'
@@ -20341,26 +19513,8 @@ parameters:
 			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/CourtOrderAndDeputyCandidatesFactoryTest.php
 
 		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\Domain\\Deputyship\\DeputyshipCandidatesConverter\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
-
-		-
 			message: '#^Cannot access property \$orderUid on mixed\.$#'
 			identifier: property.nonObject
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
-
-		-
-			message: '#^Cannot call method method\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
-
-		-
-			message: '#^Cannot call method willReturnCallback\(\) on mixed\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
 
@@ -20407,46 +19561,10 @@ parameters:
 			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipCandidatesGroupTest.php
 
 		-
-			message: '#^Parameter \#1 \$candidates of class OPG\\Digideps\\Backend\\v2\\Registration\\DeputyshipProcessing\\DeputyshipCandidatesSelectorResult constructor expects Traversable\<mixed, array\<string, mixed\>\>, ArrayIterator\<int, OPG\\Digideps\\Backend\\Entity\\Staging\\StagingSelectedCandidate&PHPUnit\\Framework\\MockObject\\MockObject\> given\.$#'
-			identifier: argument.type
-			count: 2
-			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVIngesterTest.php
-
-		-
 			message: '#^Return type of call to method PHPUnit\\Framework\\TestCase\:\:createMock\(\) contains unresolvable type\.$#'
 			identifier: method.unresolvableReturnType
 			count: 1
 			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVIngesterTest.php
-
-		-
-			message: '#^Call to an undefined method Doctrine\\ORM\\EntityManager\|PHPUnit\\Framework\\MockObject\\MockObject\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 6
-			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVLoaderTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\v2\\CSV\\CSVChunkerFactory\|PHPUnit\\Framework\\MockObject\\MockObject\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVLoaderTest.php
-
-		-
-			message: '#^Call to an undefined method Psr\\Log\\LoggerInterface\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsIngestResultRecorderTest.php
-
-		-
-			message: '#^Cannot call method method\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsIngestResultRecorderTest.php
-
-		-
-			message: '#^Cannot call method willReturnCallback\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsIngestResultRecorderTest.php
 
 		-
 			message: '#^Method OPG\\Digideps\\Backend\\v2\\Registration\\SelfRegistration\\Factory\\LayDeputyshipDtoCollectionAssemblerFactory\:\:create\(\) invoked with 1 parameter, 0 required\.$#'
@@ -20483,60 +19601,6 @@ parameters:
 			identifier: method.nonObject
 			count: 5
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayClientMatcherTest.php
-
-		-
-			message: '#^Call to an undefined method Doctrine\\ORM\\EntityManagerInterface\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 5
-			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipProcessorTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\Repository\\UserRepository\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipProcessorTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\v2\\Assembler\\ClientAssembler\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipProcessorTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Backend\\v2\\Registration\\Uploader\\LayClientMatcher\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipProcessorTest.php
-
-		-
-			message: '#^Call to an undefined method Psr\\Log\\LoggerInterface\:\:expects\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipProcessorTest.php
-
-		-
-			message: '#^Cannot call method method\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 11
-			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipProcessorTest.php
-
-		-
-			message: '#^Cannot call method willReturn\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 5
-			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipProcessorTest.php
-
-		-
-			message: '#^Cannot call method willThrowException\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipProcessorTest.php
-
-		-
-			message: '#^Cannot call method with\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 5
-			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipProcessorTest.php
 
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
@@ -20653,50 +19717,8 @@ parameters:
 			path: client/app/config/bootstrap.php
 
 		-
-			message: '#^Cannot access offset ''events'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Command/CheckCSVUploadedCommand.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Command\\CheckCSVUploadedCommand\:\:alertNoCSVsWereUploaded\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Command/CheckCSVUploadedCommand.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Command\\CheckCSVUploadedCommand\:\:checkCsvsHaveBeenUploadedAndAlert\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Command/CheckCSVUploadedCommand.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Command\\CheckCSVUploadedCommand\:\:getLogEvents\(\) should return array\|int but returns mixed\.$#'
 			identifier: return.type
-			count: 1
-			path: client/app/src/Command/CheckCSVUploadedCommand.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Command\\CheckCSVUploadedCommand\:\:getLogStreams\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Command/CheckCSVUploadedCommand.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Command\\CheckCSVUploadedCommand\:\:postSlackMessage\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Command/CheckCSVUploadedCommand.php
-
-		-
-			message: '#^Parameter \#1 \$apiToken of method OPG\\Digideps\\Frontend\\Service\\Client\\Slack\\ClientFactory\:\:createClient\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Command/CheckCSVUploadedCommand.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_column expects array, mixed given\.$#'
-			identifier: argument.type
 			count: 1
 			path: client/app/src/Command/CheckCSVUploadedCommand.php
 
@@ -20813,120 +19835,6 @@ parameters:
 			identifier: method.void
 			count: 1
 			path: client/app/src/Command/ProcessLayCSVCommand.php
-
-		-
-			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 2
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Binary operation "\+\=" between mixed and int\<0, max\> results in an error\.$#'
-			identifier: assignOp.invalid
-			count: 2
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Binary operation "\+\=" between mixed and mixed results in an error\.$#'
-			identifier: assignOp.invalid
-			count: 2
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Cannot access offset ''count'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Cannot access offset ''messages'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Cannot access offset mixed on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Cannot call method getData\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Cannot call method setOptionalColumns\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Cannot call method setUnexpectedColumns\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Command\\ProcessOrgCSVCommand\:\:csvToArray\(\) should return array but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#1 \$args of method Aws\\S3\\S3Client\:\:getObject\(\) expects array\{Bucket\?\: string, IfMatch\?\: string, IfModifiedSince\?\: DateTimeInterface\|int\|string, IfNoneMatch\?\: string, IfUnmodifiedSince\?\: DateTimeInterface\|int\|string, Key\?\: string, Range\?\: string, ResponseCacheControl\?\: string, \.\.\., \.\.\.\}, array\{Bucket\: array\|bool\|float\|int\|string\|UnitEnum\|null, Key\: array\|bool\|float\|int\|string\|UnitEnum\|null, SaveAs\: non\-falsy\-string\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_chunk expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#2 \$array of function implode expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#2 \$email of method OPG\\Digideps\\Frontend\\Command\\ProcessOrgCSVCommand\:\:process\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, array\|bool\|float\|int\|string\|UnitEnum\|null given\.$#'
-			identifier: argument.type
-			count: 3
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, array\|bool\|float\|int\|string\|UnitEnum\|null given\.$#'
-			identifier: argument.type
-			count: 2
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Command\\ProcessOrgCSVCommand\:\:\$redis is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Command\\ProcessOrgCSVCommand\:\:\$workspace is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: client/app/src/Command/ProcessOrgCSVCommand.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
@@ -21339,7 +20247,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Symfony\\Contracts\\EventDispatcher\\EventDispatcherInterface\:\:addListener\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 1
 			path: client/app/src/Controller/Admin/IndexController.php
 
 		-
@@ -21351,13 +20259,13 @@ parameters:
 		-
 			message: '#^Cannot call method getUser\(\) on Symfony\\Component\\Security\\Core\\Authentication\\Token\\TokenInterface\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 2
 			path: client/app/src/Controller/Admin/IndexController.php
 
 		-
 			message: '#^Cannot call method getUserIdentifier\(\) on Symfony\\Component\\Security\\Core\\User\\UserInterface\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: client/app/src/Controller/Admin/IndexController.php
 
 		-
@@ -21381,7 +20289,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$args of method Aws\\S3\\S3Client\:\:getObject\(\) expects array\{Bucket\?\: string, IfMatch\?\: string, IfModifiedSince\?\: DateTimeInterface\|int\|string, IfNoneMatch\?\: string, IfUnmodifiedSince\?\: DateTimeInterface\|int\|string, Key\?\: string, Range\?\: string, ResponseCacheControl\?\: string, \.\.\., \.\.\.\}, array\{Bucket\: array\|bool\|float\|int\|string\|UnitEnum\|null, Key\: array\|bool\|float\|int\|string\|UnitEnum\|null\} given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: client/app/src/Controller/Admin/IndexController.php
 
 		-
@@ -22025,54 +20933,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: client/app/src/Controller/Org/IndexController.php
-
-		-
-			message: '#^Binary operation "\." between ''client/'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: client/app/src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Call to an undefined method Symfony\\Component\\HttpFoundation\\Session\\SessionInterface\:\:getFlashBag\(\)\.$#'
-			identifier: method.notFound
-			count: 4
-			path: client/app/src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Cannot call method add\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 4
-			path: client/app/src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Cannot call method getClient\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: client/app/src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Parameter \#1 \$client of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\ClientApi\:\:generateClientProfileLink\(\) expects OPG\\Digideps\\Frontend\\Entity\\Client, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: client/app/src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Parameter \#2 \$mixed of method OPG\\Digideps\\Frontend\\Service\\Client\\RestClient\:\:post\(\) expects array\|object\|string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Parameter \#2 \$mixed of method OPG\\Digideps\\Frontend\\Service\\Client\\RestClient\:\:put\(\) expects array\|object\|string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Static property OPG\\Digideps\\Frontend\\Controller\\Org\\NoteController\:\:\$jmsGroups is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: client/app/src/Controller/Org/NoteController.php
 
 		-
 			message: '#^Binary operation "\+" between mixed and array results in an error\.$#'
@@ -22885,12 +21745,6 @@ parameters:
 			path: client/app/src/Controller/SettingsController.php
 
 		-
-			message: '#^Cannot call method isDeputyOrg\(\) on Symfony\\Component\\Security\\Core\\User\\UserInterface\|null\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: client/app/src/Controller/SettingsController.php
-
-		-
 			message: '#^Parameter \#2 \$mixed of method OPG\\Digideps\\Frontend\\Service\\Client\\RestClient\:\:put\(\) expects array\|object\|string, string\|false given\.$#'
 			identifier: argument.type
 			count: 2
@@ -22941,12 +21795,6 @@ parameters:
 		-
 			message: '#^Cannot access offset ''satisfaction'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Controller/UserResearchController.php
-
-		-
-			message: '#^Cannot call method isLayDeputy\(\) on Symfony\\Component\\Security\\Core\\User\\UserInterface\|null\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: client/app/src/Controller/UserResearchController.php
 
@@ -23117,48 +21965,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: client/app/src/Entity/DocumentInterface.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\Note\:\:__construct\(\) has parameter \$category with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: client/app/src/Entity/Note.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\Note\:\:__construct\(\) has parameter \$content with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: client/app/src/Entity/Note.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\Note\:\:__construct\(\) has parameter \$title with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: client/app/src/Entity/Note.php
-
-		-
-			message: '#^Parameter \#1 \$category of method OPG\\Digideps\\Frontend\\Entity\\Note\:\:setCategory\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Entity/Note.php
-
-		-
-			message: '#^Parameter \#1 \$content of method OPG\\Digideps\\Frontend\\Entity\\Note\:\:setContent\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Entity/Note.php
-
-		-
-			message: '#^Parameter \#1 \$title of method OPG\\Digideps\\Frontend\\Entity\\Note\:\:setTitle\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Entity/Note.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Entity\\Note\:\:\$categories has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: client/app/src/Entity/Note.php
 
 		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\Organisation\:\:getEmailIdentifierDisplay\(\) has no return type specified\.$#'
@@ -24577,12 +23383,6 @@ parameters:
 			path: client/app/src/Entity/UserResearch/UserResearchResponse.php
 
 		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\UserResearch\\UserResearchResponse\:\:getResearchType\(\) should return OPG\\Digideps\\Frontend\\Entity\\UserResearch\\ResearchType but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: client/app/src/Entity/UserResearch/UserResearchResponse.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\UserResearch\\UserResearchResponse\:\:getSatisfaction\(\) should return OPG\\Digideps\\Frontend\\Entity\\Report\\Satisfaction but returns mixed\.$#'
 			identifier: return.type
 			count: 1
@@ -24590,12 +23390,6 @@ parameters:
 
 		-
 			message: '#^Property OPG\\Digideps\\Frontend\\Entity\\UserResearch\\UserResearchResponse\:\:\$created has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: client/app/src/Entity/UserResearch/UserResearchResponse.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Entity\\UserResearch\\UserResearchResponse\:\:\$researchType has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
 			path: client/app/src/Entity/UserResearch/UserResearchResponse.php
@@ -25537,18 +24331,6 @@ parameters:
 			path: client/app/src/Form/FeedbackReportType.php
 
 		-
-			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: client/app/src/Form/Org/NoteType.php
-
-		-
-			message: '#^Binary operation "\." between ''form\.category…'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: client/app/src/Form/Org/NoteType.php
-
-		-
 			message: '#^Cannot call method getActive\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -25993,78 +24775,6 @@ parameters:
 			path: client/app/src/Mapper/DateRangeQuery.php
 
 		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Model\\Email\:\:getFromEmailNotifyID\(\) should return string\|null but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Model\\Email\:\:getFromName\(\) should return string but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Model\\Email\:\:getParameters\(\) should return array\|null but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Model\\Email\:\:getSubject\(\) should return string but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Model\\Email\:\:getTemplate\(\) should return string\|null but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Model\\Email\:\:getToEmail\(\) should return string but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Model\\Email\:\:\$fromEmailNotifyID has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Model\\Email\:\:\$fromName has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Model\\Email\:\:\$parameters has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Model\\Email\:\:\$subject has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Model\\Email\:\:\$template has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Model\\Email\:\:\$toEmail has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: client/app/src/Model/Email.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Model\\EmailAttachment\:\:__construct\(\) has parameter \$content with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
@@ -26185,12 +24895,6 @@ parameters:
 			path: client/app/src/Resolver/SubSectionRoute/ProfCostsEstimateSubSectionRouteResolver.php
 
 		-
-			message: '#^Cannot call method getClient\(\) on OPG\\Digideps\\Frontend\\Entity\\Report\\Report\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: client/app/src/Security/DocumentVoter.php
-
-		-
 			message: '#^Cannot call method getId\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -26215,21 +24919,9 @@ parameters:
 			path: client/app/src/Security/LoginFormAuthenticator.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between ''edit\-note'' and ''edit\-note'' will always evaluate to true\.$#'
-			identifier: identical.alwaysTrue
-			count: 1
-			path: client/app/src/Security/NoteVoter.php
-
-		-
 			message: '#^Parameter \#1 \$data of function unserialize expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 2
-			path: client/app/src/Security/SessionAuthenticator.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Security\\SessionAuthenticator\:\:\$tokenStorage is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
 			path: client/app/src/Security/SessionAuthenticator.php
 
 		-
@@ -26325,12 +25017,6 @@ parameters:
 		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Audit\\AuditEvents\:\:userRemovedFromOrg\(\) should return array\<string\> but returns array\.$#'
 			identifier: return.type
-			count: 1
-			path: client/app/src/Service/Audit/AuditEvents.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_flip expects array\<int\|string\>, array\<string, mixed\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: client/app/src/Service/Audit/AuditEvents.php
 
@@ -26483,18 +25169,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: client/app/src/Service/Availability/SiriusApiAvailability.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\GovUK\\BankHolidaysAPIClient\:\:getBankHolidays\(\) should return array but returns mixed\.$#'
-			identifier: return.type
-			count: 1
-			path: client/app/src/Service/Client/GovUK/BankHolidaysAPIClient.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Service\\Client\\GovUK\\BankHolidaysAPIClient\:\:\$logger is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: client/app/src/Service/Client/GovUK/BankHolidaysAPIClient.php
 
 		-
 			message: '#^Cannot call method getUser\(\) on Symfony\\Component\\Security\\Core\\Authentication\\Token\\TokenInterface\|null\.$#'
@@ -26997,7 +25671,7 @@ parameters:
 		-
 			message: '#^Cannot access offset 0 on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
+			count: 1
 			path: client/app/src/Service/Client/RestClient.php
 
 		-
@@ -27009,17 +25683,11 @@ parameters:
 		-
 			message: '#^Cannot call method getHeader\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 2
-			path: client/app/src/Service/Client/RestClient.php
-
-		-
-			message: '#^Cannot call method getId\(\) on \(class\-string&T of mixed\)\|\(object&T of mixed\)\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: client/app/src/Service/Client/RestClient.php
 
 		-
-			message: '#^Cannot call method hasHeader\(\) on mixed\.$#'
+			message: '#^Cannot call method getId\(\) on \(class\-string&T of mixed\)\|\(object&T of mixed\)\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: client/app/src/Service/Client/RestClient.php
@@ -27164,12 +25832,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$string of function parse_str expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Client/RestClient.php
-
-		-
-			message: '#^Parameter \#1 \$threshold of class Symfony\\Component\\Security\\Core\\Exception\\TooManyLoginAttemptsAuthenticationException constructor expects int\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: client/app/src/Service/Client/RestClient.php
@@ -27781,19 +26443,7 @@ parameters:
 			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
 
 		-
-			message: '#^Cannot access offset ''deputyshipLength'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
-
-		-
 			message: '#^Cannot access offset ''email'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
-
-		-
-			message: '#^Cannot access offset ''hasAccessToVideoCallDevice'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
@@ -27811,32 +26461,8 @@ parameters:
 			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
 
 		-
-			message: '#^Cannot access offset ''researchType'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
-
-		-
-			message: '#^Cannot access offset ''satisfaction'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
-
-		-
 			message: '#^Cannot access offset ''score'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
-
-		-
-			message: '#^Cannot access offset ''user'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Csv\\UserResearchResponseCsvGenerator\:\:getCommaSeparatedTypesAgreedFromArrayData\(\) has no return type specified\.$#'
-			identifier: missingType.return
 			count: 1
 			path: client/app/src/Service/Csv/UserResearchResponseCsvGenerator.php
 
@@ -28615,30 +27241,6 @@ parameters:
 			path: client/app/src/Service/File/Verifier/VerificationStatus.php
 
 		-
-			message: '#^Parameter \#1 \$string of function strlen expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/HtmlToPdfGenerator.php
-
-		-
-			message: '#^Parameter \#3 \$value of function curl_setopt expects array\|string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/HtmlToPdfGenerator.php
-
-		-
-			message: '#^Parameter \#3 \$value of function curl_setopt expects bool, int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/HtmlToPdfGenerator.php
-
-		-
-			message: '#^Parameter \#3 \$value of function curl_setopt expects non\-empty\-string, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/HtmlToPdfGenerator.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Logger\:\:debug\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -28729,12 +27331,6 @@ parameters:
 			path: client/app/src/Service/Mailer/MailFactory.php
 
 		-
-			message: '#^Parameter \#1 \$toEmail of method OPG\\Digideps\\Frontend\\Model\\Email\:\:setToEmail\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Mailer/MailFactory.php
-
-		-
 			message: '#^Parameter \#1 \$value of function count expects array\|Countable, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -28748,18 +27344,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$loggedInUser of method OPG\\Digideps\\Frontend\\Service\\Audit\\AuditEvents\:\:emailSent\(\) expects OPG\\Digideps\\Frontend\\Entity\\User\|string\|null, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Mailer/MailSender.php
-
-		-
-			message: '#^Parameter \#2 \$templateId of method Alphagov\\Notifications\\Client\:\:sendEmail\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Mailer/MailSender.php
-
-		-
-			message: '#^Parameter \#3 \$personalisation of method Alphagov\\Notifications\\Client\:\:sendEmail\(\) expects array, array\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: client/app/src/Service/Mailer/MailSender.php
@@ -29093,12 +27677,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: client/app/src/Service/ReportSubmissionService.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\SecretManagerService\:\:getSecret\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/SecretManagerService.php
 
 		-
 			message: '#^Cannot cast mixed to int\.$#'
@@ -29919,13 +28497,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method PHPUnit\\Framework\\MockObject\\InvocationStubber\:\:with\(\)\.$#'
 			identifier: method.notFound
-			count: 34
-			path: client/app/tests/Unit/Service/Client/RestClientTest.php
-
-		-
-			message: '#^Cannot access offset ''ClientSecret'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
+			count: 31
 			path: client/app/tests/Unit/Service/Client/RestClientTest.php
 
 		-
@@ -29943,7 +28515,7 @@ parameters:
 		-
 			message: '#^Cannot call method willReturn\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 32
+			count: 29
 			path: client/app/tests/Unit/Service/Client/RestClientTest.php
 
 		-
@@ -29955,12 +28527,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \(mixed\) of echo cannot be converted to string\.$#'
 			identifier: echo.nonString
-			count: 1
-			path: client/app/tests/Unit/Service/Client/RestClientTest.php
-
-		-
-			message: '#^Parameter \#3 \$body of class GuzzleHttp\\Psr7\\Response constructor expects Psr\\Http\\Message\\StreamInterface\|resource\|string\|null, string\|false given\.$#'
-			identifier: argument.type
 			count: 1
 			path: client/app/tests/Unit/Service/Client/RestClientTest.php
 
@@ -30253,27 +28819,9 @@ parameters:
 			path: client/app/tests/Unit/Service/Mailer/MailFactoryTest.php
 
 		-
-			message: '#^Cannot call method getFromEmailNotifyID\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/tests/Unit/Service/Mailer/MailFactoryTest.php
-
-		-
-			message: '#^Cannot call method getFromName\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/tests/Unit/Service/Mailer/MailFactoryTest.php
-
-		-
 			message: '#^Cannot call method willReturn\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 2
-			path: client/app/tests/Unit/Service/Mailer/MailFactoryTest.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Frontend\\Unit\\Service\\Mailer\\MailFactoryTest\:\:assertStaticEmailProperties\(\) has parameter \$email with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
 			path: client/app/tests/Unit/Service/Mailer/MailFactoryTest.php
 
 		-

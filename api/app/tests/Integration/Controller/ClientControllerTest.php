@@ -6,7 +6,6 @@ use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\Deputy;
 use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Fixture\Scenario;
-use Symfony\Component\Uid\Uuid;
 
 class ClientControllerTest extends AbstractTestController
 {
@@ -28,8 +27,7 @@ class ClientControllerTest extends AbstractTestController
     private static $tokenProf;
 
     // pa
-    private static $pa1;
-    private static $pa1Client1;
+    private static Client $pa1Client1;
 
     private array $updateDataLay = [
         'firstname' => 'Firstname',
@@ -79,7 +77,6 @@ class ClientControllerTest extends AbstractTestController
             self::$tokenDeputy = $this->loginAsDeputy();
             self::$tokenMultiClientPrimaryDeputy = $this->loginAsMultiClientPrimaryDeputy();
             self::$tokenCoDeputy = $this->loginAsCoDeputy();
-            self::$tokenPa = $this->loginAsPa();
             self::$tokenProf = $this->loginAsProf();
         }
 
@@ -102,16 +99,10 @@ class ClientControllerTest extends AbstractTestController
         self::$primaryAccountClient = self::fixtures()->createClient(self::$primaryUserAccount, ['setFirstname' => 'Multi-Client1', 'setCaseNumber' => '34566543']);
         self::$primaryAccountDischargedClient = self::fixtures()->createClient(self::$primaryUserAccount, ['setFirstname' => 'clientName', 'setCaseNumber' => '34566544', 'setDeletedAt' => new \DateTime()]);
 
-        // pa
-        self::$pa1 = self::fixtures()->getRepo(User::class)->findOneByEmail('pa@example.org');
-        self::$pa1Client1 = self::fixtures()->createClient(self::$pa1, ['setFirstname' => 'pa1Client1', 'setCaseNumber' => 'pa000001']);
-
-        $org = self::fixtures()->createOrganisation('Example', '' . Uuid::v4() . '@example.org', true);
-        self::fixtures()->flush();
-        self::fixtures()->addClientToOrganisation(self::$pa1Client1->getId(), $org->getId());
-        self::fixtures()->addUserToOrganisation(self::$pa1->getId(), $org->getId());
-
+        ['client' => self::$pa1Client1, 'persons' => ['users' => ['admin1' => $pa1]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleAdminPaScenario());
         self::fixtures()->flush()->clear();
+
+        self::$tokenPa = $this->loginAsPa($pa1->getEmail());
     }
 
     /**
@@ -203,7 +194,7 @@ class ClientControllerTest extends AbstractTestController
         $this->assertEquals('p', $client->getPostcode());
         $this->assertEquals('p', $client->getPhone());
         $this->assertEquals('1947-01-31', $client->getDateOfBirth()->format('Y-m-d'));
-        $this->assertEquals('pa000001', $client->getCaseNumber()); // assert not changed
+        $this->assertEquals(self::$pa1Client1->getCaseNumber(), $client->getCaseNumber()); // assert not changed
     }
 
     public function testFindByIdAuth(): void
@@ -279,7 +270,6 @@ class ClientControllerTest extends AbstractTestController
     public function testArchiveClient(): void
     {
         $url = '/client/' . self::$pa1Client1->getId() . '/archive';
-        $this->assertCount(1, self::$pa1Client1->getUsers());
         $return = $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
             'AuthToken' => self::$tokenPa,
@@ -288,7 +278,6 @@ class ClientControllerTest extends AbstractTestController
         $client = self::fixtures()->clear()->getRepo(Client::class)->find($return['data']['id']);
 
         $this->assertInstanceOf(Client::class, $client);
-        $this->assertCount(1, $client->getUsers());
         $this->assertInstanceOf(\DateTime::class, $client->getArchivedAt());
     }
 

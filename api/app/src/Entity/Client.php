@@ -124,15 +124,6 @@ class Client
     private ?\DateTime $dateOfBirth = null;
 
     /**
-     * @var Collection<int, Note>
-     */
-    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Note>')]
-    #[JMS\Groups(['client-notes'])]
-    #[ORM\OneToMany(mappedBy: 'client', targetEntity: Note::class, cascade: ['persist', 'remove'])]
-    #[ORM\OrderBy(['createdOn' => 'DESC'])]
-    private Collection $notes;
-
-    /**
      * Holds the deputy the client belongs to
      * Loaded from the CSV upload.
      */
@@ -165,7 +156,6 @@ class Client
     {
         $this->users = new ArrayCollection();
         $this->reports = new ArrayCollection();
-        $this->notes = new ArrayCollection();
         $this->courtOrders = new ArrayCollection();
     }
 
@@ -509,24 +499,6 @@ class Client
     public function setDateOfBirth(?\DateTime $dateOfBirth): static
     {
         $this->dateOfBirth = $dateOfBirth;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, Note>
-     */
-    public function getNotes(): Collection
-    {
-        return $this->notes;
-    }
-
-    /**
-     * @param Collection<int, Note> $notes
-     */
-    public function setNotes(Collection $notes): static
-    {
-        $this->notes = $notes;
 
         return $this;
     }
