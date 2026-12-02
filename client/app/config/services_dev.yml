@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../vendor/digideps/common/vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 services:
   data_collector.apiCollectorss:
     class: OPG\Digideps\Frontend\Service\ApiCollector
