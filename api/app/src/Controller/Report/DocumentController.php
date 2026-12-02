@@ -125,7 +125,7 @@ class DocumentController extends RestController
 
         $document = $this->findEntityBy(Document::class, $id);
 
-        $this->denyAccessIfClientDoesNotBelongToUser($document->getReport()->getClient());
+        $this->denyAccessIfReportDoesNotBelongToUser($document->getReport());
 
         return $document;
     }
@@ -142,7 +142,7 @@ class DocumentController extends RestController
         $report = $document->getReport();
 
         // enable if the check above is removed and the note is available for editing for the whole team
-        $this->denyAccessIfClientDoesNotBelongToUser($document->getReport()->getClient());
+        $this->denyAccessIfReportDoesNotBelongToUser($document->getReport());
 
         $this->em->remove($document);
         $this->em->flush();

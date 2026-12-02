@@ -1237,54 +1237,6 @@ parameters:
 			path: src/Controller/Org/IndexController.php
 
 		-
-			message: '#^Binary operation "\." between ''client/'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Call to an undefined method Symfony\\Component\\HttpFoundation\\Session\\SessionInterface\:\:getFlashBag\(\)\.$#'
-			identifier: method.notFound
-			count: 4
-			path: src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Cannot call method add\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 4
-			path: src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Cannot call method getClient\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Parameter \#1 \$client of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\ClientApi\:\:generateClientProfileLink\(\) expects OPG\\Digideps\\Frontend\\Entity\\Client, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Parameter \#2 \$mixed of method OPG\\Digideps\\Frontend\\Service\\Client\\RestClient\:\:post\(\) expects array\|object\|string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Parameter \#2 \$mixed of method OPG\\Digideps\\Frontend\\Service\\Client\\RestClient\:\:put\(\) expects array\|object\|string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Org/NoteController.php
-
-		-
-			message: '#^Static property OPG\\Digideps\\Frontend\\Controller\\Org\\NoteController\:\:\$jmsGroups is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: src/Controller/Org/NoteController.php
-
-		-
 			message: '#^Binary operation "\+" between mixed and array results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
@@ -2315,48 +2267,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: src/Entity/DocumentInterface.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\Note\:\:__construct\(\) has parameter \$category with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: src/Entity/Note.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\Note\:\:__construct\(\) has parameter \$content with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: src/Entity/Note.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\Note\:\:__construct\(\) has parameter \$title with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: src/Entity/Note.php
-
-		-
-			message: '#^Parameter \#1 \$category of method OPG\\Digideps\\Frontend\\Entity\\Note\:\:setCategory\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Entity/Note.php
-
-		-
-			message: '#^Parameter \#1 \$content of method OPG\\Digideps\\Frontend\\Entity\\Note\:\:setContent\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Entity/Note.php
-
-		-
-			message: '#^Parameter \#1 \$title of method OPG\\Digideps\\Frontend\\Entity\\Note\:\:setTitle\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Entity/Note.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Entity\\Note\:\:\$categories has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: src/Entity/Note.php
 
 		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\Organisation\:\:getEmailIdentifierDisplay\(\) has no return type specified\.$#'
@@ -4723,18 +4633,6 @@ parameters:
 			path: src/Form/FeedbackReportType.php
 
 		-
-			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: src/Form/Org/NoteType.php
-
-		-
-			message: '#^Binary operation "\." between ''form\.category…'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: src/Form/Org/NoteType.php
-
-		-
 			message: '#^Cannot call method getActive\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -5299,12 +5197,6 @@ parameters:
 			path: src/Resolver/SubSectionRoute/ProfCostsEstimateSubSectionRouteResolver.php
 
 		-
-			message: '#^Cannot call method getClient\(\) on OPG\\Digideps\\Frontend\\Entity\\Report\\Report\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: src/Security/DocumentVoter.php
-
-		-
 			message: '#^Cannot call method getId\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -5327,12 +5219,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Security/LoginFormAuthenticator.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between ''edit\-note'' and ''edit\-note'' will always evaluate to true\.$#'
-			identifier: identical.alwaysTrue
-			count: 1
-			path: src/Security/NoteVoter.php
 
 		-
 			message: '#^Parameter \#1 \$data of function unserialize expects string, mixed given\.$#'
