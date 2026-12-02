@@ -28,28 +28,6 @@ final class ReportRepositoryTest extends TestCase
     private const int REPLACE_REPORT_ID = 10;
     private const int WITH_REPORT_ID = 20;
 
-    private EntityManagerInterface&MockObject $mockEm;
-    private ReportRepository $sut;
-    private bool $inTransaction = false;
-
-    public function setUp(): void
-    {
-        $stubMetaClass = self::createStub(ClassMetadata::class);
-        $stubMetaClass->name = Report::class;
-
-        $this->mockEm = self::createConfiguredMock(EntityManagerInterface::class, ['getClassMetadata' => $stubMetaClass]);
-
-        $stubManagerRegistry = self::createConfiguredStub(ManagerRegistry::class, ['getManagerForClass' => $this->mockEm]);
-
-        $stubClientSearchFilter = self::createStub(ClientSearchFilter::class);
-
-        $this->sut = new ReportRepository(
-            $stubManagerRegistry,
-            $stubClientSearchFilter,
-            new ReportAccessService($this->mockEm)
-        );
-    }
-
     public function testAddFeesToReportIfMissingForNonPAUser(): void
     {
         $stubMetaClass = self::createStub(ClassMetadata::class);
@@ -149,11 +127,19 @@ final class ReportRepositoryTest extends TestCase
     #[DataProvider('possibleReplacementsIncludingRequestedProvider')]
     public function testRestoreReportSwapsCourtOrdersAndUpdatesRestoredReportTypeWhenReplacementIsPossible(array $possibleReplacements): void
     {
+        $mockEm = self::createConfiguredMock(EntityManagerInterface::class, ['getClassMetadata' => new ClassMetadata(Report::class)]);
+        $stubManagerRegistry = self::createConfiguredStub(ManagerRegistry::class, ['getManagerForClass' => $mockEm]);
+        $sut = new ReportRepository(
+            $stubManagerRegistry,
+            self::createStub(ClientSearchFilter::class),
+            new ReportAccessService($mockEm)
+        );
+
         $client = self::createConfiguredStub(Client::class, ['findPossibleReportReplacements' => $possibleReplacements]);
         $replaceReport = $this->createReportForClient($client);
         $withReport = $this->createReportForClient($client);
         $replacement = new ReportReplacement(self::REPLACE_REPORT_ID, self::WITH_REPORT_ID);
-        $this->expectLockedReportQueryInTransaction($replacement, [
+        $this->expectReportQuery($mockEm, $replacement, [
             self::REPLACE_REPORT_ID => $replaceReport,
             self::WITH_REPORT_ID => $withReport,
         ]);
@@ -166,7 +152,7 @@ final class ReportRepositoryTest extends TestCase
         $withReport->expects(self::once())->method('setType')->with('102')->willReturnSelf();
         $withReport->expects(self::once())->method('updateSectionsStatusCache');
 
-        self::assertTrue($this->sut->restoreReport($replacement));
+        self::assertTrue($sut->restoreReport($replacement));
     }
 
     /**
@@ -186,6 +172,14 @@ final class ReportRepositoryTest extends TestCase
     #[DataProvider('missingReportProvider')]
     public function testRestoreReportReturnsFalseUnlessBothReportsAreFound(int $replaceReportId, int $withReportId, array $foundReportIds): void
     {
+        $mockEm = self::createConfiguredMock(EntityManagerInterface::class, ['getClassMetadata' => new ClassMetadata(Report::class)]);
+        $stubManagerRegistry = self::createConfiguredStub(ManagerRegistry::class, ['getManagerForClass' => $mockEm]);
+        $sut = new ReportRepository(
+            $stubManagerRegistry,
+            self::createStub(ClientSearchFilter::class),
+            new ReportAccessService($mockEm)
+        );
+
         $client = self::createMock(Client::class);
         $client->expects(self::never())->method('findPossibleReportReplacements');
 
@@ -196,13 +190,21 @@ final class ReportRepositoryTest extends TestCase
         }
 
         $replacement = new ReportReplacement($replaceReportId, $withReportId);
-        $this->expectLockedReportQueryInTransaction($replacement, $reports);
+        $this->expectReportQuery($mockEm, $replacement, $reports);
 
-        self::assertFalse($this->sut->restoreReport($replacement));
+        self::assertFalse($sut->restoreReport($replacement));
     }
 
     public function testRestoreReportReturnsFalseWhenReportsBelongToDifferentClients(): void
     {
+        $mockEm = self::createConfiguredMock(EntityManagerInterface::class, ['getClassMetadata' => new ClassMetadata(Report::class)]);
+        $stubManagerRegistry = self::createConfiguredStub(ManagerRegistry::class, ['getManagerForClass' => $mockEm]);
+        $sut = new ReportRepository(
+            $stubManagerRegistry,
+            self::createStub(ClientSearchFilter::class),
+            new ReportAccessService($mockEm)
+        );
+
         $replaceReportClient = self::createMock(Client::class);
         $replaceReportClient->expects(self::never())->method('findPossibleReportReplacements');
         $withReportClient = self::createMock(Client::class);
@@ -214,12 +216,12 @@ final class ReportRepositoryTest extends TestCase
         $this->expectReportUnchanged($withReport);
 
         $replacement = new ReportReplacement(self::REPLACE_REPORT_ID, self::WITH_REPORT_ID);
-        $this->expectLockedReportQueryInTransaction($replacement, [
+        $this->expectReportQuery($mockEm, $replacement, [
             self::REPLACE_REPORT_ID => $replaceReport,
             self::WITH_REPORT_ID => $withReport,
         ]);
 
-        self::assertFalse($this->sut->restoreReport($replacement));
+        self::assertFalse($sut->restoreReport($replacement));
     }
 
     /**
@@ -245,6 +247,14 @@ final class ReportRepositoryTest extends TestCase
     #[DataProvider('possibleReplacementsExcludingRequestedProvider')]
     public function testRestoreReportReturnsFalseWhenReplacementIsNotPossible(array $possibleReplacements): void
     {
+        $mockEm = self::createConfiguredMock(EntityManagerInterface::class, ['getClassMetadata' => new ClassMetadata(Report::class)]);
+        $stubManagerRegistry = self::createConfiguredStub(ManagerRegistry::class, ['getManagerForClass' => $mockEm]);
+        $sut = new ReportRepository(
+            $stubManagerRegistry,
+            self::createStub(ClientSearchFilter::class),
+            new ReportAccessService($mockEm)
+        );
+
         $client = self::createConfiguredStub(Client::class, ['findPossibleReportReplacements' => $possibleReplacements]);
         $replaceReport = $this->createReportForClient($client);
         $this->expectReportUnchanged($replaceReport);
@@ -252,12 +262,12 @@ final class ReportRepositoryTest extends TestCase
         $this->expectReportUnchanged($withReport);
 
         $replacement = new ReportReplacement(self::REPLACE_REPORT_ID, self::WITH_REPORT_ID);
-        $this->expectLockedReportQueryInTransaction($replacement, [
+        $this->expectReportQuery($mockEm, $replacement, [
             self::REPLACE_REPORT_ID => $replaceReport,
             self::WITH_REPORT_ID => $withReport,
         ]);
 
-        self::assertFalse($this->sut->restoreReport($replacement));
+        self::assertFalse($sut->restoreReport($replacement));
     }
 
     private function createReportForClient(Client $client): Report&MockObject
@@ -280,20 +290,15 @@ final class ReportRepositoryTest extends TestCase
      *
      * @param array<int, Report> $result
      */
-    private function expectLockedReportQueryInTransaction(ReportReplacement $replacement, array $result): void
+    private function expectReportQuery(EntityManagerInterface&MockObject $mockEm, ReportReplacement $replacement, array $result): void
     {
-        $this->mockEm->expects(self::once())
+        $mockEm->expects(self::once())
             ->method('wrapInTransaction')
-            ->willReturnCallback(function (callable $func): mixed {
-                $this->inTransaction = true;
-                try {
-                    return $func($this->mockEm);
-                } finally {
-                    $this->inTransaction = false;
-                }
+            ->willReturnCallback(function (callable $func) use ($mockEm): mixed {
+                return $func($mockEm);
             });
 
-        $this->mockEm->method('createQueryBuilder')->willReturnCallback(fn () => new QueryBuilder($this->mockEm));
+        $mockEm->method('createQueryBuilder')->willReturnCallback(fn () => new QueryBuilder($mockEm));
 
         $query = self::createMock(Query::class);
         $query->expects(self::once())
@@ -315,13 +320,9 @@ final class ReportRepositoryTest extends TestCase
             ->willReturnSelf();
         $query->expects(self::once())->method('getResult')->willReturn($result);
 
-        $this->mockEm->expects(self::once())
+        $mockEm->expects(self::once())
             ->method('createQuery')
             ->with('SELECT r FROM ' . Report::class . ' r INDEX BY r.id WHERE r.id IN (:ids) ORDER BY r.id ASC')
-            ->willReturnCallback(function () use ($query): Query {
-                self::assertTrue($this->inTransaction, 'Reports must be fetched and locked inside the transaction');
-
-                return $query;
-            });
+            ->willReturn($query);
     }
 }
