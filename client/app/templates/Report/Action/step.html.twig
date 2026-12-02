@@ -50,9 +50,9 @@
                 <twig:GOV:Paragraph>{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para02' | trans(transOptions, 'report-actions') }}</twig:GOV:Paragraph>
                 <twig:GOV:Paragraph>{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para03' | trans(transOptions, 'report-actions') }}</twig:GOV:Paragraph>
                 <twig:GOV:Paragraph>
-                    <a href="{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para04.link' | trans(transOptions, 'report-actions') }}">
+                    <twig:GOV:Link href="{{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para04.link' | trans(transOptions, 'report-actions') }}">
                         {{ 'form.doYouExpectFinancialDecisions.hiddenText01.content.para04.linkText' | trans(transOptions, 'report-actions') }}
-                    </a>
+                    </twig:GOV:Link>
                 </twig:GOV:Paragraph>
             </twig:GOV:Details>
         {% endif %}

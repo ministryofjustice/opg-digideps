@@ -7,13 +7,13 @@
         <li>{{ 'emailTitle' | trans({}, 'common') }}</li>
         <li>
             {% if not app.user %}
-                <a href="mailto:{{ 'layDeputySupportEmail' | trans({}, 'common') }}" title="{{ 'layDeputySupportEmail' | trans({}, 'common') }}">{{ 'layDeputySupportEmail' | trans({}, 'common') }}</a>
+                <twig:GOV:Link href="mailto:{{ 'layDeputySupportEmail' | trans({}, 'common') }}" title="{{ 'layDeputySupportEmail' | trans({}, 'common') }}">{{ 'layDeputySupportEmail' | trans({}, 'common') }}</twig:GOV:Link>
             {% elseif app.user and app.user.isDeputyPA() %}
-                <a href="mailto:{{ 'paSupportEmail' | trans({}, 'common') }}" title="{{ 'paSupportEmail' | trans({}, 'common') }}">{{ 'paSupportEmail' | trans({}, 'common') }}</a>
+                <twig:GOV:Link href="mailto:{{ 'paSupportEmail' | trans({}, 'common') }}" title="{{ 'paSupportEmail' | trans({}, 'common') }}">{{ 'paSupportEmail' | trans({}, 'common') }}</twig:GOV:Link>
             {% elseif app.user and app.user.isDeputyProf() %}
-                <a href="mailto:{{ 'profSupportEmail' | trans({}, 'common') }}" title="{{ 'profSupportEmail' | trans({}, 'common') }}">{{ 'profSupportEmail' | trans({}, 'common') }}</a>
+                <twig:GOV:Link href="mailto:{{ 'profSupportEmail' | trans({}, 'common') }}" title="{{ 'profSupportEmail' | trans({}, 'common') }}">{{ 'profSupportEmail' | trans({}, 'common') }}</twig:GOV:Link>
             {% else %}
-                <a href="mailto:{{ 'layDeputySupportEmail' | trans({}, 'common') }}" title="{{ 'layDeputySupportEmail' | trans({}, 'common') }}">{{ 'layDeputySupportEmail' | trans({}, 'common') }}</a>
+                <twig:GOV:Link href="mailto:{{ 'layDeputySupportEmail' | trans({}, 'common') }}" title="{{ 'layDeputySupportEmail' | trans({}, 'common') }}">{{ 'layDeputySupportEmail' | trans({}, 'common') }}</twig:GOV:Link>
             {% endif %}
         </li>
     </ul>

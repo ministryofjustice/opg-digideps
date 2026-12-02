@@ -32,7 +32,7 @@
             <twig:GOV:Details summary="{{ 'summaryPage.moneyIn.moreDetails' | trans }}">
                 <twig:GOV:Paragraph>
                     {{ 'startPage.moneyIn.pageSectionDescription2.beforeMarkupText' | trans(transOptions, 'report-money-transaction') }}
-                    <a href="{{ path('money_transfers', {reportId: report.id}) }}">money transfers</a>
+                    <twig:GOV:Link href="{{ path('money_transfers', {reportId: report.id}) }}">money transfers</twig:GOV:Link>
                     {{ 'startPage.moneyIn.pageSectionDescription2.afterMarkupText' | trans(transOptions, 'report-money-transaction') }}
                 </twig:GOV:Paragraph>
                 <twig:GOV:Paragraph>{{ 'startPage.moneyIn.pageSectionDescription3' | trans({}, 'report-money-transaction') }}</twig:GOV:Paragraph>

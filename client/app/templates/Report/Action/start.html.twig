@@ -29,14 +29,14 @@
             </ul>
             <twig:GOV:Paragraph>
                 {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.beforeMarkupText') | trans(transOptions, 'report-actions') }}
-                <a href="{{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.link') | trans(transOptions, 'report-actions') }}">
+                <twig:GOV:Link href="{{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.link') | trans(transOptions, 'report-actions') }}">
                     {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.linkText') | trans(transOptions, 'report-actions') }}
-                </a>
+                </twig:GOV:Link>
                 {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.afterMarkupText') | trans(transOptions, 'report-actions') }}
                 {% if append104 == '-4' %}
-                    <a href="{{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.link2') | trans(transOptions, 'report-actions') }}">
+                    <twig:GOV:Link href="{{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.link2') | trans(transOptions, 'report-actions') }}">
                         {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.linkText2') | trans(transOptions, 'report-actions') }}
-                    </a>
+                    </twig:GOV:Link>
                     {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.afterMarkupText2') | trans(transOptions, 'report-actions') }}
                 {% endif %}
             </twig:GOV:Paragraph>

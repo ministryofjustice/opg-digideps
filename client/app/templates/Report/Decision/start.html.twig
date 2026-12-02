@@ -22,9 +22,9 @@
         <twig:GOV:Paragraph>{{ (page ~ '.whatisMentalCapacityPara1') | trans(transOptions, 'report-decisions') }}</twig:GOV:Paragraph>
         <twig:GOV:Paragraph>
             {{ (page ~ '.whatisMentalCapacityPara2.beforeMarkupText') | trans(transOptions, 'report-decisions') }}
-            <a href="{{ (page ~ '.whatisMentalCapacityPara2.link') | trans(transOptions, 'report-decisions') }}">
+            <twig:GOV:Link href="{{ (page ~ '.whatisMentalCapacityPara2.link') | trans(transOptions, 'report-decisions') }}">
                 {{ (page ~ '.whatisMentalCapacityPara2.linkText') | trans(transOptions, 'report-decisions') }}
-            </a>.
+            </twig:GOV:Link>.
         </twig:GOV:Paragraph>
     </twig:GOV:Details>
 

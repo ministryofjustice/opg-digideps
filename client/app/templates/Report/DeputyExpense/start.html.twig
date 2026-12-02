@@ -29,9 +29,9 @@
         <twig:GOV:Details summary="{{ 'startPage.hiddenText01.summary' | trans }}">
             <twig:GOV:Paragraph>
                 {{ 'startPage.hiddenText01.content.para01.beforeMarkupText' | trans({}, 'report-deputy-expenses') }}
-                <a href="{{ 'startPage.hiddenText01.content.para01.link' | trans({}, 'report-deputy-expenses') }}">
+                <twig:GOV:Link href="{{ 'startPage.hiddenText01.content.para01.link' | trans({}, 'report-deputy-expenses') }}">
                     {{ 'startPage.hiddenText01.content.para01.linkText' | trans({}, 'report-deputy-expenses') }}
-                </a>
+                </twig:GOV:Link>
                 {{ 'startPage.hiddenText01.content.para01.afterMarkupText' | trans({}, 'report-deputy-expenses') }}
             </twig:GOV:Paragraph>
         </twig:GOV:Details>
