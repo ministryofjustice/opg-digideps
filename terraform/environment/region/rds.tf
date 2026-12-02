@@ -16,7 +16,7 @@ module "database" {
   vpc_security_group_ids              = [module.api_rds_security_group.id]
   deletion_protection                 = var.account.db.deletion_protection ? true : false
   tags                                = local.environment == "preproduction" ? merge(var.default_tags, { backup_to_vault = "true" }, ) : merge(var.default_tags, { backup_to_vault = "false" }, )
-  log_group                           = aws_cloudwatch_log_group.api_cluster.name
+  log_group                           = aws_cloudwatch_log_group.digideps_cluster.name
   iam_database_authentication_enabled = true
   min_acu                             = var.account.db.min_acu
   max_acu                             = var.account.db.max_acu
