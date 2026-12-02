@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OPG\Digideps\Backend\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
-use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\Report\Report;
 use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Exception\NotFound;
@@ -55,15 +54,6 @@ abstract class RestController extends AbstractController
     {
         if (!$this->isGranted(ReportVoter::ACCESS, $report)) {
             throw $this->createAccessDeniedException('Report does not belong to user');
-        }
-    }
-
-    protected function denyAccessIfClientDoesNotBelongToUser(Client $client): void
-    {
-        if (!$this->isGranted('edit', $client)) {
-            if (!$this->checkIfUserHasAccessViaDeputyUid($client->getId())) {
-                throw $this->createAccessDeniedException('Client does not belong to user');
-            }
         }
     }
 

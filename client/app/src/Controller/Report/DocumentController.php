@@ -12,7 +12,6 @@ use OPG\Digideps\Frontend\Entity\User;
 use OPG\Digideps\Frontend\Exception\MimeTypeAndFileExtensionDoNotMatchException;
 use OPG\Digideps\Frontend\Form\Report\DocumentType;
 use OPG\Digideps\Frontend\Form\Report\UploadType;
-use OPG\Digideps\Frontend\Security\DocumentVoter;
 use OPG\Digideps\Frontend\Service\Client\Internal\ClientApi;
 use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
 use OPG\Digideps\Frontend\Service\Client\RestClient;
@@ -422,7 +421,6 @@ class DocumentController extends AbstractController
         $document = $this->getDocument($documentId);
 
         $report = $document->getReport();
-        $this->denyAccessUnlessGranted(DocumentVoter::DELETE_DOCUMENT, $document, 'Access denied');
 
         // If document needs to be re-uploaded because it's missing from S3 bucket then delete Document object
         $documentNotInS3 = $request->get('notInS3');
