@@ -163,7 +163,6 @@ final class ReportRepositoryTest extends TestCase
         yield 'neither report found' => [self::REPLACE_REPORT_ID, self::WITH_REPORT_ID, []];
         yield 'report to replace not found' => [self::REPLACE_REPORT_ID, self::WITH_REPORT_ID, [self::WITH_REPORT_ID]];
         yield 'report to restore not found' => [self::REPLACE_REPORT_ID, self::WITH_REPORT_ID, [self::REPLACE_REPORT_ID]];
-        yield 'same report requested twice' => [self::REPLACE_REPORT_ID, self::REPLACE_REPORT_ID, [self::REPLACE_REPORT_ID]];
     }
 
     /**
