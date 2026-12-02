@@ -105,9 +105,9 @@ COPY --from=nodebuilder /tests/package-lock.json /tests/package-lock.json
 # Python smoke tests
 COPY tests/smoke-tests-python/smoke_tests.py /tests/smoke-tests-python/smoke_tests.py
 
-COPY --from=ghcr.io/astral-sh/uv@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /uvx /bin/
-COPY ./tests/smoke-tests-python/uv.lock .
-COPY ./tests/smoke-tests-python/pyproject.toml .
+COPY --from=ghcr.io/astral-sh/uv@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb /uv /uvx /bin/
+COPY tests/smoke-tests-python/uv.lock .
+COPY tests/smoke-tests-python/pyproject.toml .
 RUN uv export --locked -o /tests/smoke-tests-python/requirements.txt \
     && python -m pip install --no-cache-dir \
     --target /tests/smoke-tests-python \
