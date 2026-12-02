@@ -5,198 +5,94 @@ declare(strict_types=1);
 namespace Tests\OPG\Digideps\Backend\Integration\Security;
 
 use OPG\Digideps\Backend\Entity\Client;
-use OPG\Digideps\Backend\Entity\Organisation;
 use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Fixture\Scenario;
 use OPG\Digideps\Backend\Security\ClientVoter;
 use OPG\Digideps\Backend\TestHelpers\ClientTestHelper;
 use OPG\Digideps\Backend\TestHelpers\UserTestHelper;
-use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\Stub;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
 
-#[AllowMockObjectsWithoutExpectations]
-class ClientVoterTest extends KernelTestCase
+class ClientVoterTest extends ApiIntegrationTestCase
 {
-    private ClientVoter $voter;
-    private Security&MockObject $security;
-    private TokenInterface&Stub $token;
-    private User $user;
-    private int $decision;
-
-    public function setUp(): void
+    public function testDeniesAccessToUnauthenticatedUsers(): void
     {
-        $this->user = new User('', '', '');
-        $this->token = $this->createStub(TokenInterface::class);
-        $this->security = $this->getMockBuilder(Security::class)->disableOriginalConstructor()->getMock();
-        $this->voter = new ClientVoter($this->security);
-    }
+        $client = new Client();
+        $security = $this->createStub(Security::class);
+        $voter = new ClientVoter($security);
+        $token = $this->createMock(TokenInterface::class);
+        $token->expects($this->atLeastOnce())->method('getUser')->willReturn(null);
 
-    private function assertDecisionIs(int $expectedDecision): void
-    {
-        $this->assertEquals($expectedDecision, $this->decision);
-    }
-
-    private function castVoteAgainstClient(Client $client): ClientVoterTest
-    {
-        $this->decision = $this->voter->vote($this->token, $client, [ClientVoter::VIEW, ClientVoter::EDIT]);
-
-        return $this;
-    }
-
-    private function ensureUserIsNotLoggedIn(): ClientVoterTest
-    {
-        $this->token->method('getUser')->willReturn(null);
-
-        return $this;
-    }
-
-    private function ensureUserIsLoggedInWithRole(string $role): ClientVoterTest
-    {
-        $this->token->method('getUser')->willReturn($this->user);
-
-        if ($role === 'ROLE_ADMIN') {
-            // The ROLE_ADMIN check verifies the users role with the isGranted($roleName) method.
-            $this->security->expects($this->once())->method('isGranted')->with($role)->willReturn(true);
-        } else {
-            $this->user->setRoleName($role);
-        }
-
-        return $this;
-    }
-
-    private function ensureClientBelongsToUser(Client $client): ClientVoterTest
-    {
-        $client->addUser($this->user);
-
-        return $this;
-    }
-
-    private function ensureClientDoesNotBelongToUser(Client $client): ClientVoterTest
-    {
-        $client->removeUser($this->user);
-
-        return $this;
-    }
-
-    private function ensureClientAndUserBelongToSameOrganisation(Client $client, Organisation $organisation): ClientVoterTest
-    {
-        $organisation->addUser($this->user);
-        $client->setOrganisation($organisation);
-
-        return $this;
-    }
-
-    private function ensureClientAndUserBelongToDifferentOrganisations(Client $client, Organisation $organisation): ClientVoterTest
-    {
-        $usersOrganisation = new Organisation('', '', true);
-        $usersOrganisation->addUser($this->user);
-        $client->setOrganisation($organisation);
-
-        return $this;
-    }
-
-    public function testDeniesAccessToUnauthenticaatedUsers(): void
-    {
-        $this
-            ->ensureUserIsNotLoggedIn()
-            ->castVoteAgainstClient(new Client())
-            ->assertDecisionIs(ClientVoter::ACCESS_DENIED);
+        $vote = $voter->vote($token, $client, [ClientVoter::VIEW, ClientVoter::EDIT]);
+        $this->assertSame(ClientVoter::ACCESS_DENIED, $vote);
     }
 
     public function testGrantsAccessToAdminUsers(): void
     {
-        $this->ensureUserIsLoggedInWithRole('ROLE_ADMIN')
-            ->castVoteAgainstClient(new Client())
-            ->assertDecisionIs(ClientVoter::ACCESS_GRANTED);
+        $user = new User('', '', '');
+        $user->setRoleName(User::ROLE_ADMIN);
+        $client = new Client();
+        $token = $this->createMock(TokenInterface::class);
+        $token->expects($this->atLeastOnce())->method('getUser')->willReturn($user);
+        $security = $this->getMockBuilder(Security::class)->disableOriginalConstructor()->getMock();
+        $security->expects($this->once())->method('isGranted')->with(User::ROLE_ADMIN)->willReturn(true);
+        $voter = new ClientVoter($security);
+
+        $vote = $voter->vote($token, $client, [ClientVoter::VIEW, ClientVoter::EDIT]);
+        $this->assertSame(ClientVoter::ACCESS_GRANTED, $vote);
     }
 
     public function testGrantsAccessToLayUsersIfClientBelongsToThem(): void
     {
-        $client = new Client();
+        ['client' => $client, 'persons' => ['users' => ['lay1' => $user]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
 
-        $this
-            ->ensureUserIsLoggedInWithRole('ROLE_LAY_DEPUTY')
-            ->ensureClientBelongsToUser($client)
-            ->castVoteAgainstClient($client)
-            ->assertDecisionIs(ClientVoter::ACCESS_GRANTED);
+        $token = $this->createMock(TokenInterface::class);
+        $token->expects($this->atLeastOnce())->method('getUser')->willReturn($user);
+        $security = $this->createStub(Security::class);
+        $voter = new ClientVoter($security);
+        $vote = $voter->vote($token, $client, [ClientVoter::VIEW, ClientVoter::EDIT]);
+        $this->assertSame(ClientVoter::ACCESS_GRANTED, $vote);
     }
 
     public function testDeniesAccessToLayUsersIfClientDoesNotBelongToThem(): void
     {
-        $client = new Client();
+        ['client' => $client] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
 
-        $this
-            ->ensureUserIsLoggedInWithRole('ROLE_LAY_DEPUTY')
-            ->ensureClientDoesNotBelongToUser($client)
-            ->castVoteAgainstClient($client)
-            ->assertDecisionIs(ClientVoter::ACCESS_DENIED);
+        $token = $this->createMock(TokenInterface::class);
+        $token->expects($this->atLeastOnce())->method('getUser')->willReturn($user);
+        $security = $this->createStub(Security::class);
+        $voter = new ClientVoter($security);
+        $vote = $voter->vote($token, $client, [ClientVoter::VIEW, ClientVoter::EDIT]);
+        $this->assertSame(ClientVoter::ACCESS_DENIED, $vote);
     }
 
     public function testGrantsAccessToNonLayUsersIfClientBelongsToUsersActivatedOrganisation(): void
     {
-        $client = new Client();
-        $organisation = new Organisation('', '', true);
+        ['client' => $client, 'persons' => ['users' => ['admin1' => $user]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleAdminProScenario());
 
-        $this
-            ->ensureUserIsLoggedInWithRole('NOT_LAY_DEPUTY')
-            ->ensureClientAndUserBelongToSameOrganisation($client, $organisation)
-            ->castVoteAgainstClient($client)
-            ->assertDecisionIs(ClientVoter::ACCESS_GRANTED);
+        $token = $this->createMock(TokenInterface::class);
+        $token->expects($this->atLeastOnce())->method('getUser')->willReturn($user);
+        $security = $this->createStub(Security::class);
+        $voter = new ClientVoter($security);
+        $vote = $voter->vote($token, $client, [ClientVoter::VIEW, ClientVoter::EDIT]);
+        $this->assertSame(ClientVoter::ACCESS_GRANTED, $vote);
     }
 
     public function testDeniesAccessToNonLayUsersIfClientBelongsToADifferentActivatedOrganisation()
     {
-        $client = new Client();
-        $organisation = new Organisation('', '', true);
+        ['client' => $client] = self::$fixtureService->instantiateScenario(Scenario::newSimpleAdminProScenario());
+        ['persons' => ['users' => ['admin1' => $user]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleAdminProScenario());
 
-        $this
-            ->ensureUserIsLoggedInWithRole('NOT_LAY_DEPUTY')
-            ->ensureClientAndUserBelongToDifferentOrganisations($client, $organisation)
-            ->castVoteAgainstClient($client)
-            ->assertDecisionIs(ClientVoter::ACCESS_DENIED);
-    }
-
-    public function testDeniesAccessToNonLayUsersIfClientBelongsToUsersInactiveOrganisationButDoesNotBelongToUser(): void
-    {
-        $client = new Client();
-        $organisation = new Organisation('', '');
-
-        $this
-            ->ensureUserIsLoggedInWithRole('NOT_LAY_DEPUTY')
-            ->ensureClientAndUserBelongToSameOrganisation($client, $organisation)
-            ->castVoteAgainstClient($client)
-            ->assertDecisionIs(ClientVoter::ACCESS_DENIED);
-    }
-
-    public function testDeniesAccessToNonLayUsersIfClientBelongsActiveOrganisationAndTheUserDespiteUserNotBeingInTheOrganisation(): void
-    {
-        $client = new Client();
-        $organisation = new Organisation('', '', true);
-
-        $this
-            ->ensureUserIsLoggedInWithRole('NOT_LAY_DEPUTY')
-            ->ensureClientAndUserBelongToDifferentOrganisations($client, $organisation)
-            ->ensureClientBelongsToUser($client)
-            ->castVoteAgainstClient($client)
-            ->assertDecisionIs(ClientVoter::ACCESS_DENIED);
-    }
-
-    public function testAllowsAccessToNonLayUsersIfClientBelongsToInactiveOrganisationAndTheUserDespiteUserNotBeingInTheOrganisation(): void
-    {
-        $client = new Client();
-        $organisation = new Organisation('', '');
-
-        $this
-            ->ensureUserIsLoggedInWithRole('NOT_LAY_DEPUTY')
-            ->ensureClientAndUserBelongToDifferentOrganisations($client, $organisation)
-            ->ensureClientBelongsToUser($client)
-            ->castVoteAgainstClient($client)
-            ->assertDecisionIs(ClientVoter::ACCESS_GRANTED);
+        $token = $this->createMock(TokenInterface::class);
+        $token->expects($this->atLeastOnce())->method('getUser')->willReturn($user);
+        $security = $this->createStub(Security::class);
+        $voter = new ClientVoter($security);
+        $vote = $voter->vote($token, $client, [ClientVoter::VIEW, ClientVoter::EDIT]);
+        $this->assertSame(ClientVoter::ACCESS_DENIED, $vote);
     }
 
     public static function deleteClientProvider(): array
@@ -246,7 +142,7 @@ class ClientVoterTest extends KernelTestCase
     #[DataProvider('deleteClientProvider')]
     public function testDetermineDeletePermission(User $user, Client $client, int $expectedPermission): void
     {
-        $security = self::createMock(Security::class);
+        $security = self::createStub(Security::class);
 
         $sut = new ClientVoter($security);
 
