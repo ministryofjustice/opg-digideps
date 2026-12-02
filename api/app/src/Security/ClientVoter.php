@@ -3,9 +3,7 @@
 namespace OPG\Digideps\Backend\Security;
 
 use OPG\Digideps\Backend\Entity\Client;
-use OPG\Digideps\Backend\Entity\CourtOrder;
 use OPG\Digideps\Backend\Entity\Deputy;
-use OPG\Digideps\Backend\Entity\Organisation;
 use OPG\Digideps\Backend\Entity\User;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -54,28 +52,24 @@ class ClientVoter extends Voter
             return true;
         }
 
-        if (!$client->getCourtOrders()
-            ->filter(fn (CourtOrder $courtOrder) => $courtOrder->isActive())
-            ->filter(fn (CourtOrder $courtOrder) => array_any($courtOrder->getActiveDeputies(), fn (Deputy $deputy) => $deputy->getUser()?->getId() === $user->getId()))
-            ->isEmpty()
-        ) {
-            return true;
-        }
-
-        if ($user->isLayDeputy()) {
-            return in_array($user->getId(), $client->getUserIds());
-        }
-
-        if ($client->userBelongsToClientsOrganisation($user)) {
-            return true;
-        }
-
-        // todo-aie remove post DDPB-3050, when all access should be denied if ! userBelongsToClientsOrganisation
-        if (!$this->clientsOrganisationActive($client) && in_array($user->getId(), $client->getUserIds())) {
-            return true;
+        foreach ($client->getActiveCourtOrders() as $courtOrder) {
+            if (array_any($courtOrder->getActiveDeputies(), fn ($deputy) => $this->isDeputy($user, $deputy) || $this->isColleague($user, $deputy))) {
+                return true;
+            }
         }
 
         return false;
+    }
+
+    private function isDeputy(User $user, Deputy $deputy): bool
+    {
+        return $deputy->getUser()?->getId() === $user->getId();
+    }
+
+    private function isColleague(User $user, Deputy $deputy): bool
+    {
+        $members = $deputy->getOrganisation()?->getUsers()?->toArray() ?? [];
+        return array_any($members, fn (User $member): bool => $member->getId() === $user->getId());
     }
 
     private function canDelete(User $user): bool
@@ -85,12 +79,5 @@ class ClientVoter extends Voter
         }
 
         return false;
-    }
-
-    private function clientsOrganisationActive(Client $client): bool
-    {
-        $organisation = $client->getOrganisation();
-
-        return $organisation instanceof Organisation && $organisation->isActivated();
     }
 }

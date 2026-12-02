@@ -376,20 +376,6 @@ services:
       - { name: security.voter }
     # small performance boost
     public: false
-  app.note_voter:
-    class: OPG\Digideps\Frontend\Security\NoteVoter
-    arguments: ["@security.access.decision_manager"]
-    tags:
-      - { name: security.voter }
-    # small performance boost
-    public: false
-  app.document_voter:
-    class: OPG\Digideps\Frontend\Security\DocumentVoter
-    arguments: ["@security.access.decision_manager"]
-    tags:
-      - { name: security.voter }
-    # small performance boost
-    public: false
 
   OPG\Digideps\Frontend\Twig\FormFieldsExtension:
     class: OPG\Digideps\Frontend\Twig\FormFieldsExtension

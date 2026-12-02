@@ -249,10 +249,6 @@ services:
         class: OPG\Digideps\Backend\Repository\DeputyRepository
         tags: ["doctrine.repository_service"]
 
-    OPG\Digideps\Backend\Repository\NoteRepository:
-        class: OPG\Digideps\Backend\Repository\NoteRepository
-        tags: ["doctrine.repository_service"]
-
     OPG\Digideps\Backend\Repository\OrganisationRepository:
         class: OPG\Digideps\Backend\Repository\OrganisationRepository
         tags: ["doctrine.repository_service"]

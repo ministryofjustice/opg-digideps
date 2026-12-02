@@ -301,8 +301,6 @@ final class FixtureService
         $periods = max(0, count($descriptor->reportList->reportDescriptors) - 1);
         $madeDate = \DateTime::createFromImmutable($descriptor->madeDate ?? new \DateTimeImmutable()->sub(new \DateInterval('P6M'))->sub(new \DateInterval("P{$periods}Y")));
 
-        $client->setCourtDate($madeDate);
-
         $courtOrder = new CourtOrder(
             $this->counter->nextString(8),
             $type,
@@ -312,6 +310,9 @@ final class FixtureService
             $client,
             $descriptor->active ? 'ACTIVE' : 'CLOSED'
         )->setId($this->counter->nextInt());
+
+        $client->setCourtDate($madeDate);
+        $client->addCourtOrder($courtOrder);
 
         return $this->persist($courtOrder);
     }
