@@ -26,20 +26,15 @@
         	},translationDomain) }}
         </p>
 
-        <details class="govuk-details" data-module="govuk-details">
-            <summary class="govuk-details__summary">
-                <span class="govuk-details__summary-text">{{ 'startPage.hiddenText01.summary' |trans }}</span>
-            </summary>
-            <div class="govuk-details__text">
-                <p class="govuk-body">
-                    {{ 'startPage.hiddenText01.content.para01.beforeMarkupText' | trans }}
-                    <a href="{{ 'startPage.hiddenText01.content.para01.link' | trans }}">
-                        {{ 'startPage.hiddenText01.content.para01.linkText' | trans }}
-                    </a>
-                    {{ 'startPage.hiddenText01.content.para01.afterMarkupText' | trans }}
-                </p>
-            </div>
-        </details>
+        <twig:GOV:Details summary="{{ 'startPage.hiddenText01.summary' | trans }}">
+            <twig:GOV:Paragraph>
+                {{ 'startPage.hiddenText01.content.para01.beforeMarkupText' | trans({}, 'report-deputy-expenses') }}
+                <a href="{{ 'startPage.hiddenText01.content.para01.link' | trans({}, 'report-deputy-expenses') }}">
+                    {{ 'startPage.hiddenText01.content.para01.linkText' | trans({}, 'report-deputy-expenses') }}
+                </a>
+                {{ 'startPage.hiddenText01.content.para01.afterMarkupText' | trans({}, 'report-deputy-expenses') }}
+            </twig:GOV:Paragraph>
+        </twig:GOV:Details>
 
         <p class="govuk-heading-s">{{ 'startPage.totalOrIndividualHeading' | trans(transOptions) }}</p>
         <p class="govuk-body">{{ 'startPage.totalOrIndividualPara' | trans(transOptions) }}</p>

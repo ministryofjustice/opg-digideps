@@ -2,11 +2,6 @@
 {% trans_default_domain 'admin-checklist' %}
 {%  set hideEditLink = true %}
 
-<details class="govuk-details" data-module="govuk-details">
-    <summary class="govuk-details__summary">
-        <span class="govuk-details__summary-text">{{ (page ~ '.revealTitle.debtsSummary') | trans }}</span>
-    </summary>
-    <div class="govuk-details__text">
-        {% include '@App/Admin/Client/Report/partials/_debts_checklist_list.html.twig' %}
-    </div>
-</details>
+<twig:GOV:Details summary="{{ (page ~ '.revealTitle.debtsSummary') | trans }}">
+    {% include '@App/Admin/Client/Report/partials/_debts_checklist_list.html.twig' %}
+</twig:GOV:Details>

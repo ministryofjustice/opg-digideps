@@ -12,6 +12,12 @@
             "type": "boolean",
             "default": "false",
             "info": "Show the content expanded on initial render"
+        },
+        {
+            "name": "class",
+            "type": "string",
+            "default": null,
+            "info": "Extra classes to add to the <details> element, separated by whitespace"
         }
     ]
 }

@@ -2,11 +2,6 @@
 {% trans_default_domain 'admin-checklist' %}
 {% set hideEditLink = true %}
 
-<details class="govuk-details {{ (collapseMargin is defined and collapseMargin) ? 'govuk-!-margin-bottom-0' : '' }}" data-module="govuk-details">
-    <summary class="govuk-details__summary">
-        <span class="govuk-details__summary-text">{{ (page ~ '.revealTitle.giftsSummary') | trans }}</span>
-    </summary>
-    <div class="govuk-details__text">
-        {% include '@App/Report/Gift/_list.html.twig' %}
-    </div>
-</details>
+<twig:GOV:Details summary="{{ (page ~ '.revealTitle.giftsSummary') | trans }}" class="{{ (collapseMargin is defined and collapseMargin) ? 'govuk-!-margin-bottom-0' : '' }}">
+    {% include '@App/Report/Gift/_list.html.twig' %}
+</twig:GOV:Details>

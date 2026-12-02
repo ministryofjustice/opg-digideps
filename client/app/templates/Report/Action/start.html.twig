@@ -19,33 +19,28 @@
     <div class="text">
 	    <p class="govuk-body">{{ (page ~ '.pageSectionDescription1' ~ append104) | trans(transOptions) }}</p>
 
-	    <details class="govuk-details" data-module="govuk-details">
-            <summary class="govuk-details__summary">
-                <span class="govuk-details__summary-text">{{ (page ~ '.hiddenText01.summary') | trans(transOptions) }}</span>
-            </summary>
-            <div class="govuk-details__text">
-                <p class="govuk-body">{{ (page ~ '.hiddenText01.content.para01') |trans(transOptions) }}</p>
-                <p class="govuk-body">{{ (page ~ '.hiddenText01.content.para02') |trans(transOptions) }}</p>
-                <ul class="govuk-list govuk-list--bullet">
-                    <li>{{ (page ~ '.hiddenText01.content.listItem01') | trans(transOptions) }}</li>
-                    <li>{{ (page ~ '.hiddenText01.content.listItem02') | trans(transOptions) }}</li>
-                    <li>{{ (page ~ '.hiddenText01.content.listItem03') | trans(transOptions) }}</li>
-                </ul>
-                <p class="govuk-body">
-                    {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.beforeMarkupText') |trans(transOptions) }}
-                    <a href="{{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.link') |trans(transOptions) }}">
-                        {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.linkText') |trans(transOptions) }}
+        <twig:GOV:Details summary="{{ (page ~ '.hiddenText01.summary') | trans(transOptions) }}">
+            <twig:GOV:Paragraph>{{ (page ~ '.hiddenText01.content.para01') | trans(transOptions, 'report-actions') }}</twig:GOV:Paragraph>
+            <twig:GOV:Paragraph>{{ (page ~ '.hiddenText01.content.para02') | trans(transOptions, 'report-actions') }}</twig:GOV:Paragraph>
+            <ul class="govuk-list govuk-list--bullet">
+                <li>{{ (page ~ '.hiddenText01.content.listItem01') | trans(transOptions, 'report-actions') }}</li>
+                <li>{{ (page ~ '.hiddenText01.content.listItem02') | trans(transOptions, 'report-actions') }}</li>
+                <li>{{ (page ~ '.hiddenText01.content.listItem03') | trans(transOptions, 'report-actions') }}</li>
+            </ul>
+            <twig:GOV:Paragraph>
+                {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.beforeMarkupText') | trans(transOptions, 'report-actions') }}
+                <a href="{{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.link') | trans(transOptions, 'report-actions') }}">
+                    {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.linkText') | trans(transOptions, 'report-actions') }}
+                </a>
+                {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.afterMarkupText') | trans(transOptions, 'report-actions') }}
+                {% if append104 == '-4' %}
+                    <a href="{{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.link2') | trans(transOptions, 'report-actions') }}">
+                        {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.linkText2') | trans(transOptions, 'report-actions') }}
                     </a>
-                    {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.afterMarkupText') |trans(transOptions) }}
-                    {% if append104 == '-4' %}
-                        <a href="{{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.link2') |trans(transOptions) }}">
-                            {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.linkText2') |trans(transOptions) }}
-                        </a>
-                        {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.afterMarkupText2') |trans(transOptions) }}
-                    {%  endif %}
-                </p>
-            </div>
-        </details>
+                    {{ (page ~ '.hiddenText01.content.para03' ~ append104 ~ '.afterMarkupText2') | trans(transOptions, 'report-actions') }}
+                {% endif %}
+            </twig:GOV:Paragraph>
+        </twig:GOV:Details>
 	</div>
 
     {{ macros.startSectionButton(path('actions_step', { 'reportId': report.id, 'step': 1 }), (page ~ '.startButton') | trans ) }}

@@ -66,15 +66,10 @@
                 </dd>
             </div>
             <div class="govuk-summary-list__row no-border">
-                <details class="govuk-details govuk-!-padding-top-5" data-module="govuk-details">
-                    <summary class="govuk-details__summary">
-                        <span class="govuk-details__summary-text">{{ 'overdueHelpTextHeader' | trans }}</span>
-                    </summary>
-                    <div class="govuk-details__text">
-                        <p class="govuk-body">{{ 'overdueHelpTextParagraph1' | trans }}</p>
-                        <p class="govuk-body">{{ 'overdueHelpTextParagraph2' | trans }}</p>
-                    </div>
-                </details>
+                <twig:GOV:Details summary="{{ 'overdueHelpTextHeader' | trans }}" class="govuk-!-padding-top-5">
+                    <twig:GOV:Paragraph>{{ 'overdueHelpTextParagraph1' | trans({}, 'report-overview') }}</twig:GOV:Paragraph>
+                    <twig:GOV:Paragraph>{{ 'overdueHelpTextParagraph2' | trans({}, 'report-overview') }}</twig:GOV:Paragraph>
+                </twig:GOV:Details>
             </div>
             <div class="govuk-summary-list__row no-border">
                 <dt class="govuk-summary-list__key govuk-!-padding-bottom-0">
