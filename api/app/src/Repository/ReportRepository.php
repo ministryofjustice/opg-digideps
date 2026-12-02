@@ -62,6 +62,7 @@ class ReportRepository extends ServiceEntityRepository
                 return false;
             }
 
+            // confirm that this is a valid replacement pair
             foreach ($active->getClient()->findPossibleReportReplacements() as $possible) {
                 if ($possible->replaceReport === $replacement->replaceReport && $possible->withReport === $replacement->withReport) {
                     $active->swapCourtOrdersWith($archived);
