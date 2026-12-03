@@ -58,7 +58,7 @@ final readonly class PasswordService
         if ($user->getRegistrationDate() === null) {
             $user->setRegistrationDate(new \DateTime());
         }
-        $user->setActive(true);
+
         $this->entityManager->persist($user);
         if ($flush) {
             $this->entityManager->flush();
