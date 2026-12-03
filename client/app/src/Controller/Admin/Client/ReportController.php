@@ -649,7 +649,7 @@ class ReportController extends AbstractController
 
             $restoreResponse = $this->reportService->restoreReport($requestBody);
 
-            if ($restoreResponse->success) {
+            if ($restoreResponse->error === null) {
                 $this->addFlash(
                     'notice',
                     $this->translator->trans('opg.admin.report.restore.success', [], 'twig-components')
