@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\OPG\Digideps\Backend\Integration\Stats\Query;
 
-use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
-use Tests\OPG\Digideps\Backend\Integration\TestHelpers\UsersQuery;
 use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Service\Stats\StatsQueryParameters;
+use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
 
 class QueryIntegrationTest extends ApiIntegrationTestCase
 {

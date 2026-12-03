@@ -3,7 +3,6 @@
 namespace OPG\Digideps\Backend\Service;
 
 use OPG\Digideps\Backend\Entity\Client;
-use OPG\Digideps\Backend\Entity\Organisation;
 use OPG\Digideps\Backend\Entity\PreRegistration;
 use OPG\Digideps\Backend\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -49,7 +48,7 @@ class UserRegistrationService
 
         // Check the client is unique and has no deputies attached
         if ($existingClient instanceof Client) {
-            if ($existingClient->hasDeputies() || $existingClient->getOrganisation() instanceof Organisation) {
+            if ($existingClient->hasDeputies() || !empty($existingClient->getOrganisations())) {
                 $message = sprintf('User registration: Case number %s already used', $existingClient->getCaseNumber());
                 throw new \RuntimeException(json_encode($message) ?: '', 425);
             } else {

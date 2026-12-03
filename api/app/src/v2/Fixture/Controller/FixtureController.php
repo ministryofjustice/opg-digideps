@@ -73,8 +73,7 @@ class FixtureController extends AbstractController
             $deputyEmail = $fromRequest['deputyEmail'];
             /** @var Organisation $org */
             $org = $this->organisationRepository->findByEmailIdentifier($deputyEmail);
-            /** @var Client $client */
-            $client = $org->getClients()->first();
+            $client = $org->getClients()[0];
         }
         $user = new User('', '', '');
 
@@ -447,8 +446,6 @@ class FixtureController extends AbstractController
             $client->setDeputy($deputy);
         }
 
-        $client->setOrganisation($organisation);
-
         $this->em->persist($client);
         $this->em->flush();
         $this->em->clear();
@@ -674,9 +671,6 @@ class FixtureController extends AbstractController
             $client->setDeputy($deputy);
         }
 
-        $client->setOrganisation($org);
-        $org->addClient($client);
-
         $this->em->persist($org);
         $this->em->persist($client);
 
@@ -780,37 +774,6 @@ class FixtureController extends AbstractController
         $this->em->flush();
 
         return $this->buildSuccessResponse($data, 'PreRegistration rows created');
-    }
-
-    #[Route(path: '/move-users-clients-to-users-org/{userEmail}', name: 'move_users_clients_to_org', methods: ['GET'])]
-    #[IsGranted(attribute: 'ROLE_ADMIN')]
-    public function moveUsersClientsToUsersOrg(string $userEmail): JsonResponse
-    {
-        if (!$this->fixturesEnabled) {
-            throw $this->createNotFoundException();
-        }
-
-        /** @var User $user */
-        $user = $this->userRepository->findOneBy(['email' => $userEmail]);
-
-        if (is_null($user)) {
-            $this->buildErrorResponse("User $userEmail not found");
-        }
-
-        $clients = $user->getClients();
-
-        foreach ($clients as $client) {
-            if (!$user->getOrganisations()->first()) {
-                $this->buildErrorResponse("User $userEmail has no Organisations associated with them");
-            }
-
-            $client->setOrganisation($user->getOrganisations()[0]);
-            $this->em->persist($client);
-        }
-
-        $this->em->flush();
-
-        return $this->buildSuccessResponse([json_encode($clients, JSON_PRETTY_PRINT)], 'Clients added to Users first Org');
     }
 
     #[Route(path: '/activateOrg/{orgName}', name: 'activate_org', methods: ['GET'])]
