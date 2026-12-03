@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          cacheDirectory="../../build/.phpunit.api-unit.cache"
-         stopOnError="false"
-         stopOnFailure="false"
-         stopOnRisky="false"
-         stopOnWarning="false"
-         backupGlobals="false"
          colors="true"
          bootstrap="./bootstrap.php"
-         displayDetailsOnTestsThatTriggerDeprecations="true"
-         displayDetailsOnPhpunitDeprecations="true"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd">
+         displayDetailsOnAllIssues="true"
+         xsi:noNamespaceSchemaLocation="../../vendor/phpunit/phpunit/phpunit.xsd">
   <php>
     <server name="KERNEL_DIR" value="../../src"/>
     <server name="APP_ENV" value="test"/>

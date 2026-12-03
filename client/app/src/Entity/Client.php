@@ -210,13 +210,20 @@ class Client
      * @var array<CourtOrder>
      */
     #[JMS\Type('array<OPG\Digideps\Frontend\Entity\CourtOrder>')]
-    public array $courtOrders = [];
+    private array $courtOrders = [];
 
     /**
      * @var \DateTime
      */
     #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
     private $archivedAt;
+
+    // 'withReportId' can be restored over the top of 'replaceReportId' wrt this client
+    /** @var array<array{replaceReportId: int, withReportId: int}> $possibleReportReplacements */
+    #[JMS\Type('array<array<string, int>>')]
+    #[JMS\Groups(['client'])]
+    #[JMS\SerializedName('possible_report_replacements')]
+    private array $possibleReportReplacements = [];
 
     /**
      * @return User[]
@@ -634,20 +641,6 @@ class Client
     /**
      * @return Report|null
      */
-    public function getActiveReport()
-    {
-        foreach ($this->getReports() as $report) {
-            if (!$report->isSubmitted() && !$report->getUnSubmitDate()) {
-                return $report;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @return Report|null
-     */
     public function getUnsubmittedReport()
     {
         return array_find($this->getReports(), fn ($report) => !$report->isSubmitted() && $report->getUnSubmitDate());
@@ -854,6 +847,24 @@ class Client
         return $submittedReports;
     }
 
+    /**
+     * @return array<CourtOrder>
+     */
+    public function getCourtOrders(): array
+    {
+        return $this->courtOrders;
+    }
+
+    /**
+     * @param array<CourtOrder> $courtOrders
+     */
+    public function setCourtOrders(array $courtOrders): static
+    {
+        $this->courtOrders = $courtOrders;
+
+        return $this;
+    }
+
     public function hasHwCourtOrder(): bool
     {
         return array_any(
@@ -881,5 +892,22 @@ class Client
                 fn (Deputy $activeDeputy) => $activeDeputy->deputyType === $deputyType->value
             )
         );
+    }
+
+    /**
+     * @param array<array{replaceReportId: int, withReportId: int}> $possibleReportReplacements
+     */
+    public function setPossibleReportReplacements(array $possibleReportReplacements): static
+    {
+        $this->possibleReportReplacements = $possibleReportReplacements;
+        return $this;
+    }
+
+    /**
+     * @return array<array{replaceReportId: int, withReportId: int}>
+     */
+    public function getPossibleReportReplacements(): array
+    {
+        return $this->possibleReportReplacements;
     }
 }
