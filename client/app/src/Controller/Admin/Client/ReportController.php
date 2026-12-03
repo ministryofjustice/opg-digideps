@@ -44,6 +44,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Error\Error;
 
 #[Route(path: '/admin/report/{id}/', requirements: ['id' => '\d+'])]
@@ -56,6 +57,7 @@ class ReportController extends AbstractController
         private readonly ReportSectionService $reportSectionService,
         private readonly ParameterStoreService $parameterStore,
         private readonly ReportService $reportService,
+        private readonly TranslatorInterface $translator
     ) {
     }
 
@@ -648,9 +650,15 @@ class ReportController extends AbstractController
             $restoreResponse = $this->reportService->restoreReport($requestBody);
 
             if ($restoreResponse->success) {
-                $this->addFlash('notice', 'Report restore complete');
+                $this->addFlash(
+                    'notice',
+                    $this->translator->trans('opg.admin.report.restore.success', [], 'twig-components')
+                );
             } else {
-                $this->addFlash('error', 'Report restore failed');
+                $this->addFlash(
+                    'error',
+                    $this->translator->trans('opg.admin.report.restore.failure', [], 'twig-components')
+                );
             }
 
             // redirect back to client

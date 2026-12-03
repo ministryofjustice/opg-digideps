@@ -226,6 +226,11 @@ opg:
           reportType: the restored report type will be updated to match the type in the active court order
       submitted: Submitted
       type: Type
+    report:
+      restore:
+        success: Report restore complete
+        failure: Report restore failed
+  helplineNumber: 0300 456 0300
   optional: (optional)
   renderable:
     bankAccount:
