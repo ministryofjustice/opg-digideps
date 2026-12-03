@@ -900,13 +900,13 @@ class ReportController extends RestController
         try {
             $replacement = ReportReplacement::jsonDeserialize($request->getContent());
         } catch (ValidationException) {
-            return new JsonResponse(new ReportRestoreResponse(false, 'Expected two report IDs.'), JsonResponse::HTTP_BAD_REQUEST);
+            return new JsonResponse(new ReportRestoreResponse('Expected two report IDs.'), JsonResponse::HTTP_BAD_REQUEST);
         }
 
         if (!$this->repository->restoreReport($replacement)) {
-            return new JsonResponse(new ReportRestoreResponse(false, 'These reports are not eligible for restoration.'));
+            return new JsonResponse(new ReportRestoreResponse('These reports are not eligible for restoration.'));
         }
 
-        return new JsonResponse(new ReportRestoreResponse(true));
+        return new JsonResponse(new ReportRestoreResponse());
     }
 }
