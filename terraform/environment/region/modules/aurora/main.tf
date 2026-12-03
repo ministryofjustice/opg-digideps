@@ -22,6 +22,8 @@ resource "aws_rds_cluster" "cluster_serverless" {
   tags                                = var.tags
   iam_database_authentication_enabled = var.iam_database_authentication_enabled
   allow_major_version_upgrade         = var.allow_major_version_upgrade
+  enabled_cloudwatch_logs_exports     = ["postgresql"]
+  db_cluster_parameter_group_name     = aws_rds_cluster_parameter_group.postgresql.name
 
   serverlessv2_scaling_configuration {
     min_capacity = var.min_acu
@@ -56,8 +58,22 @@ resource "aws_rds_cluster_instance" "serverless_instances" {
   }
 }
 
-# To be used when moving production
-moved {
-  from = aws_rds_cluster.cluster_serverless[0]
-  to   = aws_rds_cluster.cluster_serverless
+resource "aws_rds_cluster_parameter_group" "postgresql" {
+  name   = "digideps-${terraform.workspace}-postgresql"
+  family = "aurora-postgresql16"
+
+  parameter {
+    name  = "log_min_duration_statement"
+    value = "1000"
+  }
+
+  parameter {
+    name  = "log_lock_waits"
+    value = "1"
+  }
+
+  parameter {
+    name  = "log_min_error_statement"
+    value = "error"
+  }
 }

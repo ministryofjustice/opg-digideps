@@ -45,14 +45,9 @@ class OrganisationVoter extends Voter
 
     private function canManage(Organisation $organisation, User $user): bool
     {
-        if ($this->security->isGranted('ROLE_ADMIN')) {
-            return true;
-        }
-
-        if ($organisation->getUsers()->contains($user)) {
-            return true;
-        }
-
-        return false;
+        return
+            $this->security->isGranted('ROLE_ADMIN')
+            || $organisation->getUsers()->contains($user)
+            || $user->getDeputy()?->getOrganisation()?->getId() === $organisation->getId();
     }
 }

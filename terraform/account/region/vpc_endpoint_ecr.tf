@@ -6,7 +6,7 @@ module "ecr_endpoint_vpc" {
   service             = "ecr.dkr"
   service_short_title = "ecr"
   tags                = var.default_tags
-  policy              = var.account.name == "development" ? data.aws_iam_policy_document.ecr_endpoint.json : ""
+  policy              = data.aws_iam_policy_document.ecr_endpoint.json
 }
 
 module "ecr_api_endpoint_vpc" {
@@ -17,7 +17,7 @@ module "ecr_api_endpoint_vpc" {
   service             = "ecr.api"
   service_short_title = "ecr_api"
   tags                = var.default_tags
-  policy              = var.account.name == "development" ? data.aws_iam_policy_document.ecr_endpoint.json : ""
+  policy              = data.aws_iam_policy_document.ecr_endpoint.json
 }
 
 data "aws_iam_policy_document" "ecr_endpoint" {

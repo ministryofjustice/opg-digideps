@@ -22,18 +22,7 @@ class UserVoter extends Voter
      */
     protected function supports(string $attribute, mixed $subject): bool
     {
-        if (!$subject instanceof User) {
-            return false;
-        }
-
-        switch ($attribute) {
-            case self::DELETE_USER:
-            case self::EDIT_USER:
-            case self::ADD_USER:
-                return true;
-        }
-
-        return false;
+        return $subject instanceof User && in_array($attribute, [self::DELETE_USER, self::EDIT_USER, self::ADD_USER]);
     }
 
     /**
@@ -47,15 +36,12 @@ class UserVoter extends Voter
             return false;
         }
 
-        switch ($attribute) {
-            case self::ADD_USER:
-            case self::EDIT_USER:
-                return $this->determineAddEditPermission($loggedInUser, $subject);
-            case self::DELETE_USER:
-                return $this->determineDeletePermission($loggedInUser, $subject);
-        }
+        return match ($attribute) {
+            self::ADD_USER, self::EDIT_USER => $this->determineAddEditPermission($loggedInUser, $subject),
+            self::DELETE_USER => $this->determineDeletePermission($loggedInUser, $subject),
+            default => false,
+        };
 
-        return false;
     }
 
     /**
@@ -69,32 +55,29 @@ class UserVoter extends Voter
             return false;
         }
 
-        switch ($deletor->getRoleName()) {
-            case User::ROLE_PA_NAMED:
-            case User::ROLE_PA_ADMIN:
-            case User::ROLE_PROF_NAMED:
-            case User::ROLE_PROF_ADMIN:
-                return $this->paProfNamedAdminDeletePermissions($deletee);
-            case User::ROLE_ADMIN_MANAGER:
-                return $this->adminManagerDeletePermissions($deletee);
-            case User::ROLE_SUPER_ADMIN:
-                return true;
-        }
-
-        return false;
+        return match ($deletor->getRoleName()) {
+            User::ROLE_PA_NAMED, User::ROLE_PA_ADMIN => $this->paNamedAdminDeletePermissions($deletee),
+            User::ROLE_PROF_NAMED, User::ROLE_PROF_ADMIN => $this->profNamedAdminDeletePermissions($deletee),
+            User::ROLE_ADMIN_MANAGER => $this->adminManagerDeletePermissions($deletee),
+            User::ROLE_SUPER_ADMIN => true,
+            default => false,
+        };
     }
 
-    private function paProfNamedAdminDeletePermissions(User $deletee): bool
+    private function paNamedAdminDeletePermissions(User $deletee): bool
     {
-        switch ($deletee->getRoleName()) {
-            case User::ROLE_LAY_DEPUTY:
-            case User::ROLE_ADMIN:
-            case User::ROLE_ADMIN_MANAGER:
-            case User::ROLE_SUPER_ADMIN:
-                return false;
-        }
+        return match ($deletee->getRoleName()) {
+            User::ROLE_PA_TEAM_MEMBER, User::ROLE_PA_ADMIN, User::ROLE_PA_NAMED => true,
+            default => false,
+        };
+    }
 
-        return true;
+    private function profNamedAdminDeletePermissions(User $deletee): bool
+    {
+        return match ($deletee->getRoleName()) {
+            User::ROLE_PROF_TEAM_MEMBER, User::ROLE_PROF_ADMIN, User::ROLE_PROF_NAMED => true,
+            default => false,
+        };
     }
 
     private function adminManagerDeletePermissions(User $deletee): bool

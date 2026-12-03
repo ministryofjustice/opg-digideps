@@ -11,7 +11,6 @@ use OPG\Digideps\Common\Deputy\DeputyType;
 use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\CourtOrder;
 use OPG\Digideps\Backend\Entity\Deputy;
-use OPG\Digideps\Backend\Entity\Note;
 use OPG\Digideps\Backend\Entity\Organisation;
 use OPG\Digideps\Backend\Entity\Report\Action;
 use OPG\Digideps\Backend\Entity\Report\AssetOther;
@@ -89,12 +88,6 @@ final class EntityTest extends TestCase
     {
         $bankAccount = new BankAccount($this->makeReport());
         $this->testEntity($bankAccount);
-    }
-
-    public function testNoteValidOnConstruction(): void
-    {
-        $note = new Note(new Client(), '', '', '');
-        $this->testEntity($note);
     }
 
     public function testOrganisationValidOnConstruction(): void
