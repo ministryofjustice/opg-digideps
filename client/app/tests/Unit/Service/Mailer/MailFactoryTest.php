@@ -395,7 +395,7 @@ class MailFactoryTest extends TestCase
         $courtOrder->method('isActive')->willReturn(true);
         $courtOrder->method('getActiveDeputies')->willReturn([$deputy]);
 
-        $client->courtOrders = [$courtOrder];
+        $client->setCourtOrders([$courtOrder]);
 
         $email = $this->generateSUT()->createUpdateClientDetailsEmail($client);
 
@@ -414,7 +414,7 @@ class MailFactoryTest extends TestCase
         $courtOrder->method('isActive')->willReturn(true);
         $courtOrder->method('getActiveDeputies')->willReturn([$deputy]);
 
-        $client->courtOrders = [$courtOrder];
+        $client->setCourtOrders([$courtOrder]);
 
         $email = $this->generateSUT()->createUpdateClientDetailsEmail($client);
 
@@ -429,7 +429,7 @@ class MailFactoryTest extends TestCase
         $courtOrder->method('getOrderType')->willReturn('hw');
         $courtOrder->method('isActive')->willReturn(true);
 
-        $client->courtOrders = [$courtOrder];
+        $client->setCourtOrders([$courtOrder]);
 
         $email = $this->generateSUT()->createUpdateClientDetailsEmail($client);
 
