@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use JMS\Serializer\SerializerBuilder;
 use OPG\Digideps\Frontend\Entity\Client;
 use OPG\Digideps\Frontend\Entity\CourtOrder;
 use OPG\Digideps\Frontend\Entity\Deputy;
@@ -10,6 +11,44 @@ use PHPUnit\Framework\TestCase;
 
 class ClientTest extends TestCase
 {
+    public function testCourtOrdersAccessors(): void
+    {
+        $client = new Client();
+        self::assertSame([], $client->getCourtOrders());
+
+        $courtOrders = [new CourtOrder(), new CourtOrder()];
+        self::assertSame($client, $client->setCourtOrders($courtOrders));
+        self::assertSame($courtOrders, $client->getCourtOrders());
+
+        $replacement = [new CourtOrder()];
+        $client->setCourtOrders($replacement);
+        self::assertSame($replacement, $client->getCourtOrders());
+
+        $client->setCourtOrders([]);
+        self::assertSame([], $client->getCourtOrders());
+    }
+
+    public function testCourtOrdersSerialization(): void
+    {
+        $serializer = SerializerBuilder::create()->build();
+        $client = $serializer->deserialize(
+            '{"court_orders":[{"court_order_uid":"PFA-123"}]}',
+            Client::class,
+            'json'
+        );
+
+        self::assertInstanceOf(Client::class, $client);
+        $courtOrders = $client->getCourtOrders();
+        self::assertCount(1, $courtOrders);
+        self::assertInstanceOf(CourtOrder::class, $courtOrders[0]);
+        self::assertSame('PFA-123', $courtOrders[0]->getCourtOrderUid());
+
+        /** @var array{court_orders: array<array{court_order_uid: string}>} $data */
+        $data = json_decode($serializer->serialize($client, 'json'), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame('PFA-123', $data['court_orders'][0]['court_order_uid']);
+    }
+
     public function testHasProDeputy(): void
     {
         $deputy = new Deputy();
@@ -22,7 +61,7 @@ class ClientTest extends TestCase
         $inactiveCourtOrder->setStatus('CLOSED');
 
         $client = new Client();
-        $client->courtOrders = [$activeCourtOrder, $inactiveCourtOrder];
+        $client->setCourtOrders([$activeCourtOrder, $inactiveCourtOrder]);
 
         // deputy only active on the inactive court order
         $activeCourtOrder->setActiveDeputies([]);
@@ -52,7 +91,7 @@ class ClientTest extends TestCase
         $inactiveCourtOrder->setStatus('CLOSED');
 
         $client = new Client();
-        $client->courtOrders = [$activeCourtOrder, $inactiveCourtOrder];
+        $client->setCourtOrders([$activeCourtOrder, $inactiveCourtOrder]);
 
         // deputy only active on the inactive court order
         $activeCourtOrder->setActiveDeputies([]);
@@ -114,7 +153,7 @@ class ClientTest extends TestCase
             $courtOrders[] = $pfaCourtOrder;
         }
 
-        $client->courtOrders = $courtOrders;
+        $client->setCourtOrders($courtOrders);
 
         self::assertEquals($hwPresent && $hwActive, $client->hasHwCourtOrder());
     }

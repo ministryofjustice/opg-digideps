@@ -1,12 +1,7 @@
 {% if restoreConfirmation is not null %}
     <twig:GOV:Layout:Row>
         <twig:GOV:Layout:Column n="2" d="3">
-            <twig:GOV:Heading size="m" h="2">{{ restoreConfirmation.heading }}</twig:GOV:Heading>
-            {% for detail in restoreConfirmation.details %}
-                <twig:GOV:Paragraph>{{ detail }}</twig:GOV:Paragraph>
-            {% endfor %}
-            <twig:GOV:Paragraph>{{ restoreConfirmation.notesHeading }}</twig:GOV:Paragraph>
-            <twig:GOV:List list="{{ restoreConfirmation.notes }}"/>
+            <twig:Render self="{{ restoreConfirmation.details }}"/>
         </twig:GOV:Layout:Column>
     </twig:GOV:Layout:Row>
 {% else %}
