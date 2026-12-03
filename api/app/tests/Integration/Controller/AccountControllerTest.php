@@ -198,7 +198,7 @@ class AccountControllerTest extends AbstractTestController
         $this->assertNotNull($persistedUser->getRegistrationDate());
         $this->assertEquals($originalRegistrationDate, $persistedUser->getRegistrationDate());
 
-        $this->login($response->email->value, 'Hello World XXX', self::$deputySecret);
+        $this->login($response->email->value, 'Hello World XXX 123', self::$deputySecret);
     }
 
     public function testRequestFlow(): void
@@ -236,7 +236,7 @@ class AccountControllerTest extends AbstractTestController
         $this->assertNotNull($newUser);
         $this->assertNotNull($newUser->getRegistrationDate());
 
-        $this->login($response->email->value, 'Hello World', self::$deputySecret);
+        $this->login($response->email->value, 'Hello World 123 123', self::$deputySecret);
     }
 
     private function getUserByEmail(string $email): ?User
