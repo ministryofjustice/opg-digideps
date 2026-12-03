@@ -29,7 +29,7 @@ final readonly class ReportService
 
             $response = ReportRestoreResponse::jsonDeserialize((string)$rawResponse);
         } catch (\Throwable) {
-            return new ReportRestoreResponse(false, 'Network error');
+            return new ReportRestoreResponse('Network error');
         }
 
         return $response;
