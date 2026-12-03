@@ -218,8 +218,8 @@ class Client
     #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
     private $archivedAt;
 
-    // 'withReport' can be restored over the top of 'replaceReport' wrt this client
-    /** @var array<array{replaceReport: int, withReport: int}> $possibleReportReplacements */
+    // 'withReportId' can be restored over the top of 'replaceReportId' wrt this client
+    /** @var array<array{replaceReportId: int, withReportId: int}> $possibleReportReplacements */
     #[JMS\Type('array<array<string, int>>')]
     #[JMS\Groups(['client'])]
     #[JMS\SerializedName('possible_report_replacements')]
@@ -895,7 +895,7 @@ class Client
     }
 
     /**
-     * @param array<array{replaceReport: int, withReport: int}> $possibleReportReplacements
+     * @param array<array{replaceReportId: int, withReportId: int}> $possibleReportReplacements
      */
     public function setPossibleReportReplacements(array $possibleReportReplacements): static
     {
@@ -904,7 +904,7 @@ class Client
     }
 
     /**
-     * @return array<array{replaceReport: int, withReport: int}>
+     * @return array<array{replaceReportId: int, withReportId: int}>
      */
     public function getPossibleReportReplacements(): array
     {
