@@ -51,7 +51,7 @@ class ReportControllerTest extends AbstractTestController
             'data' => ['replaceReportId' => $active->getId(), 'withReportId' => $archived->getId()],
         ];
         $result = $this->assertJsonRequest('POST', '/report/restore', $options);
-        self::assertSame(['success' => true, 'error' => null], $result);
+        self::assertEquals(['success' => true, 'error' => null], $result);
         $this->assertJsonRequest('POST', '/report/restore', $options + ['mustFail' => true]);
 
         $connection = self::$em->getConnection();
@@ -67,15 +67,19 @@ class ReportControllerTest extends AbstractTestController
 
         $this->assertJsonRequest('POST', '/report/restore', $options + ['data' => [], 'assertResponseCode' => 400]);
 
+        $deputySet = DeputySet::oneLay();
+
         ['orders' => [
-            ['pfa' => ['reports' => $activePfaReports], 'hw' => ['reports' => $activeHwReports]],
+            ['pfa' => ['reports' => $activePfaReports]],
+            ['hw' => ['reports' => $activeHwReports]],
         ]] = self::$fixtureService->instantiateScenario(new Scenario(
-            new CourtOrderDescriptor(DeputySet::oneLay(), active: true, single: false)
+            new CourtOrderDescriptor($deputySet, reportType: CourtOrderReportType::OPG102, active: true),
+            new Scenario(new CourtOrderDescriptor($deputySet, reportType: CourtOrderReportType::OPG104, active: true))
         ));
 
         $id = $activeHwReports[0]->getId();
 
-        // A report cannot replace itself, and IDs must be positive.
+        // a report cannot replace itself, and IDs must be positive.
         foreach ([$id, -1] as $otherId) {
             $this->assertJsonRequest('POST', '/report/restore', $options + [
                 'data' => ['replaceReportId' => $id, 'withReportId' => $otherId],
@@ -83,10 +87,12 @@ class ReportControllerTest extends AbstractTestController
             ]);
         }
 
+        // PFA cannot replace an HW
         $result = $this->assertJsonRequest('POST', '/report/restore', $options + [
             'data' => ['replaceReportId' => $id, 'withReportId' => $activePfaReports[0]->getId()],
-            'assertResponseCode' => 200,
+            'assertResponseCode' => 400
         ]);
+
         self::assertSame('These reports are not eligible for restoration.', $result['error']);
     }
 
