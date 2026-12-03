@@ -13,10 +13,10 @@ import PageOpgBanner from "./pageComponents/PageOpgBanner";
 test("a PFA report on a closed court order can be restored over the active PFA report", async ({
   page,
 }) => {
-  const runTest = async (scenarios: Scenario[]) => {
-    const clientId = scenarios[0]["orders"][0]["clientId"];
-    const replaceableReportId = scenarios[1]["orders"][0]["reports"][0]["id"];
-    const restoreFromReportId = scenarios[0]["orders"][0]["reports"][0]["id"];
+  const runTest = async (scenario: Scenario) => {
+    const clientId = scenario["orders"][0]["clientId"];
+    const replaceableReportId = scenario["orders"][0]["reports"][0]["id"];
+    const restoreFromReportId = scenario["orders"][1]["reports"][0]["id"];
 
     const adminLoginPage = new AdminLoginPage(page);
     await adminLoginPage.loginAdmin(getAdminUserFixture());
@@ -25,7 +25,7 @@ test("a PFA report on a closed court order can be restored over the active PFA r
     await adminClientDetailsPage.goto();
     const clientName = await page
       .getByRole("heading", { level: 1 })
-      .filter({ hasText: scenarios[0].client.lastName })
+      .filter({ hasText: scenario.client.lastName })
       .innerText();
 
     await adminClientDetailsPage.expectReport("active", "2025-2026", "OPG103");
@@ -47,9 +47,7 @@ test("a PFA report on a closed court order can be restored over the active PFA r
     );
     await adminRestoreReportPage.isExpected();
     await adminRestoreReportPage.expectConfirmation({
-      courtOrderReferences: scenarios[0].orders
-        .map((order) => order.courtOrderUid)
-        .join(", "),
+      courtOrderReferences: scenario.orders[1].courtOrderUid ?? '',
       clientName,
       reportType: "Personal and Financial Affairs",
       period: "1 July 2024 to 30 June 2025",
@@ -94,5 +92,5 @@ test("a PFA report on a closed court order can be restored over the active PFA r
         ],
       },
     ]),
-  ).then((fixture) => runTest(fixture.data as Scenario[]));
+  ).then((fixture) => runTest(fixture.data as Scenario));
 });
