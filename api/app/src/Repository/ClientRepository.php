@@ -106,40 +106,18 @@ class ClientRepository extends ServiceEntityRepository
 
         try {
             $qb = $this->createQueryBuilder('c')
-                ->addSelect('r', 'nd', 'o', 'u', 'hwCo', 'pfaCo')
-                ->leftJoin('c.reports', 'r')
+                ->addSelect('nd', 'o', 'u', 'co', 'pfa_reports', 'hw_reports')
                 ->leftJoin('c.deputy', 'nd')
                 ->leftJoin('c.organisation', 'o')
                 ->leftJoin('c.users', 'u')
-                ->leftJoin('r.hwCourtOrder', 'hwCo')
-                ->leftJoin('r.pfaCourtOrder', 'pfaCo')
+                ->leftJoin('c.courtOrders', 'co')
+                ->leftJoin('co.pfaReports', 'pfa_reports')
+                ->leftJoin('co.hwReports', 'hw_reports')
                 ->where('c.id = :id')
                 ->setParameter('id', $id);
 
-            // Doctrine otherwise queries each inverse one-to-one section during report hydration,
-            // even though client detail assembly only reads report summaries
-            foreach (['visitsCare', 'lifestyle', 'action', 'mentalCapacity', 'clientBenefitsCheck', 'checklist', 'reviewChecklist', 'satisfaction'] as $section) {
-                $qb->addSelect($section)->leftJoin('r.' . $section, $section);
-            }
-
             /** @var ?Client $client */
             $client = $qb->getQuery()->getOneOrNullResult();
-
-            if ($client !== null) {
-                // Load each court-order report collection separately to avoid a PFA x HW
-                // history cross product when calculating replacement eligibility;
-                // note result is intentionality ignored: we're just warming the cache
-                foreach (['pfaReports', 'hwReports'] as $reports) {
-                    $this->createQueryBuilder('c')
-                        ->addSelect('co', 'r')
-                        ->leftJoin('c.courtOrders', 'co')
-                        ->leftJoin('co.' . $reports, 'r')
-                        ->where('c.id = :id')
-                        ->setParameter('id', $id)
-                        ->getQuery()
-                        ->getResult();
-                }
-            }
 
             return $client;
         } finally {
