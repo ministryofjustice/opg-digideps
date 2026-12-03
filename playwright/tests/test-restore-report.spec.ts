@@ -47,7 +47,7 @@ test("a PFA report on a closed court order can be restored over the active PFA r
     );
     await adminRestoreReportPage.isExpected();
     await adminRestoreReportPage.expectConfirmation({
-      courtOrderReferences: scenario.orders[1].courtOrderUid ?? '',
+      courtOrderReferences: scenario.orders[1].courtOrderUid ?? "",
       clientName,
       reportType: "Personal and Financial Affairs",
       period: "1 July 2024 to 30 June 2025",
