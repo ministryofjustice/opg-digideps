@@ -80,8 +80,10 @@ class ClientAssembler
         }
 
         $reports = [];
-        foreach ($client->getReports() as $report) {
-            $reports[] = $this->reportDtoAssembler->assembleFromEntity($report);
+        foreach ($client->getCourtOrders() as $courtOrder) {
+            foreach ($courtOrder->getReports() as $report) {
+                $reports[] = $this->reportDtoAssembler->assembleFromEntity($report);
+            }
         }
         $dto->setReports($reports);
         $dto->setReportCount(count($reports));
