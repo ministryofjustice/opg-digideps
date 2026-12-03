@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OPG\Digideps\Frontend\Components\OPG\Admin;
 
 use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\Report\ReportReplacement;
 use OPG\Digideps\Common\Report\ReportType;
 use OPG\Digideps\Frontend\Components\GOV\Link;
 use OPG\Digideps\Frontend\Components\GOV\Table\Caption;
@@ -165,7 +166,7 @@ final class ClientDetails
 
     /**
      * @param array<Report> $reports
-     * @param array<array{replaceReport: int, withReport: int}> $possibleReportReplacements
+     * @param array<array{replaceReportId: int, withReportId: int}> $possibleReportReplacements
      */
     private function makeReportsTable(
         array $reports,
@@ -257,7 +258,7 @@ final class ClientDetails
 
     /**
      * @param Report $report Report we want to find possible replacements for
-     * @param array<array{replaceReport: int, withReport: int}> $possibleReportReplacements
+     * @param array<array{replaceReportId: int, withReportId: int}> $possibleReportReplacements
      * @return ?int The ID of the the report which can be replaced
      *
      * If more than one possible replacement report is found, or none, null is returned.
@@ -270,10 +271,13 @@ final class ClientDetails
 
         $reportId = $report->getId();
 
-        $possiblesForReport = array_values(array_filter($possibleReportReplacements, fn ($pr) => $pr['withReport'] === $reportId));
+        $possiblesForReport = array_values(array_filter(
+            $possibleReportReplacements,
+            fn ($pr) => $pr[ReportReplacement::WITH_REPORT_ID] === $reportId
+        ));
         if (count($possiblesForReport) !== 1) {
             return null;
         }
-        return $possiblesForReport[0]['replaceReport'];
+        return $possiblesForReport[0][ReportReplacement::REPLACE_REPORT_ID];
     }
 }

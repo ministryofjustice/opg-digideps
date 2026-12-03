@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\OPG\Digideps\Backend\Unit\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use JMS\Serializer\SerializationContext;
+use JMS\Serializer\SerializerBuilder;
 use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\CourtOrder;
 use OPG\Digideps\Backend\Entity\Report\Report;
@@ -182,6 +184,26 @@ final class ClientTest extends TestCase
             [new ReportReplacement($activeReport->getId(), $closedReport->getId())],
             $client->findPossibleReportReplacements()
         );
+    }
+
+    public function testSerializesPossibleReplacementsWithReportIdKeys(): void
+    {
+        $client = new Client();
+        $closed = $this->createOrder(id: 10, uid: '12345678', madeDate: '2025-02-02', client: $client, status: 'CLOSED');
+        $active = $this->createOrder(id: 20, uid: '22345678', madeDate: '2026-02-02', client: $client);
+        $this->createReport(id: 100, courtOrder: $closed);
+        $this->createReport(id: 200, courtOrder: $active);
+        $client->setCourtOrders(new ArrayCollection([$closed, $active]));
+
+        $serializer = SerializerBuilder::create()->build();
+        $context = SerializationContext::create()->setGroups(['client-report-replacements']);
+        $data = json_decode($serializer->serialize($client, 'json', $context), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame([
+            'possible_report_replacements' => [
+                ['replaceReportId' => 200, 'withReportId' => 100],
+            ],
+        ], $data);
     }
 
     private function createOrder(
