@@ -210,7 +210,7 @@ class Client
      * @var array<CourtOrder>
      */
     #[JMS\Type('array<OPG\Digideps\Frontend\Entity\CourtOrder>')]
-    public array $courtOrders = [];
+    private array $courtOrders = [];
 
     /**
      * @var \DateTime
@@ -223,7 +223,7 @@ class Client
     #[JMS\Type('array<array<string, int>>')]
     #[JMS\Groups(['client'])]
     #[JMS\SerializedName('possible_report_replacements')]
-    public array $possibleReportReplacements = [];
+    private array $possibleReportReplacements = [];
 
     /**
      * @return User[]
@@ -847,6 +847,24 @@ class Client
         return $submittedReports;
     }
 
+    /**
+     * @return array<CourtOrder>
+     */
+    public function getCourtOrders(): array
+    {
+        return $this->courtOrders;
+    }
+
+    /**
+     * @param array<CourtOrder> $courtOrders
+     */
+    public function setCourtOrders(array $courtOrders): static
+    {
+        $this->courtOrders = $courtOrders;
+
+        return $this;
+    }
+
     public function hasHwCourtOrder(): bool
     {
         return array_any(
@@ -883,5 +901,13 @@ class Client
     {
         $this->possibleReportReplacements = $possibleReportReplacements;
         return $this;
+    }
+
+    /**
+     * @return array<array{replaceReport: int, withReport: int}>
+     */
+    public function getPossibleReportReplacements(): array
+    {
+        return $this->possibleReportReplacements;
     }
 }
