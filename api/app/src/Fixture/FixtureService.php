@@ -117,12 +117,11 @@ final class FixtureService
             'deputies' => [],
             'organisations' => [],
         ],
-        bool $flush = true,
-        ?Client $client = null,
+        bool $flush = true
     ): array {
         $this->refreshCounter();
 
-        $client ??= $this->makeClient();
+        $client = $this->makeClient();
 
         /**
          * @var array<OrderPair> $orders
