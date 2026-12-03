@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use JMS\Serializer\DeserializationContext;
+use JMS\Serializer\SerializationContext;
 use JMS\Serializer\SerializerBuilder;
 use OPG\Digideps\Frontend\Entity\Client;
 use OPG\Digideps\Frontend\Entity\CourtOrder;
@@ -47,6 +49,29 @@ class ClientTest extends TestCase
         $data = json_decode($serializer->serialize($client, 'json'), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame('PFA-123', $data['court_orders'][0]['court_order_uid']);
+    }
+
+    public function testPossibleReportReplacementsSerializationUsesReportIdKeys(): void
+    {
+        $serializer = SerializerBuilder::create()->build();
+        $client = $serializer->deserialize(
+            '{"possible_report_replacements":[{"replaceReportId":11,"withReportId":22}]}',
+            Client::class,
+            'json',
+            DeserializationContext::create()->setGroups(['client'])
+        );
+
+        self::assertInstanceOf(Client::class, $client);
+        $expected = [['replaceReportId' => 11, 'withReportId' => 22]];
+        self::assertSame($expected, $client->getPossibleReportReplacements());
+
+        $data = json_decode(
+            $serializer->serialize($client, 'json', SerializationContext::create()->setGroups(['client'])),
+            true,
+            flags: JSON_THROW_ON_ERROR
+        );
+        self::assertIsArray($data);
+        self::assertSame($expected, $data['possible_report_replacements']);
     }
 
     public function testHasProDeputy(): void
