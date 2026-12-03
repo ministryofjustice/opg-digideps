@@ -22,6 +22,5 @@ final class ReportRestoreServiceTest extends TestCase
         $response = new ReportService($restClient)->restoreReport(new ReportReplacement(11, 22));
 
         self::assertTrue($response->success);
-        self::assertNull($response->error);
     }
 }

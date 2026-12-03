@@ -892,7 +892,7 @@ class ReportController extends RestController
         }
 
         if (!$this->repository->restoreReport($replacement)) {
-            return new JsonResponse(new ReportRestoreResponse('These reports are not eligible for restoration.'));
+            return new JsonResponse(new ReportRestoreResponse('These reports are not eligible for restoration.'), 400);
         }
 
         return new JsonResponse(new ReportRestoreResponse());

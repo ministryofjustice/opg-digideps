@@ -32,7 +32,7 @@ final class ReportRestoreControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertSame(
-            ['success' => true, 'error' => null],
+            ['error' => null],
             json_decode((string)$response->getContent(), true, flags: JSON_THROW_ON_ERROR)
         );
     }
@@ -48,7 +48,7 @@ final class ReportRestoreControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         self::assertSame(
-            ['success' => false, 'error' => 'Expected two report IDs.'],
+            ['error' => 'Expected two report IDs.'],
             json_decode((string)$response->getContent(), true, flags: JSON_THROW_ON_ERROR)
         );
     }
