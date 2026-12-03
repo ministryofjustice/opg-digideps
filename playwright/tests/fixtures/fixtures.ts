@@ -75,7 +75,7 @@ export interface Scenario {
 }
 
 interface Fixture {
-  data: Scenario | Scenario[] | UserDetails[];
+  data: Scenario | UserDetails[];
 }
 
 interface FixtureCallback {

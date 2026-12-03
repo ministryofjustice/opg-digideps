@@ -207,13 +207,17 @@ class FixtureController extends AbstractController
     {
         $this->checkIfAccessible();
 
-        $scenarios = [];
-
         $courtOrderPayloads = $request->getPayload()->all();
+
+        if (empty($courtOrderPayloads)) {
+            throw new \DomainException('No court order payloads provided');
+        }
+
         $startDate = new \DateTimeImmutable();
 
         $persons = ['users' => [], 'deputies' => [], 'organisations' => []];
-        $client = null;
+        $previous = null;
+        $current = null;
 
         /** @var array $courtOrderPayload */
         foreach ($courtOrderPayloads as $courtOrderPayload) {
@@ -221,15 +225,14 @@ class FixtureController extends AbstractController
 
             $courtOrder = $this->convertPayload(new ValidatingArray($courtOrderPayload), $startDate);
 
-            $scenario = $this->fixtureService->instantiateScenario(new Scenario($courtOrder), $persons, client: $client);
+            $current = new Scenario($courtOrder, $previous);
 
-            $persons = $scenario['persons'];
-            $client = $scenario['client'];
-
-            $scenarios[] = $this->jsonifyScenario($scenario);
+            $previous = $current;
         }
 
-        return $scenarios;
+        $scenario = $this->fixtureService->instantiateScenario($current, $persons);
+
+        return $this->jsonifyScenario($scenario);
     }
 
     /**
