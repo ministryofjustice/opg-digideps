@@ -46,7 +46,7 @@ class ReportRepository extends ServiceEntityRepository
             /** @var array<int, Report> $reports */
             $reports = $this->createQueryBuilder('r', 'r.id')
                 ->where('r.id IN (:ids)')
-                ->setParameter('ids', [$replacement->replaceReport, $replacement->withReport])
+                ->setParameter('ids', [$replacement->replaceReportId, $replacement->withReportId])
                 ->orderBy('r.id', 'ASC')
                 ->getQuery()
                 ->setLockMode(LockMode::PESSIMISTIC_WRITE)
@@ -56,15 +56,15 @@ class ReportRepository extends ServiceEntityRepository
                 return false;
             }
 
-            $active = $reports[$replacement->replaceReport];
-            $archived = $reports[$replacement->withReport];
+            $active = $reports[$replacement->replaceReportId];
+            $archived = $reports[$replacement->withReportId];
             if ($active->getClient() !== $archived->getClient()) {
                 return false;
             }
 
             // confirm that this is a valid replacement pair
             foreach ($active->getClient()->findPossibleReportReplacements() as $possible) {
-                if ($possible->replaceReport === $replacement->replaceReport && $possible->withReport === $replacement->withReport) {
+                if ($possible->replaceReportId === $replacement->replaceReportId && $possible->withReportId === $replacement->withReportId) {
                     $active->swapCourtOrdersWith($archived);
 
                     // the restored report takes on the type of the report it replaces on the active court order(s)

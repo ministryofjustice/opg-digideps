@@ -48,7 +48,7 @@ class ReportControllerTest extends AbstractTestController
 
         $options = [
             'AuthToken' => $this->loginAsAdmin(),
-            'data' => ['replaceReport' => $active->getId(), 'withReport' => $archived->getId()],
+            'data' => ['replaceReportId' => $active->getId(), 'withReportId' => $archived->getId()],
         ];
         $result = $this->assertJsonRequest('POST', '/report/restore', $options);
         self::assertSame(['success' => true, 'error' => null], $result);
@@ -75,13 +75,19 @@ class ReportControllerTest extends AbstractTestController
 
         $id = $activeHwReports[0]->getId();
 
-        // trying to swap hw with self|non-existent ID|pfa report should fail
-        foreach ([$id, -1, $activePfaReports[0]->getId()] as $otherId) {
+        // A report cannot replace itself, and IDs must be positive.
+        foreach ([$id, -1] as $otherId) {
             $this->assertJsonRequest('POST', '/report/restore', $options + [
-                'data' => ['replaceReport' => $id, 'withReport' => $otherId],
+                'data' => ['replaceReportId' => $id, 'withReportId' => $otherId],
                 'assertResponseCode' => 400,
             ]);
         }
+
+        $result = $this->assertJsonRequest('POST', '/report/restore', $options + [
+            'data' => ['replaceReportId' => $id, 'withReportId' => $activePfaReports[0]->getId()],
+            'assertResponseCode' => 200,
+        ]);
+        self::assertSame('These reports are not eligible for restoration.', $result['error']);
     }
 
     public function testGetByIdAuthPa(): void

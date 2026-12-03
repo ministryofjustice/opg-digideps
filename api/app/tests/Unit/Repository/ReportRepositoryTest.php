@@ -308,7 +308,7 @@ final class ReportRepositoryTest extends TestCase
                 return count($parameters) === 1
                     && $ids instanceof Parameter
                     && $ids->getName() === 'ids'
-                    && $ids->getValue() === [$replacement->replaceReport, $replacement->withReport];
+                    && $ids->getValue() === [$replacement->replaceReportId, $replacement->withReportId];
             }))
             ->willReturnSelf();
         $query->method('setFirstResult')->willReturnSelf();

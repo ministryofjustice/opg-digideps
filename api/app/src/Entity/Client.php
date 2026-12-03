@@ -735,10 +735,6 @@ class Client
      *
      * @return array<ReportReplacement>
      */
-    #[JMS\VirtualProperty]
-    #[JMS\Type("array<array<string, int>>")]
-    #[JMS\SerializedName('possible_report_replacements')]
-    #[JMS\Groups(['client-report-replacements'])]
     public function findPossibleReportReplacements(): array
     {
         // get all active reports on active court orders (max 2); keyed by ID because a hybrid
@@ -822,5 +818,20 @@ class Client
         }
 
         return $possibleReplacements;
+    }
+
+    /**
+     * @return array<array{replaceReportId: int, withReportId: int}>
+     */
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array<array<string, int>>')]
+    #[JMS\SerializedName('possible_report_replacements')]
+    #[JMS\Groups(['client-report-replacements'])]
+    public function getPossibleReportReplacementData(): array
+    {
+        return array_map(
+            static fn (ReportReplacement $replacement) => $replacement->jsonSerialize(),
+            $this->findPossibleReportReplacements()
+        );
     }
 }

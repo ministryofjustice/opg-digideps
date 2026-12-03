@@ -134,7 +134,8 @@ class ClientTransformer
     }
 
     /**
-     * @return array<array{replaceReport: int, withReport: int}>
+     * @param array<ReportReplacement> $possibleReportReplacements
+     * @return array<array{replaceReportId: int, withReportId: int}>
      */
     private function transformPossibleReportReplacements(array $possibleReportReplacements): array
     {
