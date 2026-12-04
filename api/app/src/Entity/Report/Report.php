@@ -331,14 +331,6 @@ class Report
     #[ORM\Column(name: 'current_prof_payments_received', type: 'string', nullable: true)]
     private ?string $currentProfPaymentsReceived = null;
 
-    /**
-     * yes/no/null
-     */
-    #[JMS\Type('string')]
-    #[JMS\Groups(['report', 'report-prof-estimate-fees'])]
-    #[ORM\Column(name: 'previous_prof_fees_estimate_given', type: 'string', length: 3, nullable: true)]
-    private ?string $previousProfFeesEstimateGiven = null;
-
     #[JMS\Type('string')]
     #[JMS\Groups(['report', 'report-prof-estimate-fees'])]
     #[ORM\Column(name: 'prof_fees_estimate_scco_reason', type: 'text', nullable: true)]
@@ -838,18 +830,6 @@ class Report
     public function setCurrentProfPaymentsReceived(?string $currentProfPaymentsReceived): void
     {
         $this->currentProfPaymentsReceived = $currentProfPaymentsReceived;
-    }
-
-    public function getPreviousProfFeesEstimateGiven(): ?string
-    {
-        return $this->previousProfFeesEstimateGiven;
-    }
-
-    public function setPreviousProfFeesEstimateGiven(?string $previousProfFeesEstimateGiven): static
-    {
-        $this->previousProfFeesEstimateGiven = $previousProfFeesEstimateGiven;
-
-        return $this;
     }
 
     public function getProfFeesEstimateSccoReason(): ?string

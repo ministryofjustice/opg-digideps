@@ -476,8 +476,6 @@ profServiceFee:
     invalidMessage: "Enter the date in this format: DD/MM/YYYY"
     notInTheFuture: Payment date cannot be in the future
   estimates:
-    previousProfFeesEstimateGiven:
-      notBlank: Please select either 'Yes' or 'No'
     profFeesEstimateSccoReason:
       notBlank: Please provide an explanation
 
