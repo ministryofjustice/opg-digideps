@@ -73,23 +73,18 @@
 
             <p class="govuk-!-font-weight-bold">{{ 'moreInfo.para4' | trans(transOptions) }}</p>
 
-            <details class="govuk-details" data-module="govuk-details">
-                <summary class="govuk-details__summary">
-                    <span class="govuk-details__summary-text">{{ 'moreInfo.whatToDo.title' | trans }}</span>
-                </summary>
-                <div class="govuk-details__text">
-                    <p class="govuk-body">{{ 'moreInfo.whatToDo.para1' | trans }}</p>
-                    <ul class="govuk-list govuk-list--bullet">
-                        <li>{{ 'moreInfo.whatToDo.listItem1' | trans }}</li>
-                        <li>{{ ('moreInfo.whatToDo.listItem2' ~ app.user.getRoleForTrans) | trans }}</li>
-                        <li>{{ ('moreInfo.whatToDo.listItem3' ~ app.user.getRoleForTrans) | trans(transOptions) }}</li>
-                        {% if app.user and not app.user.isDeputyProf() %}
-                            <li>{{ ('moreInfo.whatToDo.listItem4' ~ app.user.getRoleForTrans) | trans }}</li>
-                        {% endif %}
-                        <li>{{ 'moreInfo.whatToDo.listItem5' | trans(transOptions) }}</li>
-                    </ul>
-                </div>
-            </details>
+            <twig:GOV:Details summary="{{ 'moreInfo.whatToDo.title' | trans }}">
+                <twig:GOV:Paragraph>{{ 'moreInfo.whatToDo.para1' | trans({}, 'report-balance') }}</twig:GOV:Paragraph>
+                <ul class="govuk-list govuk-list--bullet">
+                    <li>{{ 'moreInfo.whatToDo.listItem1' | trans({}, 'report-balance') }}</li>
+                    <li>{{ ('moreInfo.whatToDo.listItem2' ~ app.user.getRoleForTrans) | trans({}, 'report-balance') }}</li>
+                    <li>{{ ('moreInfo.whatToDo.listItem3' ~ app.user.getRoleForTrans) | trans(transOptions, 'report-balance') }}</li>
+                    {% if app.user and not app.user.isDeputyProf() %}
+                        <li>{{ ('moreInfo.whatToDo.listItem4' ~ app.user.getRoleForTrans) | trans({}, 'report-balance') }}</li>
+                    {% endif %}
+                    <li>{{ 'moreInfo.whatToDo.listItem5' | trans(transOptions, 'report-balance') }}</li>
+                </ul>
+            </twig:GOV:Details>
 
         {% endif %}
     </div>

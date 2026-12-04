@@ -1,13 +1,8 @@
 {% extends '@App/Layouts/application.html.twig' %}
 
-{% trans_default_domain "admin-clients" %}
-{% set page = 'clientDetails' %}
+{% block htmlTitle %}{{ 'clientDetails.htmlTitle' | trans({}, 'admin-clients') }}{% endblock %}
 
-{% set navSection = 'clients' %}
-
-{% block htmlTitle %}{{ (page ~ '.htmlTitle') | trans }}{% endblock %}
-
-{% block supportTitleTop %}{{ (page ~ '.supportTitle') | trans }}{% endblock %}
+{% block supportTitleTop %}{{ 'clientDetails.supportTitle' | trans({}, 'admin-clients') }}{% endblock %}
 {% block pageTitle %}{{ client.fullName }}{% endblock %}
 
 {% block pageContent %}
@@ -35,14 +30,14 @@
 
         {% if client.organisation is not empty %}
             <dt class="govuk-summary-list__key">
-                {{ (page ~ '.organisation') | trans }}
+                {{ 'clientDetails.organisation' | trans({}, 'admin-clients') }}
             </dt>
             <dd class="govuk-summary-list__value behat-region-assigned-organisation">
                 <a href="{{ path('admin_organisation_view', {id: client.organisation.id}) }}">{{ client.organisation.name }}</a>
                 ({{ client.organisation.emailIdentifier }})
 
                 {% if not client.organisation.isActivated %}
-                    {{ (page ~ '.organisationInactive') | trans }}
+                    {{ 'clientDetails.organisationInactive' | trans({}, 'admin-clients') }}
                 {% endif %}
                 <br/>
             </dd>
@@ -61,51 +56,37 @@
     </dl>
 
     {% if deputy %}
-        <details class="govuk-details" data-module="govuk-details" role="group">
-            <summary class="govuk-details__summary" role="button">
-        <span class="govuk-details__summary-text">
-            {{ (page ~ '.namedDeputy.title') | trans }}
-        </span>
-            </summary>
-            <div class="govuk-details__text behat-region-deputy-details">
-                {% if deputy.addressNotEmptyParts | length > 0 %}
-                    <h3 class="govuk-heading-s">
-                        {{ (page ~ '.namedDeputy.address') | trans }}
-                    </h3>
-                    <p class="govuk-body">
-                        {% for addressPart in deputy.addressNotEmptyParts %}
-                            {{ addressPart }}<br/>
-                        {% endfor %}
-                    </p>
+        <twig:GOV:Details summary="{{ 'clientDetails.namedDeputy.title' | trans({}, 'admin-clients') }}">
+            {% if deputy.addressNotEmptyParts | length > 0 %}
+                <twig:GOV:Heading h="3" size="s">{{ 'clientDetails.namedDeputy.address' | trans({}, 'admin-clients') }}</twig:GOV:Heading>
+                <twig:GOV:Paragraph>
+                    {% for addressPart in deputy.addressNotEmptyParts %}
+                        {{ addressPart }}<br/>
+                    {% endfor %}
+                </twig:GOV:Paragraph>
+            {% endif %}
+
+            <twig:GOV:Heading h="3" size="s">{{ 'clientDetails.namedDeputy.contact' | trans({}, 'admin-clients') }}</twig:GOV:Heading>
+
+            <twig:GOV:Paragraph>
+                {% if deputy.phoneMain %}
+                    {{ 'phone' | trans({}, 'common') }}: {{ deputy.phoneMain }}<br/>
                 {% endif %}
-                <h3 class="govuk-heading-s">
-                    {{ (page ~ '.namedDeputy.contact') | trans }}
-                </h3>
-                <p class="govuk-body">
-                    {% if deputy.phoneMain %}
-                        {{ 'phone' | trans({}, 'common') }}: {{ deputy.phoneMain }}<br/>
-                    {% endif %}
-                    {% if deputy.email %}
-                        {{ 'email' | trans({}, 'common') }}: {{ deputy.email }}<br/>
-                    {% endif %}
-                    {% if deputy.email2 is defined and deputy.email2 %}
-                        {{ 'alternativeEmail' | trans({}, 'common') }}: {{ deputy.email2 }}<br/>
-                    {% endif %}
-                    {% if deputy.email3 is defined and deputy.email3 %}
-                        {{ 'alternativeEmail' | trans({}, 'common') }}: {{ deputy.email3 }}<br/>
-                    {% endif %}
-                </p>
-            </div>
-        </details>
+                {% if deputy.email %}
+                    {{ 'email' | trans({}, 'common') }}: {{ deputy.email }}<br/>
+                {% endif %}
+                {% if deputy.email2 is defined and deputy.email2 %}
+                    {{ 'alternativeEmail' | trans({}, 'common') }}: {{ deputy.email2 }}<br/>
+                {% endif %}
+                {% if deputy.email3 is defined and deputy.email3 %}
+                    {{ 'alternativeEmail' | trans({}, 'common') }}: {{ deputy.email3 }}<br/>
+                {% endif %}
+            </twig:GOV:Paragraph>
+        </twig:GOV:Details>
     {% endif %}
 
-    {% if is_granted('ROLE_ADMIN_MANAGER') %}
-        {% if not client.isDeleted %}
-            <a href="{{ path('admin_client_discharge', {id: client.id}) }}" role="button" data-module="govuk-button"
-               class="govuk-button govuk-button--secondary">
-                Discharge deputy
-            </a>
-        {% endif %}
+    {% if is_granted('ROLE_ADMIN_MANAGER') and not client.isDeleted %}
+        <twig:GOV:Link href="{{ path('admin_client_discharge', { id: client.id} ) }}">Discharge deputy</twig:GOV:Link>
     {% endif %}
 
     <twig:OPG:Admin:ClientDetails client="{{ client }}"/>

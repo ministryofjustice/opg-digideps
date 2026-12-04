@@ -31,20 +31,15 @@
         {% endif %}
 
         {% if not app.user.isDeputyOrg() %}
-            <details class="govuk-details" data-module="govuk-details">
-                <summary class="govuk-details__summary">
-                    <span class="govuk-details__summary-text">{{ 'startPage.hiddenText01.summary' | trans(transOptions) }}</span>
-                </summary>
-                <div class="govuk-details__text">
-                    <p class="govuk-body">
-                        {{ 'startPage.hiddenText01.content.para01.beforeMarkupText' |trans(transOptions) }}
-                        <a href="{{ 'startPage.hiddenText01.content.para01.link' |trans(transOptions) }}">
-                            {{ 'startPage.hiddenText01.content.para01.linkText' |trans(transOptions) }}
-                        </a>
-                        {{ 'startPage.hiddenText01.content.para01.afterMarkupText' |trans(transOptions) }}
-                    </p>
-                </div>
-            </details>
+            <twig:GOV:Details summary="{{ 'startPage.hiddenText01.summary' | trans(transOptions) }}">
+                <twig:GOV:Paragraph>
+                    {{ 'startPage.hiddenText01.content.para01.beforeMarkupText' | trans(transOptions, 'report-bank-accounts') }}
+                    <twig:GOV:Link href="{{ 'startPage.hiddenText01.content.para01.link' | trans(transOptions, 'report-bank-accounts') }}">
+                        {{ 'startPage.hiddenText01.content.para01.linkText' | trans(transOptions, 'report-bank-accounts') }}
+                    </twig:GOV:Link>
+                    {{ 'startPage.hiddenText01.content.para01.afterMarkupText' | trans(transOptions, 'report-bank-accounts') }}
+                </twig:GOV:Paragraph>
+            </twig:GOV:Details>
         {% endif %}
     </div>
 

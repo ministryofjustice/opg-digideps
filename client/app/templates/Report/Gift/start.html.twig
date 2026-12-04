@@ -21,28 +21,23 @@
         <p class="govuk-body">{{ 'startPage.pageSectionDescription1' | trans(transOptions) }}</p>
         <p class="govuk-body">{{ 'startPage.pageSectionDescription2' | trans(transOptions) }}</p>
 
-        <details class="push--bottom" data-module="govuk-details">
-            <summary class="govuk-details__summary">
-                <span class="govuk-details__summary-text">{{ 'startPage.hiddenText01.summary' | trans(transOptions) }}</span>
-            </summary>
-            <div class="govuk-details__text">
-                <p class="govuk-body">{{ 'startPage.hiddenText01.content.para01' |trans(transOptions) }}</p>
-                <ul class="govuk-list govuk-list--bullet">
-                    <li>{{ 'startPage.hiddenText01.content.listItem01' | trans }}</li>
-                    <li>{{ 'startPage.hiddenText01.content.listItem02' | trans }}</li>
-                    <li>{{ 'startPage.hiddenText01.content.listItem03' | trans }}</li>
-                    <li>{{ 'startPage.hiddenText01.content.listItem04' | trans(transOptions) }}</li>
-                    <li>{{ 'startPage.hiddenText01.content.listItem05' | trans(transOptions) }}</li>
-                </ul>
-                <p class="govuk-body">{{ 'startPage.hiddenText01.content.para02' |trans(transOptions) }}</p>
-                <p class="govuk-body">
-                    {{ 'startPage.hiddenText01.content.para03.beforeMarkupText' |trans(transOptions) }}
-                    <a href="{{ 'startPage.hiddenText01.content.para03.link' |trans(transOptions) }}">
-                        {{ 'startPage.hiddenText01.content.para03.linkText' |trans(transOptions) }}
-                    </a>
-                </p>
-            </div>
-        </details>
+        <twig:GOV:Details summary="{{ 'startPage.hiddenText01.summary' | trans(transOptions) }}" class="push--bottom">
+            <twig:GOV:Paragraph>{{ 'startPage.hiddenText01.content.para01' | trans(transOptions, 'report-gifts') }}</twig:GOV:Paragraph>
+            <ul class="govuk-list govuk-list--bullet">
+                <li>{{ 'startPage.hiddenText01.content.listItem01' | trans({}, 'report-gifts') }}</li>
+                <li>{{ 'startPage.hiddenText01.content.listItem02' | trans({}, 'report-gifts') }}</li>
+                <li>{{ 'startPage.hiddenText01.content.listItem03' | trans({}, 'report-gifts') }}</li>
+                <li>{{ 'startPage.hiddenText01.content.listItem04' | trans(transOptions, 'report-gifts') }}</li>
+                <li>{{ 'startPage.hiddenText01.content.listItem05' | trans(transOptions, 'report-gifts') }}</li>
+            </ul>
+            <twig:GOV:Paragraph>{{ 'startPage.hiddenText01.content.para02' | trans(transOptions, 'report-gifts') }}</twig:GOV:Paragraph>
+            <twig:GOV:Paragraph>
+                {{ 'startPage.hiddenText01.content.para03.beforeMarkupText' | trans(transOptions, 'report-gifts') }}
+                <twig:GOV:Link href="{{ 'startPage.hiddenText01.content.para03.link' | trans(transOptions, 'report-gifts') }}">
+                    {{ 'startPage.hiddenText01.content.para03.linkText' | trans(transOptions, 'report-gifts') }}
+                </twig:GOV:Link>
+            </twig:GOV:Paragraph>
+        </twig:GOV:Details>
 
         {% if report.bankAccounts is empty and report.canLinkToBankAccounts %}
             <p class="govuk-heading-s">{{ 'startPage.accountLinksHeading' | trans(transOptions) }}</p>
