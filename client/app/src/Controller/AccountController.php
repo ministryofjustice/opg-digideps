@@ -95,7 +95,7 @@ class AccountController extends AbstractController
             $email = new Email(strtolower($form->getStringOrThrow('email')));
             $result = $this->accountService->sendResetRequest(new ResetRequest($email));
             if ($result instanceof Email) {
-                $this->addFlash('notice', "Send email to {$result->value}.");
+                $this->addFlash('notice', $this->translator->trans('opg.account.password.set.notice', ['%email%' => $result->value], 'twig-components'));
             } else {
                 $this->addFlash('error', $this->translateError($result, 'reset'));
             }

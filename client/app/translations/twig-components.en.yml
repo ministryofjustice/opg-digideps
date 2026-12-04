@@ -123,6 +123,9 @@ opg:
           The information you've given us does not match our records.
           Please call %telephoneNumber% to make sure we have a record of your deputyship.
         NetworkError: An error occurred while setting up your account. Please try again later.
+        TokenExpired: |
+          The link we emailed you to set your password link has expired. To get a new link,
+          please re-enter your details in the registration form on this page.
     created:
       notice: Set a password to activate your account with the Complete the deputy report service.
       content: |
@@ -145,6 +148,7 @@ opg:
       set:
         action: set
         quality: desired
+        notice: "Email sent to %email%."
       form:
         notBlank: "You cannot leave this blank: please enter a password"
         doesNotMatch: The passwords you entered do not match.
