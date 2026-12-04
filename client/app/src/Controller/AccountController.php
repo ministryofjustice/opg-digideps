@@ -50,7 +50,6 @@ class AccountController extends AbstractController
         $form = $this->createRenderableForm(AccountRequestType::class, $this->generateUrl('account_request'));
 
         $accountCreated = false;
-        $deputyEmail = null;
 
         // handle submitted form, checking data against db tables and associating user with deputy,
         // or showing verification failure message (could be wrong data from user, could be data missing from db if
