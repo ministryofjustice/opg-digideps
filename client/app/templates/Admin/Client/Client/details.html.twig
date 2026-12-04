@@ -2,6 +2,8 @@
 
 {% block htmlTitle %}{{ 'clientDetails.htmlTitle' | trans({}, 'admin-clients') }}{% endblock %}
 
+{% set navSection = 'clients' %}
+
 {% block supportTitleTop %}{{ 'clientDetails.supportTitle' | trans({}, 'admin-clients') }}{% endblock %}
 {% block pageTitle %}{{ client.fullName }}{% endblock %}
 
