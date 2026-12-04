@@ -283,7 +283,6 @@ class ReportController extends AbstractController
             'sections' => $sections,
             'reportStatus' => $status,
             'backLink' => $backLink,
-            'feeTotals' => $report->getFeeTotals(),
         ]);
     }
 
