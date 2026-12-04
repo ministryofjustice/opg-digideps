@@ -9,14 +9,9 @@
 
 {{ checklist_radios(form.assetsDeclaredAndManaged) }}
 
-<details class="govuk-details" data-module="govuk-details">
-    <summary class="govuk-details__summary">
-        <span class="govuk-details__summary-text">{{ (page ~ '.revealTitle.assetsSummary') | trans }}</span>
-    </summary>
-    <div class="govuk-details__text">
-        {% include '@App/Admin/Client/Report/partials/_assets_checklist_list.html.twig' %}
-    </div>
-</details>
+<twig:GOV:Details summary="{{ (page ~ '.revealTitle.assetsSummary') | trans }}">
+    {% include '@App/Admin/Client/Report/partials/_assets_checklist_list.html.twig' %}
+</twig:GOV:Details>
 
 {{ checklist_radios(form.debtsManaged) }}
 
