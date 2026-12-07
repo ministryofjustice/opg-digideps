@@ -106,6 +106,23 @@ jobs:
     name: build web resources
     uses: $/.github/workflows/_web-resources.yml
 
+  reset_staging:
+    name: end to end tests frontend 2
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
+    needs:
+      - workflow_variables
+    secrets:
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY_ALLOW_LIST_REPOSITORY }}
+    with:
+      workspace: staging
+      account_id: ${{ vars.DEVELOPMENT_ACCOUNT }}
+      account_name: development
+      task_name: "integration_test_v2"
+      timeout: "1200"
+      override: "sh,scripts/reset_db_structure.sh"
+
   terraform_lint:
     name: lint terraform code
     uses: $/.github/workflows/_lint-terraform.yml
