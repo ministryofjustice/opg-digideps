@@ -2029,42 +2029,6 @@ parameters:
 			path: src/Controller/SettingsController.php
 
 		-
-			message: '#^Cannot access offset ''client_lastname'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/UserController.php
-
-		-
-			message: '#^Cannot access offset ''deputy_firstname'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/UserController.php
-
-		-
-			message: '#^Cannot access offset ''deputy_lastname'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/UserController.php
-
-		-
-			message: '#^Cannot access offset ''deputy_postcode'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/UserController.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: src/Controller/UserController.php
-
-		-
-			message: '#^PHPDoc tag @var with type string is not subtype of native type non\-empty\-string\|false\.$#'
-			identifier: varTag.nativeType
-			count: 1
-			path: src/Controller/UserController.php
-
-		-
 			message: '#^Cannot access offset ''satisfaction'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -4043,12 +4007,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/EventSubscriber/UserDeletedSubscriber.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\UserPasswordResetSubscriber\:\:sendEmail\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: src/EventSubscriber/UserPasswordResetSubscriber.php
 
 		-
 			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\UserUpdatedSubscriber\:\:auditLog\(\) has no return type specified\.$#'
