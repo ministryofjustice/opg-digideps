@@ -1099,12 +1099,6 @@ parameters:
 			path: api/app/src/Controller/Report/ReportController.php
 
 		-
-			message: '#^Parameter \#1 \$profFeesEstimateSccoReason of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setProfFeesEstimateSccoReason\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Controller/Report/ReportController.php
-
-		-
 			message: '#^Parameter \#1 \$reasonForNoContacts of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setReasonForNoContacts\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -5611,6 +5605,12 @@ parameters:
 			path: api/app/src/v2/Registration/DeputyshipProcessing/DeputyshipBuilder.php
 
 		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 5
+			path: api/app/src/v2/Registration/DeputyshipProcessing/DeputyshipCandidatesGroup.php
+
+		-
 			message: '#^Parameter \#1 \$object of method Doctrine\\Persistence\\ObjectManager\:\:persist\(\) expects object, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -7639,12 +7639,6 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
 
 		-
-			message: '#^Cannot access offset ''admin\[addressPostcode\]'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
-
-		-
 			message: '#^Cannot access offset ''admin\[email\]'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -7677,7 +7671,7 @@ parameters:
 		-
 			message: '#^Cannot call method getAddressPostcode\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
 
 		-
@@ -7773,6 +7767,12 @@ parameters:
 		-
 			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
 			identifier: argument.type
+			count: 1
+			path: api/app/tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
+
+		-
+			message: '#^Part \$addedUserEmail \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
 
@@ -11719,12 +11719,6 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
-			message: '#^Cannot access offset ''admin\[addressPostcode\]'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
-
-		-
 			message: '#^Cannot access offset ''admin\[email\]'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -11925,7 +11919,7 @@ parameters:
 		-
 			message: '#^Cannot call method getAddressPostcode\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11997,7 +11991,7 @@ parameters:
 		-
 			message: '#^Cannot call method getDeputyPostCode\(\) on OPG\\Digideps\\Backend\\Entity\\PreRegistration\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -12601,6 +12595,12 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
+			message: '#^Part \$addedUserEmail \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
+
+		-
 			message: '#^Part \$caseNumber \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
 			count: 4
@@ -12633,12 +12633,6 @@ parameters:
 		-
 			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Registration\\RegistrationFeatureContext\:\:\$courtOrder \(OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\) does not accept mixed\.$#'
 			identifier: assign.propertyType
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
-
-		-
-			message: '#^Variable \$foundHtml might not be defined\.$#'
-			identifier: variable.undefined
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
@@ -13255,21 +13249,9 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/ReportSubmission/ReportSubmissionFeatureContext.php
 
 		-
-			message: '#^Variable \$html might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/ReportSubmission/ReportSubmissionFeatureContext.php
-
-		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 6
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
-
-		-
-			message: '#^Cannot access offset ''admin\[addressPostcode\]'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -13323,7 +13305,7 @@ parameters:
 		-
 			message: '#^Cannot call method getAddressPostcode\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -13731,6 +13713,12 @@ parameters:
 		-
 			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
 			identifier: argument.type
+			count: 1
+			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
+
+		-
+			message: '#^Part \$addedUserEmail \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
@@ -14617,18 +14605,6 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
 
 		-
-			message: '#^Variable \$foundHtml might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
-
-		-
-			message: '#^Variable \$html might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
-
-		-
 			message: '#^If condition is always true\.$#'
 			identifier: if.alwaysTrue
 			count: 1
@@ -14702,12 +14678,6 @@ parameters:
 
 		-
 			message: '#^Cannot access offset ''activated'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
-
-		-
-			message: '#^Cannot access offset ''admin\[addressPostcode\]'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
@@ -14823,7 +14793,7 @@ parameters:
 		-
 			message: '#^Cannot call method getAddressPostcode\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
 
 		-
@@ -15254,6 +15224,12 @@ parameters:
 
 		-
 			message: '#^Part \$activated \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: api/app/tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
+
+		-
+			message: '#^Part \$addedUserEmail \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
@@ -19513,6 +19489,18 @@ parameters:
 			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
 
 		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: preInc.type
+			count: 1
+			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
+
+		-
 			message: '#^Cannot access property \$insertOrder on OPG\\Digideps\\Backend\\v2\\Registration\\DeputyshipProcessing\\DeputyshipCandidatesGroup\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -19559,6 +19547,18 @@ parameters:
 			identifier: method.unresolvableReturnType
 			count: 1
 			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVIngesterTest.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 1 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVLoaderTest.php
+
+		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: preInc.type
+			count: 1
+			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVLoaderTest.php
 
 		-
 			message: '#^Method OPG\\Digideps\\Backend\\v2\\Registration\\SelfRegistration\\Factory\\LayDeputyshipDtoCollectionAssemblerFactory\:\:create\(\) invoked with 1 parameter, 0 required\.$#'
@@ -20161,12 +20161,6 @@ parameters:
 			path: client/app/src/Controller/Admin/FixtureController.php
 
 		-
-			message: '#^Cannot call method getRegistrationToken\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Controller/Admin/FixtureController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
 			count: 1
@@ -20193,19 +20187,13 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$content of class Symfony\\Component\\HttpFoundation\\Response constructor expects string\|null, mixed given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 2
 			path: client/app/src/Controller/Admin/FixtureController.php
 
 		-
 			message: '#^Parameter \#1 \$deputiesDataArray of method OPG\\Digideps\\Frontend\\Controller\\Admin\\FixtureController\:\:removeNullValues\(\) expects array, mixed given\.$#'
 			identifier: argument.type
 			count: 2
-			path: client/app/src/Controller/Admin/FixtureController.php
-
-		-
-			message: '#^Parameter \#1 \$email of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:getByEmail\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
 			path: client/app/src/Controller/Admin/FixtureController.php
 
 		-
@@ -20241,12 +20229,6 @@ parameters:
 		-
 			message: '#^Call to an undefined method Symfony\\Contracts\\EventDispatcher\\EventDispatcherInterface\:\:addListener\(\)\.$#'
 			identifier: method.notFound
-			count: 1
-			path: client/app/src/Controller/Admin/IndexController.php
-
-		-
-			message: '#^Cannot call method getRoleName\(\) on mixed\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: client/app/src/Controller/Admin/IndexController.php
 
@@ -20288,12 +20270,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$message of class Symfony\\Component\\Form\\FormError constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Controller/Admin/IndexController.php
-
-		-
-			message: '#^Parameter \#1 \$userToCreate of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:createUser\(\) expects OPG\\Digideps\\Frontend\\Entity\\User, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: client/app/src/Controller/Admin/IndexController.php
@@ -20737,36 +20713,6 @@ parameters:
 			path: client/app/src/Controller/ClientController.php
 
 		-
-			message: '#^Binary operation "\." between ''codeputy/'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: client/app/src/Controller/CoDeputyController.php
-
-		-
-			message: '#^Cannot call method getFirstName\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Controller/CoDeputyController.php
-
-		-
-			message: '#^Cannot call method getId\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Controller/CoDeputyController.php
-
-		-
-			message: '#^Cannot call method getLastName\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Controller/CoDeputyController.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between Symfony\\Component\\Form\\FormInterface and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 8
-			path: client/app/src/Controller/CoDeputyController.php
-
-		-
 			message: '#^Cannot access offset ''courtOrderLink'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -20949,35 +20895,17 @@ parameters:
 		-
 			message: '#^Cannot call method getEmail\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: client/app/src/Controller/Org/OrganisationController.php
 
 		-
 			message: '#^Cannot call method getId\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 6
-			path: client/app/src/Controller/Org/OrganisationController.php
-
-		-
-			message: '#^Cannot call method getUserById\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
+			count: 3
 			path: client/app/src/Controller/Org/OrganisationController.php
 
 		-
 			message: '#^Parameter \#1 \$email of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:getByEmailOrgAdmins\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Controller/Org/OrganisationController.php
-
-		-
-			message: '#^Parameter \#1 \$email of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:reInviteDeputy\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Controller/Org/OrganisationController.php
-
-		-
-			message: '#^Parameter \#1 \$organisation of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\OrganisationApi\:\:addUserToOrganisation\(\) expects OPG\\Digideps\\Frontend\\Entity\\Organisation, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: client/app/src/Controller/Org/OrganisationController.php
@@ -20996,12 +20924,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$postUpdateUser of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:update\(\) expects OPG\\Digideps\\Frontend\\Entity\\User, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Controller/Org/OrganisationController.php
-
-		-
-			message: '#^Parameter \#2 \$userToAdd of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\OrganisationApi\:\:addUserToOrganisation\(\) expects OPG\\Digideps\\Frontend\\Entity\\User, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: client/app/src/Controller/Org/OrganisationController.php
@@ -21719,42 +21641,6 @@ parameters:
 			identifier: booleanAnd.rightAlwaysTrue
 			count: 1
 			path: client/app/src/Controller/SettingsController.php
-
-		-
-			message: '#^Cannot access offset ''client_lastname'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Controller/UserController.php
-
-		-
-			message: '#^Cannot access offset ''deputy_firstname'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Controller/UserController.php
-
-		-
-			message: '#^Cannot access offset ''deputy_lastname'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Controller/UserController.php
-
-		-
-			message: '#^Cannot access offset ''deputy_postcode'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Controller/UserController.php
-
-		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: client/app/src/Controller/UserController.php
-
-		-
-			message: '#^PHPDoc tag @var with type string is not subtype of native type non\-empty\-string\|false\.$#'
-			identifier: varTag.nativeType
-			count: 1
-			path: client/app/src/Controller/UserController.php
 
 		-
 			message: '#^Cannot access offset ''satisfaction'' on mixed\.$#'
@@ -22723,24 +22609,6 @@ parameters:
 			path: client/app/src/Entity/Report/MoneyTransfer.php
 
 		-
-			message: '#^Binary operation "\+\=" between float and mixed results in an error\.$#'
-			identifier: assignOp.invalid
-			count: 2
-			path: client/app/src/Entity/Report/Report.php
-
-		-
-			message: '#^Cannot call method getAmountCharged\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Entity/Report/Report.php
-
-		-
-			message: '#^Cannot call method getAmountReceived\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Entity/Report/Report.php
-
-		-
 			message: '#^Cannot call method setReport\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -23089,12 +22957,6 @@ parameters:
 			path: client/app/src/Entity/User.php
 
 		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\User\:\:getAddressPostcode\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Entity/User.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\User\:\:getClients\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -23125,12 +22987,6 @@ parameters:
 			path: client/app/src/Entity/User.php
 
 		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\User\:\:getPhoneMain\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Entity/User.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\User\:\:getRegistrationToken\(\) should return string but returns string\|null\.$#'
 			identifier: return.type
 			count: 1
@@ -23139,12 +22995,6 @@ parameters:
 		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\User\:\:getRoleFullName\(\) should return string but returns mixed\.$#'
 			identifier: return.type
-			count: 1
-			path: client/app/src/Entity/User.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Entity\\User\:\:getRoleName\(\) has no return type specified\.$#'
-			identifier: missingType.return
 			count: 1
 			path: client/app/src/Entity/User.php
 
@@ -23545,24 +23395,6 @@ parameters:
 			path: client/app/src/EventListener/UnauthorizedExceptionListener.php
 
 		-
-			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\AdminUserLifeCycleSubscriber\:\:logAdminManagerCreatedEvent\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/EventSubscriber/AdminUserLifeCycleSubscriber.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\AdminUserLifeCycleSubscriber\:\:logAdminManagerDeletedEvent\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/EventSubscriber/AdminUserLifeCycleSubscriber.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\AdminUserLifeCycleSubscriber\:\:sendEmail\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/EventSubscriber/AdminUserLifeCycleSubscriber.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\CSVUploadedSubscriber\:\:auditLog\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -23731,18 +23563,6 @@ parameters:
 			path: client/app/src/EventSubscriber/UserDeletedSubscriber.php
 
 		-
-			message: '#^Parameter \#5 \$subjectRole of method OPG\\Digideps\\Frontend\\Service\\Audit\\AuditEvents\:\:userDeleted\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/EventSubscriber/UserDeletedSubscriber.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\UserPasswordResetSubscriber\:\:sendEmail\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/EventSubscriber/UserPasswordResetSubscriber.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\UserUpdatedSubscriber\:\:auditLog\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -23769,24 +23589,6 @@ parameters:
 		-
 			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\UserUpdatedSubscriber\:\:userDetailsHaveChanged\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: client/app/src/EventSubscriber/UserUpdatedSubscriber.php
-
-		-
-			message: '#^Parameter \#2 \$changedFrom of method OPG\\Digideps\\Frontend\\Service\\Audit\\AuditEvents\:\:roleChanged\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/EventSubscriber/UserUpdatedSubscriber.php
-
-		-
-			message: '#^Parameter \#3 \$changedTo of method OPG\\Digideps\\Frontend\\Service\\Audit\\AuditEvents\:\:roleChanged\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/EventSubscriber/UserUpdatedSubscriber.php
-
-		-
-			message: '#^Parameter \#6 \$subjectRole of method OPG\\Digideps\\Frontend\\Service\\Audit\\AuditEvents\:\:userEmailChanged\(\) expects string, mixed given\.$#'
-			identifier: argument.type
 			count: 1
 			path: client/app/src/EventSubscriber/UserUpdatedSubscriber.php
 
@@ -24499,36 +24301,6 @@ parameters:
 			path: client/app/src/Form/Report/ProfDeputyOtherCostSingleType.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: client/app/src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Form\\Report\\ProfServiceFeeType\:\:getServiceFeeTypes\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Form\\Report\\ProfServiceFeeType\:\:getValidationGroups\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_flip expects array\<int\|string\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''translation_domain'' \(''translation_domain'', ''translation_domain''\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: client/app/src/Form/Report/ProfServicePreviousFeesEstimateType.php
-
-		-
 			message: '#^Parameter \#1 \$action of method Symfony\\Component\\Form\\FormConfigBuilderInterface\:\:setAction\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -24891,12 +24663,6 @@ parameters:
 		-
 			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getId\(\)\.$#'
 			identifier: method.notFound
-			count: 1
-			path: client/app/src/Security/UserProvider.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Security\\UserProvider\:\:loadUserByIdentifier\(\) should return OPG\\Digideps\\Frontend\\Entity\\User but returns mixed\.$#'
-			identifier: return.type
 			count: 1
 			path: client/app/src/Security/UserProvider.php
 
@@ -25339,18 +25105,6 @@ parameters:
 			path: client/app/src/Service/Client/Internal/StatsApi.php
 
 		-
-			message: '#^Binary operation "\." between ''user/agree\-terms…'' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Frontend\\Service\\Client\\RestClientInterface\:\:apiCall\(\)\.$#'
-			identifier: method.notFound
-			count: 4
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
 			message: '#^Call to an undefined method OPG\\Digideps\\Frontend\\Service\\Client\\RestClientInterface\:\:delete\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -25359,185 +25113,47 @@ parameters:
 		-
 			message: '#^Call to an undefined method OPG\\Digideps\\Frontend\\Service\\Client\\RestClientInterface\:\:get\(\)\.$#'
 			identifier: method.notFound
-			count: 5
+			count: 4
 			path: client/app/src/Service/Client/Internal/UserApi.php
 
 		-
 			message: '#^Call to an undefined method OPG\\Digideps\\Frontend\\Service\\Client\\RestClientInterface\:\:put\(\)\.$#'
 			identifier: method.notFound
-			count: 2
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Cannot access offset ''data'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Cannot call method getRoleName\(\) on mixed\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: client/app/src/Service/Client/Internal/UserApi.php
 
 		-
 			message: '#^Cannot call method getUser\(\) on Symfony\\Component\\Security\\Core\\Authentication\\Token\\TokenInterface\|null\.$#'
 			identifier: method.nonObject
-			count: 4
+			count: 3
 			path: client/app/src/Service/Client/Internal/UserApi.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:activate\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:agreeTermsUse\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:agreeTermsUse\(\) has parameter \$token with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:clearRegistrationToken\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:createOrgUser\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:createUser\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:delete\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:dispatchAdminManagerCreatedEvent\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:get\(\) should return OPG\\Digideps\\Frontend\\Entity\\User but returns mixed\.$#'
+			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:get\(\) should return OPG\\Digideps\\Frontend\\Entity\\User\|null but returns mixed\.$#'
 			identifier: return.type
 			count: 1
 			path: client/app/src/Service/Client/Internal/UserApi.php
 
 		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:getByEmail\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:getByEmailOrgAdmins\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:getUserWithData\(\) should return OPG\\Digideps\\Frontend\\Entity\\User but returns mixed\.$#'
+			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:getByEmail\(\) should return OPG\\Digideps\\Frontend\\Entity\\User\|null but returns mixed\.$#'
 			identifier: return.type
 			count: 1
 			path: client/app/src/Service/Client/Internal/UserApi.php
 
 		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:reInviteCoDeputy\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:reInviteDeputy\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:recreateToken\(\) should return OPG\\Digideps\\Frontend\\Entity\\User but returns mixed\.$#'
+			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:getByEmailOrgAdmins\(\) should return OPG\\Digideps\\Frontend\\Entity\\User\|null but returns mixed\.$#'
 			identifier: return.type
 			count: 1
 			path: client/app/src/Service/Client/Internal/UserApi.php
 
 		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:resetPassword\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:selfRegister\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:update\(\) has no return type specified\.$#'
-			identifier: missingType.return
+			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:getUserWithData\(\) should return OPG\\Digideps\\Frontend\\Entity\\User\|null but returns mixed\.$#'
+			identifier: return.type
 			count: 1
 			path: client/app/src/Service/Client/Internal/UserApi.php
 
 		-
 			message: '#^Parameter \#1 \$array of function array_unique expects an array of values castable to string, array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Parameter \#1 \$createdUser of class OPG\\Digideps\\Frontend\\Event\\AdminUserCreatedEvent constructor expects OPG\\Digideps\\Frontend\\Entity\\User, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Parameter \#1 \$createdUser of class OPG\\Digideps\\Frontend\\Event\\OrgUserCreatedEvent constructor expects OPG\\Digideps\\Frontend\\Entity\\User, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Parameter \#1 \$createdUser of method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\UserApi\:\:dispatchAdminManagerCreatedEvent\(\) expects OPG\\Digideps\\Frontend\\Entity\\User, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Parameter \#1 \$registeredDeputy of class OPG\\Digideps\\Frontend\\Event\\DeputySelfRegisteredEvent constructor expects OPG\\Digideps\\Frontend\\Entity\\User, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Parameter \#2 \$currentUser of class OPG\\Digideps\\Frontend\\Event\\AdminManagerCreatedEvent constructor expects OPG\\Digideps\\Frontend\\Entity\\User, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Service/Client/Internal/UserApi.php
-
-		-
-			message: '#^Parameter \#3 \$currentUser of class OPG\\Digideps\\Frontend\\Event\\UserUpdatedEvent constructor expects OPG\\Digideps\\Frontend\\Entity\\User, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: client/app/src/Service/Client/Internal/UserApi.php
@@ -28913,6 +28529,12 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: client/app/tests/Unit/Sync/Command/ChecklistSyncCommandTest.php
+
+		-
+			message: '#^Call to an undefined static method OPG\\Digideps\\Frontend\\Sync\\Command\\DocumentSyncCommand\:\:getDefaultName\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: client/app/tests/Unit/Sync/Command/DocumentSyncCommandTest.php
 
 		-
 			message: '#^Method Tests\\OPG\\Digideps\\Frontend\\Unit\\Sync\\Command\\DocumentSyncCommandTest\:\:testSleepsWhenTurnedOff\(\) has no return type specified\.$#'

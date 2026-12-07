@@ -115,7 +115,6 @@ trait AdminManagementTrait
         $this->completedFormFields['text']['admin[email]'] = $this->faker->safeEmail();
         $this->completedFormFields['text']['admin[firstname]'] = $this->faker->firstName();
         $this->completedFormFields['text']['admin[lastname]'] = $this->faker->lastName();
-        $this->completedFormFields['text']['admin[addressPostcode]'] = $this->faker->postcode();
 
         if (in_array($roleName, User::$adminRoles)) {
             $this->completedFormFields['select']['admin[roleNameStaff]'] = $roleName;
@@ -136,9 +135,11 @@ trait AdminManagementTrait
     public function theNewUserShouldBeAdded(): void
     {
         $this->iAmOnAdminUsersSearchPage();
-        $this->assertOnAlertMessage('email has been sent to the user');
 
         $addedUserEmail = $this->completedFormFields['text']['admin[email]'];
+
+        $this->assertOnAlertMessage("email has been sent to {$addedUserEmail}. The account has been created");
+
         $addedUser = $this->em
             ->getRepository(User::class)
             ->findOneBy(
@@ -270,7 +271,6 @@ trait AdminManagementTrait
         try {
             $this->completedFormFields['admin[firstname]'] = $this->faker->firstName();
             $this->completedFormFields['admin[lastname]'] = $this->faker->lastName();
-            $this->completedFormFields['admin[addressPostcode]'] = $this->faker->postcode();
 
             if ($this->loggedInUserDetails->getUserRole() === User::ROLE_SUPER_ADMIN) {
                 $this->completedFormFields['admin[email]'] = $this->faker->safeEmail();
@@ -306,11 +306,6 @@ trait AdminManagementTrait
         $this->assertStringEqualsString(
             $this->completedFormFields['admin[lastname]'],
             $user->getLastname(),
-            $comparisonSubjectMessage
-        );
-        $this->assertStringEqualsString(
-            $this->completedFormFields['admin[addressPostcode]'],
-            $user->getAddressPostcode(),
             $comparisonSubjectMessage
         );
 

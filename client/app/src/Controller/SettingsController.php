@@ -33,6 +33,9 @@ class SettingsController extends AbstractController
     public function indexAction(Redirector $redirector): array|RedirectResponse
     {
         if ($this->getUser()?->isDeputyOrg()) {
+            /**
+             * @var User $user
+             */
             $user = $this->userApi->getUserWithData(['user-organisations', 'organisation']);
 
             return [
@@ -41,6 +44,9 @@ class SettingsController extends AbstractController
         }
 
         // redirect if user has missing details or is on wrong page
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->getUserWithData();
         if ($route = $redirector->getCorrectRouteIfDifferent($user, 'account_settings')) {
             return $this->redirectToRoute($route);
@@ -54,6 +60,9 @@ class SettingsController extends AbstractController
     #[Template('@App/Settings/passwordEdit.html.twig')]
     public function passwordEditAction(Request $request): RedirectResponse|array
     {
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->getUserWithData();
 
         $form = $this->createForm(ChangePasswordType::class, $user, [
@@ -83,6 +92,9 @@ class SettingsController extends AbstractController
     #[Template('@App/Settings/emailEdit.html.twig')]
     public function emailEditAction(Request $request): RedirectResponse|array
     {
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->getUserWithData();
 
         $form = $this->createForm(ChangeEmailType::class, $user, [
@@ -133,6 +145,9 @@ class SettingsController extends AbstractController
     #[Template('@App/Settings/profileEdit.html.twig')]
     public function profileEditAction(Request $request): RedirectResponse|array
     {
+        /**
+         * @var User $preUpdateDeputy
+         */
         $preUpdateDeputy = $this->userApi->getUserWithData(['user-clients', 'client']);
 
         if ($this->isGranted(User::ROLE_ADMIN)) {

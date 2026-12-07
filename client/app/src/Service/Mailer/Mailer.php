@@ -32,11 +32,6 @@ readonly class Mailer
         return $this->mailSender->send($this->mailFactory->createInvitationEmail($invitedUser, $deputyName));
     }
 
-    public function sendResetPasswordEmail(User $passwordResetUser): bool
-    {
-        return $this->mailSender->send($this->mailFactory->createResetPasswordEmailOld($passwordResetUser));
-    }
-
     public function sendUpdateClientDetailsEmail(Client $updatedClient): bool
     {
         return $this->mailSender->send($this->mailFactory->createUpdateClientDetailsEmail($updatedClient));

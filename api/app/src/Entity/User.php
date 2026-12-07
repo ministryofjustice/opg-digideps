@@ -8,13 +8,17 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
-use OPG\Digideps\Common\Deputy\DeputyType;
 use OPG\Digideps\Backend\Entity\Report\Report;
 use OPG\Digideps\Backend\Entity\Traits\AddressTrait;
 use OPG\Digideps\Backend\Entity\Traits\CreateUpdateTimestamps;
 use OPG\Digideps\Backend\Entity\UserResearch\UserResearchResponse;
 use OPG\Digideps\Backend\Repository\UserRepository;
 use OPG\Digideps\Backend\Utility\Query\Hydrator;
+use OPG\Digideps\Common\Account\Role\AdminRole;
+use OPG\Digideps\Common\Account\Role\DeputyRole;
+use OPG\Digideps\Common\Account\Role\PaRole;
+use OPG\Digideps\Common\Account\Role\ProRole;
+use OPG\Digideps\Common\Deputy\DeputyType;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -29,26 +33,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public const int ACTIVATE_TOKEN_EXPIRE_HOURS = 48;
 
-    public const string ROLE_ADMIN = 'ROLE_ADMIN';
-    public const string ROLE_ADMIN_MANAGER = 'ROLE_ADMIN_MANAGER';
-    public const string ROLE_SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
+    public const string ROLE_ADMIN = AdminRole::ROLE_ADMIN;
+    public const string ROLE_ADMIN_MANAGER = AdminRole::ROLE_ADMIN_MANAGER;
+    public const string ROLE_SUPER_ADMIN = AdminRole::ROLE_SUPER_ADMIN;
 
     public const string ROLE_DEPUTY = 'ROLE_DEPUTY';
-    public const string ROLE_LAY_DEPUTY = 'ROLE_LAY_DEPUTY';
+    public const string ROLE_LAY_DEPUTY = DeputyRole::ROLE_LAY_DEPUTY;
 
     public const string ROLE_ORG_NAMED = 'ROLE_ORG_NAMED';
     public const string ROLE_ORG_ADMIN = 'ROLE_ORG_ADMIN';
     public const string ROLE_ORG_TEAM_MEMBER = 'ROLE_ORG_TEAM_MEMBER';
 
     public const string ROLE_PA = 'ROLE_PA';
-    public const string ROLE_PA_NAMED = 'ROLE_PA_NAMED';
-    public const string ROLE_PA_ADMIN = 'ROLE_PA_ADMIN';
-    public const string ROLE_PA_TEAM_MEMBER = 'ROLE_PA_TEAM_MEMBER';
+    public const string ROLE_PA_NAMED = DeputyRole::ROLE_PA_NAMED;
+    public const string ROLE_PA_ADMIN = PaRole::ROLE_PA_ADMIN;
+    public const string ROLE_PA_TEAM_MEMBER = PaRole::ROLE_PA_TEAM_MEMBER;
 
     public const string ROLE_PROF = 'ROLE_PROF';
-    public const string ROLE_PROF_NAMED = 'ROLE_PROF_NAMED';
-    public const string ROLE_PROF_ADMIN = 'ROLE_PROF_ADMIN';
-    public const string ROLE_PROF_TEAM_MEMBER = 'ROLE_PROF_TEAM_MEMBER';
+    public const string ROLE_PROF_NAMED = DeputyRole::ROLE_PROF_NAMED;
+    public const string ROLE_PROF_ADMIN = ProRole::ROLE_PROF_ADMIN;
+    public const string ROLE_PROF_TEAM_MEMBER = ProRole::ROLE_PROF_TEAM_MEMBER;
 
     public const string TYPE_LAY = 'LAY';
     public const string TYPE_PA = 'PA';

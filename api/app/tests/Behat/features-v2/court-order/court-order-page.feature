@@ -48,24 +48,6 @@ Feature: Court order page
         And I visit the multiple court order page
         Then I should see a message explaining that my account is being set up
 
-    @lay-pfa-low-not-started @lay-pfa-court-order-co-deputy @co-deputy-unregistered
-    Scenario: Court order with invited co-deputy who is awaiting registration
-        Given a Lay Deputy has not started a Pfa Low Assets report
-        And I am associated with a 'pfa' court order
-        And an unregistered co-deputy is associated with the court order
-        When I visit the page of a court order that 'I am' associated with
-        Then I should see that I am a registered deputy
-        And I should see that the co-deputy is awaiting registration
-
-    @lay-pfa-low-not-started @lay-pfa-court-order-co-deputy @court-order-co-deputy-registered
-    Scenario: Court order with invited co-deputy who has registered
-        Given a Lay Deputy has not started a Pfa Low Assets report
-        And I am associated with a 'pfa' court order
-        And a registered co-deputy is associated with the court order
-        When I visit the page of a court order that 'I am' associated with
-        Then I should see that I am a registered deputy
-        And I should see that the co-deputy is registered
-
     @lay-pfa-high-submitted @court-order-report-type-changed
     Scenario: A court order with two different report types is shown as a single court order with the latest report's type (DDLS-1003)
         Given a Lay Deputy has submitted a Pfa High Assets report

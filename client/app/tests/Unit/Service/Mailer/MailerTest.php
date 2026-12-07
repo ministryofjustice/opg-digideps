@@ -57,20 +57,6 @@ class MailerTest extends TestCase
         ];
     }
 
-    public function testSendResetPasswordEmail(): void
-    {
-        $passwordResetUser = UserHelpers::createUser();
-        $passwordResetEmail = $this->createEmail();
-
-        $mailFactory = self::createMock(MailFactory::class);
-        $mailSender = self::createMock(MailSenderInterface::class);
-
-        $mailFactory->expects(self::once())->method('createResetPasswordEmailOld')->with($passwordResetUser)->willReturn($passwordResetEmail);
-        $mailSender->expects(self::once())->method('send')->with($passwordResetEmail);
-
-        new Mailer($mailFactory, $mailSender, $this->createStub(MailSenderInterface::class))->sendResetPasswordEmail($passwordResetUser);
-    }
-
     public function testSendUpdateClientDetailsEmail(): void
     {
         $updatedClient = ClientHelpers::createClient();
