@@ -6,7 +6,7 @@ module "logs_endpoint_vpc" {
   service             = "logs"
   service_short_title = "logs"
   tags                = var.default_tags
-  policy              = var.account.name == "development" ? data.aws_iam_policy_document.logs_endpoint.json : ""
+  policy              = data.aws_iam_policy_document.logs_endpoint.json
 }
 
 data "aws_iam_policy_document" "logs_endpoint" {
