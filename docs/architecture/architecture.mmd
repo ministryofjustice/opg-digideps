@@ -47,7 +47,8 @@ flowchart LR
     end
 
     aurora[("Aurora PostgreSQL")]
-    redis[("Redis Sessions and Cache")]
+    redisFrontend[("Frontend and Admin Redis Sessions and Cache")]
+    redisApi[("API Redis Sessions and Cache")]
     uploads[("Deputy Report Uploads - S3 Bucket")]
     accessLogs[("S3 ALB Access Logs")]
     cloudwatch["CloudWatch Logs"]
@@ -69,7 +70,6 @@ flowchart LR
     siriusSync <-->|"Finds Queued Reports and Checklists"| apiWeb
 
     frontApp -->|"Scans Uploaded Files"| scanner
-    adminApp -->|"Scans Uploaded Files"| scanner
 
     frontApp <-->|"Generates and Retrieves Report PDFs"| pdf
     adminApp <-->|"Generates and Retrieves Report PDFs"| pdf
@@ -78,9 +78,9 @@ flowchart LR
     adminApp -->|"Views Submitted Documents"| uploads
 
     apiApp <-->|"Deputy Account Lookup and Logins. Stores and Retrieves Deputy, Client, Report, Checklist and Sync Data"| aurora
-    frontApp <-->|"Session Data"| redis
-    adminApp <-->|"Session Data"| redis
-    apiApp <-->|"Session Data and Cache"| redis
+    frontApp <-->|"Session Data"| redisFrontend
+    adminApp <-->|"Session Data"| redisFrontend
+    apiApp <-->|"Session Data and Cache"| redisApi
 
     frontWeb -.-> cloudwatch
     frontApp -.-> cloudwatch
@@ -151,7 +151,7 @@ flowchart LR
   class waf wafStyle
   class frontAlb,frontTarget,adminAlb,adminTarget networkStyle
   class frontWeb,frontApp,adminWeb,adminApp,apiWeb,apiApp,scanner,pdf,siriusSync,backupSchedule,backupTask computeStyle
-  class aurora,redis,uploads,accessLogs,snapshots,siriusBucket dataStyle
+  class aurora,redisFrontend,redisApi,uploads,accessLogs,snapshots,siriusBucket dataStyle
   class cloudwatch logsStyle
   class auth,notify,integration,siriusCase externalStyle
   class backupRole backupStyle
