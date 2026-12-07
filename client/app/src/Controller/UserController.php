@@ -16,7 +16,6 @@ use OPG\Digideps\Frontend\Service\Redirector;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
 class UserController extends AbstractController
@@ -27,26 +26,6 @@ class UserController extends AbstractController
         private readonly ClientApi $clientApi,
         private readonly ObservableEventDispatcher $eventDispatcher,
     ) {
-    }
-
-    #[Route(path: '/user/activate/password/send/{token}', name: 'activation_link_send')]
-    #[Template('@App/User/activateLinkSend.html.twig')]
-    public function activateLinkSendAction(string $token): Response
-    {
-        $user = $this->restClient->loadUserByToken($token);
-        $this->userApi->activate($user->getEmail());
-
-        return $this->redirect($this->generateUrl('activation_link_sent', ['token' => $token]));
-    }
-
-    #[Route(path: '/user/activate/password/sent/{token}', name: 'activation_link_sent')]
-    #[Template('@App/User/activateLinkSent.html.twig')]
-    public function activateLinkSentAction(string $token): array
-    {
-        return [
-            'token' => $token,
-            'tokenExpireHours' => User::ACTIVATE_TOKEN_EXPIRE_HOURS,
-        ];
     }
 
     /**
@@ -108,12 +87,5 @@ class UserController extends AbstractController
             'form' => $form->createView(),
             'user' => $user,
         ];
-    }
-
-    #[Route(path: '/password-managing/sent', name: 'password_sent')]
-    #[Template('@App/User/passwordSent.html.twig')]
-    public function passwordSentAction(): array
-    {
-        return [];
     }
 }
