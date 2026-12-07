@@ -1,6 +1,6 @@
 contact:
   digideps:
-    emailAddress: digideps@digital.justice.gov.uk
+    emailAddress: customerservices@publicguardian.gov.uk
     telephoneNumber: 0300 456 0300
     textphoneNumber: 0115 934 2778
     openingHours: Monday, Tuesday, Thursday, Friday 9:30am to 5pm, and Wednesday 10am to 5pm
@@ -103,31 +103,25 @@ opg:
         help: This is 8 or 10 characters long and can be found on your court order
       signUp:
         label: Sign up
-      intro: |
-        You need to give your name, your email address, your postcode and your client's last name
-        and case number. This is so we can create your secure deputy account.
-      ifYouAlreadyHaveAnAccount: If you already have an account, please
+      content: |
+        Enter your details to create your secure deputy account.
+
+        # If you already have an account
+
+        If you already have an account, please [%signIn%](%signInPath%).
+
+        # Get help
+
+        For help registering or signing in, contact the Office of the Public Guardian (OPG) on %telephoneNumber%.
       signIn: sign in
-      accountCreated:
-        subHeading: Please check your email
-        linkSentTo: We've sent a link to
-        activationReminder: that you will need to visit to activate your deputy account.
-        expirationNote: |
-          You'll need to use this link within 1 hour, otherwise you'll have
-          to enter your registration details again.
-        checkJunk: |
-          If you have not received the email within a few minutes, please check your spam,
-          bulk, and junk email folders: it may have been mistakenly blocked by your email provider.
-      errors:
-        AccountTaken: |
-          Our records show that an account already exists for this deputyship.
-          Please sign in using your registered email address. Please call %helplineNumber%
-          if you are unable to sign in.
-        EmailError: An error occurred while setting up your account. Please try again later.
-        MatchingError: |
-          The information you've given us does not match our records.
-          Please call %helplineNumber% to make sure we have a record of your deputyship.
-        NetworkError: An error occurred while setting up your account. Please try again later.
+    created:
+      notice: Set a password to activate your account with the Complete the deputy report service.
+      content: |
+        # What happens next
+
+        To activate your account, you must set a password. The Office of the Public Guardian (OPG) has emailed you a link to set your password. This link will remain valid for 1 hour.
+
+        If you don’t receive an email or the link expires, you can [return to the registration page](%registrationPath%) to request a new link.
     password:
       content: |-
         To %action% your password, type your %quality% password in the box below and then confirm the password in the second box.
@@ -142,6 +136,7 @@ opg:
       set:
         action: set
         quality: desired
+        notice: "Email sent to %email%."
       form:
         notBlank: "You cannot leave this blank: please enter a password"
         doesNotMatch: The passwords you entered do not match.
@@ -155,10 +150,6 @@ opg:
           first: Password
           second: Confirm password
         submit: Save password
-      errors:
-        NetworkError: An error occurred while setting up your account. Please try again later.
-        TokenInvalid: This link is no longer valid. Please wait at least one minute, then try again using the most recent link the Office of the Public Guardian (OPG) emailed you.
-        TokenExpired: This link is expired. Please generate a new link.
     accept:
       title: Read and agree to our terms of use
       content: |-
@@ -171,9 +162,19 @@ opg:
         label: I have read and agree to the ‘Complete the deputy report’ terms of use
         required: You must check the box to show you agree to the terms of use before continuing.
         submit: Continue
-      errors:
-        NetworkError: An error occurred. Please try again later.
-        UnknownUser: An error occurred. Please try again later.
+    errors:
+      AccountTaken: |
+        Our records show that an account already exists for this deputyship.
+        Please sign in using your registered email address. Please call %telephoneNumber% if you are unable to sign in.
+      EmailError: An error occurred while setting up your account. Please try again later.
+      MatchingError: |
+        The information you've given us does not match our records.
+        Please call %telephoneNumber% to make sure we have a record of your deputyship.
+      NetworkError: An error occurred while setting up your account. Please try again later.
+      TokenExpired: The link we emailed you to set your password has expired. To get a new link, please re-enter your details in the registration form on this page.
+      TokenInvalid: This link is no longer valid. Please wait at least one minute, then try again using the most recent link the Office of the Public Guardian (OPG) emailed you.
+      UnknownEmail: We don’t recognise that email address. Please enter the email you used to set up your ‘Complete the deputy report’ account.
+      UnknownUser: An error occurred. Please try again later.
     reset:
       content: |-
         To reset your password, enter your email address and check your email for confirmation.
@@ -185,9 +186,6 @@ opg:
         tooLong: The email cannot be longer than 60 characters
         invalidFormat: This email is not valid
       returnLink: Return to sign in
-      errors:
-        NetworkError: An error occurred. Please try again later.
-        UnknownEmail: We don’t recognise that email address. Please enter the email you used to set up your ‘Complete the deputy report’ account.
   admin:
     clientDetails:
       actions:
@@ -206,7 +204,6 @@ opg:
         closed: unsubmitted (closed court orders)
       submitted: Submitted
       type: Type
-  helplineNumber: 0300 456 0300
   optional: (optional)
   renderable:
     bankAccount:

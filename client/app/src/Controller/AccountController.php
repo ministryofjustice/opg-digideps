@@ -50,7 +50,6 @@ class AccountController extends AbstractController
         $form = $this->createRenderableForm(AccountRequestType::class, $this->generateUrl('account_request'));
 
         $accountCreated = false;
-        $deputyEmail = null;
 
         // handle submitted form, checking data against db tables and associating user with deputy,
         // or showing verification failure message (could be wrong data from user, could be data missing from db if
@@ -69,17 +68,19 @@ class AccountController extends AbstractController
 
             if ($response instanceof Email) {
                 $accountCreated = true;
-                $deputyEmail = $response;
+                $this->addFlash(
+                    'notice',
+                    $this->translator->trans('opg.account.created.notice', [], 'twig-components')
+                );
             } elseif ($response instanceof AccountError) {
                 // add a form-level error message
-                $form->addError(new FormError($this->translateError($response, 'request')));
+                $form->addError(new FormError($this->translateError($response)));
             }
         }
 
         return [
             'form' => $form->render(),
-            'accountCreated' => $accountCreated,
-            'deputyEmail' => $deputyEmail
+            'accountCreated' => $accountCreated
         ];
     }
 
@@ -93,9 +94,9 @@ class AccountController extends AbstractController
             $email = new Email(strtolower($form->getStringOrThrow('email')));
             $result = $this->accountService->sendResetRequest(new ResetRequest($email));
             if ($result instanceof Email) {
-                $this->addFlash('notice', "Send email to {$result->value}.");
+                $this->addFlash('notice', $this->translator->trans('opg.account.password.set.notice', ['%email%' => $result->value], 'twig-components'));
             } else {
-                $this->addFlash('error', $this->translateError($result, 'reset'));
+                $this->addFlash('error', $this->translateError($result));
             }
             $form = $form->recreate();
         }
@@ -131,7 +132,7 @@ class AccountController extends AbstractController
                 new ValidationKey($key)
             ));
             if ($result instanceof AccountError) {
-                $this->addFlash('error', $this->translateError($result, 'password'));
+                $this->addFlash('error', $this->translateError($result));
                 return new RedirectResponse($this->generateUrl($errorRoute));
             } else {
                 return new RedirectResponse($this->generateUrl('login'));
@@ -144,11 +145,11 @@ class AccountController extends AbstractController
     private function validateToken(string $key, string $token): bool
     {
         if (!ValidationKey::isValid($key) || !Token::isValid($token)) {
-            $this->addFlash('error', $this->translateError(AccountError::TokenInvalid, 'password'));
+            $this->addFlash('error', $this->translateError(AccountError::TokenInvalid));
             return false;
         }
         if (new Token($token)->age > MaximumTokenAge::PasswordReset->value) {
-            $this->addFlash('error', $this->translateError(AccountError::TokenExpired, 'password'));
+            $this->addFlash('error', $this->translateError(AccountError::TokenExpired));
             return false;
         }
 
@@ -181,18 +182,18 @@ class AccountController extends AbstractController
                 }
                 return new RedirectResponse($page);
             } else {
-                $this->addFlash('error', $this->translateError($response, 'accept'));
+                $this->addFlash('error', $this->translateError($response));
             }
         }
 
         return ['form' => $form->render()];
     }
 
-    private function translateError(AccountError $result, string $domain): string
+    private function translateError(AccountError $result): string
     {
         return $this->translator->trans(
-            "opg.account.{$domain}.errors.{$result->value}",
-            ['%helplineNumber%' => $this->translator->trans('opg.helplineNumber', [], 'twig-components')],
+            "opg.account.errors.{$result->value}",
+            ['%telephoneNumber%' => $this->translator->trans('contact.digideps.telephoneNumber', [], 'twig-components')],
             'twig-components'
         );
     }

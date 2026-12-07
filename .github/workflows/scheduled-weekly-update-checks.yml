@@ -38,7 +38,7 @@ jobs:
           make htmltopdf-apk-upgrade
 
       - name: Create a signed commit
-        uses: ministryofjustice/modernisation-platform-github-actions/signed-commit@2cc1ba90676147f4ebf93b67a56463473af39f1e # v6.2.3
+        uses: ministryofjustice/modernisation-platform-github-actions/signed-commit@c200bef33d9b15fcbece9da5c2ccbd74c3062dc8 # v6.2.4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           pr_title: "Update pinned versions"
