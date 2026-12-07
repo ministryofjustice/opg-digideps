@@ -22,6 +22,12 @@ DEFAULT_LOGS = {
     ],
 }
 
+ACCOUNTS = {
+    "515688267891": "production",
+    "454262938596": "preproduction",
+    "248804316466": "development",
+}
+
 
 # This is because some alarm names include numeric suffixes like production-aurora-1-high-cpu so we normalise them by removing numeric parts
 def normalise_alarm_name(alarm_name):
@@ -41,12 +47,15 @@ def get_alert_configuration(alarm_name):
     return {}
 
 
-def get_environment(alarm_name, configuration):
+def get_environment(alarm_name, account, configuration):
     environment_position = configuration.get("environment_position", 0)
     alarm_name_parts = alarm_name.split("-")
 
     if environment_position >= len(alarm_name_parts):
         return "unknown"
+
+    if alarm_name_parts[environment_position] == "CIS":
+        return f"Digideps-{ACCOUNTS[account]}"
 
     return alarm_name_parts[environment_position]
 
@@ -129,7 +138,8 @@ def create_link(label, url):
 def alarm_message(message, region):
     alarm_name = message.get("AlarmName", "Unknown alarm")
     configuration = get_alert_configuration(alarm_name)
-    environment = get_environment(alarm_name, configuration)
+    account = message.get("AWSAccountId", "Unknown")
+    environment = get_environment(alarm_name, account, configuration)
 
     title = configuration.get("title", alarm_name)
     description = configuration.get(
