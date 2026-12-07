@@ -15,7 +15,6 @@ enum EmailTemplate: string implements \JsonSerializable
     case DeputyDetailsChange = '6469b39b-6ace-4f93-9e80-6152627e0d36';
     case InvitationLay = 'b8afb0d0-c8e5-4191-bce7-74ba91c74cad';
     case InvitationOrg = 'd410fce7-ce00-46eb-824d-82f998a437a4';
-    case LegacyResetPassword = '827555cc-498a-43ef-957a-63fa387065e3';
     case ProcessLayCsv = '1e6fddc4-999d-4c44-8038-1853ea0e8511';
     case ProcessOrgCsv = 'ce20ca97-a954-4d34-8a21-8b4f156188a8';
     case ReportSubmittedConfirmation = '2f8fff09-5a71-446a-a220-d8a3dc78fa42';

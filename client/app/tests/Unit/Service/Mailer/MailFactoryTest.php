@@ -17,7 +17,6 @@ use OPG\Digideps\Frontend\Service\Mailer\MailFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -331,32 +330,6 @@ class MailFactoryTest extends TestCase
             'lay' => 'no',
         ];
 
-        self::assertSame($expectedTemplateParams, $email->parameters);
-    }
-
-    public function testCreateResetPasswordEmail(): void
-    {
-        $this->router->expects(self::exactly(2))->method('generate')->willReturnMap([
-            ['user_activate', ['action' => 'password-reset', 'token' => 'regToken'], UrlGeneratorInterface::ABSOLUTE_PATH, '/reset-password/regToken'],
-            ['password_forgotten', [], UrlGeneratorInterface::ABSOLUTE_PATH, '/password-managing/forgotten']
-        ]);
-
-        $this->translator->expects(self::exactly(2))->method('trans')->willReturnMap([
-            ['layDeputySupportEmail', [], 'common', null, 'help-email@publicguardian.gov.uk'],
-            ['helpline', [], 'common', null, '0123456789'],
-            ['resetPassword.fromName', [], 'email', null, 'OPG']
-        ]);
-
-        $expectedTemplateParams = array_merge($this->getContactParameters(), [
-            'resetLink' => 'https://front.base.url/reset-password/regToken',
-            'recreateLink' => 'https://front.base.url/password-managing/forgotten',
-        ]);
-
-        $email = $this->generateSUT()->createResetPasswordEmailOld($this->layDeputy);
-
-        self::assertSame(NotifyMail::NOTIFY_FROM_EMAIL_ID, $email->notifyFromId->toRfc4122());
-        self::assertSame('user@digital.justice.gov.uk', $email->toEmail->value);
-        self::assertSame(EmailTemplate::LegacyResetPassword, $email->template);
         self::assertSame($expectedTemplateParams, $email->parameters);
     }
 
