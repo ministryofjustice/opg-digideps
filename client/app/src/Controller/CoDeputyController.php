@@ -146,7 +146,7 @@ class CoDeputyController extends AbstractController
                         422 => $form->addError(new FormError(
                             $translator->trans('email.first.existingError', [
                                 '%login%' => $this->generateUrl('login'),
-                                '%passwordForgotten%' => $this->generateUrl('password_forgotten'),
+                                '%passwordForgotten%' => $this->generateUrl('account_forgotten'),
                             ], 'register')
                         )),
                         421 => $form->addError(new FormError($translator->trans('formErrors.matching', [], 'register'))),

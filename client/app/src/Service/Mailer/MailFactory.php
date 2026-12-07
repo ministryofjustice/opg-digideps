@@ -134,32 +134,6 @@ class MailFactory
     }
 
     /**
-     * @throws \Exception
-     * @deprecated
-     */
-    public function createResetPasswordEmailOld(User $user): NotifyMail
-    {
-        $area = $this->getUserArea($user);
-
-        /**
-         * @var array<string, string> $notifyParams
-         */
-        $notifyParams = array_merge($this->getContactParameters($user), [
-            'resetLink' => $this->generateAbsoluteLink($area, 'user_activate', [
-                'action' => 'password-reset',
-                'token' => $user->getRegistrationToken(),
-            ]),
-            'recreateLink' => $this->generateAbsoluteLink($area, 'password_forgotten'),
-        ]);
-
-        return new NotifyMail(
-            new Email($user->getEmail()),
-            EmailTemplate::LegacyResetPassword,
-            $notifyParams
-        );
-    }
-
-    /**
      * Get user area depending on the role.
      */
     private function getUserArea(User $user): Area
