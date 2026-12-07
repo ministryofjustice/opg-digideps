@@ -102,7 +102,7 @@ services:
       $requestSigner: '@OPG\Digideps\Frontend\Service\AWS\RequestSigner'
       $baseUrl: "%env(SIRIUS_API_BASE_URI)%"
       $serializer: "@serializer"
-      $logger: "@logger"
+      $verboseLogger: "@monolog.logger.verbose"
 
   OPG\Digideps\Frontend\Service\Client\Sirius\SiriusHealthCheckClient:
     class: OPG\Digideps\Frontend\Service\Client\Sirius\SiriusHealthCheckClient
@@ -371,20 +371,6 @@ services:
   # http://symfony.com/doc/2.8/security/voters.html
   app.user_voter:
     class: OPG\Digideps\Frontend\Security\UserVoter
-    arguments: ["@security.access.decision_manager"]
-    tags:
-      - { name: security.voter }
-    # small performance boost
-    public: false
-  app.note_voter:
-    class: OPG\Digideps\Frontend\Security\NoteVoter
-    arguments: ["@security.access.decision_manager"]
-    tags:
-      - { name: security.voter }
-    # small performance boost
-    public: false
-  app.document_voter:
-    class: OPG\Digideps\Frontend\Security\DocumentVoter
     arguments: ["@security.access.decision_manager"]
     tags:
       - { name: security.voter }
