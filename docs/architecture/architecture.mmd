@@ -122,7 +122,10 @@ flowchart LR
 
   frontUrl -->|"DNS Lookup"| dns
   adminUrl -->|"DNS Lookup"| dns
-  dns -->|"Production Traffic"| waf
+  dns -->|"Alias Resolves To"| frontAlb
+  dns -->|"Alias Resolves To"| adminAlb
+  waf -.->|"Filters Requests To"| frontAlb
+  waf -.->|"Filters Requests To"| adminAlb
 
   adminAlb <-->|"OIDC Sign-In"| auth
 

@@ -4,7 +4,7 @@ This app is the [Complete the deputy report][service] service. It provides an on
 
 ## High-Level Service Architecture
 
-![DigiDeps high-level service architecture](./docs/architecture.svg)
+![DigiDeps high-level service architecture](./docs/architecture/digideps.svg)
 
 ## Quicker start
 
