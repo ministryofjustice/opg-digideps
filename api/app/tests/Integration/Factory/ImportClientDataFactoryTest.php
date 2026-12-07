@@ -29,9 +29,7 @@ class ImportClientDataFactoryTest extends ApiIntegrationTestCase
 
         self::$entityManager->flush();
 
-
         $factory = new ImportClientDataFactory(self::$entityManager);
-        new \ReflectionObject($factory)->getProperty('preventCreationOfNonOrgClients')->setValue($factory, '');
         $factory->run(false);
 
         $all = $repository->findAll();
