@@ -60,7 +60,10 @@ resource "aws_sns_topic_subscription" "pagerduty_cis_alerts" {
 
   filter_policy = jsonencode({
     AlarmName = [{
-      "anything-but" = "CIS-3.1-UnauthorisedAPICalls"
+      "anything-but" = [
+        "CIS-3.1-UnauthorizedAPICalls",
+        "CIS-3.1-UnauthorisedAPICalls"
+      ]
     }]
   })
   filter_policy_scope = "MessageBody"
