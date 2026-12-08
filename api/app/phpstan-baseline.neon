@@ -1099,12 +1099,6 @@ parameters:
 			path: src/Controller/Report/ReportController.php
 
 		-
-			message: '#^Parameter \#1 \$previousProfFeesEstimateGiven of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setPreviousProfFeesEstimateGiven\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
 			message: '#^Parameter \#1 \$profFeesEstimateSccoReason of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setProfFeesEstimateSccoReason\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
