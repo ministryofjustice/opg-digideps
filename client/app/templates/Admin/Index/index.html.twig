@@ -102,13 +102,7 @@
                             {{ 'yes' | trans({}, 'common') }}
                         {% else %}
                             {{ 'no' | trans({}, 'common') }}
-                            <br/>
-                            <a class="js-return-html behat-link-send-activation-email"
-                                    href="{{ path('admin_send_activation_link', {'email': user.email}) }}">
-                                {{ (page ~ '.userTable.sendEmail') | trans }} <span class="govuk-visually-hidden"> to {{ fullName }}</span>
-                            </a>
                         {% endif %}
-
                     </td>
                     <td class="govuk-table__cell govuk-table__cell--numeric">{{ user.registrationDate ? user.registrationDate | date("d/m/Y") : 'not registered' | trans({}, 'common') }}</td>
                 </tr>

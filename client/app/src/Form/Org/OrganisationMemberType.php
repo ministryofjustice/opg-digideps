@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraints;
 
 class OrganisationMemberType extends AbstractType
 {
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $targetUser   = $options['targetUser'];
 
@@ -63,7 +63,7 @@ class OrganisationMemberType extends AbstractType
         $builder->add('save', FormTypes\SubmitType::class);
     }
 
-    public function configureOptions(OptionsResolver $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'translation_domain' => 'org-organisation',
@@ -74,7 +74,7 @@ class OrganisationMemberType extends AbstractType
         ->setRequired(['role_admin', 'role_member']);
     }
 
-    public function getBlockPrefix()
+    public function getBlockPrefix(): string
     {
         return 'organisation_member';
     }

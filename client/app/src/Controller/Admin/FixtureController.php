@@ -11,7 +11,6 @@ use OPG\Digideps\Frontend\Form\Admin\Fixture\LayCourtOrderFixtureType;
 use OPG\Digideps\Frontend\Form\Admin\Fixture\OrgCourtOrderFixtureType;
 use OPG\Digideps\Frontend\Form\Admin\Fixture\PreRegistrationFixtureType;
 use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
-use OPG\Digideps\Frontend\Service\Client\Internal\UserApi;
 use OPG\Digideps\Frontend\Service\Client\RestClient;
 use OPG\Digideps\Frontend\TestHelpers\ClientHelpers;
 use Symfony\Bridge\Twig\Attribute\Template;
@@ -31,7 +30,6 @@ class FixtureController extends AbstractController
         private readonly SerializerInterface $serializer,
         private readonly RestClient $restClient,
         private readonly ReportApi $reportApi,
-        private readonly UserApi $userApi,
         private readonly bool $fixturesEnabled
     ) {
     }
@@ -430,20 +428,6 @@ class FixtureController extends AbstractController
             );
 
         return new Response();
-    }
-
-    #[Route(path: '/user-registration-token', name: 'fixtures_get_user_registration_token', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
-    public function getUserRegistrationToken(Request $request): Response
-    {
-        if (!$this->fixturesEnabled) {
-            throw $this->createNotFoundException();
-        }
-
-        $email = $request->query->get('email');
-        $user = $this->userApi->getByEmail($email);
-
-        return new Response($user->getRegistrationToken());
     }
 
     #[Route(path: '/create-pre-registration', name: 'pre_registration_fixture', methods: ['GET', 'POST'])]

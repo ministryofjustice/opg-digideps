@@ -9,6 +9,10 @@ use OPG\Digideps\Common\Account\AcceptResponse;
 use OPG\Digideps\Common\Account\AccountError;
 use OPG\Digideps\Common\Account\AccountRequest;
 use OPG\Digideps\Common\Account\AccountResponse;
+use OPG\Digideps\Common\Account\Creation\AdminCreationRequest;
+use OPG\Digideps\Common\Account\Creation\DeputyCreationRequest;
+use OPG\Digideps\Common\Account\Creation\PaCreationRequest;
+use OPG\Digideps\Common\Account\Creation\ProCreationRequest;
 use OPG\Digideps\Common\Account\Email;
 use OPG\Digideps\Common\Account\PasswordRequest;
 use OPG\Digideps\Common\Account\PasswordResponse;
@@ -77,12 +81,45 @@ final readonly class AccountService
         }
     }
 
+    public function sendAdminCreationRequest(AdminCreationRequest $request): AccountError|Email
+    {
+        return $this->sendCreationRequest($request, 'admin');
+    }
+
+    public function sendDeputyCreationRequest(DeputyCreationRequest $request): AccountError|Email
+    {
+        return $this->sendCreationRequest($request, 'deputy');
+    }
+
+    public function sendProCreationRequest(ProCreationRequest $request): AccountError|Email
+    {
+        return $this->sendCreationRequest($request, 'pro');
+    }
+
+    public function sendPaCreationRequest(PaCreationRequest $request): AccountError|Email
+    {
+        return $this->sendCreationRequest($request, 'pa');
+    }
+
+    private function sendCreationRequest(AdminCreationRequest|DeputyCreationRequest|ProCreationRequest|PaCreationRequest $request, string $type): AccountError|Email
+    {
+        try {
+            $response = AccountResponse::jsonDeserialize($this->getRawResponse("/account/create/{$type}", $request));
+            if ($response instanceof AccountError) {
+                return $response;
+            }
+            return $this->sendSetPasswordEmail($response);
+        } catch (\Throwable $_) {
+            return AccountError::NetworkError;
+        }
+    }
+
     private function sendSetPasswordEmail(AccountResponse $response, bool $isReset = false): Email|AccountError
     {
         return $this->mailer->sendSetPasswordEmail($response, $isReset) ? $response->email : AccountError::EmailError;
     }
 
-    private function getRawResponse(string $path, AccountRequest|PasswordRequest|ResetRequest|AcceptRequest $request): string
+    private function getRawResponse(string $path, \JsonSerializable $request): string
     {
         $json = json_encode($request);
         if ($json === false) {

@@ -4,6 +4,19 @@ declare(strict_types=1);
 
 namespace OPG\Digideps\Frontend\Controller\Admin;
 
+use Aws\S3\Exception\S3Exception;
+use Aws\S3\S3Client;
+use OPG\Digideps\Common\Account\Creation\AdminCreationRequest;
+use OPG\Digideps\Common\Account\Creation\DeputyCreationRequest;
+use OPG\Digideps\Common\Account\Creation\PaCreationRequest;
+use OPG\Digideps\Common\Account\Creation\ProCreationRequest;
+use OPG\Digideps\Common\Account\Email;
+use OPG\Digideps\Common\Account\NonEmptyString;
+use OPG\Digideps\Common\Account\Role\AdminRole;
+use OPG\Digideps\Common\Account\Role\DeputyRole;
+use OPG\Digideps\Common\Account\Role\PaRole;
+use OPG\Digideps\Common\Account\Role\ProRole;
+use OPG\Digideps\Frontend\Account\AccountService;
 use OPG\Digideps\Frontend\Controller\AbstractController;
 use OPG\Digideps\Frontend\Entity\User;
 use OPG\Digideps\Frontend\Event\AdminManagerDeletedEvent;
@@ -19,8 +32,6 @@ use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
 use OPG\Digideps\Frontend\Service\Client\Internal\PreRegistrationApi;
 use OPG\Digideps\Frontend\Service\Client\Internal\UserApi;
 use OPG\Digideps\Frontend\Service\Client\RestClient;
-use Aws\S3\Exception\S3Exception;
-use Aws\S3\S3Client;
 use Predis\ClientInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Attribute\Template;
@@ -35,6 +46,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Routing\Annotation\Route;
@@ -51,6 +63,7 @@ class IndexController extends AbstractController
         private readonly LoggerInterface $logger,
         private readonly RestClient $restClient,
         private readonly UserApi $userApi,
+        private readonly AccountService $accountService,
         private readonly ObservableEventDispatcher $eventDispatcher,
         private readonly PreRegistrationApi $preRegistrationApi,
         private readonly TokenStorageInterface $tokenStorage,
@@ -77,6 +90,9 @@ class IndexController extends AbstractController
             'sort_order' => 'DESC',
         ];
 
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->getUserWithData();
 
         if (!$user->getActive()) {
@@ -111,18 +127,70 @@ class IndexController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             // add user
             try {
-                if (!$this->isGranted(User::ROLE_SUPER_ADMIN) && $form->getData()->getRoleName() == User::ROLE_SUPER_ADMIN) {
-                    throw new \RuntimeException('Cannot add admin from non-admin user');
+                /**
+                 * @var User $user
+                 */
+                $user = $form->getData();
+                $rawRole = $user->getRoleName();
+                $response = null;
+
+                if ($role = AdminRole::tryFrom($rawRole)) {
+                    if (
+                        ($role === AdminRole::SuperAdmin && $this->isGranted(AdminRole::ROLE_SUPER_ADMIN))
+                        || ($role === AdminRole::Manager && $this->isGranted(AdminRole::ROLE_SUPER_ADMIN))
+                        || ($role === AdminRole::CaseWorker && $this->isGranted(AdminRole::ROLE_ADMIN_MANAGER))
+                    ) {
+                        $request = new AdminCreationRequest(
+                            $role,
+                            new NonEmptyString($user->getFirstname()),
+                            new NonEmptyString($user->getLastname()),
+                            new Email($user->getEmail()),
+                        );
+                        $response = $this->accountService->sendAdminCreationRequest($request);
+                    }
+                } elseif ($role = DeputyRole::tryFrom($rawRole)) {
+                    $request = new DeputyCreationRequest(
+                        $role,
+                        new NonEmptyString($user->getFirstname()),
+                        new NonEmptyString($user->getLastname()),
+                        new Email($user->getEmail()),
+                    );
+                    $response = $this->accountService->sendDeputyCreationRequest($request);
+                } elseif ($role = ProRole::tryFrom($rawRole)) {
+                    $request = new ProCreationRequest(
+                        $role,
+                        new NonEmptyString($user->getFirstname()),
+                        new NonEmptyString($user->getLastname()),
+                        null,
+                        null,
+                        new Email($user->getEmail()),
+                        null
+                    );
+                    $response = $this->accountService->sendProCreationRequest($request);
+                } elseif ($role = PaRole::tryFrom($rawRole)) {
+                    $request = new PaCreationRequest(
+                        $role,
+                        new NonEmptyString($user->getFirstname()),
+                        new NonEmptyString($user->getLastname()),
+                        null,
+                        null,
+                        new Email($user->getEmail()),
+                        null
+                    );
+                    $response = $this->accountService->sendPaCreationRequest($request);
                 }
 
-                $this->userApi->createUser($form->getData());
-
-                $this->addFlash(
-                    'notice',
-                    'An activation email has been sent to the user.'
-                );
-
-                return $this->redirect($this->generateUrl('admin_homepage'));
+                if ($response === null) {
+                    throw new AccessDeniedHttpException();
+                } elseif ($response instanceof Email) {
+                    $this->addFlash(
+                        'notice',
+                        "An activation email has been sent to {$response->value}. The account has been created"
+                    );
+                    return $this->redirect($this->generateUrl('admin_homepage'));
+                } else {
+                    $form->get('email')->addError(new FormError($response->value));
+                }
             } catch (RestClientException $e) {
                 $form->get('email')->addError(new FormError($e->getData()['message']));
             }
@@ -245,6 +313,9 @@ class IndexController extends AbstractController
     #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function deleteAction(int $id): RedirectResponse
     {
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->get($id, ['user', 'client', 'client-reports', 'report']);
 
         try {
@@ -369,19 +440,6 @@ class IndexController extends AbstractController
                 'date' => $bucketFileInfo['LastModified'],
             ],
         ];
-    }
-
-    #[Route(path: '/send-activation-link/{email}', name: 'admin_send_activation_link')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
-    public function sendUserActivationLinkAction(string $email, LoggerInterface $logger): Response
-    {
-        try {
-            $this->userApi->activate($email);
-        } catch (\Throwable $e) {
-            $logger->debug($e->getMessage());
-        }
-
-        return new Response('[Link sent]');
     }
 
     private function dispatchCSVUploadEvent(): void

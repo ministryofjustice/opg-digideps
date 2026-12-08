@@ -40,6 +40,9 @@ class UserController extends AbstractController
     #[Template('@App/User/details.html.twig')]
     public function detailsAction(Request $request, Redirector $redirector): RedirectResponse|array
     {
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->getUserWithData();
 
         $client_validated = $this->clientApi->getFirstClient() instanceof Client
