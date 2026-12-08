@@ -375,7 +375,6 @@ public,report,money_transactions_short_out_exist,character varying,3,,NA
 public,report,no_asset_to_add,boolean,,,NA
 public,report,no_transfers_to_add,boolean,,,NA
 public,report,paid_for_anything,character varying,3,,NA
-public,report,previous_prof_fees_estimate_given,character varying,3,,NA
 public,report,prof_dc_estimate_hc,character varying,10,,Lorem
 public,report,prof_dc_estimate_management_cost,double precision,,,NA
 public,report,prof_dc_estimate_more_info,character varying,3,,NA
