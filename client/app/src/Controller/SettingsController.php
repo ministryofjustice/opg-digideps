@@ -1,16 +1,16 @@
 <?php
 
-namespace App\Controller;
+namespace OPG\Digideps\Frontend\Controller;
 
-use App\Entity\User;
-use App\Form\ChangeEmailType;
-use App\Form\ChangePasswordType;
-use App\Form\Settings\ProfileType;
-use App\Form\User\UserDetailsBasicType;
-use App\Service\Audit\AuditEvents;
-use App\Service\Client\Internal\UserApi;
-use App\Service\Client\RestClient;
-use App\Service\Redirector;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Form\ChangeEmailType;
+use OPG\Digideps\Frontend\Form\ChangePasswordType;
+use OPG\Digideps\Frontend\Form\Settings\ProfileType;
+use OPG\Digideps\Frontend\Form\User\UserDetailsBasicType;
+use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
+use OPG\Digideps\Frontend\Service\Client\Internal\UserApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\Redirector;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -32,7 +32,7 @@ class SettingsController extends AbstractController
     #[Template('@App/Settings/index.html.twig')]
     public function indexAction(Redirector $redirector): array|RedirectResponse
     {
-        if ($this->getUser()->isDeputyOrg()) {
+        if ($this->getUser()?->isDeputyOrg()) {
             $user = $this->userApi->getUserWithData(['user-organisations', 'organisation']);
 
             return [
@@ -69,7 +69,7 @@ class SettingsController extends AbstractController
             ]));
             $request->getSession()->set('login-context', 'password-update');
 
-            $successRoute = $this->getUser()->isDeputyOrg() ? 'org_settings' : 'account_settings';
+            $successRoute = $this->getUser()?->isDeputyOrg() ? 'org_settings' : 'account_settings';
 
             return $this->redirect($this->generateUrl($successRoute));
         }
@@ -100,7 +100,7 @@ class SettingsController extends AbstractController
 
             $request->getSession()->set('login-context', 'email-update');
 
-            $successRoute = $this->getUser()->isDeputyOrg() ? 'org_settings' : 'account_settings';
+            $successRoute = $this->getUser()?->isDeputyOrg() ? 'org_settings' : 'account_settings';
 
             return $this->redirect($this->generateUrl($successRoute));
         }
@@ -135,7 +135,7 @@ class SettingsController extends AbstractController
     {
         $preUpdateDeputy = $this->userApi->getUserWithData(['user-clients', 'client']);
 
-        if ($this->isGranted(User::ROLE_ADMIN) || $this->isGranted(User::ROLE_AD)) {
+        if ($this->isGranted(User::ROLE_ADMIN)) {
             $form = $this->createForm(UserDetailsBasicType::class, clone $preUpdateDeputy, []);
             $jmsPutGroups = ['user_details_basic'];
         } elseif ($this->isGranted(User::ROLE_LAY_DEPUTY)) {
@@ -167,7 +167,7 @@ class SettingsController extends AbstractController
             } else {
                 $this->addFlash('notice', 'Your account details have been updated');
 
-                if ('declaration' === $request->get('from') && null !== $request->get('rid')) {
+                if ($request->get('from') === 'declaration' && $request->get('rid') !== null) {
                     $redirectRoute = $this->generateUrl('report_confirm_details', ['reportId' => $request->get('rid')]);
                 } elseif ($postUpdateDeputy->isDeputyPA() || $postUpdateDeputy->isDeputyProf()) {
                     $redirectRoute = $this->generateUrl('org_profile_show');
@@ -181,7 +181,7 @@ class SettingsController extends AbstractController
 
                 return $this->redirect($redirectRoute);
             } catch (\Throwable $e) {
-                if (422 === $e->getCode() && $form->get('email')) {
+                if ($e->getCode() === 422 && $form->get('email')) {
                     $form->get('email')->addError(new FormError($this->translator->trans('user.email.alreadyUsed', [], 'validators')));
                 }
             }

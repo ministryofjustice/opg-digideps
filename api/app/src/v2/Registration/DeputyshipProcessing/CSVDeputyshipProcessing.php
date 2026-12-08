@@ -2,28 +2,22 @@
 
 declare(strict_types=1);
 
-namespace App\v2\Registration\DeputyshipProcessing;
+namespace OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing;
 
-use App\Service\ReportUtils;
-use App\v2\Registration\Assembler\SiriusToOrgDeputyshipDtoAssembler;
-use App\v2\Registration\SelfRegistration\Factory\LayDeputyshipDtoCollectionAssemblerFactory;
-use App\v2\Registration\Uploader\LayDeputyshipUploader;
-use App\v2\Registration\Uploader\OrgDeputyshipUploader;
+use OPG\Digideps\Backend\v2\Registration\SelfRegistration\Factory\LayDeputyshipDtoCollectionAssemblerFactory;
+use OPG\Digideps\Backend\v2\Registration\Uploader\LayDeputyshipUploader;
 use Psr\Log\LoggerInterface;
 
-class CSVDeputyshipProcessing
+readonly class CSVDeputyshipProcessing
 {
-    protected const MAX_UPLOAD_BATCH_SIZE = 10000;
-
     public function __construct(
-        private readonly LayDeputyshipDtoCollectionAssemblerFactory $layFactory,
-        private readonly LayDeputyshipUploader $layUploader,
-        private readonly OrgDeputyshipUploader $orgUploader,
-        private readonly LoggerInterface $verboseLogger,
+        private LayDeputyshipDtoCollectionAssemblerFactory $layFactory,
+        private LayDeputyshipUploader $layUploader,
+        private LoggerInterface $verboseLogger,
     ) {
     }
 
-    public function layProcessing(array $data, ?int $chunkId)
+    public function layProcessing(array $data, ?int $chunkId): array
     {
         $assembler = $this->layFactory->create();
         $uploadCollection = $assembler->assembleFromArray($data);
@@ -62,24 +56,5 @@ class CSVDeputyshipProcessing
     public function layProcessingHandleNewMultiClients(bool $multiclientApplyDbChanges = true): array
     {
         return $this->layUploader->handleNewMultiClients($multiclientApplyDbChanges);
-    }
-
-    public function orgProcessing(array $data)
-    {
-        $rowCount = count($data);
-
-        // Errors are only for the manual process, so we throw http error
-        if (!$rowCount) {
-            throw new \RuntimeException('No records received from the API');
-        }
-        if ($rowCount > self::MAX_UPLOAD_BATCH_SIZE) {
-            throw new \RuntimeException(sprintf('Max %s records allowed in a single bulk insert', self::MAX_UPLOAD_BATCH_SIZE));
-        }
-
-        $orgAssembler = new SiriusToOrgDeputyshipDtoAssembler(new ReportUtils());
-
-        $dtos = $orgAssembler->assembleMultipleDtosFromArray($data);
-
-        return $this->orgUploader->upload($dtos);
     }
 }

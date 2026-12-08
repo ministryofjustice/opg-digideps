@@ -1,15 +1,16 @@
 <?php
 
-namespace App\Controller\Report;
+declare(strict_types=1);
 
-use App\Controller\RestController;
-use App\Entity\Ndr\Ndr;
-use App\Entity\Report\Document;
-use App\Entity\Report\Report;
-use App\Exception\UnauthorisedException;
-use App\Service\Auth\AuthService;
-use App\Service\Formatter\RestFormatter;
-use DateTime;
+namespace OPG\Digideps\Backend\Controller\Report;
+
+use OPG\Digideps\Backend\Controller\RestController;
+use OPG\Digideps\Backend\Entity\Report\Document;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Exception\UnauthorisedException;
+use OPG\Digideps\Backend\Service\Auth\AuthService;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,8 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class DocumentController extends RestController
 {
-    public const DOCUMENT_SYNC_ERROR_STATUSES = [Document::SYNC_STATUS_TEMPORARY_ERROR, Document::SYNC_STATUS_PERMANENT_ERROR];
-    public const RETRIES_FAILED_MESSAGE = 'Document failed to sync after 4 attempts';
+    public const array DOCUMENT_SYNC_ERROR_STATUSES = [Document::SYNC_STATUS_TEMPORARY_ERROR, Document::SYNC_STATUS_PERMANENT_ERROR];
+    public const string RETRIES_FAILED_MESSAGE = 'Document failed to sync after 4 attempts';
     private array $sectionIds = [Report::SECTION_DOCUMENTS];
 
     public function __construct(
@@ -31,15 +32,11 @@ class DocumentController extends RestController
         parent::__construct($em);
     }
 
-    #[Route(path: '/document/{reportType}/{reportId}', requirements: ['reportId' => '\d+', 'reportType' => '(report|ndr)'], methods: ['POST'])]
+    #[Route(path: '/document/report/{reportId}', requirements: ['reportId' => '\d+'], methods: ['POST'])]
     #[IsGranted(attribute: 'ROLE_DEPUTY')]
-    public function add(Request $request, string $reportType, int $reportId): array
+    public function add(Request $request, int $reportId): array
     {
-        if ('report' === $reportType) {
-            $report = $this->findEntityBy(Report::class, $reportId);
-        } else {
-            $report = $this->findEntityBy(Ndr::class, $reportId);
-        }
+        $report = $this->findEntityBy(Report::class, $reportId);
 
         $this->denyAccessIfReportDoesNotBelongToUser($report);
 
@@ -48,8 +45,13 @@ class DocumentController extends RestController
             'file_name' => 'notEmpty',
             'storage_reference' => 'notEmpty',
         ]);
-        $document = new Document($report);
-        $document->setCreatedBy($this->getUser());
+        $document = new Document($report, $data['file_name']);
+
+        /** @var ?User $user */
+        $user = $this->getUser();
+
+        $document->setCreatedBy($user);
+
         $document->setFileName($data['file_name']);
         $document->setStorageReference($data['storage_reference']);
         $document->setIsReportPdf($data['is_report_pdf']);
@@ -65,17 +67,11 @@ class DocumentController extends RestController
         return ['id' => $document->getId()];
     }
 
-    #[Route(path: '/document/{reportType}/{reportId}/overwrite', requirements: ['reportId' => '\d+', 'reportType' => '(report|ndr)'], methods: ['POST'])]
+    #[Route(path: '/document/report/{reportId}/overwrite', requirements: ['reportId' => '\d+'], methods: ['POST'])]
     #[IsGranted(attribute: 'ROLE_SUPER_ADMIN')]
-    public function overwriteReportPdf(Request $request, string $reportType, int $reportId): array
+    public function overwriteReportPdf(Request $request, int $reportId): array
     {
-        if ('report' === $reportType) {
-            /** @var Report $report */
-            $report = $this->findEntityBy(Report::class, $reportId);
-        } else {
-            /** @var Report $report */
-            $report = $this->findEntityBy(Ndr::class, $reportId);
-        }
+        $report = $this->findEntityBy(Report::class, $reportId);
 
         $this->denyAccessIfReportDoesNotBelongToUser($report);
 
@@ -98,7 +94,11 @@ class DocumentController extends RestController
             return [];
         }
 
-        $reportPdfDocument->setCreatedBy($this->getUser());
+        /** @var ?User $user */
+        $user = $this->getUser();
+
+        $reportPdfDocument->setCreatedBy($user);
+
         $reportPdfDocument->setFileName($data['file_name']);
         $reportPdfDocument->setStorageReference($data['storage_reference']);
         $reportPdfDocument->setIsReportPdf($data['is_report_pdf']);
@@ -125,7 +125,7 @@ class DocumentController extends RestController
 
         $document = $this->findEntityBy(Document::class, $id);
 
-        $this->denyAccessIfClientDoesNotBelongToUser($document->getReport()->getClient());
+        $this->denyAccessIfReportDoesNotBelongToUser($document->getReport());
 
         return $document;
     }
@@ -142,13 +142,13 @@ class DocumentController extends RestController
         $report = $document->getReport();
 
         // enable if the check above is removed and the note is available for editing for the whole team
-        $this->denyAccessIfClientDoesNotBelongToUser($document->getReport()->getClient());
+        $this->denyAccessIfReportDoesNotBelongToUser($document->getReport());
 
         $this->em->remove($document);
         $this->em->flush();
 
         // update yesno question to null if its the last document to be removed
-        if (0 == count($report->getDeputyDocuments())) {
+        if (count($report->getDeputyDocuments()) == 0) {
             $report->setWishToProvideDocumentation(null);
         }
 
@@ -174,18 +174,18 @@ class DocumentController extends RestController
 
         $failedDocuments = $documentRepo->logFailedDocuments();
 
-        if (0 == count($failedDocuments)) {
+        if (count($failedDocuments) == 0) {
             $this->verboseLogger->error('Unsupported number of rows from document sync counts');
         } else {
             $this->verboseLogger->notice(
-                'queued_over_1_hour '.$failedDocuments['queued_over_1_hour'].
-                ' in_progress_over_1_hour '.$failedDocuments['in_progress_over_1_hour'].
-                ' temporary_error_count '.$failedDocuments['temporary_error_count'].
-                ' permanent_error_count '.$failedDocuments['permanent_error_count']
+                'queued_over_1_hour ' . $failedDocuments['queued_over_1_hour'] .
+                ' in_progress_over_1_hour ' . $failedDocuments['in_progress_over_1_hour'] .
+                ' temporary_error_count ' . $failedDocuments['temporary_error_count'] .
+                ' permanent_error_count ' . $failedDocuments['permanent_error_count']
             );
         }
 
-        return json_encode($documentRepo->getQueuedDocumentsAndSetToInProgress($data['row_limit']));
+        return json_encode($documentRepo->getQueuedDocumentsAndSetToInProgress((int) $data['row_limit']));
     }
 
     /**
@@ -235,12 +235,12 @@ class DocumentController extends RestController
                 $errorMessage = is_array($data['syncError']) ? json_encode($data['syncError']) : $data['syncError'];
                 $document->setSynchronisationError($errorMessage);
 
-                if (Document::SYNC_STATUS_TEMPORARY_ERROR === $data['syncStatus']) {
+                if ($data['syncStatus'] === Document::SYNC_STATUS_TEMPORARY_ERROR) {
                     $document->incrementSyncAttempts();
                     $document->setSynchronisationStatus(Document::SYNC_STATUS_QUEUED);
                 }
 
-                if (Document::SYNC_STATUS_PERMANENT_ERROR === $data['syncStatus'] && $document->getSyncAttempts() >= 3) {
+                if ($data['syncStatus'] === Document::SYNC_STATUS_PERMANENT_ERROR && $document->getSyncAttempts() >= 3) {
                     $document->setSynchronisationError(self::RETRIES_FAILED_MESSAGE);
                     $document->resetSyncAttempts();
                 }
@@ -248,8 +248,8 @@ class DocumentController extends RestController
                 $document->setSynchronisationError(null);
             }
 
-            if (Document::SYNC_STATUS_SUCCESS === $data['syncStatus']) {
-                $document->setSynchronisationTime(new DateTime());
+            if ($data['syncStatus'] === Document::SYNC_STATUS_SUCCESS) {
+                $document->setSynchronisationTime(new \DateTime());
             }
         }
 

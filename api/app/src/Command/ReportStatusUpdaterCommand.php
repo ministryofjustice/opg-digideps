@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Command;
+namespace OPG\Digideps\Backend\Command;
 
-use App\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Report\Report;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -24,7 +24,7 @@ class ReportStatusUpdaterCommand extends Command
         parent::__construct();
     }
 
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('digideps:report-status-update')
@@ -32,7 +32,7 @@ class ReportStatusUpdaterCommand extends Command
             ->setDescription('update report status when missing');
     }
 
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $limit = $input->getOption('limit');
         $em = $this->entityManager;
@@ -60,7 +60,7 @@ class ReportStatusUpdaterCommand extends Command
                 $report->updateSectionsStatusCache($report->getAvailableSections());
             }
 
-            if (0 === $i % 100) {
+            if ($i % 100 === 0) {
                 $output->write(" $i ");
             }
             $em->flush();
@@ -69,5 +69,7 @@ class ReportStatusUpdaterCommand extends Command
         $em->flush();
 
         $output->writeln('Done');
+
+        return 0;
     }
 }

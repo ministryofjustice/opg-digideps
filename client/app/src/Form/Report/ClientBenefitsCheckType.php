@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Form\Report;
+namespace OPG\Digideps\Frontend\Form\Report;
 
-use App\Entity\MoneyReceivedOnClientsBehalfInterface;
-use App\Entity\Report\ClientBenefitsCheck;
-use App\Form\DateType;
+use OPG\Digideps\Frontend\Entity\Report\ClientBenefitsCheck;
+use OPG\Digideps\Frontend\Entity\Report\MoneyReceivedOnClientsBehalf;
+use OPG\Digideps\Frontend\Form\DateType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -21,20 +21,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class ClientBenefitsCheckType extends AbstractType
 {
     private int $step = 1;
-    private TranslatorInterface $translator;
 
-    public function __construct(TranslatorInterface $translator)
+    public function __construct(private TranslatorInterface $translator)
     {
-        $this->translator = $translator;
     }
 
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $this->step = (int) $options['step'];
-        $baseTransParams = ['%client%' => $options['label_translation_parameters']['clientFirstname']];
+        $this->step = is_numeric($options['step']) ? (int) $options['step'] : 1;
+        $baseTransParams = is_array($options['label_translation_parameters']) ? ['%client%' => $options['label_translation_parameters']['clientFirstname']] : [];
         $domain = 'report-client-benefits-check';
 
-        if (1 === $this->step) {
+        if ($this->step === 1) {
             $builder->add('whenLastCheckedEntitlement', ChoiceType::class, [
                 'choices' => [
                     $this->translator->trans('form.whenLastChecked.choices.haveChecked', $baseTransParams, $domain) => ClientBenefitsCheck::WHEN_CHECKED_I_HAVE_CHECKED,
@@ -57,7 +55,7 @@ class ClientBenefitsCheckType extends AbstractType
             $builder->add('neverCheckedExplanation', TextareaType::class);
         }
 
-        if (2 === $this->step) {
+        if ($this->step === 2) {
             $builder->add('doOthersReceiveMoneyOnClientsBehalf', ChoiceType::class, [
                 'choices' => [
                     'form.moneyOnClientsBehalf.choices.yes' => ClientBenefitsCheck::OTHER_MONEY_YES,
@@ -70,17 +68,15 @@ class ClientBenefitsCheckType extends AbstractType
             $builder->add('dontKnowMoneyExplanation', TextareaType::class);
         }
 
-        if (3 === $this->step) {
+        if ($this->step === 3) {
             $builder->add('typesOfMoneyReceivedOnClientsBehalf', CollectionType::class, [
                 'entry_type' => MoneyReceivedOnClientsBehalfType::class,
                 'entry_options' => ['label' => false, 'empty_data' => null],
-                'delete_empty' => function (MoneyReceivedOnClientsBehalfInterface $money) use ($options) {
-                    return null === $money->getAmount() && null === $money->getMoneyType() && false === $money->getAmountDontKnow() && $options['allow_delete_empty'];
+                'delete_empty' => function (MoneyReceivedOnClientsBehalf $money) use ($options) {
+                    return $money->getAmount() === null && $money->getMoneyType() === null && $money->getAmountDontKnow() === false && $options['allow_delete_empty'];
                 },
                 'allow_delete' => true,
             ]);
-
-            $builder->add('addAnother', SubmitType::class);
         }
 
         $builder->add('save', SubmitType::class);
@@ -88,15 +84,17 @@ class ClientBenefitsCheckType extends AbstractType
         $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event) {
             $data = $event->getData();
 
-            if (!empty($data['dateLastCheckedEntitlement']['month']) && !empty($data['dateLastCheckedEntitlement']['year'])) {
-                $data['dateLastCheckedEntitlement']['day'] = '01';
+            if (is_array($data) && is_array($data['dateLastCheckedEntitlement'] ?? null)) {
+                if (!empty($data['dateLastCheckedEntitlement']['month']) && !empty($data['dateLastCheckedEntitlement']['year'])) {
+                    $data['dateLastCheckedEntitlement']['day'] = '01';
+                }
             }
 
             $event->setData($data);
         });
     }
 
-    public function configureOptions(OptionsResolver $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults(
             [
@@ -114,7 +112,7 @@ class ClientBenefitsCheckType extends AbstractType
             ->setRequired(['step', 'allow_delete_empty']);
     }
 
-    public function getBlockPrefix()
+    public function getBlockPrefix(): string
     {
         return 'report-client-benefits-check';
     }

@@ -11,11 +11,14 @@
 {% block supportTitleTop %}{{ client.fullname | title }}{% endblock %}
 
 {% block breadcrumbs %}
-    <div class="breadcrumbs hard--bottom">
-        <ol class="group">
-            <li><a href="{{ path('org_dashboard') }}">Dashboard</a></li>
-        </ol>
-    </div>
+    <twig:GOV:Breadcrumbs :breadcrumbs="{
+        items: [
+            {
+                href: path('org_dashboard'),
+                text: 'breadcrumbs.dashboard' | trans
+            }
+        ]
+    }" />
 {% endblock %}
 
 {% block pageContent %}
@@ -50,19 +53,19 @@
             <div class="govuk-accordion__section-content">
                 {% if app.user.isDeputyProf %}
                     {% include '@App/Org/ClientProfile/_reportDetail-Prof.html.twig' with {
-                    'report': report,
-                    'incomplete': activeReport ? true : false
+                        'report': report,
+                        'incomplete': activeReport ? true : false
                     } %}
                 {% else %}
                     {% include '@App/Org/ClientProfile/_reportDetail-PA.html.twig' with {
-                    'report': report,
-                    'incomplete': activeReport ? true : false
+                        'report': report,
+                        'incomplete': activeReport ? true : false
                     } %}
                 {% endif %}
             </div>
         </div>
 
-        {# if the report is unsubmitted, show the other active one #}
+        {# if the report has been unsubmitted and is incomplete, show the active one here #}
         {% if activeReport %}
             <div class="govuk-accordion__section">
 
@@ -77,32 +80,21 @@
                 <div class="govuk-accordion__section-content">
                     {% if app.user.isDeputyProf %}
                         {% include '@App/Org/ClientProfile/_reportDetail-Prof.html.twig' with {
-                        'report': activeReport,
-                        'incomplete': false
+                            'report': activeReport,
+                            'incomplete': false
                         } %}
                     {% else %}
                         {% include '@App/Org/ClientProfile/_reportDetail-PA.html.twig' with {
-                        'report': activeReport,
-                        'incomplete': false
+                            'report': activeReport,
+                            'incomplete': false
                         } %}
                     {% endif %}
                 </div>
-            </details>
+            </div>
         {% endif %}
-
-        {% include '@App/Org/ClientProfile/_notes.html.twig' with {
-            'notes': client.notes,
-            'client': client
-        } %}
-
-        {% include '@App/Org/ClientProfile/_contacts.html.twig' with {
-            'contacts': client.clientContacts,
-                ' client': client
-        } %}
-
         {% include '@App/Org/ClientProfile/_reports.html.twig' with {
             'reports': client.submittedReports,
-                'client': client
+            'client': client
         } %}
     </div>
 {% endblock %}

@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Service\RestHandler\Report;
+namespace OPG\Digideps\Backend\Service\RestHandler\Report;
 
-use App\Entity\Report\ProfDeputyEstimateCost;
-use App\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Report\ProfDeputyEstimateCost;
+use OPG\Digideps\Backend\Entity\Report\Report;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
 
 class DeputyCostsEstimateReportUpdateHandler implements ReportUpdateHandlerInterface
 {
@@ -12,7 +13,7 @@ class DeputyCostsEstimateReportUpdateHandler implements ReportUpdateHandlerInter
     {
     }
 
-    public function handle(Report $report, array $data)
+    public function handle(Report $report, array $data): void
     {
         $this
             ->updateHowCharged($report, $data)
@@ -24,17 +25,12 @@ class DeputyCostsEstimateReportUpdateHandler implements ReportUpdateHandlerInter
         $report->updateSectionsStatusCache([Report::SECTION_PROF_DEPUTY_COSTS_ESTIMATE]);
     }
 
-    /**
-     * @return $this
-     *
-     * @throws \Doctrine\ORM\OptimisticLockException
-     */
-    private function updateHowCharged(Report $report, array $data)
+    private function updateHowCharged(Report $report, array $data): static
     {
         if (array_key_exists('prof_deputy_costs_estimate_how_charged', $data)) {
             $report->setProfDeputyCostsEstimateHowCharged($data['prof_deputy_costs_estimate_how_charged']);
 
-            if (Report::PROF_DEPUTY_COSTS_TYPE_FIXED !== $report->getProfDeputyCostsEstimateHowCharged()) {
+            if ($report->getProfDeputyCostsEstimateHowCharged() !== Report::PROF_DEPUTY_COSTS_TYPE_FIXED) {
                 return $this;
             }
 
@@ -59,9 +55,9 @@ class DeputyCostsEstimateReportUpdateHandler implements ReportUpdateHandlerInter
     /**
      * @return $this
      *
-     * @throws \Doctrine\ORM\OptimisticLockException
+     * @throws OptimisticLockException
      */
-    private function updateBreakdownEstimates(Report $report, array $data)
+    private function updateBreakdownEstimates(Report $report, array $data): static
     {
         if (!array_key_exists('prof_deputy_estimate_costs', $data)) {
             return $this;
@@ -86,10 +82,7 @@ class DeputyCostsEstimateReportUpdateHandler implements ReportUpdateHandlerInter
         return $this;
     }
 
-    /**
-     * @return bool
-     */
-    private function verifyProfDeputyEstimateCostData(array $data)
+    private function verifyProfDeputyEstimateCostData(array $data): bool
     {
         return array_key_exists('prof_deputy_estimate_cost_type_id', $data)
             && array_key_exists('amount', $data)
@@ -97,10 +90,7 @@ class DeputyCostsEstimateReportUpdateHandler implements ReportUpdateHandlerInter
             && array_key_exists('more_details', $data);
     }
 
-    /**
-     * @return void
-     */
-    private function attachProfDeputyEstimateCostsToReport(Report $report, array $data)
+    private function attachProfDeputyEstimateCostsToReport(Report $report, array $data): void
     {
         $profDeputyEstimateCost = $report->getProfDeputyEstimateCostByTypeId($data['prof_deputy_estimate_cost_type_id']);
 
@@ -118,27 +108,22 @@ class DeputyCostsEstimateReportUpdateHandler implements ReportUpdateHandlerInter
         $this->em->persist($profDeputyEstimateCost);
     }
 
-    private function updateExistingProfDeputyEstimateCost(array $data, ProfDeputyEstimateCost $profDeputyEstimateCost)
+    private function updateExistingProfDeputyEstimateCost(array $data, ProfDeputyEstimateCost $profDeputyEstimateCost): void
     {
         $profDeputyEstimateCost->setAmount($data['amount']);
     }
 
-    /**
-     * @return ProfDeputyEstimateCost
-     */
-    private function createProfDeputyEstimateCost(Report $report, $postedProfDeputyEstimateCostType)
+    private function createProfDeputyEstimateCost(Report $report, $postedProfDeputyEstimateCostType): ProfDeputyEstimateCost
     {
-        return (new ProfDeputyEstimateCost())
-            ->setReport($report)
-            ->setProfDeputyEstimateCostTypeId($postedProfDeputyEstimateCostType['prof_deputy_estimate_cost_type_id'])
-            ->setHasMoreDetails($postedProfDeputyEstimateCostType['has_more_details'])
+        return new ProfDeputyEstimateCost(
+            $report,
+            $postedProfDeputyEstimateCostType['prof_deputy_estimate_cost_type_id'],
+            $postedProfDeputyEstimateCostType['has_more_details'],
+        )
             ->setAmount($postedProfDeputyEstimateCostType['amount']);
     }
 
-    /**
-     * @return $this
-     */
-    private function updateMoreInfo(Report $report, array $data)
+    private function updateMoreInfo(Report $report, array $data): static
     {
         if (array_key_exists('prof_deputy_costs_estimate_has_more_info', $data)) {
             $report->setProfDeputyCostsEstimateHasMoreInfo($data['prof_deputy_costs_estimate_has_more_info']);
@@ -148,20 +133,17 @@ class DeputyCostsEstimateReportUpdateHandler implements ReportUpdateHandlerInter
             $report->setProfDeputyCostsEstimateMoreInfoDetails($data['prof_deputy_costs_estimate_more_info_details']);
         }
 
-        if ('no' === $report->getProfDeputyCostsEstimateHasMoreInfo()) {
+        if ($report->getProfDeputyCostsEstimateHasMoreInfo() === 'no') {
             $report->setProfDeputyCostsEstimateMoreInfoDetails(null);
         }
 
         return $this;
     }
 
-    /**
-     * @throws \Doctrine\ORM\OptimisticLockException
-     */
-    private function updateManagementCost(Report $report, array $data)
+    private function updateManagementCost(Report $report, array $data): void
     {
-        if (array_key_exists('prof_deputy_management_cost_amount', $data)) {
-            $report->setProfDeputyCostsEstimateManagementCostAmount($data['prof_deputy_management_cost_amount']);
+        if (array_key_exists('prof_deputy_management_cost_amount', $data) && is_numeric($data['prof_deputy_management_cost_amount'])) {
+            $report->setProfDeputyCostsEstimateManagementCostAmount((float)$data['prof_deputy_management_cost_amount']);
             $this->em->flush();
         }
     }

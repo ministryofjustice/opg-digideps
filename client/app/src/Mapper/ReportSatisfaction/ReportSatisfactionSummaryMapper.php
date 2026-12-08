@@ -2,18 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Mapper\ReportSatisfaction;
+namespace OPG\Digideps\Frontend\Mapper\ReportSatisfaction;
 
-use App\Mapper\DateRangeQuery;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Entity\Report\Satisfaction;
+use OPG\Digideps\Frontend\Mapper\DateRangeQuery;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
 
 class ReportSatisfactionSummaryMapper
 {
-    /** @var RestClient */
-    private $restClient;
+    private RestClient $restClient;
 
-    /** @var string */
-    const API_ENDPOINT = '/satisfaction/satisfaction_data';
+    private const string API_ENDPOINT = '/satisfaction/satisfaction_data';
 
     public function __construct(RestClient $restClient)
     {
@@ -21,11 +20,14 @@ class ReportSatisfactionSummaryMapper
     }
 
     /**
-     * @return mixed
+     * @return array<Satisfaction>
      */
-    public function getBy(DateRangeQuery $query)
+    public function getBy(DateRangeQuery $query): array
     {
-        return $this->restClient->get($this->generateApiUrl($query), 'Report\Satisfaction[]', ['satisfaction']);
+        /** @var array<Satisfaction> $result */
+        $result = $this->restClient->get($this->generateApiUrl($query), Satisfaction::class . '[]', ['satisfaction']);
+
+        return $result;
     }
 
     /**

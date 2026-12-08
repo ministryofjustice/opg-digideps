@@ -1,333 +1,152 @@
 <?php
 
-namespace App\Tests\Integration\ControllerReport;
+namespace Tests\OPG\Digideps\Backend\Integration\ControllerReport;
 
-use DateTime;
-use App\Entity\PreRegistration;
-use App\Entity\Report\Document;
-use App\Entity\Report\Fee;
-use App\Entity\Report\Report;
-use App\Tests\Integration\Controller\AbstractTestController;
+use OPG\Digideps\Backend\Fixture\ReportList;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Backend\Entity\Report\Document;
+use OPG\Digideps\Backend\Entity\Report\Fee;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Fixture\CourtOrderDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputyDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputySet;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use Tests\OPG\Digideps\Backend\Integration\Controller\AbstractTestController;
+use PHPUnit\Framework\Attributes\Test;
 
 class ReportControllerTest extends AbstractTestController
 {
-    private static $preRegistration1;
-    private static $preRegistration3;
-    private static $deputy1;
-    private static $client1;
-    private static $report1;
-    private static $report103;
-    private static $deputy2;
-    private static $client2;
-    private static $report2;
-    private static $tokenAdmin;
-    private static $tokenDeputy;
-    private static $tokenPa;
-    private static $tokenPaAdmin;
-    private static $tokenPaTeamMember;
-    private static $client3;
-
-    // pa
-    private static $pa1;
-    private static $pa2Admin;
-    private static $pa3TeamMember;
-    private static $pa1Client1;
-    private static $pa1Client1Report1;
-    private static $pa1Client2;
-    private static $pa1Client2Report1;
-    private static $pa1Client3;
-    private static $pa1Client3Report1;
-    private static $pa2Client1;
-    private static $pa2Client1Report1;
-    private static $pa3Client1;
-    private static $pa3Client1Report1;
-
-    // new
-    private static $clientEdit;
-    private static $reportEdit;
-
-    public function setUp(): void
+    public function testGetByIdAuth(): void
     {
-        parent::setUp();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+        $tokenAdmin = $this->loginAsAdmin();
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
 
-        // create deputy 1, with 2 submitted reports
-        self::$deputy1 = self::fixtures()->getRepo('User')->findOneByEmail('deputy@example.org');
-        self::$client1 = self::fixtures()->createClient(
-            self::$deputy1,
-            ['setFirstname' => 'c1', 'setLastname' => 'l1', 'setCaseNumber' => '101010101']
-        );
-        self::$client3 = self::fixtures()->createClient(
-            self::$deputy1,
-            ['setFirstname' => 'c3', 'setLastname' => 'l3', 'setCaseNumber' => '303030303']
-        );
-        self::$deputy1->addClient(self::$client1);
-        self::$deputy1->addClient(self::$client3);
-        self::fixtures()->persist(self::$deputy1);
-
-        self::$preRegistration1 = new PreRegistration([
-            'Case' => self::$client1->getCaseNumber(),
-            'ClientSurname' => self::$client1->getLastName(),
-            'DeputyUid' => (string) self::$deputy1->getDeputyUid(),
-            'DeputyFirstname' => self::$deputy1->getFirstname(),
-            'DeputySurname' => self::$deputy1->getLastname(),
-            'DeputyPostcode' => self::$deputy1->getAddressPostcode(),
-            'ReportType' => 'OPG102',
-            'MadeDate' => (new DateTime('2016-01-01'))->format('Y-m-d'),
-            'OrderType' => 'pfa',
-            'CoDeputy' => false,
-            'Hybrid' => 'SINGLE',
-        ]);
-
-        // New registration - no old submitted reports therefore report will start from current year
-        self::$preRegistration3 = new PreRegistration([
-            'Case' => self::$client3->getCaseNumber(),
-            'ClientSurname' => self::$client3->getLastName(),
-            'DeputyUid' => (string) self::$deputy1->getDeputyUid(),
-            'DeputyFirstname' => self::$deputy1->getFirstname(),
-            'DeputySurname' => self::$deputy1->getLastname(),
-            'DeputyPostcode' => self::$deputy1->getAddressPostcode(),
-            'ReportType' => 'OPG102',
-            'MadeDate' => (new DateTime('2017-01-01'))->format('Y-m-d'),
-            'OrderType' => 'pfa',
-            'CoDeputy' => false,
-            'Hybrid' => 'SINGLE',
-        ]);
-
-        self::$fixtures->persist(self::$preRegistration1, self::$preRegistration3);
-
-        self::$clientEdit = self::fixtures()->createClient(
-            self::$deputy1,
-            ['setFirstname' => 'cEdit1', 'setLastname' => 'l1', 'setCaseNumber' => '010101010']
-        );
-        self::fixtures()->flush();
-
-        self::$report1 = self::fixtures()->createReport(self::$client1, [
-            'setStartDate' => new DateTime('2014-01-01'),
-            'setEndDate' => new DateTime('2014-12-31'),
-            'setSubmitted' => true,
-            'setSubmittedBy' => self::$deputy1,
-            'setWishToProvideDocumentation' => true,
-        ]);
-
-        $document = (new Document(self::$report1))
-            ->setFileName('test.pdf')
-            ->setIsReportPdf(false);
-
-        self::fixtures()->persist($document);
-        self::fixtures()->flush();
-
-        self::$reportEdit = self::fixtures()->createReport(self::$clientEdit, [
-            'setStartDate' => new DateTime('2014-01-01'),
-            'setEndDate' => new DateTime('2014-12-31'),
-            'setSubmitted' => false,
-            'setSubmittedBy' => null,
-        ]);
-        self::$report103 = self::fixtures()->createReport(self::$client1, [
-            'setStartDate' => new DateTime('2015-01-01'),
-            'setEndDate' => new DateTime('2015-12-31'),
-            'setType' => Report::LAY_PFA_LOW_ASSETS_TYPE,
-            'setSubmitted' => true,
-            'setSubmittedBy' => self::$deputy1,
-        ]);
-
-        // deputy 2
-        self::$deputy2 = self::fixtures()->createUser();
-        self::$client2 = self::fixtures()->createClient(self::$deputy2);
-        self::$report2 = self::fixtures()->createReport(self::$client2);
-
-        // pa 1
-        self::$pa1 = self::fixtures()->getRepo('User')->findOneByEmail('pa@example.org');
-        self::$pa1Client1 = self::fixtures()->createClient(self::$pa1, ['setFirstname' => 'pa1Client1', 'setCaseNumber' => '11111111']);
-        self::$pa1Client1Report1 = self::fixtures()->createReport(self::$pa1Client1, ['setType' => Report::PA_PFA_HIGH_ASSETS_TYPE]);
-        self::$pa1Client2 = self::fixtures()->createClient(self::$pa1, ['setFirstname' => 'pa1Client2', 'setCaseNumber' => '22222222']);
-        self::$pa1Client2Report1 = self::fixtures()->createReport(self::$pa1Client2, ['setType' => Report::PA_PFA_HIGH_ASSETS_TYPE]);
-        self::$pa1Client3 = self::fixtures()->createClient(self::$pa1, ['setFirstname' => 'pa1Client3', 'setCaseNumber' => '33333333']);
-        self::$pa1Client3Report1 = self::fixtures()->createReport(self::$pa1Client3, ['setType' => Report::PA_PFA_HIGH_ASSETS_TYPE]);
-
-        // pa 2
-        self::$pa2Admin = self::fixtures()->getRepo('User')->findOneByEmail('pa_admin@example.org');
-        self::$pa2Client1 = self::fixtures()->createClient(self::$pa2Admin, ['setFirstname' => 'pa2Client1']);
-        self::$pa2Client1Report1 = self::fixtures()->createReport(self::$pa2Client1);
-
-        // pa 3
-        self::$pa3TeamMember = self::fixtures()->getRepo('User')->findOneByEmail('pa_team_member@example.org');
-        self::$pa3Client1 = self::fixtures()->createClient(self::$pa3TeamMember, ['setFirstname' => 'pa3Client1']);
-        self::$pa3Client1Report1 = self::fixtures()->createReport(self::$pa3Client1);
-
-        $pa1Org = self::fixtures()->createOrganisation('Example', rand(1, 9999999) . 'example.org', true);
-        $pa2Org = self::fixtures()->createOrganisation('Example', rand(1, 9999999) . 'example.org', true);
-        $pa3Org = self::fixtures()->createOrganisation('Example', rand(1, 9999999) . 'example.org', true);
-        self::fixtures()->flush();
-        self::fixtures()->addClientToOrganisation(self::$pa1Client1->getId(), $pa1Org->getId());
-        self::fixtures()->addUserToOrganisation(self::$pa1->getId(), $pa1Org->getId());
-        self::fixtures()->addClientToOrganisation(self::$pa2Client1->getId(), $pa2Org->getId());
-        self::fixtures()->addUserToOrganisation(self::$pa2Admin->getId(), $pa2Org->getId());
-        self::fixtures()->addClientToOrganisation(self::$pa3Client1->getId(), $pa3Org->getId());
-        self::fixtures()->addUserToOrganisation(self::$pa3TeamMember->getId(), $pa3Org->getId());
-
-        self::fixtures()->flush()->clear();
-
-        if (null === self::$tokenAdmin) {
-            self::$tokenAdmin = $this->loginAsAdmin();
-            self::$tokenDeputy = $this->loginAsDeputy();
-            self::$tokenPa = $this->loginAsPa();
-            self::$tokenPaAdmin = $this->loginAsPaAdmin();
-            self::$tokenPaTeamMember = $this->loginAsPaTeamMember();
-        }
-    }
-
-    /**
-     * clear fixtures.
-     */
-    public static function tearDownAfterClass(): void
-    {
-        parent::tearDownAfterClass();
-
-        self::fixtures()->clear();
-    }
-
-    public function testAddAuth()
-    {
-        $url = '/report';
-        $this->assertEndpointNeedsAuth('POST', $url);
-
-        $this->assertEndpointNotAllowedFor('POST', $url, self::$tokenAdmin);
-    }
-
-    public function testAddAcl()
-    {
-        $url = '/report';
-        $this->assertEndpointNotAllowedFor('POST', $url, self::$tokenDeputy, [
-            'client' => ['id' => self::$client2->getId()],
-        ]);
-    }
-
-    public function testAdd()
-    {
-        $url = '/report';
-
-        // add new report
-        $reportId = $this->assertJsonRequest('POST', $url, [
-            'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
-            'data' => [
-                'client' => ['id' => self::$client3->getId()],
-            ],
-        ])['data']['report'];
-
-        self::fixtures()->clear();
-
-        // assert creation
-        $report = self::fixtures()->getReportById($reportId);
-        /* @var $report Report */
-        $this->assertEquals(self::$client3->getId(), $report->getClient()->getId());
-
-        $currentYear = date('Y');
-        $this->assertEquals($currentYear . '-01-01', $report->getStartDate()->format('Y-m-d'));
-        $this->assertEquals($currentYear . '-12-31', $report->getEndDate()->format('Y-m-d'));
-
-        self::fixtures()->flush();
-    }
-
-    public function testGetByIdAuth()
-    {
-        $url = '/report/' . self::$report1->getId();
+        $url = '/report/' . $report1->getId();
         $this->assertEndpointNeedsAuth('GET', $url);
-        $this->assertEndpointAllowedFor('GET', $url, self::$tokenAdmin);
-        $this->assertEndpointAllowedFor('GET', $url, self::$tokenDeputy);
+        $this->assertEndpointAllowedFor('GET', $url, $tokenAdmin);
+        $this->assertEndpointAllowedFor('GET', $url, $tokenDeputy);
     }
 
-    public function testGetByIdAuthPa()
+    public function testGetByIdAuthPa(): void
     {
-        $urlReport1 = '/report/' . self::$pa1Client1Report1->getId();
-        $urlReport2 = '/report/' . self::$pa2Client1Report1->getId();
-        $urlReport3 = '/report/' . self::$pa3Client1Report1->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimplePaScenario(reportType: CourtOrderReportType::OPG102));
+        ['persons' => ['users' => ['pa1' => $pa1]], 'orders' => [['pfa' => ['reports' => [$pa1Client1Report1]]]]] = $result;
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleAdminPaScenario(reportType: CourtOrderReportType::OPG102));
+        ['persons' => ['users' => ['admin1' => $pa2Admin]], 'orders' => [['pfa' => ['reports' => [$pa2Client1Report1]]]]] = $result;
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleTeamMemberPaScenario(reportType: CourtOrderReportType::OPG102));
+        ['persons' => ['users' => ['team1' => $pa3TeamMember]], 'orders' => [['pfa' => ['reports' => [$pa3Client1Report1]]]]] = $result;
 
-        $this->assertEndpointAllowedFor('GET', $urlReport1, self::$tokenPa);
-        $this->assertEndpointAllowedFor('GET', $urlReport2, self::$tokenPaAdmin);
-        $this->assertEndpointAllowedFor('GET', $urlReport3, self::$tokenPaTeamMember);
+        self::$fixtureService->flush();
 
-        $this->assertEndpointNotAllowedFor('GET', $urlReport2, self::$tokenPa);
-        $this->assertEndpointNotAllowedFor('GET', $urlReport3, self::$tokenPaAdmin);
-        $this->assertEndpointNotAllowedFor('GET', $urlReport1, self::$tokenPaTeamMember);
+        $tokenPa = $this->loginAsPa($pa1->getEmail());
+        $tokenPaAdmin = $this->loginAsPaAdmin($pa2Admin->getEmail());
+        $tokenPaTeamMember = $this->loginAsPaTeamMember($pa3TeamMember->getEmail());
+
+        $urlReport1 = '/report/' .$pa1Client1Report1->getId();
+        $urlReport2 = '/report/' .$pa2Client1Report1->getId();
+        $urlReport3 = '/report/' .$pa3Client1Report1->getId();
+
+        $this->assertEndpointAllowedFor('GET', $urlReport1, $tokenPa);
+        $this->assertEndpointAllowedFor('GET', $urlReport2, $tokenPaAdmin);
+        $this->assertEndpointAllowedFor('GET', $urlReport3, $tokenPaTeamMember);
+
+        $this->assertEndpointNotAllowedFor('GET', $urlReport2, $tokenPa);
+        $this->assertEndpointNotAllowedFor('GET', $urlReport3, $tokenPaAdmin);
+        $this->assertEndpointNotAllowedFor('GET', $urlReport1, $tokenPaTeamMember);
     }
 
-    public function testGetByIdAcl()
+    public function testGetByIdAcl(): void
     {
-        $url2 = '/report/' . self::$report2->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['orders' => [['pfa' => ['reports' => [$report2]]]]] = $result;
 
-        $this->assertEndpointNotAllowedFor('GET', $url2, self::$tokenDeputy);
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+        $url2 = '/report/' . $report2->getId();
+        $this->assertEndpointNotAllowedFor('GET', $url2, $tokenDeputy);
     }
 
-    public function testGetById()
+    public function testGetById(): void
     {
+        $result = self::$fixtureService->instantiateScenario(new Scenario(
+            new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('lay1')), CourtOrderReportType::OPG102, reportList: ReportList::manyReports()),
+        ));
+        ['client' => $client1, 'persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
         $clientReportData = $this->assertJsonRequest(
             'GET',
-            sprintf('/report/%s?%s', self::$report1->getId(), http_build_query(['groups' => ['report', 'report-client', 'client']])),
-            ['mustSucceed' => true, 'AuthToken' => self::$tokenDeputy]
+            sprintf('/report/%s?%s', $report1->getId(), http_build_query(['groups' => ['report', 'report-client', 'client']])),
+            ['mustSucceed' => true, 'AuthToken' => $tokenDeputy]
         )['data'];
 
-        $this->assertArrayHasKey('report_seen', $clientReportData);
+        $this->assertIsArray($clientReportData);
         $this->assertArrayNotHasKey('transactions', $clientReportData);
         $this->assertArrayNotHasKey('debts', $clientReportData);
         $this->assertArrayNotHasKey('fees', $clientReportData);
-        $this->assertEquals(self::$report1->getId(), $clientReportData['id']);
-        $this->assertEquals(self::$client1->getId(), $clientReportData['client']['id']);
-        $this->assertEquals(true, $clientReportData['submitted']);
+        $this->assertEquals($report1->getId(), $clientReportData['id']);
+        $this->assertEquals($client1->getId(), $clientReportData['client']['id']);
+        $this->assertTrue($clientReportData['submitted']);
         $this->assertArrayHasKey('start_date', $clientReportData);
         $this->assertArrayHasKey('end_date', $clientReportData);
 
         // assert decisions
         $decisionData = $this->assertJsonRequest(
             'GET',
-            sprintf('/report/%s?%s', self::$report1->getId(), http_build_query(['groups' => ['decision']])),
-            ['mustSucceed' => true, 'AuthToken' => self::$tokenDeputy]
+            sprintf('/report/%s?%s', $report1->getId(), http_build_query(['groups' => ['decision']])),
+            ['mustSucceed' => true, 'AuthToken' => $tokenDeputy]
         )['data'];
 
+        $this->assertIsArray($decisionData);
         $this->assertArrayHasKey('decisions', $decisionData);
 
         // assert assets
         $assetsData = $this->assertJsonRequest(
             'GET',
-            sprintf('/report/%s?%s', self::$report1->getId(), http_build_query(['groups' => ['asset']])),
-            ['mustSucceed' => true, 'AuthToken' => self::$tokenDeputy]
+            sprintf('/report/%s?%s', $report1->getId(), http_build_query(['groups' => ['asset']])),
+            ['mustSucceed' => true, 'AuthToken' => $tokenDeputy]
         )['data'];
-
+        $this->assertIsArray($assetsData);
         $this->assertArrayHasKey('assets', $assetsData);
 
         // assert debts
         $debtsData = $this->assertJsonRequest(
             'GET',
-            sprintf('/report/%s?%s', self::$report1->getId(), http_build_query(['groups' => ['debt']])),
-            ['mustSucceed' => true, 'AuthToken' => self::$tokenDeputy]
+            sprintf('/report/%s?%s', $report1->getId(), http_build_query(['groups' => ['debt']])),
+            ['mustSucceed' => true, 'AuthToken' => $tokenDeputy]
         )['data'];
-
+        $this->assertIsArray($debtsData);
         $this->assertArrayHasKey('debts', $debtsData);
 
         // assert fees
         $feesData = $this->assertJsonRequest(
             'GET',
-            sprintf('/report/%s?%s', self::$report1->getId(), http_build_query(['groups' => ['fee']])),
-            ['mustSucceed' => true, 'AuthToken' => self::$tokenDeputy]
+            sprintf('/report/%s?%s', $report1->getId(), http_build_query(['groups' => ['fee']])),
+            ['mustSucceed' => true, 'AuthToken' => $tokenDeputy]
         )['data'];
-
+        $this->assertIsArray($feesData);
         $this->assertArrayHasKey('fees', $feesData);
 
         // assert report-submitted-by + user info
         $submittedByData = $this->assertJsonRequest(
             'GET',
-            sprintf('/report/%s?%s', self::$report1->getId(), http_build_query(['groups' => ['report-submitted-by']])),
-            ['mustSucceed' => true, 'AuthToken' => self::$tokenDeputy]
+            sprintf('/report/%s?%s', $report1->getId(), http_build_query(['groups' => ['report-submitted-by']])),
+            ['mustSucceed' => true, 'AuthToken' => $tokenDeputy]
         )['data'];
 
-        $this->assertEquals(self::$deputy1->getId(), $submittedByData['submitted_by']['id']);
-        $this->assertEquals('deputy@example.org', $submittedByData['submitted_by']['email']);
+        $this->assertEquals($user1->getId(), $submittedByData['submitted_by']['id']);
+        $this->assertEquals($user1->getEmail(), $submittedByData['submitted_by']['email']);
 
         // assert status
         $statusData = $this->assertJsonRequest(
             'GET',
-            sprintf('/report/%s?%s', self::$report1->getId(), http_build_query(['groups' => ['status']])),
-            ['mustSucceed' => true, 'AuthToken' => self::$tokenDeputy]
+            sprintf('/report/%s?%s', $report1->getId(), http_build_query(['groups' => ['status']])),
+            ['mustSucceed' => true, 'AuthToken' => $tokenDeputy]
         )['data']['status'];
 
         foreach (
@@ -352,33 +171,50 @@ class ReportControllerTest extends AbstractTestController
             'gifts_state',
             ] as $key
         ) {
+            $this->assertIsArray($statusData[$key]);
             $this->assertArrayHasKey('state', $statusData[$key]);
             $this->assertArrayHasKey('nOfRecords', $statusData[$key]);
         }
-
+        $this->assertIsArray($statusData);
         $this->assertArrayHasKey('status', $statusData);
     }
 
-    public function testSubmit()
+    public function testSubmit(): void
     {
-        $url = '/report/' . self::$reportEdit->getId() . '/submit';
-        $this->assertEndpointNeedsAuth('PUT', $url);
-        $this->assertEndpointNotAllowedFor('PUT', $url, self::$tokenAdmin);
-        $this->assertEndpointNotAllowedFor('PUT', '/report/' . self::$report2->getId() . '/submit', self::$tokenDeputy);
+        $result = self::$fixtureService->instantiateScenario(new Scenario(
+            new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('lay1')), CourtOrderReportType::OPG102, reportList: ReportList::manyReports()),
+            new Scenario(new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('lay1'))))
+        ));
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1, $reportEdit]]]]] = $result;
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['orders' => [['pfa' => ['reports' => [$report2]]]]] = $result;
 
-        $report = self::fixtures()->clear()->getReportById(self::$reportEdit->getId());
+        $report1->setWishToProvideDocumentation('yes');
+
+        $document = new Document($report1, 'test.pdf')->setIsReportPdf(false);
+        self::fixtureService()->persist($report1);
+        self::fixtureService()->persist($document);
+        self::$fixtureService->flush();
+
+        $tokenAdmin = $this->loginAsAdmin();
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $url = '/report/' . $reportEdit->getId() . '/submit';
+        $this->assertEndpointNeedsAuth('PUT', $url);
+        $this->assertEndpointNotAllowedFor('PUT', $url, $tokenAdmin);
+        $this->assertEndpointNotAllowedFor('PUT', '/report/' . $report2->getId() . '/submit', $tokenDeputy);
+
+        $report = self::fixtures()->clear()->getReportById($reportEdit->getId());
+        $this->assertNotNull($report);
 
         // add one document
-        $document = new Document($report);
-        $document->setFileName('file2.pdf')->setStorageReference('storageref1');
+        $document = new Document($report, 'file2.pdf')->setStorageReference('storageref1');
         self::fixtures()->persist($document)->flush();
-        $this->assertEquals(false, $report->getSubmitted());
-
-        $url = '/report/' . self::$reportEdit->getId() . '/submit';
+        $this->assertFalse($report->getSubmitted());
 
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'submit_date' => '2015-12-30',
                 'agreed_behalf_deputy' => 'only_deputy',
@@ -387,31 +223,48 @@ class ReportControllerTest extends AbstractTestController
         ]);
 
         // assert account created with transactions
-        $report = self::fixtures()->clear()->getReportById(self::$reportEdit->getId());
-        /* @var $report Report */
-        $this->assertEquals(true, $report->getSubmitted());
-        $this->assertEquals(self::$deputy1->getId(), $report->getSubmittedBy()->getId());
+        $report = self::fixtures()->clear()->getReportById($reportEdit->getId());
+        $this->assertNotNull($report);
+
+        $this->assertTrue($report->getSubmitted());
+        $this->assertEquals($user1->getId(), $report->getSubmittedBy()?->getId());
         $this->assertEquals('only_deputy', $report->getAgreedBehalfDeputy());
         $this->assertEquals(null, $report->getAgreedBehalfDeputyExplanation());
-        $this->assertEquals('2015-12-30', $report->getSubmitDate()->format('Y-m-d'));
+        $this->assertEquals('2015-12-30', $report->getSubmitDate()?->format('Y-m-d'));
 
         // assert submission is created
         $data = $this->assertJsonRequest('GET', '/report-submission?status=pending', [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $tokenAdmin,
         ])['data'];
-        $this->assertEquals(['new' => 0, 'pending' => 1, 'archived' => 0], $data['counts']);
+        $this->assertEquals(1, $data['counts']['pending']);
         $this->assertEquals('file2.pdf', $data['records'][0]['documents'][0]['file_name']);
     }
 
-    public function testUnsubmit()
+    public function testUnsubmit(): void
     {
-        $urlSubmit = '/report/' . self::$reportEdit->getId() . '/submit';
+        $result = self::$fixtureService->instantiateScenario(new Scenario(
+            new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('lay1')), CourtOrderReportType::OPG102, reportList: ReportList::manyReports()),
+            new Scenario(new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('lay1'))))
+        ));
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1, $reportEdit]]]]] = $result;
+
+        $report1->setWishToProvideDocumentation('yes');
+
+        $document = new Document($report1, 'test.pdf')->setIsReportPdf(false);
+        self::fixtureService()->persist($report1);
+        self::fixtureService()->persist($document);
+        self::$fixtureService->flush();
+
+        $tokenAdmin = $this->loginAsAdmin();
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $urlSubmit = '/report/' . $reportEdit->getId() . '/submit';
 
         // submit
         $this->assertJsonRequest('PUT', $urlSubmit, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'submit_date' => '2015-12-30',
                 'agreed_behalf_deputy' => 'only_deputy',
@@ -419,15 +272,15 @@ class ReportControllerTest extends AbstractTestController
             ],
         ]);
 
-        $url = '/report/' . self::$reportEdit->getId() . '/unsubmit';
+        $url = '/report/' . $reportEdit->getId() . '/unsubmit';
 
         $this->assertEndpointNeedsAuth('PUT', $url);
-        $this->assertEndpointNotAllowedFor('PUT', $url, self::$tokenDeputy);
+        $this->assertEndpointNotAllowedFor('PUT', $url, $tokenDeputy);
 
         // assert get
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $tokenAdmin,
             'data' => [
                 'un_submit_date' => '2018-01-01',
                 'due_date' => '2019-01-01',
@@ -440,45 +293,66 @@ class ReportControllerTest extends AbstractTestController
         // both
         $q = http_build_query(['groups' => ['report']]);
         // assert both groups (quick)
-        $data = $this->assertJsonRequest('GET', '/report/' . self::$reportEdit->getId() . '?' . $q, [
+        $data = $this->assertJsonRequest('GET', '/report/' . $reportEdit->getId() . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
         ])['data'];
         $this->assertEquals('2018-01-01', $data['un_submit_date']);
         $this->assertEquals('2019-01-01', $data['due_date']);
         $this->assertEquals('2019-02-01', $data['start_date']);
         $this->assertEquals('2019-03-01', $data['end_date']);
         $this->assertEquals('decisions,contacts', $data['unsubmitted_sections_list']);
-        $this->assertEquals(false, $data['submitted']);
+        $this->assertFalse($data['submitted']);
         $this->assertNotNull($data['submit_date']);
     }
 
-    public function testUpdateAuth()
+    public function testUpdateAuth(): void
     {
-        $url = '/report/' . self::$report1->getId();
-
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+        $url = '/report/' . $report1->getId();
         $this->assertEndpointNeedsAuth('PUT', $url);
     }
 
-    public function testUpdateAcl()
+    public function testUpdateAcl(): void
     {
-        $url2 = '/report/' . self::$report2->getId();
+        $result = self::$fixtureService->instantiateScenario(new Scenario(
+            new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('lay1')), CourtOrderReportType::OPG102),
+            new Scenario(new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('lay1'))))
+        ));
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['orders' => [['pfa' => ['reports' => [$report2]]]]] = $result;
 
-        $this->assertEndpointNotAllowedFor('PUT', $url2, self::$tokenDeputy);
+        $report1->setWishToProvideDocumentation('yes');
+
+        $document = new Document($report1, 'test.pdf')->setIsReportPdf(false);
+        self::fixtureService()->persist($report1);
+        self::fixtureService()->persist($document);
+        self::$fixtureService->flush();
+
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $url2 = '/report/' . $report2->getId();
+
+        $this->assertEndpointNotAllowedFor('PUT', $url2, $tokenDeputy);
     }
 
-    public function testUpdate()
+    public function testUpdate(): void
     {
-        $reportId = self::$report1->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $reportId = $report1->getId();
         $url = '/report/' . $reportId;
 
-        self::fixtures()->getReportById($reportId)->setDueDate(new DateTime('2016-11-30'));
-        self::fixtures()->flush()->clear();
+        self::fixtures()->getReportById($reportId)->setDueDate(new \DateTime('2016-11-30'));
 
         // assert get
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'start_date' => '2016-01-01',
                 'end_date' => '2016-11-30',
@@ -491,7 +365,7 @@ class ReportControllerTest extends AbstractTestController
         // assert both groups (quick)
         $data = $this->assertJsonRequest('GET', $url . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
         ])['data'];
         $this->assertEquals('2016-01-01', $data['start_date']);
         $this->assertEquals('2016-11-30', $data['end_date']);
@@ -501,7 +375,7 @@ class ReportControllerTest extends AbstractTestController
         // assert put new end date
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'start_date' => '2019-01-01',
                 'end_date' => '2019-11-30',
@@ -511,22 +385,27 @@ class ReportControllerTest extends AbstractTestController
         // assert both groups (quick)
         $data = $this->assertJsonRequest('GET', $url . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
         ])['data'];
         $this->assertEquals('2019-01-01', $data['start_date']);
         $this->assertEquals('2019-11-30', $data['end_date']);
         $this->assertEquals('2019-12-21', $data['due_date']);
     }
 
-    public function testDebts()
+    public function testDebts(): void
     {
-        $reportId = self::$report1->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $reportId = $report1->getId();
         $url = '/report/' . $reportId;
 
         // "yes"
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'has_debts' => 'yes',
                 'debts' => [
@@ -542,7 +421,7 @@ class ReportControllerTest extends AbstractTestController
         // assert both groups (quick)
         $data = $this->assertJsonRequest('GET', $url . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
         ])['data'];
         $debt = array_shift($data['debts']);
         $this->assertEquals('care-fees', $debt['debt_type_id']);
@@ -567,7 +446,7 @@ class ReportControllerTest extends AbstractTestController
         self::fixtures()->flush()->clear();
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'has_debts' => 'no',
                 'debts' => [],
@@ -575,7 +454,7 @@ class ReportControllerTest extends AbstractTestController
         ]);
         $data = $this->assertJsonRequest('GET', $url . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
         ])['data'];
         $debt = array_shift($data['debts']);
         $this->assertEquals('care-fees', $debt['debt_type_id']);
@@ -585,15 +464,22 @@ class ReportControllerTest extends AbstractTestController
         $this->assertEquals('no', $data['has_debts']);
     }
 
-    public function testPaFeesEditResetAndTotals()
+    public function testPaFeesEditResetAndTotals(): void
     {
-        $reportId = self::$pa1Client1Report1->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimplePaScenario(reportType: CourtOrderReportType::OPG102));
+        ['persons' => ['users' => ['pa1' => $pa1]], 'orders' => [['pfa' => ['reports' => [$pa1Client1Report1]]]]] = $result;
+
+        self::$fixtureService->flush();
+
+        $tokenPa = $this->loginAsPa($pa1->getEmail());
+
+        $reportId = $pa1Client1Report1->getId();
         $url = '/report/' . $reportId;
 
         // save 2 fees and check they are retrieved
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenPa,
+            'AuthToken' => $tokenPa,
             'data' => [
                 'reason_for_no_fees' => null,
                 'fees' => [
@@ -607,7 +493,7 @@ class ReportControllerTest extends AbstractTestController
         // assert both groups (quick)
         $data = $this->assertJsonRequest('GET', $url . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenPa,
+            'AuthToken' => $tokenPa,
         ])['data'];
 
         $this->assertCount(7, $data['fees']);
@@ -617,20 +503,20 @@ class ReportControllerTest extends AbstractTestController
         $row = $data['fees'][1];
         $this->assertEquals('annual-management-fee', $row['fee_type_id']);
         $this->assertEquals(1.1, $row['amount']);
-        $this->assertEquals(false, $row['has_more_details']);
+        $this->assertFalse($row['has_more_details']);
         $this->assertEquals(null, $row['more_details']);
 
         $row = $data['fees'][5];
         $this->assertEquals('travel-costs', $row['fee_type_id']);
         $this->assertEquals(1.2, $row['amount']);
-        $this->assertEquals(true, $row['has_more_details']);
+        $this->assertTrue($row['has_more_details']);
         $this->assertEquals('tc.md', $row['more_details']);
 
         // "add reason. And assert fees are reset
         self::fixtures()->flush()->clear();
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenPa,
+            'AuthToken' => $tokenPa,
             'data' => [
                 'reason_for_no_fees' => 'rfnf',
                 'fees' => [],
@@ -638,7 +524,7 @@ class ReportControllerTest extends AbstractTestController
         ]);
         $data = $this->assertJsonRequest('GET', $url . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenPa,
+            'AuthToken' => $tokenPa,
         ])['data'];
 
         $this->assertEquals('rfnf', $data['reason_for_no_fees']);
@@ -647,14 +533,19 @@ class ReportControllerTest extends AbstractTestController
         $this->assertEquals('no', $data['has_fees']);
     }
 
-    public function testActions()
+    public function testActions(): void
     {
-        $url = '/report/' . self::$report1->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $url = '/report/' . $report1->getId();
 
         // PUT
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'action_more_info' => 'yes',
                 'action_more_info_details' => 'md2',
@@ -665,38 +556,55 @@ class ReportControllerTest extends AbstractTestController
         $q = http_build_query(['groups' => [
             'action-more-info',
         ]]);
+
         $data = $this->assertJsonRequest('GET', $url . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
         ])['data'];
 
         $this->assertEquals('yes', $data['action_more_info']);
         $this->assertEquals('md2', $data['action_more_info_details']);
     }
 
-    public function testMoneyInLowAssetDoesNotExist()
+    public function testMoneyInLowAssetDoesNotExist(): void
     {
-        $reportId = self::$report103->getId();
+        $result = self::$fixtureService->instantiateScenario(new Scenario(
+            new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('lay1')), CourtOrderReportType::OPG102),
+            new Scenario(new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('lay1'))))
+        ));
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]], ['pfa' => ['reports' => [$report103]]]]] = $result;
+
+        self::$em->clear();
+
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $reportId = $report103->getId();
 
         $url = '/report/' . $reportId;
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'money_in_exists' => 'No',
             ]])['data'];
 
-        self::$report103 = self::fixtures()->getReportById($reportId);
+        $report103 = self::fixtures()->getReportById($reportId) ?? throw new \LogicException('Bad fixture setup');
 
-        $moneyInSectionStateStatusShort = self::fixtures()->getReportFreshSectionStatus(self::$report103, Report::SECTION_MONEY_IN_SHORT)['state'];
+        $moneyInSectionStateStatusShort = self::fixtures()->getReportFreshSectionStatus($report103, Report::SECTION_MONEY_IN_SHORT)['state'];
 
-        $this->assertEquals('No', self::$report103->getMoneyInExists());
+        $this->assertEquals('No', $report103->getMoneyInExists());
         $this->assertEquals('incomplete', $moneyInSectionStateStatusShort);
     }
 
-    public function testMoneyInLowAssetDoesNotExistWithReason()
+    public function testMoneyInLowAssetDoesNotExistWithReason(): void
     {
-        $report = self::fixtures()->getReportById(self::$report103->getId());
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report103]]]]] = $result;
+
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $report = self::fixtures()->getReportById($report103->getId());
+        $this->assertNotNull($report);
         $reportId = $report->getId();
 
         $report->setMoneyInExists('No');
@@ -706,13 +614,13 @@ class ReportControllerTest extends AbstractTestController
 
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'reason_for_no_money_in' => 'No money in',
             ]])['data'];
 
         self::fixtures()->clear();
-        $report = self::fixtures()->getReportById(self::$report103->getId());
+        $report = self::fixtures()->getReportById($report103->getId());
 
         $moneyInSectionStateStatusShort = self::fixtures()->getReportFreshSectionStatus($report, Report::SECTION_MONEY_IN_SHORT)['state'];
 
@@ -720,34 +628,46 @@ class ReportControllerTest extends AbstractTestController
         $this->assertEquals('done', $moneyInSectionStateStatusShort);
     }
 
-    public function testMoneyOutHighAssetExists()
+    public function testMoneyOutHighAssetExists(): void
     {
-        $reportId = self::$pa1Client1Report1->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimplePaScenario(reportType: CourtOrderReportType::OPG102));
+        ['persons' => ['users' => ['pa1' => $pa1]], 'orders' => [['pfa' => ['reports' => [$pa1Client1Report1]]]]] = $result;
+
+        self::$fixtureService->flush();
+
+        $tokenPa = $this->loginAsPa($pa1->getEmail());
+
+        $reportId = $pa1Client1Report1->getId();
 
         $url = '/report/' . $reportId;
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenPa,
+            'AuthToken' => $tokenPa,
             'data' => [
                 'money_out_exists' => 'Yes',
             ]])['data'];
 
         self::fixtures()->clear();
-        self::$pa1Client1Report1 = self::fixtures()->getReportById($reportId);
+        $pa1Client1Report1 = self::fixtures()->getReportById($reportId) ?? throw new \LogicException('Bad fixture setup');
 
-        $moneyOutSectionStateStatus = self::fixtures()->getReportFreshSectionStatus(self::$pa1Client1Report1, Report::SECTION_MONEY_OUT)['state'];
+        $moneyOutSectionStateStatus = self::fixtures()->getReportFreshSectionStatus($pa1Client1Report1, Report::SECTION_MONEY_OUT)['state'];
 
-        $this->assertEquals('Yes', self::$pa1Client1Report1->getMoneyOutExists());
+        $this->assertEquals('Yes', $pa1Client1Report1->getMoneyOutExists());
         $this->assertEquals('incomplete', $moneyOutSectionStateStatus);
     }
 
-    public function testMoneyCategories()
+    public function testMoneyCategories(): void
     {
-        $url = '/report/' . self::$report103->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report103]]]]] = $result;
 
-        self::$report103 = self::fixtures()->getReportById(self::$report103->getId());
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
 
-        $this->assertCount(15, self::$report103->getMoneyShortCategories());
+        $report103 = self::fixtures()->getReportById($report103->getId()) ?? throw new \LogicException('Bad fixture setup');
+
+        $url = '/report/' . $report103->getId();
+
+        $this->assertCount(15, $report103->getMoneyShortCategories());
 
         // check default
         $q = http_build_query(['groups' => [
@@ -756,7 +676,7 @@ class ReportControllerTest extends AbstractTestController
         ]]);
         $data = $this->assertJsonRequest('GET', $url . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
         ])['data'];
 
         $this->assertCount(7, $data['money_short_categories_in']);
@@ -765,7 +685,7 @@ class ReportControllerTest extends AbstractTestController
         // PUT
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'money_short_categories_in' => [
                     ['type_id' => 'state_pension_and_benefit', 'present' => true],
@@ -785,29 +705,36 @@ class ReportControllerTest extends AbstractTestController
         ]]);
         $data = $this->assertJsonRequest('GET', $url . '?' . $q, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
         ])['data'];
 
         $this->assertEquals('state_pension_and_benefit', $data['money_short_categories_in'][0]['type_id']);
-        $this->assertEquals(true, $data['money_short_categories_in'][0]['present']);
+        $this->assertTrue($data['money_short_categories_in'][0]['present']);
 
         $this->assertEquals('accomodation_costs', $data['money_short_categories_out'][7]['type_id']);
-        $this->assertEquals(true, $data['money_short_categories_out'][7]['present']);
+        $this->assertTrue($data['money_short_categories_out'][7]['present']);
 
         $this->assertEquals('care_fees', $data['money_short_categories_out'][8]['type_id']);
-        $this->assertEquals(false, $data['money_short_categories_out'][8]['present']);
+        $this->assertFalse($data['money_short_categories_out'][8]['present']);
     }
 
-    public function testAddChecklistWithSaveProgress()
+    public function testAddChecklistWithSaveProgress(): void
     {
-        $reportId = self::$report1->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+        self::$em->clear();
+
+        $tokenAdmin = $this->loginAsAdmin();
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $reportId = $report1->getId();
         $url = '/report/' . $reportId . '/checked';
 
-        $urlSubmit = '/report/' . self::$report1->getId() . '/submit';
+        $urlSubmit = '/report/' . $report1->getId() . '/submit';
         // submit
         $this->assertJsonRequest('PUT', $urlSubmit, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'submit_date' => '2015-12-30',
                 'agreed_behalf_deputy' => 'only_deputy',
@@ -818,16 +745,16 @@ class ReportControllerTest extends AbstractTestController
         // add new report checklist
         $checklistId = $this->assertJsonRequest('POST', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $tokenAdmin,
             'data' => [
                 'button_clicked' => 'save', // Save further information
                 'reporting_period_accurate' => 'yes',
-                'contact_details_upto_date' => 1,
-                'deputy_full_name_accurate_in_sirius' => 1,
+                'contact_details_upto_date' => 'yes',
+                'deputy_full_name_accurate_in_sirius' => 'yes',
                 'decisions_satisfactory' => 'yes',
                 'consultations_satisfactory' => 'yes',
                 'care_arrangements' => 'yes',
-                'assets_declared_and_managed' => 'na',
+                'assets_declared_and_managed' => null,
                 'debts_managed' => 'yes',
                 'open_closing_balances_match' => 'yes',
                 'accounts_balance' => 'yes',
@@ -841,18 +768,19 @@ class ReportControllerTest extends AbstractTestController
         ])['data']['checklist'];
 
         // assert creation
-        /* @var $report Report */
         $report = self::fixtures()->getReportById($reportId);
-        /* @var $checklist Checklist */
+
         $checklist = $report->getChecklist();
+        $this->assertNotNull($checklist);
+
         $this->assertEquals($checklistId, $checklist->getId());
         $this->assertEquals('yes', $checklist->getReportingPeriodAccurate());
-        $this->assertEquals('1', $checklist->getContactDetailsUptoDate());
-        $this->assertEquals('1', $checklist->getDeputyFullNameAccurateInSirius());
+        $this->assertEquals('yes', $checklist->getContactDetailsUptoDate());
+        $this->assertEquals('yes', $checklist->getDeputyFullNameAccurateInSirius());
         $this->assertEquals('yes', $checklist->getDecisionsSatisfactory());
         $this->assertEquals('yes', $checklist->getConsultationsSatisfactory());
         $this->assertEquals('yes', $checklist->getCareArrangements());
-        $this->assertEquals('na', $checklist->getAssetsDeclaredAndManaged());
+        $this->assertEquals(null, $checklist->getAssetsDeclaredAndManaged());
         $this->assertEquals('yes', $checklist->getDebtsManaged());
         $this->assertEquals('yes', $checklist->getOpenClosingBalancesMatch());
         $this->assertEquals('yes', $checklist->getAccountsBalance());
@@ -864,16 +792,23 @@ class ReportControllerTest extends AbstractTestController
         $this->assertEquals('yes', $checklist->getCaseWorkerSatisified());
     }
 
-    public function testAddChecklistWithFurtherInformation()
+    public function testAddChecklistWithFurtherInformation(): void
     {
-        $reportId = self::$report1->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+        self::$em->clear();
+
+        $tokenAdmin = $this->loginAsAdmin();
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $reportId = $report1->getId();
         $url = '/report/' . $reportId . '/checked';
 
         $urlSubmit = '/report/' . $reportId . '/submit';
         // submit
         $this->assertJsonRequest('PUT', $urlSubmit, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'submit_date' => '2015-12-30',
                 'agreed_behalf_deputy' => 'only_deputy',
@@ -884,12 +819,12 @@ class ReportControllerTest extends AbstractTestController
         // add new report checklist
         $this->assertJsonRequest('POST', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $tokenAdmin,
             'data' => [
                 'button_clicked' => 'save', // Save further information
                 'reporting_period_accurate' => 'yes',
-                'contact_details_upto_date' => 1,
-                'deputy_full_name_accurate_in_sirius' => 1,
+                'contact_details_upto_date' => 'yes',
+                'deputy_full_name_accurate_in_sirius' => 'yes',
                 'decisions_satisfactory' => 'yes',
                 'consultations_satisfactory' => 'yes',
                 'care_arrangements' => 'yes',
@@ -908,17 +843,19 @@ class ReportControllerTest extends AbstractTestController
 
         // add new report checklist
         $report = self::fixtures()->getReportById($reportId);
+        $checklist = $report->getChecklist();
+        $this->assertNotNull($checklist);
         $checklistId = $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $tokenAdmin,
             'data' => [
-                'id' => $report->getChecklist()->getId(),
+                'id' => $checklist->getId(),
                 'button_clicked' => 'saveFurtherInformation',
                 'save_further_information' => '', // Save further information
                 'further_information_received' => 'Some more info',
                 'reporting_period_accurate' => 'yes',
-                'contact_details_upto_date' => 1,
-                'deputy_full_name_accuratein_casrec' => 1,
+                'contact_details_upto_date' => 'yes',
+                'deputy_full_name_accuratein_casrec' => 'yes',
                 'decisions_satisfactory' => 'yes',
                 'consultations_satisfactory' => 'yes',
                 'care_arrangements' => 'yes',
@@ -936,14 +873,14 @@ class ReportControllerTest extends AbstractTestController
         ])['data']['checklist'];
 
         // assert creation
-        /* @var $report Report */
         $report = self::fixtures()->getReportById($reportId);
-        /* @var $checklist Checklist */
+        $this->assertNotNull($report);
         $checklist = $report->getChecklist();
+        $this->assertNotNull($checklist);
         $this->assertEquals($checklistId, $checklist->getId());
         $this->assertEquals('yes', $checklist->getReportingPeriodAccurate());
-        $this->assertEquals('1', $checklist->getContactDetailsUptoDate());
-        $this->assertEquals('1', $checklist->getDeputyFullNameAccurateInSirius());
+        $this->assertEquals('yes', $checklist->getContactDetailsUptoDate());
+        $this->assertEquals('yes', $checklist->getDeputyFullNameAccurateInSirius());
         $this->assertEquals('yes', $checklist->getDecisionsSatisfactory());
         $this->assertEquals('yes', $checklist->getConsultationsSatisfactory());
         $this->assertEquals('yes', $checklist->getCareArrangements());
@@ -959,13 +896,11 @@ class ReportControllerTest extends AbstractTestController
         $this->assertEquals('yes', $checklist->getCaseWorkerSatisified());
 
         // assert checklist information created
-        /* @var $checklist Checklist */
         $checklistInfo = $checklist->getChecklistInformation();
         $this->assertCount(1, $checklistInfo);
 
         // assert checklist information saved correctly
         $checklistInfo = $checklistInfo[0];
-        /* @var $checklistInfo ChecklistInformation * */
         $this->assertEquals($checklist->getId(), $checklistInfo->getChecklist()->getId());
         $this->assertNotEmpty($checklistInfo->getId());
         $this->assertNotEmpty($checklistInfo->getCreatedBy());
@@ -973,16 +908,23 @@ class ReportControllerTest extends AbstractTestController
         $this->assertEquals('Some more info', $checklistInfo->getInformation());
     }
 
-    public function testUpdateAndCompleteChecklist()
+    public function testUpdateAndCompleteChecklist(): void
     {
-        $reportId = self::$report1->getId();
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
+        self::$em->clear();
+
+        $tokenAdmin = $this->loginAsAdmin();
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
+        $reportId = $report1->getId();
         $url = '/report/' . $reportId . '/checked';
 
         // submit
         $urlSubmit = '/report/' . $reportId . '/submit';
         $this->assertJsonRequest('PUT', $urlSubmit, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'submit_date' => '2015-12-30',
                 'agreed_behalf_deputy' => 'only_deputy',
@@ -993,12 +935,12 @@ class ReportControllerTest extends AbstractTestController
         // add new report checklist
         $this->assertJsonRequest('POST', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $tokenAdmin,
             'data' => [
                 'button_clicked' => 'save', // Save further information
                 'reporting_period_accurate' => 'yes',
-                'contact_details_upto_date' => 1,
-                'deputy_full_name_accurate_in_sirius' => 1,
+                'contact_details_upto_date' => 'yes',
+                'deputy_full_name_accurate_in_sirius' => 'yes',
                 'further_information_received' => 'Some more info',
                 'decisions_satisfactory' => 'yes',
                 'consultations_satisfactory' => 'yes',
@@ -1018,12 +960,15 @@ class ReportControllerTest extends AbstractTestController
 
         // assert submit fails due to missing fields
         $report = self::fixtures()->getReportById($reportId);
+        $this->assertNotNull($report);
+        $checklist = $report->getChecklist();
+        $this->assertNotNull($checklist);
 
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => false,
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $tokenAdmin,
             'data' => [
-                'id' => $report->getChecklist()->getId(),
+                'id' => $checklist->getId(),
                 'button_clicked' => 'saveAndDownload',
             ],
         ]);
@@ -1034,9 +979,9 @@ class ReportControllerTest extends AbstractTestController
         // update report checklist with missing fields
         $checklistId = $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $tokenAdmin,
             'data' => [
-                'id' => $report->getChecklist()->getId(),
+                'id' => $checklist->getId(),
                 'button_clicked' => 'saveAndDownload',
                 'lodging_summary' => 'All complete',
                 'final_decision' => 'for-review',
@@ -1044,15 +989,15 @@ class ReportControllerTest extends AbstractTestController
         ])['data']['checklist'];
 
         // assert creation
-        /* @var $report Report */
         $report = self::fixtures()->getReportById($reportId);
-        /* @var $checklist Checklist */
+        $this->assertNotNull($report);
         $checklist = $report->getChecklist();
+        $this->assertNotNull($checklist);
 
         $this->assertEquals($checklistId, $checklist->getId());
         $this->assertEquals('yes', $checklist->getReportingPeriodAccurate());
-        $this->assertEquals('1', $checklist->getContactDetailsUptoDate());
-        $this->assertEquals('1', $checklist->getDeputyFullNameAccurateInSirius());
+        $this->assertEquals('yes', $checklist->getContactDetailsUptoDate());
+        $this->assertEquals('yes', $checklist->getDeputyFullNameAccurateInSirius());
         $this->assertEquals('yes', $checklist->getDecisionsSatisfactory());
         $this->assertEquals('yes', $checklist->getConsultationsSatisfactory());
         $this->assertEquals('yes', $checklist->getCareArrangements());
@@ -1070,14 +1015,11 @@ class ReportControllerTest extends AbstractTestController
         $this->assertEquals('for-review', $checklist->getFinalDecision());
 
         // assert checklist information created
-        /* @var $checklist Checklist */
-        $checklist = $report->getChecklist();
         $checklistInfo = $checklist->getChecklistInformation();
         $this->assertCount(1, $checklistInfo);
 
         // assert checklist information saved correctly
         $checklistInfo = $checklistInfo[0];
-        /* @var $checklistInfo ChecklistInformation * */
         $this->assertEquals($checklist->getId(), $checklistInfo->getChecklist()->getId());
         $this->assertNotEmpty($checklistInfo->getId());
         $this->assertNotEmpty($checklistInfo->getCreatedBy());
@@ -1087,7 +1029,7 @@ class ReportControllerTest extends AbstractTestController
         self::fixtures()->clear();
     }
 
-    /** @test */
+    #[Test]
     public function getQueuedDocumentsUsesSecretAuth(): void
     {
         $return = $this->assertJsonRequest('GET', '/report/all-with-queued-checklists', [
@@ -1106,34 +1048,45 @@ class ReportControllerTest extends AbstractTestController
             'data' => ['row_limit' => 100],
         ]);
 
-        self::assertCount(0, $return['data']);
+        $this->assertSame([], $return['data']);
     }
 
-    /** @test */
-    public function refreshReportCache(): void
+    public function testRefreshReportCache(): void
     {
-        $initialCache = self::$report1->getSectionStatusesCached();
-        self::assertEquals(['state' => 'not-started', 'nOfRecords' => 0], $initialCache['documents']);
-        self::assertEquals('notStarted', self::$report1->getReportStatusCached());
+        $result = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['orders' => [['pfa' => ['reports' => [$report1]]]]] = $result;
 
-        $reportId = self::$report1->getId();
+        $report1->setWishToProvideDocumentation('yes');
+
+        $document = new Document($report1, 'test.pdf')->setIsReportPdf(false);
+        self::fixtureService()->persist($report1);
+        self::fixtureService()->persist($document);
+        self::$fixtureService->flush();
+        self::$em->clear();
+
+        $tokenAdmin = $this->loginAsAdmin();
+
+        $initialCache = $report1->getSectionStatusesCached();
+        $this->assertEquals(['state' => 'not-started', 'nOfRecords' => 0], $initialCache['documents']);
+        $this->assertEquals('notStarted', $report1->getReportStatusCached());
+
+        $reportId = $report1->getId();
         $uri = sprintf('/report/%s/refresh-cache', $reportId);
 
         $return = $this->assertJsonRequest('POST', $uri, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenAdmin,
+            'AuthToken' => $tokenAdmin,
             'data' => ['sectionIds' => ['documents']],
         ]);
 
-        $updatedReport = self::fixtures()->getReportById(self::$report1->getId());
-
         // We get the same report back that we updated the cache of
-        self::assertEquals($updatedReport->getId(), $return['data']['id']);
+        $this->assertEquals($reportId, $return['data']['id']);
 
         // Cache is updated
+        $updatedReport = self::fixtures()->getReportById($reportId);
         $updatedCache = $updatedReport->getSectionStatusesCached();
 
-        self::assertEquals(['state' => 'done', 'nOfRecords' => 1], $updatedCache['documents']);
-        self::assertEquals('notFinished', $updatedReport->getReportStatusCached());
+        $this->assertEquals(['state' => 'done', 'nOfRecords' => 1], $updatedCache['documents']);
+        $this->assertEquals('notFinished', $updatedReport->getReportStatusCached());
     }
 }

@@ -1,20 +1,17 @@
 <?php
 
-namespace App\Controller\Report;
+declare(strict_types=1);
 
-use App\Controller\RestController;
-use App\Entity\Report\Document;
-use App\Entity\Report\ReportSubmission;
-use App\Entity\User;
-use App\Exception\UnauthorisedException;
-use App\Repository\ReportSubmissionRepository;
-use App\Service\Auth\AuthService;
-use App\Service\Formatter\RestFormatter;
-use DateTime;
+namespace OPG\Digideps\Backend\Controller\Report;
+
+use OPG\Digideps\Backend\Controller\RestController;
+use OPG\Digideps\Backend\Entity\Report\Document;
+use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
+use OPG\Digideps\Backend\Exception\UnauthorisedException;
+use OPG\Digideps\Backend\Repository\ReportSubmissionRepository;
+use OPG\Digideps\Backend\Service\Auth\AuthService;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
-use InvalidArgumentException;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -22,10 +19,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route(path: '/report-submission')]
 class ReportSubmissionController extends RestController
 {
-    public const QUEUEABLE_STATUSES = [
+    public const array QUEUEABLE_STATUSES = [
         null,
         Document::SYNC_STATUS_TEMPORARY_ERROR,
         Document::SYNC_STATUS_PERMANENT_ERROR,
+        Document::SYNC_STATUS_IN_PROGRESS,
     ];
 
     private static array $jmsGroups = [
@@ -33,8 +31,6 @@ class ReportSubmissionController extends RestController
         'report-submission',
         'report-type',
         'report-client',
-        'ndr-client',
-        'ndr',
         'report-period',
         'client-name',
         'client-case-number',
@@ -66,8 +62,8 @@ class ReportSubmissionController extends RestController
             $request->get('status'),
             $request->get('q'),
             $request->get('created_by_role'),
-            $request->get('offset', 0),
-            $request->get('limit', 15),
+            $request->query->getInt('offset', 0),
+            $request->query->getInt('limit', 15),
             $request->get('orderBy', 'createdOn'),
             $request->get('order', 'DESC')
         );
@@ -121,7 +117,7 @@ class ReportSubmissionController extends RestController
             throw new UnauthorisedException('client secret not accepted.');
         }
 
-        /* @var $reportSubmission \App\Entity\Report\ReportSubmission */
+        /* @var $reportSubmission ReportSubmission */
         $reportSubmission = $this->findEntityBy(ReportSubmission::class, $reportSubmissionId);
 
         $data = $this->formatter->deserializeBodyContent($request);
@@ -136,61 +132,17 @@ class ReportSubmissionController extends RestController
     }
 
     /**
-     * Get old report submissions.
-     * Called from ADMIN cron.
-     */
-    #[Route(path: '/old', methods: ['GET'])]
-    public function getOld(Request $request): array
-    {
-        if (!$this->authService->isSecretValidForRole(User::ROLE_ADMIN, $request)) {
-            throw new RuntimeException(__METHOD__.' only accessible from ADMIN container.', 403);
-        }
-
-        /* @var $repo ReportSubmissionRepository */
-        $repo = $this->em->getRepository(ReportSubmission::class);
-
-        $ret = $repo->findDownloadableOlderThan(new DateTime(ReportSubmission::REMOVE_FILES_WHEN_OLDER_THAN), 100);
-
-        $this->formatter->setJmsSerialiserGroups(['report-submission-id', 'report-submission-documents', 'document-storage-reference']);
-
-        return $ret;
-    }
-
-    /**
-     * Set report undownloadable (and remove the storage reference for the files.
-     * Called from ADMIN cron.
-     */
-    #[Route(path: '/{id}/set-undownloadable', requirements: ['id' => '\d+'], methods: ['PUT'])]
-    public function setUndownloadable(int $id, Request $request)
-    {
-        if (!$this->authService->isSecretValidForRole(User::ROLE_ADMIN, $request)) {
-            throw new RuntimeException(__METHOD__.' only accessible from ADMIN container.', 403);
-        }
-
-        /* @var $reportSubmission \App\Entity\Report\ReportSubmission */
-        $reportSubmission = $this->em->getRepository(ReportSubmission::class)->find($id);
-        $reportSubmission->setDownloadable(false);
-        foreach ($reportSubmission->getDocuments() as $document) {
-            $document->setStorageReference(null);
-        }
-
-        $this->em->flush();
-
-        return true;
-    }
-
-    /**
      * Queue submission documents which have been synced yet.
      */
     #[Route(path: '/{id}/queue-documents', requirements: ['id' => '\d+'], methods: ['PUT'])]
     #[IsGranted(attribute: 'ROLE_SUPER_ADMIN')]
-    public function queueDocuments(int $id): true
+    public function queueDocuments(int $id): bool
     {
         /** @var ReportSubmission $reportSubmission */
         $reportSubmission = $this->em->getRepository(ReportSubmission::class)->find($id);
 
         if ($reportSubmission->getArchived()) {
-            throw new InvalidArgumentException('Cannot queue documents for an archived report submission');
+            throw new \InvalidArgumentException('Cannot queue documents for an archived report submission');
         }
 
         foreach ($reportSubmission->getDocuments() as $document) {
@@ -206,18 +158,15 @@ class ReportSubmissionController extends RestController
         return true;
     }
 
-    /**
-     * @throws Exception
-     */
     #[Route(path: '/pre-registration-data', name: 'pre_registration_data', methods: ['GET'])]
     #[IsGranted(attribute: 'ROLE_ADMIN')]
     public function getPreRegistrationData(Request $request): array
     {
-        /* @var $repo \App\Entity\Repository\ReportSubmissionRepository */
+        /* @var ReportSubmissionRepository $repo */
         $repo = $this->em->getRepository(ReportSubmission::class);
 
-        $fromDate = $request->get('fromDate') ? new DateTime($request->get('fromDate')) : null;
-        $toDate = $request->get('toDate') ? new DateTime($request->get('toDate')) : null;
+        $fromDate = $request->get('fromDate') ? new \DateTime($request->get('fromDate')) : null;
+        $toDate = $request->get('toDate') ? new \DateTime($request->get('toDate')) : null;
 
         $fromDateTime = $fromDate?->setTime(0, 0);
         $toDateTime = $toDate?->setTime(23, 59, 59);

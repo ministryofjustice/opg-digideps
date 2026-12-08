@@ -31,14 +31,6 @@
                 <dl class="govuk-summary-list">
                     <div class="govuk-summary-list__row">
                         <dt class="govuk-summary-list__key">
-                            {{ 'chooseAnOrder.courtOrderNumber'| trans }}
-                        </dt>
-                        <dd class="govuk-summary-list__value">
-                            {{ deputyship.courtOrderUids | join(', ') }}
-                        </dd>
-                    </div>
-                    <div class="govuk-summary-list__row">
-                        <dt class="govuk-summary-list__key">
                             {{ 'chooseAnOrder.caseNumber'| trans }}
                         </dt>
                         <dd class="govuk-summary-list__value">
@@ -61,9 +53,5 @@
             </div>
         </div>
     {% endfor %}
-
-    <noscript>
-        {{ hidden_ga_event('Javascript Disabled') }}
-    </noscript>
 
 {% endblock %}

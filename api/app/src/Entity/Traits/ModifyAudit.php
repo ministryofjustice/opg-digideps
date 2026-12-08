@@ -1,79 +1,47 @@
 <?php
 
-namespace App\Entity\Traits;
+declare(strict_types=1);
+
+namespace OPG\Digideps\Backend\Entity\Traits;
 
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
+use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\User;
 
-/**
- * ModifyAudit Trait, usable with PHP >= 5.4.
- */
 trait ModifyAudit
 {
-    /**
-     * Last modified by.
-     *
-     * @var \App\Entity\User
-     *
-     * @JMS\Type("App\Entity\User")
-     *
-     * @JMS\Groups({"last-modified"})
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\User", fetch="EAGER")
-     *
-     * @ORM\JoinColumn(name="last_modified_by", referencedColumnName="id", nullable=true, onDelete="SET NULL")
-     */
-    protected $lastModifiedBy;
+    #[JMS\Type('OPG\Digideps\Backend\Entity\User')]
+    #[JMS\Groups(['last-modified'])]
+    #[ORM\JoinColumn(name: 'last_modified_by', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: User::class, fetch: 'EAGER')]
+    protected ?User $lastModifiedBy = null;
 
-    /**
-     * Last modified on.
-     *
-     * @var \DateTime
-     *
-     * @JMS\Type("DateTime")
-     *
-     * @JMS\Groups({"last-modified"})
-     *
-     * @ORM\Column(type="datetime", name="last_modified_on", nullable=true)
-     *
-     * @Gedmo\Timestampable(on="update")
-     */
-    protected $lastModifiedOn;
+    #[JMS\Type('DateTime')]
+    #[JMS\Groups(['last-modified'])]
+    #[ORM\Column(name: 'last_modified_on', type: 'datetime', nullable: true)]
+    #[Gedmo\Timestampable(on: 'update')]
+    protected ?\DateTime $lastModifiedOn = null;
 
-    /**
-     * @return \App\Entity\User
-     */
-    public function getLastModifiedBy()
+    public function getLastModifiedBy(): ?User
     {
         return $this->lastModifiedBy;
     }
 
-    /**
-     * @param \App\Entity\User $lastModifiedBy
-     *
-     * @return $this
-     */
-    public function setLastModifiedBy($lastModifiedBy)
+    public function setLastModifiedBy(?User $lastModifiedBy): static
     {
         $this->lastModifiedBy = $lastModifiedBy;
 
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
-    public function getLastModifiedOn()
+    public function getLastModifiedOn(): ?\DateTime
     {
         return $this->lastModifiedOn;
     }
 
-    /**
-     * @param \DateTime $lastModifiedOn
-     *
-     * @return $this
-     */
-    public function setLastModifiedOn($lastModifiedOn)
+
+    public function setLastModifiedOn(?\DateTime $lastModifiedOn): static
     {
         $this->lastModifiedOn = $lastModifiedOn;
 

@@ -35,7 +35,7 @@
         </div>
     {% endif %}
 
-    <ul id="overview-sections" class="push--bottom">
+    <ul id="overview-sections" class="govuk-list push--bottom">
 
         <li>
             <h2 class="govuk-heading-m opg-overview-section__divider">{{ 'heading.decisionsContacts' | trans() }}</h2>
@@ -99,7 +99,7 @@
                         sectionId: 'clientBenefitsCheck',
                         report: report,
                         state: reportStatus.clientBenefitsCheckState,
-                        linkToSubSection: path('client_benefits_check', {'reportId': report.id, 'reportOrNdr': 'report'}),
+                        linkToSubSection: path('client_benefits_check', {'reportId': report.id}),
                         description: true
                     } %}
                 {% endif %}

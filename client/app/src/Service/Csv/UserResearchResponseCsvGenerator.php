@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Csv;
+namespace OPG\Digideps\Frontend\Service\Csv;
 
-use App\Entity\UserResearch\UserResearchResponse;
-use DateTime;
+use OPG\Digideps\Frontend\Entity\UserResearch\UserResearchResponse;
 
 class UserResearchResponseCsvGenerator
 {
@@ -16,12 +15,7 @@ class UserResearchResponseCsvGenerator
         $this->csvBuilder = $csvBuilder;
     }
 
-    /**
-     * @param []UserResearchResponse $userResearchResponses
-     *
-     * @return string
-     */
-    public function generateUserResearchResponsesCsv(array $userResearchResponses)
+    public function generateUserResearchResponsesCsv(array $userResearchResponses): string
     {
         $headers = [
             'Satisfaction Score',
@@ -31,6 +25,7 @@ class UserResearchResponseCsvGenerator
             'Date Provided',
             'Deputyship Length Years',
             'Agreed Research Types',
+            'Electronic Device Types',
             'Has Videocall Access',
             'Email',
             'Phone Number',
@@ -39,22 +34,24 @@ class UserResearchResponseCsvGenerator
         $rows = [];
 
         foreach ($userResearchResponses as $response) {
-            if (isset($response['satisfaction']) && empty($response['satisfaction'])) {
+            if (!is_array($response) || empty($response['satisfaction'])) {
                 continue;
             }
 
             $satisfaction = $response['satisfaction'];
             $user = $response['user'];
-            $dateProvided = (new DateTime($satisfaction['created']['date']))->format('Y-m-d');
+            $dateProvided = new \DateTime($satisfaction['created']['date'])->format('Y-m-d');
+            $electronicDeviceTypes = $response['electronicDeviceType'] ?? [];
 
             $rows[] = [
                 $satisfaction['score'],
                 $satisfaction['comments'],
-                $satisfaction['deputyrole'],
-                $satisfaction['reporttype'],
+                $satisfaction['deputyRole'],
+                $satisfaction['reportType'],
                 $dateProvided,
                 $this->transformDeputyshipLength($response['deputyshipLength']),
                 $this->getCommaSeparatedTypesAgreedFromArrayData($response['researchType']),
+                $this->getCommaSeparatedTypesAgreedFromArrayData(is_array($electronicDeviceTypes) ? $electronicDeviceTypes : []),
                 $response['hasAccessToVideoCallDevice'] ? 'Yes' : 'No',
                 $user['email'],
                 $user['phoneMain'],
@@ -80,12 +77,12 @@ class UserResearchResponseCsvGenerator
         return 'No response';
     }
 
-    public function getCommaSeparatedTypesAgreedFromArrayData(array $researchTypeArray)
+    public function getCommaSeparatedTypesAgreedFromArrayData(array $researchTypeArray): string
     {
         $types = [];
 
         foreach ($researchTypeArray as $propName => $value) {
-            if ($value && 'id' !== $propName) {
+            if ($value && $propName !== 'id') {
                 $types[] = $propName;
             }
         }

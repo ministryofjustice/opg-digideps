@@ -2,43 +2,33 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Service;
+namespace Tests\OPG\Digideps\Backend\Unit\Service;
 
-use App\Entity\Deputy;
-use App\Entity\PreRegistration;
-use App\Entity\User;
-use App\Repository\DeputyRepository;
-use App\Repository\PreRegistrationRepository;
-use App\Repository\UserRepository;
-use App\Service\DeputyService;
-use App\Service\UserDeputyService;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\DeputyRepository;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\Service\DeputyService;
+use OPG\Digideps\Backend\Service\UserDeputyService;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class UserDeputyServiceTest extends TestCase
 {
-    private PreRegistrationRepository $mockPreRegistrationRepository;
-    private DeputyService $mockDeputyService;
-    private UserRepository $mockUserRepository;
-    private DeputyRepository $mockDeputyRepository;
-    private UserDeputyService $sut;
-
-    public function setUp(): void
+    public function testAddMissingDeputyAssociationsDeputyDoesExistAndDoesNotHaveAnExistingUser(): void
     {
-        $this->mockPreRegistrationRepository = self::createMock(PreRegistrationRepository::class);
-        $this->mockDeputyService = self::createMock(DeputyService::class);
-        $this->mockUserRepository = self::createMock(UserRepository::class);
-        $this->mockDeputyRepository = self::createMock(DeputyRepository::class);
+        $stubDeputyService = self::createStub(DeputyService::class);
+        $mockUserRepository = self::createMock(UserRepository::class);
+        $mockDeputyRepository = self::createMock(DeputyRepository::class);
+        $stubLogger = self::createStub(LoggerInterface::class);
 
-        $this->sut = new UserDeputyService(
-            $this->mockPreRegistrationRepository,
-            $this->mockDeputyService,
-            $this->mockUserRepository,
-            $this->mockDeputyRepository,
+        $sut = new UserDeputyService(
+            $stubDeputyService,
+            $mockUserRepository,
+            $mockDeputyRepository,
+            $stubLogger,
         );
-    }
 
-    public function testAddMissingUserDeputyAssociationsDeputyExists(): void
-    {
         $deputyUid = 512436785;
         $deputyId = 1;
 
@@ -46,47 +36,58 @@ class UserDeputyServiceTest extends TestCase
         $mockUser = self::createMock(User::class);
 
         // expect user repo to provide list of users whose deputy UID is in pre-reg but who have no deputy
-        $this->mockUserRepository->expects(self::once())
+        $mockUserRepository->expects(self::once())
             ->method('findUsersWithoutDeputies')
             ->willReturnCallback(function () use ($mockUser) {
                 yield $mockUser;
             });
 
-        $this->mockDeputyRepository
+        $mockDeputyRepository
             ->expects(self::once())->method('getUidToIdMapping')
             ->willReturn(["$deputyUid" => $deputyId]);
 
         $mockUser->expects(self::once())->method('getDeputyUid')->willReturn($deputyUid);
 
-        $this->mockDeputyRepository->expects(self::once())
+        $mockDeputyRepository->expects(self::once())
             ->method('find')
             ->with($deputyId)
             ->willReturn($mockDeputy);
 
+        $mockDeputy->expects(self::once())->method('getUser')->willReturn(null);
+        $mockDeputy->expects(self::once())->method('setUser')->with($mockUser);
+
         $mockUser->expects(self::once())->method('setDeputy')->with($mockDeputy);
 
-        $this->mockUserRepository->expects(self::once())->method('save')->with($mockUser);
+        $mockUserRepository->expects(self::once())->method('save')->with($mockUser);
 
-        $actual = $this->sut->addMissingUserDeputies();
+        $actual = $sut->addMissingUserDeputies();
 
         self::assertEquals(1, $actual);
     }
 
     public function testAddMissingDeputyAssociationsDeputyDoesNotExist(): void
     {
-        $deputyUid = 512436785;
-        $deputyEmail = 'some.email@somewhere';
+        $mockDeputyService = self::createMock(DeputyService::class);
+        $mockUserRepository = self::createMock(UserRepository::class);
+        $mockDeputyRepository = self::createMock(DeputyRepository::class);
+        $stubLogger = self::createStub(LoggerInterface::class);
 
-        $mockDeputy = self::createMock(Deputy::class);
+        $sut = new UserDeputyService(
+            $mockDeputyService,
+            $mockUserRepository,
+            $mockDeputyRepository,
+            $stubLogger,
+        );
+
+        $deputyUid = 512436785;
+
+        $stubDeputy = self::createStub(Deputy::class);
 
         $mockUser = self::createMock(User::class);
         $mockUser->expects(self::once())->method('getDeputyUid')->willReturn($deputyUid);
-        $mockUser->expects(self::once())->method('getEmail')->willReturn($deputyEmail);
-        $mockUser->expects(self::once())->method('setDeputy')->with($mockDeputy);
+        $mockUser->expects(self::once())->method('setDeputy')->with($stubDeputy);
 
-        $mockPreRegistration = self::createMock(PreRegistration::class);
-
-        $this->mockUserRepository->expects(self::once())
+        $mockUserRepository->expects(self::once())
             ->method('findUsersWithoutDeputies')
             ->willReturnCallback(function () use ($mockUser) {
                 yield $mockUser;
@@ -94,30 +95,82 @@ class UserDeputyServiceTest extends TestCase
 
         // this returns a deputy UID to ID mapping which does not include the user's deputy UID,
         // so a new deputy will be created
-        $this->mockDeputyRepository
+        $mockDeputyRepository
             ->expects(self::once())->method('getUidToIdMapping')
             ->willReturn(['53428321' => 1]);
 
-        $this->mockPreRegistrationRepository->expects(self::once())
-            ->method('findOneBy')
-            ->with(['deputyUid' => $deputyUid])
-            ->willReturn($mockPreRegistration);
+        $mockDeputyService->expects(self::once())
+            ->method('createDeputyFromUser')
+            ->with($mockUser)
+            ->willReturn($stubDeputy);
 
-        $this->mockDeputyService->expects(self::once())
-            ->method('createDeputyFromPreRegistration')
-            ->with($mockPreRegistration, ['email' => $deputyEmail])
-            ->willReturn($mockDeputy);
-
-        $this->mockDeputyRepository->expects(self::once())
+        $mockDeputyRepository->expects(self::once())
             ->method('save')
-            ->with($mockDeputy);
+            ->with($stubDeputy);
 
-        $this->mockUserRepository->expects(self::once())
+        $mockUserRepository->expects(self::once())
             ->method('save')
             ->with($mockUser);
 
-        $actual = $this->sut->addMissingUserDeputies();
+        $actual = $sut->addMissingUserDeputies();
 
         self::assertEquals(1, $actual);
+    }
+
+    public function testAddMissingDeputyAssociationsDeputyDoesExistAndDoesHaveAnExistingUser(): void
+    {
+        $stubDeputyService = self::createStub(DeputyService::class);
+        $mockUserRepository = self::createMock(UserRepository::class);
+        $mockDeputyRepository = self::createMock(DeputyRepository::class);
+        $mockLogger = self::createMock(LoggerInterface::class);
+
+        $sut = new UserDeputyService(
+            $stubDeputyService,
+            $mockUserRepository,
+            $mockDeputyRepository,
+            $mockLogger,
+        );
+
+        $deputyUid = 512436791;
+        $userId = $deputyId = 1;
+
+        $mockDeputy = self::createMock(Deputy::class);
+        $mockUser = self::createMock(User::class);
+        $mockExistingUser = self::createMock(User::class);
+
+        // expect user repo to provide list of users whose deputy UID is in pre-reg but who have no deputy
+        $mockUserRepository->expects(self::once())
+            ->method('findUsersWithoutDeputies')
+            ->willReturnCallback(function () use ($mockUser) {
+                yield $mockUser;
+            });
+
+        $mockDeputyRepository
+            ->expects(self::once())->method('getUidToIdMapping')
+            ->willReturn(["$deputyUid" => $deputyId]);
+
+        $mockUser->expects(self::once())->method('getDeputyUid')->willReturn($deputyUid);
+
+        $mockDeputyRepository->expects(self::once())
+            ->method('find')
+            ->with($deputyId)
+            ->willReturn($mockDeputy);
+
+        $mockDeputy->expects(self::once())->method('getUser')->willReturn($mockExistingUser);
+
+        $mockDeputy->expects(self::once())->method('getId')->willReturn($deputyId);
+        $mockExistingUser->expects(self::once())->method('getId')->willReturn($userId);
+
+        $mockLogger->expects(self::once())->method('error')->with(
+            sprintf(
+                'Deputy with ID %d already associated with user with ID %d',
+                $deputyId,
+                $userId
+            )
+        );
+
+        $actual = $sut->addMissingUserDeputies();
+
+        self::assertEquals(0, $actual);
     }
 }

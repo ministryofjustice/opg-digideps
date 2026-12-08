@@ -2,28 +2,7 @@ services:
   # Voter on User, used by PA area
   # http://symfony.com/doc/2.8/security/voters.html
   app.user_voter:
-    class: App\Security\UserVoter
-    tags:
-      - { name: security.voter }
-    # small performance boost
-    public: false
-  app.note_voter:
-    class: App\Security\NoteVoter
-    arguments: ["@security.access.decision_manager"]
-    tags:
-      - { name: security.voter }
-    # small performance boost
-    public: false
-  app.client_contact_voter:
-    class: App\Security\ClientContactVoter
-    arguments: ["@security.access.decision_manager"]
-    tags:
-      - { name: security.voter }
-    # small performance boost
-    public: false
-  app.document_voter:
-    class: App\Security\DocumentVoter
-    arguments: ["@security.access.decision_manager"]
+    class: OPG\Digideps\Frontend\Security\UserVoter
     tags:
       - { name: security.voter }
     # small performance boost
@@ -49,9 +28,9 @@ security:
 
   providers:
     deputy:
-      id: App\Service\DeputyProvider
+      id: OPG\Digideps\Frontend\Service\DeputyProvider
     client_user_provider:
-      id: App\Security\UserProvider
+      id: OPG\Digideps\Frontend\Security\UserProvider
 
   firewalls:
     dev:
@@ -82,22 +61,18 @@ security:
       lazy: true
       provider: client_user_provider
       custom_authenticators:
-        - App\Security\LoginFormAuthenticator
-        - App\Security\SessionAuthenticator
+        - OPG\Digideps\Frontend\Security\LoginFormAuthenticator
+        - OPG\Digideps\Frontend\Security\SessionAuthenticator
       logout:
         path: app_logout
         # needed to save custom login params
         invalidate_session: false
 
   access_control:
-    # /admin accessible only from ADMIN, super users and AD users
-    - { path: ^/admin, roles: [ROLE_ADMIN, ROLE_AD] }
+    # /admin accessible only from ADMIN, super users
+    - { path: ^/admin, roles: [ROLE_ADMIN] }
     # client settings not available to PA users
-    - {
-        path: ^/deputyship-details,
-        roles: [ROLE_LAY_DEPUTY, ROLE_ADMIN, ROLE_AD],
-      }
-    - { path: ^/ad, roles: [ROLE_AD] }
+    - { path: ^/deputyship-details, roles: [ROLE_LAY_DEPUTY, ROLE_ADMIN] }
     - { path: ^/pa/team/add, roles: [ROLE_ORG_NAMED, ROLE_ORG_ADMIN] }
     - { path: ^/pa/team/edit, roles: [ROLE_ORG] }
     - { path: ^/pa/, roles: [ROLE_ORG] }
@@ -106,10 +81,10 @@ security:
     - { path: ^/report/\d+/deputy-expenses, roles: [ROLE_LAY_DEPUTY] }
 
     # open URLs
+    - { path: ^/account/*, roles: PUBLIC_ACCESS }
     - { path: ^/v2/*, roles: PUBLIC_ACCESS }
     - { path: ^/login, roles: PUBLIC_ACCESS }
     - { path: ^/logout, roles: PUBLIC_ACCESS }
-    - { path: ^/login-ad, roles: PUBLIC_ACCESS }
     - { path: ^/manage, roles: PUBLIC_ACCESS }
     - { path: ^/feedback, roles: PUBLIC_ACCESS }
     - { path: ^/register, roles: PUBLIC_ACCESS }

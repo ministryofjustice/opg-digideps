@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Registration;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Registration;
 
-use DateTime;
-use RuntimeException;
-use App\Entity\PreRegistration;
-use App\Tests\Behat\BehatException;
+use OPG\Digideps\Backend\Entity\PreRegistration;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait ActivateTrait
 {
@@ -19,7 +17,7 @@ trait ActivateTrait
     /**
      * @Given /^pre\-registration details exist to allow a lay deputy to register for the service$/
      */
-    public function preRegistrationDetailsExistToAllowALayDeputyToRegisterForTheService()
+    public function preRegistrationDetailsExistToAllowALayDeputyToRegisterForTheService(): void
     {
         $this->existingPreRegistration = $this->fixtureHelper->createPreRegistration();
     }
@@ -27,7 +25,7 @@ trait ActivateTrait
     /**
      * @Given pre-registration details exist with no unicode characters
      */
-    public function preRegistrationDetailsExistWithNoUnicodeCharacters()
+    public function preRegistrationDetailsExistWithNoUnicodeCharacters(): void
     {
         $this->existingPreRegistration = $this->fixtureHelper->createPreRegistration('OPG102', 'PFA', 'O\'Shea');
     }
@@ -36,17 +34,18 @@ trait ActivateTrait
      * @Given they create a :typeOfUser user with name details that match the pre-registration details
      * @Given a case manager creates an :typeOfUser user
      */
-    public function aCaseManagerCreatesALayDeputyUser(string $typeOfUser)
+    public function aCaseManagerCreatesALayDeputyUser(string $typeOfUser): void
     {
         $this->assertAdminLoggedIn();
         $this->iVisitAdminAddUserPage();
 
         $this->newUsers += [$this->testRunId => ['type' => $typeOfUser, 'email' => $this->faker->safeEmail()]];
 
-        $firstName = in_array(strtolower($typeOfUser), ['lay', 'ndr']) ? $this->existingPreRegistration->getDeputyFirstname() : $this->faker->firstName();
-        $lastName = in_array(strtolower($typeOfUser), ['lay', 'ndr']) ? $this->existingPreRegistration->getDeputySurname() : $this->faker->lastName();
-        $postCode = in_array(strtolower($typeOfUser), ['lay', 'ndr']) ? $this->existingPreRegistration->getDeputyPostCode() : $this->faker->postcode();
-        $roleName = in_array(strtolower($typeOfUser), ['lay', 'ndr']) ? 'ROLE_LAY_DEPUTY' : 'ROLE_PROF_ADMIN';
+        $isLayUser = strtolower($typeOfUser) === 'lay';
+        $firstName = $isLayUser ? $this->existingPreRegistration->getDeputyFirstname() : $this->faker->firstName();
+        $lastName = $isLayUser ? $this->existingPreRegistration->getDeputySurname() : $this->faker->lastName();
+        $postCode = $isLayUser ? $this->existingPreRegistration->getDeputyPostCode() : $this->faker->postcode();
+        $roleName = $isLayUser ? 'ROLE_LAY_DEPUTY' : 'ROLE_PROF_ADMIN';
 
         $this->fillInField('admin_email', $this->getUserForTestRun()['email']);
         $this->fillInField('admin_firstname', $firstName);
@@ -68,7 +67,7 @@ trait ActivateTrait
     /**
      * @When /^the user clicks the activate account link in their email$/
      */
-    public function theUserClicksTheActivateAccountLinkInTheirEmail()
+    public function theUserClicksTheActivateAccountLinkInTheirEmail(): void
     {
         $this->getSession()->reset();
         $this->clickActivationOrPasswordResetLinkInEmail(false, 'activation', $this->getUserForTestRun()['email'], 'active');
@@ -77,17 +76,17 @@ trait ActivateTrait
     /**
      * @Given /^they complete all except the last step in the registration flow$/
      */
-    public function theyCompleteAllExceptTheLastStepInTheRegistrationFlow()
+    public function theyCompleteAllExceptTheLastStepInTheRegistrationFlow(): void
     {
         $this->completeSetPasswordStep();
 
-        if (in_array(strtolower($this->getUserForTestRun()['type']), ['lay', 'ndr'])) {
+        if (strtolower($this->getUserForTestRun()['type']) == 'lay') {
             $this->loginToFrontendAs($this->getUserForTestRun()['email']);
             $this->completeUserDetailsSection();
         }
     }
 
-    private function completeSetPasswordStep()
+    private function completeSetPasswordStep(): void
     {
         $this->fillInField('set_password_password_first', 'DigidepsPass1234');
         $this->fillInField('set_password_password_second', 'DigidepsPass1234');
@@ -96,7 +95,7 @@ trait ActivateTrait
         $this->pressButton('set_password_save');
     }
 
-    private function completeUserDetailsSection()
+    private function completeUserDetailsSection(): void
     {
         $this->fillInField('user_details_address1', '102 Petty France');
         $this->fillInField('user_details_addressCountry', 'GB');
@@ -105,7 +104,7 @@ trait ActivateTrait
         $this->pressButton('user_details_save');
     }
 
-    private function completeClientDetailsSection()
+    private function completeClientDetailsSection(): void
     {
         $this->fillInField('client_address', '1 South Parade');
         $this->fillInField('client_postcode', 'NG1 2HT');
@@ -123,7 +122,7 @@ trait ActivateTrait
         $this->pressButton('client_save');
     }
 
-    private function completeClientDetailsSectionUsingUnicode()
+    private function completeClientDetailsSectionUsingUnicode(): void
     {
         $this->fillInField('client_address', '1 South Parade');
         $this->fillInField('client_postcode', 'NG1 2HT');
@@ -144,7 +143,7 @@ trait ActivateTrait
     /**
      * @Then /^the partially registered users \'([^\']*)\' should \'([^\']*)\' set$/
      */
-    public function thePartiallyRegisteredUsersShouldSet(string $property, string $toBeOrNotToBe)
+    public function thePartiallyRegisteredUsersShouldSet(string $property, string $toBeOrNotToBe): void
     {
         $this->fillInField('admin_q', $this->getUserForTestRun()['email']);
         $this->pressButton('Search');
@@ -164,7 +163,7 @@ trait ActivateTrait
                 $matchingString = $assertionByExpectation ? 'Yes' : 'No';
                 break;
             case 'Registration date':
-                $matchingString = $assertionByExpectation ? (new DateTime())->format('j/m/Y') : 'Not registered';
+                $matchingString = $assertionByExpectation ? new \DateTime()->format('j/m/Y') : 'Not registered';
                 break;
             default:
                 $supportedProperties = ['Registration date', 'Active flag'];
@@ -178,14 +177,14 @@ trait ActivateTrait
         }
     }
 
-    private function getColumnPositionByHeader(string $header)
+    private function getColumnPositionByHeader(string $header): int
     {
         $tableHeadsXpath = sprintf('//table/thead/tr/th[normalize-space()="%s"]/preceding-sibling::th', $header);
 
         return count($this->getSession()->getPage()->findAll('xpath', $tableHeadsXpath)) + 1;
     }
 
-    private function getTableCellByUniqueRowValueAndHeader(string $header, string $uniqueValueThatAppearsInRow)
+    private function getTableCellByUniqueRowValueAndHeader(string $header, string $uniqueValueThatAppearsInRow): string
     {
         $positionOfHeader = $this->getColumnPositionByHeader($header);
         $cellByHeaderXpath = sprintf('//td[normalize-space()="%s"]//parent::*/td[%s]', $uniqueValueThatAppearsInRow, $positionOfHeader);
@@ -206,15 +205,14 @@ trait ActivateTrait
                 $this->completeOrgUserDetailsSection();
                 break;
             case 'lay':
-            case 'ndr':
                 $this->completeClientDetailsSection();
                 break;
             default:
-                throw new BehatException('Only supported userTypes for this step are "lay", "org" or "ndr". Use an available type or add a new one.');
+                throw new BehatException('Only supported userTypes for this step are "lay" or "org". Use an available type or add a new one.');
         }
     }
 
-    public function completeOrgUserDetailsSection()
+    public function completeOrgUserDetailsSection(): void
     {
         $this->fillInField('user_details_jobTitle', $this->faker->jobTitle());
         $this->fillInField('user_details_phoneMain', $this->faker->phoneNumber());
@@ -225,7 +223,7 @@ trait ActivateTrait
     /**
      * @When /^a lay deputy provides details that match the pre\-registration details$/
      */
-    public function aLayDeputyProvidesDetailsThatMatchThePreRegistrationDetails()
+    public function aLayDeputyProvidesDetailsThatMatchThePreRegistrationDetails(): void
     {
         $this->newUsers += [$this->testRunId => ['type' => 'lay', 'email' => $this->faker->safeEmail()]];
 
@@ -248,7 +246,7 @@ trait ActivateTrait
     /**
      * @When /^the admin user invites a new user to their organisation$/
      */
-    public function theAdminUserInvitesANewUserToTheirOrganisation()
+    public function theAdminUserInvitesANewUserToTheirOrganisation(): void
     {
         $this->iVisitOrganisationAddUserPageForLoggedInUser();
 
@@ -266,7 +264,7 @@ trait ActivateTrait
     /**
      * @Given /^they complete the user registration flow using unicode characters$/
      */
-    public function theyCompleteTheUserRegistrationFlowUsingUnicodeCharacters()
+    public function theyCompleteTheUserRegistrationFlowUsingUnicodeCharacters(): void
     {
         $this->completeSetPasswordStep();
 
@@ -282,11 +280,11 @@ trait ActivateTrait
         $field = $this->fixStepArgument($field);
         $value = $this->fixStepArgument($value);
 
-        if ('.' != substr($field, 0, 1) && '#' != substr($field, 0, 1)) {
+        if (substr($field, 0, 1) != '.' && substr($field, 0, 1) != '#') {
             $field = '#' . $field;
         }
 
-        if ('Behat\Mink\Driver\Selenium2Driver' == get_class($driver)) {
+        if (get_class($driver) == 'Behat\Mink\Driver\Selenium2Driver') {
             $this->scrollTo($field);
 
             $javascript = <<<EOT
@@ -337,7 +335,7 @@ EOT;
             $elementsFound = $this->getSession()->getPage()->findAll('css', $field);
 
             if (empty($elementsFound)) {
-                throw new RuntimeException("Element $field not found");
+                throw new \RuntimeException("Element $field not found");
             }
 
             $elementsFound[0]->setValue($value);

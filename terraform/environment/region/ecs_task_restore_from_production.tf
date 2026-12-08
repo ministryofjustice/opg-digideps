@@ -9,14 +9,30 @@ module "restore_from_production" {
   tags                  = var.default_tags
   environment           = local.environment
   execution_role_arn    = aws_iam_role.execution_role_db.arn
-  subnet_ids            = data.aws_subnet.private[*].id
+  subnet_ids            = data.aws_subnet.application[*].id
   task_role_arn         = data.aws_iam_role.sync.arn
   architecture          = "ARM64"
   os                    = "LINUX"
-  security_group_id     = module.db_access_task_security_group.id
+  security_group_id     = module.db_access_task_non_prod_security_group.id
 }
 
 locals {
+  restore_from_prod_secrets = [
+    {
+      name      = "POSTGRES_PASSWORD",
+      valueFrom = data.aws_secretsmanager_secret.database_password.arn
+    }
+  ]
+  restore_from_prod_secrets_pre = concat(
+    local.restore_from_prod_secrets,
+    [
+      {
+        name      = "DEFAULT_USER_PASSWORD",
+        valueFrom = var.account.environment.name == "preproduction" ? data.aws_secretsmanager_secret.anonymise-default-pw[0].arn : ""
+      }
+    ]
+  )
+
   restore_from_production_container = jsonencode(
     {
       name    = "restore",
@@ -30,16 +46,7 @@ locals {
           awslogs-stream-prefix = "restore"
         }
       },
-      secrets = [
-        {
-          name      = "POSTGRES_PASSWORD",
-          valueFrom = data.aws_secretsmanager_secret.database_password.arn
-        },
-        {
-          name      = "DEFAULT_USER_PASSWORD",
-          valueFrom = data.aws_secretsmanager_secret.anonymise-default-pw.arn
-        }
-      ],
+      secrets = var.account.environment.name == "preproduction" ? local.restore_from_prod_secrets_pre : local.restore_from_prod_secrets,
       environment = concat(local.api_single_db_tasks_base_variables,
         [
           {
@@ -48,7 +55,7 @@ locals {
           },
           {
             name  = "S3_PREFIX",
-            value = "production02"
+            value = "production"
           },
           {
             name  = "DROP_PUBLIC",

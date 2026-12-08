@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
-use Exception;
 use Behat\Behat\Hook\Scope\AfterStepScope;
 use Behat\Behat\Tester\Result\ExecutedStepResult;
 
@@ -15,7 +14,7 @@ trait DebugTrait
     /**
      * @Then /^wtf$/
      */
-    public function wtf()
+    public function wtf(): void
     {
         $this->printLastResponse();
     }
@@ -25,12 +24,12 @@ trait DebugTrait
      *
      * @BeforeSuite
      */
-    public static function cleanDebugSnapshots()
+    public static function cleanDebugSnapshots(): void
     {
         $handle = opendir(self::$DEBUG_SNAPSHOT_DIR);
 
         while (false !== ($file = readdir($handle))) {
-            $path = self::$DEBUG_SNAPSHOT_DIR.'/'.$file;
+            $path = self::$DEBUG_SNAPSHOT_DIR . '/' . $file;
             if (is_file($path)) {
                 unlink($path);
             }
@@ -42,9 +41,10 @@ trait DebugTrait
      *
      * @AfterStep
      */
-    public function debugOnException(AfterStepScope $scope)
+    public function debugOnException(AfterStepScope $scope): void
     {
-        if (($result = $scope->getTestResult())
+        if (
+            ($result = $scope->getTestResult())
             && $result instanceof ExecutedStepResult
             && $result->hasException()
         ) {
@@ -56,11 +56,11 @@ trait DebugTrait
     /**
      * @Then I save the page as :name
      */
-    public function debug(string $name, Exception $ex)
+    public function debug(string $name, \Exception $ex): void
     {
         for ($i = 1; $i < 100; ++$i) {
             $iPadded = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
-            $filename = self::$DEBUG_SNAPSHOT_DIR.'/behat-response-'.$name.'-'.$iPadded.'.html';
+            $filename = self::$DEBUG_SNAPSHOT_DIR . '/behat-response-' . $name . '-' . $iPadded . '.html';
             if (!file_exists($filename)) {
                 break;
             }

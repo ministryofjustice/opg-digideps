@@ -16,6 +16,7 @@
 **.crt
 **.ca
 **.key
+**.zip
 ecs-helper
 opg-ecs-helper_*.tar.gz
 /composer.lock
@@ -31,6 +32,7 @@ vendor/
 !ecs-helper/vendor/
 
 # Terraform
+**/playwright-report
 **.tfstate
 **.tfstate.*
 **/.terraform/
@@ -55,9 +57,10 @@ log/pact.log
 **/client/resources/public/*.png
 **/client/resources/public/*.ico
 **/parameters.yml
-lambdas/functions/block_ips_lambda/block_ips.zip
+lambdas/functions/security_lambda/security.zip
 ecs-helper
 opg-ecs-helper_*.tar.gz
+**/lockdown-state-*.json
 
 # Lambda specific
 **lambda*.zip
@@ -79,3 +82,10 @@ api/cachegrind/*/cachegrind*
 
 #Zap
 zap/ModernReport/
+/.php-cs-fixer.php
+
+# Playwright
+/playwright/test-results/
+
+# Downloaded during build
+/client/app/bank-holidays.json

@@ -2,24 +2,21 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Backend\Event;
 
-use App\Entity\Client;
-use App\Entity\User;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\User;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class ClientArchivedEvent extends Event
 {
-    public const NAME = 'client.archived';
+    public const string NAME = 'client.archived';
 
-    /** @var User */
-    private $currentUser;
+    private User $currentUser;
 
-    /** @var Client */
-    private $client;
+    private Client $client;
 
-    /** @var string */
-    private $trigger;
+    private string $trigger;
 
     /**
      * ClientDeletedEvent constructor.

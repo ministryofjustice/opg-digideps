@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\EventSubscriber;
+namespace OPG\Digideps\Frontend\EventSubscriber;
 
-use App\Event\DeputySelfRegisteredEvent;
-use App\Service\Mailer\Mailer;
+use OPG\Digideps\Frontend\Event\DeputySelfRegisteredEvent;
+use OPG\Digideps\Frontend\Service\Mailer\Mailer;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class DeputySelfRegisteredSubscriber implements EventSubscriberInterface
@@ -17,7 +17,7 @@ class DeputySelfRegisteredSubscriber implements EventSubscriberInterface
         $this->mailer = $mailer;
     }
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             DeputySelfRegisteredEvent::NAME => 'sendEmail',

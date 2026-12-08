@@ -2,25 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Admin;
+namespace OPG\Digideps\Frontend\Controller\Admin;
 
-use App\Controller\AbstractController;
-use App\Entity\Client;
-use App\Entity\User;
-use App\Event\AdminManagerDeletedEvent;
-use App\Event\CSVUploadedEvent;
-use App\EventDispatcher\ObservableEventDispatcher;
-use App\Exception\RestClientException;
-use App\Form\Admin\AddUserType;
-use App\Form\Admin\EditUserType;
-use App\Form\Admin\SearchType;
-use App\Form\NdrType;
-use App\Form\ProcessCSVType;
-use App\Security\UserVoter;
-use App\Service\Audit\AuditEvents;
-use App\Service\Client\Internal\PreRegistrationApi;
-use App\Service\Client\Internal\UserApi;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Event\AdminManagerDeletedEvent;
+use OPG\Digideps\Frontend\Event\CSVUploadedEvent;
+use OPG\Digideps\Frontend\EventDispatcher\ObservableEventDispatcher;
+use OPG\Digideps\Frontend\Exception\RestClientException;
+use OPG\Digideps\Frontend\Form\Admin\AddUserType;
+use OPG\Digideps\Frontend\Form\Admin\EditUserType;
+use OPG\Digideps\Frontend\Form\Admin\SearchType;
+use OPG\Digideps\Frontend\Form\ProcessCSVType;
+use OPG\Digideps\Frontend\Security\UserVoter;
+use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
+use OPG\Digideps\Frontend\Service\Client\Internal\PreRegistrationApi;
+use OPG\Digideps\Frontend\Service\Client\Internal\UserApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
 use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3Client;
 use Predis\ClientInterface;
@@ -65,7 +63,7 @@ class IndexController extends AbstractController
     }
 
     #[Route(path: '/', name: 'admin_homepage')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Index/index.html.twig')]
     public function indexAction(Request $request): array
     {
@@ -74,7 +72,6 @@ class IndexController extends AbstractController
             'offset' => $request->get('offset', 'id'),
             'role_name' => '',
             'q' => '',
-            'ndr_enabled' => '',
             'include_clients' => '',
             'order_by' => 'registrationDate',
             'sort_order' => 'DESC',
@@ -104,7 +101,7 @@ class IndexController extends AbstractController
     }
 
     #[Route(path: '/user-add', name: 'admin_add_user')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Index/addUser.html.twig')]
     public function addUserAction(Request $request): array|RedirectResponse
     {
@@ -114,7 +111,7 @@ class IndexController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             // add user
             try {
-                if (!$this->isGranted(User::ROLE_SUPER_ADMIN) && User::ROLE_SUPER_ADMIN == $form->getData()->getRoleName()) {
+                if (!$this->isGranted(User::ROLE_SUPER_ADMIN) && $form->getData()->getRoleName() == User::ROLE_SUPER_ADMIN) {
                     throw new \RuntimeException('Cannot add admin from non-admin user');
                 }
 
@@ -155,7 +152,7 @@ class IndexController extends AbstractController
      * @throws \Throwable
      */
     #[Route(path: '/edit-user', name: 'admin_editUser', methods: ['GET', 'POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Index/editUser.html.twig')]
     public function editUserAction(Request $request, TranslatorInterface $translator): array|Response
     {
@@ -231,30 +228,8 @@ class IndexController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/edit-ndr/{id}', name: 'admin_editNdr', methods: ['POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
-    public function editNdrAction(Request $request, string $id): RedirectResponse
-    {
-        $ndr = $this->restClient->get('ndr/' . $id, 'Ndr\Ndr', ['ndr', 'client', 'client-users', 'user']);
-        $ndrForm = $this->createForm(NdrType::class, $ndr);
-        if ('POST' == $request->getMethod()) {
-            $ndrForm->handleRequest($request);
-
-            if ($ndrForm->isSubmitted() && $ndrForm->isValid()) {
-                $updateNdr = $ndrForm->getData();
-                $this->restClient->put('ndr/' . $id, $updateNdr, ['start_date']);
-                $this->addFlash('notice', 'Your changes were saved');
-            }
-        }
-        /** @var Client $client */
-        $client = $ndr->getClient();
-        $users = $client->getUsers();
-
-        return $this->redirect($this->generateUrl('admin_editUser', ['filter' => $users[0]->getId()]));
-    }
-
     #[Route(path: '/delete-confirm/{id}', name: 'admin_delete_confirm', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Index/deleteConfirm.html.twig')]
     public function deleteConfirmAction(int $id): array
     {
@@ -267,7 +242,7 @@ class IndexController extends AbstractController
     }
 
     #[Route(path: '/delete/{id}', name: 'admin_delete', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function deleteAction(int $id): RedirectResponse
     {
         $user = $this->userApi->get($id, ['user', 'client', 'client-reports', 'report']);
@@ -275,7 +250,7 @@ class IndexController extends AbstractController
         try {
             $this->userApi->delete($user, AuditEvents::TRIGGER_ADMIN_BUTTON);
 
-            if (User::ROLE_ADMIN_MANAGER === $user->getRoleName()) {
+            if ($user->getRoleName() === User::ROLE_ADMIN_MANAGER) {
                 $this->dispatchAdminManagerDeletedEvent($user);
             }
 
@@ -293,7 +268,7 @@ class IndexController extends AbstractController
     }
 
     #[Route(path: '/upload', name: 'admin_upload')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Index/upload.html.twig')]
     public function uploadAction(Request $request, RouterInterface $router): array|RedirectResponse
     {
@@ -303,7 +278,6 @@ class IndexController extends AbstractController
                 'expanded' => true,
                 'choices' => [
                     'upload.form.type.choices.lay' => 'lay',
-                    'upload.form.type.choices.org' => 'org',
                 ],
             ])
             ->add('save', SubmitType::class)
@@ -312,10 +286,8 @@ class IndexController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if ('lay' === $form->get('type')->getData()) {
+            if ($form->get('type')->getData() === 'lay') {
                 return new RedirectResponse($router->generate('pre_registration_upload'));
-            } elseif ('org' === $form->get('type')->getData()) {
-                return new RedirectResponse($router->generate('admin_org_upload'));
             }
         }
 
@@ -338,7 +310,7 @@ class IndexController extends AbstractController
         $processForm->handleRequest($request);
 
         // AjaxController redirects to this page after working through chunks - check if it's completed to dispatch event
-        if ('1' === $request->get('complete')) {
+        if ($request->get('complete') === '1') {
             $this->dispatchCSVUploadEvent();
         }
 
@@ -399,75 +371,8 @@ class IndexController extends AbstractController
         ];
     }
 
-    /**
-     * @throws \Exception
-     */
-    #[Route(path: '/org-csv-upload', name: 'admin_org_upload')]
-    #[IsGranted(attribute: 'ROLE_SUPER_ADMIN')]
-    #[Template('@App/Admin/Index/uploadOrgUsers.html.twig')]
-    public function uploadOrgUsersAction(Request $request, ClientInterface $redisClient): array|RedirectResponse
-    {
-        $processForm = $this->createForm(ProcessCSVType::class, null, [
-            'method' => 'POST',
-        ]);
-        $processForm->handleRequest($request);
-
-        if ($processForm->isSubmitted() && $processForm->isValid()) {
-            /** Run the org CSV command as a background task */
-            $email = $this->tokenStorage->getToken()->getUser()->getUserIdentifier();
-            $this->dispatcher->addListener(KernelEvents::TERMINATE, function () use ($email): void {
-                $application = new Application($this->kernel);
-                $input = new ArrayInput([
-                    'command' => 'digideps:process-org-csv',
-                    'email' => $email,
-                ]);
-
-                $output = new NullOutput();
-                $application->run($input, $output);
-            });
-
-            $this->addFlash('notice', 'CSV import process started. Keep an eye on your emails for completion.');
-
-            return $this->redirect($this->generateUrl('admin_org_upload'));
-        }
-
-        /** S3 bucket information */
-        $bucket = $this->params->get('s3_sirius_bucket');
-        $paProReportFile = $this->params->get('pa_pro_report_csv_filename');
-        $bucketFileInfo = [
-            'LastModified' => null,
-        ];
-
-        try {
-            $bucketFileInfo = $this->s3->getObject([
-                'Bucket' => $bucket,
-                'Key' => $paProReportFile,
-            ]);
-        } catch (S3Exception $e) {
-            $this->logger->warning(
-                sprintf('Error while getting S3 object: %s', $e->getMessage()),
-                ['bucket' => $bucket, 'key' => $paProReportFile]
-            );
-
-            $this->addFlash('error', 'There was a problem locating the file inside the S3 Bucket. Please contact an administrator.');
-        }
-
-        $processStatus = $redisClient->get($this->workspace . '-org-csv-processing');
-        $processCompletedDate = $redisClient->get($this->workspace . '-org-csv-completed-date');
-
-        return [
-            'processForm' => $processForm->createView(),
-            'processStatus' => $processStatus,
-            'processStatusDate' => $processCompletedDate,
-            'fileUploadedInfo' => [
-                'fileName' => $paProReportFile,
-                'date' => $bucketFileInfo['LastModified'],
-            ],
-        ];
-    }
-
     #[Route(path: '/send-activation-link/{email}', name: 'admin_send_activation_link')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function sendUserActivationLinkAction(string $email, LoggerInterface $logger): Response
     {
         try {

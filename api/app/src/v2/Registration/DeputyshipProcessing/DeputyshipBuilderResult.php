@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\v2\Registration\DeputyshipProcessing;
+namespace OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing;
 
-use App\Model\DeputyshipProcessingRawDbAccessResult;
-use App\v2\Registration\Enum\DeputyshipBuilderResultOutcome;
-use App\v2\Registration\Enum\DeputyshipCandidateAction;
+use OPG\Digideps\Backend\Domain\Deputyship\DeputyshipProcessingRawDbAccessResult;
+use OPG\Digideps\Backend\v2\Registration\Enum\DeputyshipBuilderResultOutcome;
+use OPG\Digideps\Backend\v2\Registration\Enum\DeputyshipCandidateAction;
 
 /**
  * Records the entities created and any errors when building from candidates for a single order.
@@ -21,10 +21,8 @@ class DeputyshipBuilderResult
 
     public function __construct(
         private readonly DeputyshipBuilderResultOutcome $outcome,
-
         /** @var string[] $errors */
         private array $errors = [],
-
         /** @var array<string, int> $candidatesApplied */
         private array $candidatesApplied = [],
     ) {
@@ -46,16 +44,16 @@ class DeputyshipBuilderResult
 
     public function getMessage(): string
     {
-        $message = 'Builder result: failed candidates = '.$this->numCandidatesFailed.
-            '; applied candidates = '.$this->numCandidatesApplied;
+        $message = 'Builder result: failed candidates = ' . $this->numCandidatesFailed .
+            '; applied candidates = ' . $this->numCandidatesApplied;
 
         $candidateDetails = [];
         foreach ($this->candidatesApplied as $action => $num) {
-            $candidateDetails[] = $action.':'.$num;
+            $candidateDetails[] = $action . ':' . $num;
         }
 
         if (count($candidateDetails) > 0) {
-            $message .= '; candidate details = '.implode('|', $candidateDetails);
+            $message .= '; candidate details = ' . implode('|', $candidateDetails);
         }
 
         return $message;
@@ -63,21 +61,11 @@ class DeputyshipBuilderResult
 
     public function getErrorMessage(): ?string
     {
-        if (0 == count($this->errors)) {
+        if (count($this->errors) == 0) {
             return null;
         }
 
-        return 'ERRORS while applying candidates: '.implode(' / ', $this->errors);
-    }
-
-    public function getNumCandidatesFailed(): int
-    {
-        return $this->numCandidatesFailed;
-    }
-
-    public function getNumCandidatesApplied(): int
-    {
-        return $this->numCandidatesApplied;
+        return 'ERRORS while applying candidates: ' . implode(' / ', $this->errors);
     }
 
     /**

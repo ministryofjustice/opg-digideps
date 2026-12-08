@@ -1,24 +1,22 @@
 <?php
 
-namespace App\Tests\Integration\Entity\Repository;
+namespace Tests\OPG\Digideps\Backend\Integration\Entity\Repository;
 
-use App\Tests\Integration\ApiTestTrait;
-use DateTime;
-use App\Entity\PreRegistration;
-use App\Entity\User;
-use App\Repository\UserRepository;
-use App\TestHelpers\ClientTestHelper;
-use App\TestHelpers\DeputyTestHelper;
-use App\TestHelpers\ReportTestHelper;
-use App\TestHelpers\UserTestHelper;
-use App\Tests\Integration\Fixtures;
+use OPG\Digideps\Backend\Fixture\CourtOrderDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputySet;
+use OPG\Digideps\Backend\Fixture\ReportList;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use Tests\OPG\Digideps\Backend\Integration\ApiTestTrait;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\TestHelpers\DeputyTestHelper;
+use OPG\Digideps\Backend\TestHelpers\UserTestHelper;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 class UserRepositoryTest extends KernelTestCase
 {
     use ApiTestTrait;
 
-    private static Fixtures $fixtures;
     private static UserRepository $sut;
 
     public function setUp(): void
@@ -26,8 +24,6 @@ class UserRepositoryTest extends KernelTestCase
         parent::setUp();
 
         self::configureTest();
-
-        self::$fixtures = new Fixtures(self::$entityManager);
 
         /** @var UserRepository $sut */
         $sut = self::$entityManager->getRepository(User::class);
@@ -37,80 +33,16 @@ class UserRepositoryTest extends KernelTestCase
         self::purgeDatabase();
     }
 
-    public function testCountsInactiveUsers()
-    {
-        $oldUserWithNoClient = self::$fixtures->createUser();
-        $oldUserWithNoClient->setRegistrationDate(DateTime::createFromFormat('Y-m-d', '2019-03-03'));
-        $oldUserWithNoClient->setRoleName(User::ROLE_LAY_DEPUTY);
-
-        $oldUserWithNoReports = self::$fixtures->createUser();
-        $oldUserWithNoReports->setRegistrationDate(DateTime::createFromFormat('Y-m-d', '2019-03-03'));
-        $oldUserWithNoReports->setRoleName(User::ROLE_LAY_DEPUTY);
-        self::$fixtures->createClient($oldUserWithNoReports);
-
-        $oldUserWithReport = self::$fixtures->createUser();
-        $oldUserWithReport->setRegistrationDate(DateTime::createFromFormat('Y-m-d', '2019-03-03'));
-        $oldUserWithReport->setRoleName(User::ROLE_LAY_DEPUTY);
-        $oldClientWithReport = self::$fixtures->createClient($oldUserWithReport);
-        self::$fixtures->createReport($oldClientWithReport);
-
-        $oldUserWithNdr = self::$fixtures->createUser();
-        $oldUserWithNdr->setRegistrationDate(DateTime::createFromFormat('Y-m-d', '2019-03-03'));
-        $oldUserWithNdr->setRoleName(User::ROLE_LAY_DEPUTY);
-        $oldClientWithNdr = self::$fixtures->createClient($oldUserWithNdr);
-        self::$fixtures->createNdr($oldClientWithNdr);
-
-        $oldProfUserWithNoClient = self::$fixtures->createUser();
-        $oldProfUserWithNoClient->setRegistrationDate(DateTime::createFromFormat('Y-m-d', '2019-03-03'));
-        $oldProfUserWithNoClient->setRoleName(User::ROLE_PROF_ADMIN);
-
-        $recentUserWithNoClient = self::$fixtures->createUser();
-        $recentUserWithNoClient->setRegistrationDate(new DateTime());
-        $recentUserWithNoClient->setRoleName(User::ROLE_LAY_DEPUTY);
-        self::$fixtures->createClient($recentUserWithNoClient);
-
-        self::$entityManager->flush();
-
-        $inactiveUsers = self::$sut->findInactive();
-
-        self::assertCount(2, $inactiveUsers);
-    }
-
     public function testFindActiveLaysInLastYear()
     {
-        $userHelper = UserTestHelper::create();
-        $reportHelper = ReportTestHelper::create();
-        $clientHelper = ClientTestHelper::create();
+        $scenario = new Scenario(new CourtOrderDescriptor(DeputySet::oneLay(), reportList: ReportList::manyReports()));
+        ['persons' => ['users' => ['lay1' => $activeUserOne]]] = self::$fixtureService->instantiateScenario($scenario, flush: false);
+        ['persons' => ['users' => ['lay1' => $activeUserTwo]]] = self::$fixtureService->instantiateScenario($scenario, flush: false);
+        ['persons' => ['users' => ['lay1' => $inactiveUserOne]]] = self::$fixtureService->instantiateScenario($scenario, flush: false);
+        $inactiveUserOne->setLastLoggedIn(new \DateTime('-380 days'));
+        ['persons' => ['users' => ['lay1' => $inactiveUserTwo]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario(), flush: false);
 
-        $clientOne = $clientHelper->generateClient(self::$entityManager);
-        $activeUserOne = $userHelper->createAndPersistUser(self::$entityManager, $clientOne);
-        $reportOne = $reportHelper->generateReport(self::$entityManager, $clientOne)->setSubmitDate(new DateTime());
-
-        $clientTwo = $clientHelper->generateClient(self::$entityManager);
-        $activeUserTwo = $userHelper->createAndPersistUser(self::$entityManager, $clientTwo);
-        $reportTwo = $reportHelper->generateReport(self::$entityManager, $clientTwo)->setSubmitDate(new DateTime());
-
-        $clientThree = $clientHelper->generateClient(self::$entityManager);
-        $reportThree = $reportHelper->generateReport(self::$entityManager, $clientThree)->setSubmitDate(new DateTime());
-        $inactiveUserOne = $userHelper->createAndPersistUser(self::$entityManager, $clientThree);
-        $inactiveUserOne->setLastLoggedIn(new DateTime('-380 days'));
-
-        $clientFour = $clientHelper->generateClient(self::$entityManager);
-        $reportFour = $reportHelper->generateReport(self::$entityManager, $clientFour);
-        $inactiveUserTwo = $userHelper->createAndPersistUser(self::$entityManager, $clientFour);
-        $inactiveUserTwo->setLastLoggedIn(new DateTime());
-
-        self::$entityManager->persist($inactiveUserOne);
-        self::$entityManager->persist($inactiveUserTwo);
-        self::$entityManager->persist($reportOne);
-        self::$entityManager->persist($reportTwo);
-        self::$entityManager->persist($reportThree);
-        self::$entityManager->persist($reportFour);
-        self::$entityManager->persist($clientOne);
-        self::$entityManager->persist($clientTwo);
-        self::$entityManager->persist($clientThree);
-        self::$entityManager->persist($clientFour);
-        self::$entityManager->flush();
+        self::$fixtureService->flush();
 
         $results = self::$sut->findActiveLaysInLastYear();
         $resultsUserIds = [];
@@ -160,22 +92,18 @@ class UserRepositoryTest extends KernelTestCase
     {
         $userHelper = UserTestHelper::create();
         $usersToAdd = [];
-        $usersToAdd[] = $adminUserMoreThan60Days = $userHelper->createUser(null, User::ROLE_ADMIN);
-        $usersToAdd[] = $superAdminUserMoreThan60Days = $userHelper->createUser(null, User::ROLE_SUPER_ADMIN);
-        $usersToAdd[] = $adminManagerUserMoreThan60Days = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER);
+        $usersToAdd[] = $adminUserMoreThan60Days = $userHelper->createUser(null, User::ROLE_ADMIN, active: false);
+        $usersToAdd[] = $superAdminUserMoreThan60Days = $userHelper->createUser(null, User::ROLE_SUPER_ADMIN, active: false);
+        $usersToAdd[] = $adminManagerUserMoreThan60Days = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER, active: false);
         $usersToAdd[] = $adminUserLessThan60Days = $userHelper->createUser(null, User::ROLE_ADMIN);
-        $usersToAdd[] = $nonAdminUserLessThan60Days = $userHelper->createUser(null, User::ROLE_LAY_DEPUTY);
+        $usersToAdd[] = $nonAdminUserLessThan60Days = $userHelper->createUser(active: false);
 
-        $adminUserMoreThan60Days->setRegistrationDate(new DateTime('-61 days'));
-        $adminUserMoreThan60Days->setLastLoggedIn(null);
-        $superAdminUserMoreThan60Days->setRegistrationDate(new DateTime('-61 days'));
-        $superAdminUserMoreThan60Days->setLastLoggedIn(null);
-        $adminManagerUserMoreThan60Days->setRegistrationDate(new DateTime('-61 days'));
-        $adminManagerUserMoreThan60Days->setLastLoggedIn(null);
-        $adminUserLessThan60Days->setRegistrationDate(new DateTime('-5 days'));
-        $adminUserLessThan60Days->setLastLoggedIn(new DateTime());
-        $nonAdminUserLessThan60Days->setRegistrationDate(new DateTime('-61 days'));
-        $nonAdminUserLessThan60Days->setLastLoggedIn(null);
+        $adminUserMoreThan60Days->setRegistrationDate(new \DateTime('-61 days'));
+        $superAdminUserMoreThan60Days->setRegistrationDate(new \DateTime('-61 days'));
+        $adminManagerUserMoreThan60Days->setRegistrationDate(new \DateTime('-61 days'));
+        $adminUserLessThan60Days->setRegistrationDate(new \DateTime('-5 days'));
+        $adminUserLessThan60Days->setLastLoggedIn(new \DateTime());
+        $nonAdminUserLessThan60Days->setRegistrationDate(new \DateTime('-61 days'));
 
         foreach ($usersToAdd as $user) {
             self::$entityManager->persist($user);
@@ -202,14 +130,13 @@ class UserRepositoryTest extends KernelTestCase
         $usersToAdd[] = $activeAdminUser = $userHelper->createUser(null, User::ROLE_ADMIN);
         $usersToAdd[] = $activeSuperAdminUser = $userHelper->createUser(null, User::ROLE_SUPER_ADMIN);
         $usersToAdd[] = $activeAdminManagerUser = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER);
-        $usersToAdd[] = $inactiveAdminManagerUser = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER);
-        $usersToAdd[] = $activeDeputyUser = $userHelper->createUser(null, User::ROLE_LAY_DEPUTY);
+        $usersToAdd[] = $inactiveAdminManagerUser = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER, active: false);
+        $usersToAdd[] = $activeDeputyUser = $userHelper->createUser();
 
-        $activeAdminUser->setLastLoggedIn(new DateTime());
-        $activeSuperAdminUser->setLastLoggedIn(new DateTime());
-        $activeAdminManagerUser->setLastLoggedIn(new DateTime());
-        $inactiveAdminManagerUser->setLastLoggedIn();
-        $activeDeputyUser->setLastLoggedIn(new DateTime());
+        $activeAdminUser->setLastLoggedIn(new \DateTime());
+        $activeSuperAdminUser->setLastLoggedIn(new \DateTime());
+        $activeAdminManagerUser->setLastLoggedIn(new \DateTime());
+        $activeDeputyUser->setLastLoggedIn(new \DateTime());
 
         foreach ($usersToAdd as $user) {
             self::$entityManager->persist($user);
@@ -239,13 +166,13 @@ class UserRepositoryTest extends KernelTestCase
         $usersToAdd[] = $loggedInSuperAdminUser = $userHelper->createUser(null, User::ROLE_SUPER_ADMIN);
         $usersToAdd[] = $loggedInAdminManagerUser = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER);
         $usersToAdd[] = $recentlyLoggedInAdminManagerUser = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER);
-        $usersToAdd[] = $recentlyLoggedInDeputyUser = $userHelper->createUser(null, User::ROLE_LAY_DEPUTY);
+        $usersToAdd[] = $recentlyLoggedInDeputyUser = $userHelper->createUser();
 
-        $loggedInAdminUser->setLastLoggedIn(new DateTime('-95 days'));
-        $loggedInSuperAdminUser->setLastLoggedIn(new DateTime('-91 days'));
-        $loggedInAdminManagerUser->setLastLoggedIn(new DateTime('-91 days'));
-        $recentlyLoggedInAdminManagerUser->setLastLoggedIn(new DateTime('-1 day'));
-        $recentlyLoggedInDeputyUser->setLastLoggedIn(new DateTime('-1 day'));
+        $loggedInAdminUser->setLastLoggedIn(new \DateTime('-95 days'));
+        $loggedInSuperAdminUser->setLastLoggedIn(new \DateTime('-91 days'));
+        $loggedInAdminManagerUser->setLastLoggedIn(new \DateTime('-91 days'));
+        $recentlyLoggedInAdminManagerUser->setLastLoggedIn(new \DateTime('-1 day'));
+        $recentlyLoggedInDeputyUser->setLastLoggedIn(new \DateTime('-1 day'));
 
         foreach ($usersToAdd as $user) {
             self::$entityManager->persist($user);
@@ -275,11 +202,11 @@ class UserRepositoryTest extends KernelTestCase
         $usersToAdd[] = $notRecentlyLoggedInAdminManagerUser = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER);
         $usersToAdd[] = $notRecentlyLoggedInDeputyUser = $userHelper->createUser();
 
-        $loggedInAdminUser->setLastLoggedIn(new DateTime('-50 days'));
-        $loggedInSuperAdminUser->setLastLoggedIn(new DateTime('-50 days'));
-        $loggedInAdminManagerUser->setLastLoggedIn(new DateTime('-50 days'));
-        $notRecentlyLoggedInAdminManagerUser->setLastLoggedIn(new DateTime('-100 days'));
-        $notRecentlyLoggedInDeputyUser->setLastLoggedIn(new DateTime('-100 days'));
+        $loggedInAdminUser->setLastLoggedIn(new \DateTime('-50 days'));
+        $loggedInSuperAdminUser->setLastLoggedIn(new \DateTime('-50 days'));
+        $loggedInAdminManagerUser->setLastLoggedIn(new \DateTime('-50 days'));
+        $notRecentlyLoggedInAdminManagerUser->setLastLoggedIn(new \DateTime('-100 days'));
+        $notRecentlyLoggedInDeputyUser->setLastLoggedIn(new \DateTime('-100 days'));
 
         foreach ($usersToAdd as $user) {
             self::$entityManager->persist($user);
@@ -310,15 +237,15 @@ class UserRepositoryTest extends KernelTestCase
         $usersToAdd[] = $recentlyLoggedInAdminUser = $userHelper->createUser(null, User::ROLE_ADMIN);
         $usersToAdd[] = $recentlyLoggedInAdminManagerUser = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER);
         $usersToAdd[] = $recentlyLoggedInSuperAdminManagerUser = $userHelper->createUser(null, User::ROLE_SUPER_ADMIN);
-        $usersToAdd[] = $recentlyLoggedInDeputyUser = $userHelper->createUser(null, User::ROLE_LAY_DEPUTY);
+        $usersToAdd[] = $recentlyLoggedInDeputyUser = $userHelper->createUser();
 
-        $notRecentlyLoggedInAdminUser->setLastLoggedIn(new DateTime('-13 months'));
-        $notRecentlyLoggedInSuperAdminManagerUser->setLastLoggedIn(new DateTime('-24 months'));
-        $recentlyLoggedInAdminUser->setLastLoggedIn(new DateTime('-10 days'));
-        $recentlyLoggedInAdminManagerUser->setLastLoggedIn(new DateTime('-10 days'));
-        $recentlyLoggedInSuperAdminManagerUser->setLastLoggedIn(new DateTime('-10 days'));
+        $notRecentlyLoggedInAdminUser->setLastLoggedIn(new \DateTime('-13 months'));
+        $notRecentlyLoggedInSuperAdminManagerUser->setLastLoggedIn(new \DateTime('-24 months'));
+        $recentlyLoggedInAdminUser->setLastLoggedIn(new \DateTime('-10 days'));
+        $recentlyLoggedInAdminManagerUser->setLastLoggedIn(new \DateTime('-10 days'));
+        $recentlyLoggedInSuperAdminManagerUser->setLastLoggedIn(new \DateTime('-10 days'));
 
-        $recentlyLoggedInDeputyUser->setLastLoggedIn(new DateTime('-10 days'));
+        $recentlyLoggedInDeputyUser->setLastLoggedIn(new \DateTime('-10 days'));
 
         foreach ($usersToAdd as $user) {
             self::$entityManager->persist($user);
@@ -344,15 +271,16 @@ class UserRepositoryTest extends KernelTestCase
 
         $usersToAdd = [];
         $usersToAdd[] = $activeAdminUser = $userHelper->createUser(null, User::ROLE_ADMIN)
-            ->setLastLoggedIn(new DateTime('-2 months'));
-        $usersToAdd[] = $activeLayDeputyUser = $userHelper->createUser(null, User::ROLE_LAY_DEPUTY)
-            ->setLastLoggedIn(new DateTime('-2 months'));
+            ->setLastLoggedIn(new \DateTime('-2 months'));
+        $usersToAdd[] = $activeLayDeputyUser = $userHelper->createUser()
+            ->setLastLoggedIn(new \DateTime('-2 months'));
         $usersToAdd[] = $inactiveAdminUser = $userHelper->createUser(null, User::ROLE_ADMIN)
-            ->setLastLoggedIn(new DateTime('-25 months'));
+            ->setLastLoggedIn(new \DateTime('-25 months'));
         $usersToAdd[] = $inactiveAdminManagerUser = $userHelper->createUser(null, User::ROLE_ADMIN_MANAGER)
-            ->setLastLoggedIn(new DateTime('-26 months'));
+            ->setLastLoggedIn(new \DateTime('-26 months'));
 
         foreach ($usersToAdd as $user) {
+            /** @var User $user */
             self::$entityManager->persist($user);
         }
 
@@ -392,16 +320,6 @@ class UserRepositoryTest extends KernelTestCase
 
         $deputy = DeputyTestHelper::generateDeputy(user: $user3);
         self::$entityManager->persist($deputy);
-
-        // corresponding pre_registration entries for the users
-        $preReg1 = new PreRegistration(['DeputyUid' => "{$user1->getDeputyUid()}"]);
-        self::$entityManager->persist($preReg1);
-
-        $preReg2 = new PreRegistration(['DeputyUid' => "{$user2->getDeputyUid()}"]);
-        self::$entityManager->persist($preReg2);
-
-        $preReg3 = new PreRegistration(['DeputyUid' => "{$user3->getDeputyUid()}"]);
-        self::$entityManager->persist($preReg3);
 
         self::$entityManager->flush();
 

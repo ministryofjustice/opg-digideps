@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Service\RestHandler;
+namespace OPG\Digideps\Backend\Service\RestHandler;
 
-use App\Entity\Organisation;
-use App\Entity\User;
-use App\Factory\OrganisationFactory;
-use App\Repository\OrganisationRepository;
-use App\Repository\UserRepository;
+use OPG\Digideps\Backend\Entity\Organisation;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Factory\OrganisationFactory;
+use OPG\Digideps\Backend\Repository\OrganisationRepository;
+use OPG\Digideps\Backend\Repository\UserRepository;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\OptimisticLockException as OptimisticLockExceptionAlias;
-use Doctrine\ORM\ORMException;
+use Doctrine\ORM\Exception\ORMException;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class OrganisationRestHandler
@@ -85,13 +85,11 @@ class OrganisationRestHandler
     }
 
     /**
-     * @return bool
-     *
      * @throws OptimisticLockExceptionAlias
      * @throws \Exception
      * @throws ORMException
      */
-    public function delete(int $id)
+    public function delete(int $id): bool
     {
         if (null === ($organisation = $this->orgRepository->find($id))) {
             throw new \Exception();
@@ -101,8 +99,13 @@ class OrganisationRestHandler
             throw new \Exception();
         }
 
+        // this does a soft delete on the org
         $organisation->setDeletedAt(new \DateTime());
-        $this->em->flush($organisation);
+        $this->em->persist($organisation);
+        $this->em->flush();
+
+        // necessary to ensure that the next time this org is referenced, it is re-fetched from the db
+        $this->em->detach($organisation);
 
         return true;
     }

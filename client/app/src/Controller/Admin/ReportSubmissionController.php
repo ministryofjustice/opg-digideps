@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Admin;
+namespace OPG\Digideps\Frontend\Controller\Admin;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\Document;
-use App\Entity\Report\ReportSubmission;
-use App\Entity\User;
-use App\Service\Client\RestClient;
-use App\Service\DocumentDownloader;
-use App\Service\File\Storage\S3Storage;
-use App\Service\ParameterStoreService;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\Document;
+use OPG\Digideps\Frontend\Entity\Report\ReportSubmission;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\DocumentDownloader;
+use OPG\Digideps\Frontend\Service\File\Storage\S3Storage;
+use OPG\Digideps\Frontend\Service\ParameterStoreService;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -38,7 +38,7 @@ class ReportSubmissionController extends AbstractController
     }
 
     #[Route(path: '/documents/list', name: 'admin_documents', methods: ['GET', 'POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/ReportSubmission/index.html.twig')]
     public function indexAction(Request $request, ParameterStoreService $parameterStoreService): Response|array
     {
@@ -52,11 +52,11 @@ class ReportSubmissionController extends AbstractController
 
         $currentFilters = self::getFiltersFromRequest($request);
         $ret = $this->restClient->get('/report-submission?' . http_build_query($currentFilters), 'array');
-        $records = $this->restClient->arrayToEntities(ReportSubmission::class . '[]', $ret['records']);
+        $records = $this->restClient->arrayToEntities(ReportSubmission::class, $ret['records']);
 
-        $nOfdownloadableSubmissions = count(array_filter($records, fn($s) => $s->isDownloadable()));
+        $nOfdownloadableSubmissions = count(array_filter($records, fn ($s) => $s->isDownloadable()));
 
-        if ('archived' === $currentFilters['status']) {
+        if ($currentFilters['status'] === 'archived') {
             $postActions = [self::ACTION_DOWNLOAD];
         } else {
             $postActions = [self::ACTION_DOWNLOAD, self::ACTION_ARCHIVE];
@@ -67,7 +67,7 @@ class ReportSubmissionController extends AbstractController
 
         $isDocumentSyncEnabled = $parameterStoreService->getFeatureFlag(ParameterStoreService::FLAG_DOCUMENT_SYNC);
 
-        if ('1' === $isDocumentSyncEnabled && User::ROLE_SUPER_ADMIN === $user->getRoleName()) {
+        if ($isDocumentSyncEnabled === '1' && $user->getRoleName() === User::ROLE_SUPER_ADMIN) {
             $postActions[] = self::ACTION_SYNCHRONISE;
         }
 
@@ -87,7 +87,7 @@ class ReportSubmissionController extends AbstractController
     }
 
     #[Route(path: '/documents/list/download', name: 'admin_documents_download', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function downloadDocuments(Request $request): Response
     {
         $reportSubmissionIds =
@@ -113,7 +113,7 @@ class ReportSubmissionController extends AbstractController
     }
 
     #[Route(path: '/documents/{submissionId}/{documentId}/download', name: 'admin_document_download', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function downloadIndividualDocument(int $submissionId, int $documentId): Response
     {
         $client = $this->restClient;
@@ -121,9 +121,9 @@ class ReportSubmissionController extends AbstractController
         /** @var ReportSubmission $submission */
         $submission = $client->get("report-submission/$submissionId", 'Report\\ReportSubmission');
 
-        $documents = array_values(array_filter($submission->getDocuments(), fn($document): bool => $document->getId() === $documentId));
+        $documents = array_values(array_filter($submission->getDocuments(), fn ($document): bool => $document->getId() === $documentId));
 
-        if (1 !== count($documents)) {
+        if (count($documents) !== 1) {
             throw $this->createNotFoundException('Document not found');
         }
 
@@ -146,7 +146,7 @@ class ReportSubmissionController extends AbstractController
     }
 
     #[Route(path: '/documents/list/download_ready', name: 'admin_documents_download_ready', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/ReportSubmission/download-ready.html.twig')]
     public function downloadReady(Request $request): array
     {
@@ -232,7 +232,7 @@ class ReportSubmissionController extends AbstractController
 
     private static function getFiltersFromRequest(Request $request): array
     {
-        $order = 'new' === $request->get('status', 'new') ? 'DESC' : 'ASC';
+        $order = $request->get('status', 'new') === 'new' ? 'DESC' : 'ASC';
 
         return [
             'q' => $request->get('q'),

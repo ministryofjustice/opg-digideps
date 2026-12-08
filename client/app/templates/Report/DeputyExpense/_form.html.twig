@@ -12,7 +12,15 @@
     }) }}
 
     {% if report.bankAccounts is not empty and report.canLinkToBankAccounts %}
-        {{ form_select(form.bankAccountId, 'form.bankAccount') }}
+        {{ form_select(form.bankAccountId, 'form.bankAccount', { required: false }) }}
+    {% endif %}
+
+    {% if form.addAnother %}
+        {{ form_add_another({
+            'addAnother': form.addAnother,
+            'thingTranslationKey': 'form.thing',
+            'translationDomain': 'report-deputy-expenses'
+        }) }}
     {% endif %}
 
     {{ macros.saveAndContinueButton(form.save) }}

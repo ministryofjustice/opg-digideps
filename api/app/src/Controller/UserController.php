@@ -1,22 +1,18 @@
 <?php
 
-namespace App\Controller;
+namespace OPG\Digideps\Backend\Controller;
 
-use App\Entity\Client;
-use App\Entity\User;
-use App\Repository\ClientRepository;
-use App\Repository\UserRepository;
-use App\Security\UserVoter;
-use App\Service\Auth\AuthService;
-use App\Service\Formatter\RestFormatter;
-use App\Service\UserService;
-use DateTime;
-use Doctrine\Common\Collections\ArrayCollection;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\ClientRepository;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\Security\UserVoter;
+use OPG\Digideps\Backend\Service\Auth\AuthService;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
+use OPG\Digideps\Backend\Service\UserService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
-use Doctrine\ORM\ORMException;
-use Exception;
-use RuntimeException;
+use Doctrine\ORM\Exception\ORMException;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
@@ -44,7 +40,7 @@ class UserController extends RestController
     }
 
     #[Route(path: '', methods: ['POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD') or is_granted('ROLE_ORG_NAMED') or is_granted('ROLE_ORG_ADMIN')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_ORG_NAMED') or is_granted('ROLE_ORG_ADMIN')"))]
     public function add(Request $request): User
     {
         $data = $this->formatter->deserializeBodyContent($request, [
@@ -54,7 +50,11 @@ class UserController extends RestController
             'lastname' => 'mustExist',
         ]);
 
-        $newUser = new User();
+        $newUser = new User(
+            $data['firstname'],
+            $data['lastname'],
+            $data['email']
+        );
         $newUser->populate($data);
 
         /** @var User $loggedInUser */
@@ -81,7 +81,6 @@ class UserController extends RestController
         if (
             $loggedInUser->getId() != $requestedUser->getId()
             && !$this->isGranted(User::ROLE_ADMIN)
-            && !$this->isGranted(User::ROLE_AD)
             && !$this->isGranted(User::ROLE_ORG_NAMED)
             && !$this->isGranted(User::ROLE_ORG_ADMIN)
         ) {
@@ -96,7 +95,7 @@ class UserController extends RestController
         // check if rolename in data - if so add audit log
         $this->userService->editUser($originalUser, $requestedUser);
 
-        if (null !== $requestedUser->getRegistrationToken()) {
+        if ($requestedUser->getRegistrationToken() !== null) {
             $requestedUser->setRegistrationToken(null);
             $this->em->persist($requestedUser);
             $this->em->flush();
@@ -122,6 +121,10 @@ class UserController extends RestController
             'password' => 'notEmpty',
         ]);
 
+        if ($requestedUser->getPassword() === null) {
+            throw new \RuntimeException('The user does not have a password set.');
+        }
+
         return $this->hasherFactory->getPasswordHasher($loggedInUser)->verify($requestedUser->getPassword(), $data['password']);
     }
 
@@ -144,7 +147,7 @@ class UserController extends RestController
                 throw $this->createAccessDeniedException($tokenMismatchMessage);
             }
         } else {
-            /** @var User $loggedInUser */
+            /** @var User|null $loggedInUser */
             $loggedInUser = $this->getUser();
 
             if (is_null($loggedInUser)) {
@@ -170,7 +173,7 @@ class UserController extends RestController
      * change email.
      */
     #[Route(path: '/{id}/update-email', methods: ['PUT'])]
-    public function changeEmail(Request $request, $id): int
+    public function changeEmail(Request $request, int $id): int
     {
         /** @var User $loggedInUser */
         $loggedInUser = $this->getUser();
@@ -196,37 +199,37 @@ class UserController extends RestController
     #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function getOneById(Request $request, int $id): ?User
     {
-        return $this->getOneByFilter($request, 'user_id', $id);
+        return $this->getOneByFilter($request, 'user_id', (string)$id);
     }
 
     #[Route(path: '/get-one-by/{what}/{filter}', requirements: ['what' => '(user_id|email|case_number)'], methods: ['GET'])]
-    public function getOneByFilter(Request $request, string $what, $filter): ?User
+    public function getOneByFilter(Request $request, string $what, string $filter): ?User
     {
-        if ('email' == $what) {
+        if ($what == 'email') {
             /** @var ?User $user */
             $user = $this->userRepository->findOneBy(['email' => strtolower($filter)]);
             if (!$user) {
-                throw new RuntimeException('User not found', 404);
+                throw new \RuntimeException('User not found', 404);
             }
-        } elseif ('case_number' == $what) {
+        } elseif ($what == 'case_number') {
             /** @var ?Client $client */
             $client = $this->clientRepository->findOneBy(['caseNumber' => $filter]);
             if (!$client) {
-                throw new RuntimeException('Client not found', 404);
+                throw new \RuntimeException('Client not found', 404);
             }
-            if (empty($client->getUsers())) {
-                throw new RuntimeException('Client has not users', 404);
+            if (count($client->getUsers()) === 0) {
+                throw new \RuntimeException('Client has not users', 404);
             }
             /** @var User $user */
             $user = $client->getUsers()[0];
-        } elseif ('user_id' == $what) {
+        } elseif ($what == 'user_id') {
             /** @var ?User $user */
             $user = $this->userRepository->find($filter);
             if (!$user) {
-                throw new RuntimeException('User not found', 419);
+                throw new \RuntimeException('User not found', 419);
             }
         } else {
-            throw new RuntimeException('wrong query', 500);
+            throw new \RuntimeException('wrong query', 500);
         }
 
         /** @var User $loggedInUser */
@@ -246,7 +249,6 @@ class UserController extends RestController
         // only allow admins to access any user, otherwise the user can only see himself
         if (
             !$this->isGranted(User::ROLE_ADMIN)
-            && !$this->isGranted(User::ROLE_AD)
             && !$requestedUserIsLogged
         ) {
             if (
@@ -306,7 +308,7 @@ class UserController extends RestController
 
         $canDelete = $this->userVoter->vote($token, $deletee, [UserVoter::DELETE_USER]);
 
-        if (UserVoter::ACCESS_DENIED === $canDelete) {
+        if ($canDelete === UserVoter::ACCESS_DENIED) {
             /** @var ?User $user */
             $user = $token->getUser();
 
@@ -327,7 +329,7 @@ class UserController extends RestController
     }
 
     #[Route(path: '/get-all', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function getAll(Request $request): ?array
     {
         $this->formatter->setJmsSerialiserGroups(['user']);
@@ -342,20 +344,20 @@ class UserController extends RestController
     public function recreateToken(Request $request, string $email): User
     {
         if (!$this->authService->isSecretValid($request)) {
-            throw new RuntimeException('client secret not accepted.', 403);
+            throw new \RuntimeException('client secret not accepted.', 403);
         }
 
         /** @var User $user */
         $user = $this->findEntityBy(User::class, ['email' => strtolower($email)]);
         $hasAdminSecret = $this->authService->isSecretValidForRole(User::ROLE_ADMIN, $request);
 
-        if (!$hasAdminSecret && User::ROLE_ADMIN == $user->getRoleName()) {
-            throw new RuntimeException('Admin emails not accepted.', 403);
+        if (!$hasAdminSecret && $user->getRoleName() == User::ROLE_ADMIN) {
+            throw new \RuntimeException('Admin emails not accepted.', 403);
         }
 
         $user->recreateRegistrationToken();
 
-        $this->em->flush($user);
+        $this->em->flush();
 
         $this->formatter->setJmsSerialiserGroups(['user']);
 
@@ -366,14 +368,14 @@ class UserController extends RestController
     public function getByToken(Request $request, string $token): User
     {
         if (!$this->authService->isSecretValid($request)) {
-            throw new RuntimeException('client secret not accepted.', 403);
+            throw new \RuntimeException('client secret not accepted.', 403);
         }
 
         /* @var $user User */
         $user = $this->findEntityBy(User::class, ['registrationToken' => $token], 'User not found');
 
         if (!$this->authService->isSecretValidForRole($user->getRoleName(), $request)) {
-            throw new RuntimeException($user->getRoleName() . ' user role not allowed from this client.', 403);
+            throw new \RuntimeException($user->getRoleName() . ' user role not allowed from this client.', 403);
         }
 
         // `user-login` contains number of clients and reports, needed to properly redirect the user to the right page after activation
@@ -386,20 +388,20 @@ class UserController extends RestController
     public function agreeTermsUse(Request $request, string $token): int
     {
         if (!$this->authService->isSecretValid($request)) {
-            throw new RuntimeException('client secret not accepted.', 403);
+            throw new \RuntimeException('client secret not accepted.', 403);
         }
 
         /* @var $user User */
         $user = $this->findEntityBy(User::class, ['registrationToken' => $token], 'User not found');
 
         if (!$this->authService->isSecretValidForRole($user->getRoleName(), $request)) {
-            throw new RuntimeException($user->getRoleName() . ' user role not allowed from this client.', 403);
+            throw new \RuntimeException($user->getRoleName() . ' user role not allowed from this client.', 403);
         }
 
         $user->setAgreeTermsUse(true);
 
         $this->em->persist($user);
-        $this->em->flush($user);
+        $this->em->flush();
 
         return $user->getId();
     }
@@ -408,59 +410,28 @@ class UserController extends RestController
     public function clearRegistrationToken(Request $request, string $token): int
     {
         if (!$this->authService->isSecretValid($request)) {
-            throw new RuntimeException('client secret not accepted.', 403);
+            throw new \RuntimeException('client secret not accepted.', 403);
         }
 
         /* @var $user User */
         $user = $this->findEntityBy(User::class, ['registrationToken' => $token], 'User not found');
 
         if (!$this->authService->isSecretValidForRole($user->getRoleName(), $request)) {
-            throw new RuntimeException($user->getRoleName() . ' user role not allowed from this client.', 403);
+            throw new \RuntimeException($user->getRoleName() . ' user role not allowed from this client.', 403);
         }
 
         $user->setRegistrationToken(null);
 
         $this->em->persist($user);
-        $this->em->flush($user);
+        $this->em->flush();
 
         return $user->getId();
-    }
-
-    #[Route(path: '/{id}/team', requirements: ['id' => '\d+'], methods: ['GET'])]
-    #[IsGranted(attribute: 'ROLE_ORG')]
-    public function getTeamByUserId(Request $request, int $id)
-    {
-        /** @var User $loggedInUser */
-        $loggedInUser = $this->getUser();
-
-        /** @var User|null $requestedUser */
-        $requestedUser = $this->userRepository->find($id);
-
-        if (!$requestedUser) {
-            throw new RuntimeException('User not found', 419);
-        }
-
-        /** @var ArrayCollection $requestedUserTeams */
-        $requestedUserTeams = $requestedUser->getTeams();
-
-        /** @var ArrayCollection $loggedInUserTeams */
-        $loggedInUserTeams = $loggedInUser->getTeams();
-        if ($requestedUserTeams->first() !== $loggedInUserTeams->first()) {
-            throw $this->createAccessDeniedException('User not part of the same team');
-        }
-
-        $groups = $request->query->has('groups') ?
-            $request->query->all('groups') : ['team', 'team-users', 'user'];
-
-        $this->formatter->setJmsSerialiserGroups($groups);
-
-        return $requestedUserTeams->first();
     }
 
     /**
      * Endpoint for getting a reg token for user.
      *
-     * @throws Exception
+     * @throws \Exception
      */
     #[Route(path: '/get-reg-token', methods: ['GET'])]
     public function getRegToken(): string
@@ -494,7 +465,7 @@ class UserController extends RestController
             }
         }
 
-        $requestedUser->setRegistrationDate(new DateTime());
+        $requestedUser->setRegistrationDate(new \DateTime());
 
         $this->em->flush();
 
@@ -530,31 +501,45 @@ class UserController extends RestController
      * Endpoint for getting the primary user account for user.
      * Returns null if the user has no or multiple primary account(s).
      *
-     * @throws Exception
+     * @throws \Exception
      */
     #[Route(path: '/get-primary-email/{deputyUid}', methods: ['GET'])]
     public function getPrimaryEmail(int $deputyUid): ?string
     {
-        $users = $this->userRepository->findBy(['deputyUid' => $deputyUid, 'isPrimary' => true]);
+        /** @var array<User> $users */
+        $users = $this->userRepository->findBy(['deputyUid' => $deputyUid]);
 
         // multiple primary accounts or no primary account
-        if (1 !== count($users)) {
+        if (count($users) !== 1) {
             return null;
         }
 
-        return $users[0]->getEmail();
+        $user = reset($users);
+
+        return $user->getEmail();
     }
 
     /**
      * Endpoint for getting the primary user account associated with a deputy uid.
      *
-     * @throws Exception
+     * @throws \Exception
      */
     #[Route(path: '/get-primary-user-account/{deputyUid}', methods: ['GET'])]
-    public function getPrimaryUserAccount(int $deputyUid): ?User
+    public function getPrimaryUserAccount(string $deputyUid): ?User
     {
         $this->formatter->setJmsSerialiserGroups(['user', 'user-list']);
 
         return $this->userRepository->findPrimaryUserByDeputyUid($deputyUid);
+    }
+
+    #[Route(path: '/update/codeputyflag/{id}', methods: ['PUT'])]
+    public function updateCodeputyFlagToTrue(int $id): void
+    {
+        /** @var User $requestedUser */
+        $requestedUser = $this->findEntityBy(User::class, $id, 'User not found');
+
+        $requestedUser->setCoDeputyClientConfirmed(true);
+        $this->em->persist($requestedUser);
+        $this->em->flush();
     }
 }

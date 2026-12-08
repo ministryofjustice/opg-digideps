@@ -21,10 +21,12 @@ services:
       - ./client/app/templates:/var/www/templates
       - ./client/app/translations:/var/www/translations
       - ./client/app/phpstan.neon:/var/www/phpstan.neon
+      - ./client/app/phpstan-fragment.neon:/var/www/phpstan-fragment.neon
       - ./client/app/phpstan-baseline.neon:/var/www/phpstan-baseline.neon
       - ./client/app/composer.json:/var/www/composer.json
       - ./client/app/composer.lock:/var/www/composer.lock
       - ./scripts/miscellaneous/install-composer.sh:/var/www/install-composer.sh
+      - ./common/src:/var/www/vendor/digideps/common/src
 
   admin-webserver:
     volumes:
@@ -45,6 +47,7 @@ services:
       - ./client/app/composer.json:/var/www/composer.json
       - ./client/app/composer.lock:/var/www/composer.lock
       - ./scripts/miscellaneous/install-composer.sh:/var/www/install-composer.sh
+      - ./common/src:/var/www/vendor/digideps/common/src
 
   api-app:
     volumes:
@@ -55,12 +58,10 @@ services:
       - ./api/app/tests:/var/www/tests
       - ./api/app/api.env:/var/www/api.env
       - ./api/app/phpstan.neon:/var/www/phpstan.neon
+      - ./api/app/phpstan-fragment.neon:/var/www/phpstan-fragment.neon
       - ./api/app/phpstan-baseline.neon:/var/www/phpstan-baseline.neon
       - ./api/app/postgres.env:/var/www/postgres.env
-
-  htmltopdf:
-    volumes:
-      - ./htmltopdf/app.py:/app.py
+      - ./common/src:/var/www/vendor/digideps/common/src
 
   mock-notify-api:
     volumes:
@@ -84,6 +85,7 @@ services:
       - ./client/app/templates:/var/www/templates
       - ./client/app/tests:/var/www/tests
       - ./client/app/translations:/var/www/translations
+      - ./common/src:/var/www/vendor/digideps/common/src
 
   api-unit-tests:
     volumes:
@@ -94,6 +96,7 @@ services:
       - ./build/coverage-api:/var/www/build/coverage-api
       - ./build/.phpunit.api-integration.cache:/var/www/build/.phpunit.api-integration.cache
       - ./build/.phpunit.api-unit.cache:/var/www/build/.phpunit.api-unit.cache
+      - ./common/src:/var/www/vendor/digideps/common/src
 
   api-integration-tests:
     volumes:
@@ -106,6 +109,7 @@ services:
       - ./build/coverage-api:/var/www/build/coverage-api
       - ./build/.phpunit.api-integration.cache:/var/www/build/.phpunit.api-integration.cache
       - ./build/.phpunit.api-unit.cache:/var/www/build/.phpunit.api-unit.cache
+      - ./common/src:/var/www/vendor/digideps/common/src
 
   end-to-end-tests:
     volumes:
@@ -119,3 +123,8 @@ services:
       NODE_ENV: development
     volumes:
       - ./client/resources/assets:/app/assets
+
+  playwright-tests:
+    volumes:
+      - ./playwright/playwright-report:/playwright/playwright-report
+      - ./playwright/tests:/playwright/tests

@@ -1,16 +1,16 @@
 <?php
 
-namespace App\Service\Mailer;
+namespace OPG\Digideps\Frontend\Service\Mailer;
 
 use Alphagov\Notifications\Client as NotifyClient;
-use App\Model\Email;
-use App\Service\Audit\AuditEvents;
-use App\Service\Time\DateTimeProvider;
+use OPG\Digideps\Common\Mail\NotifyMail;
+use OPG\Digideps\Common\Mail\MailSenderInterface;
+use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
+use OPG\Digideps\Frontend\Service\Time\DateTimeProvider;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Throwable;
 
-class MailSender implements MailSenderInterface
+final readonly class MailSender implements MailSenderInterface
 {
     public function __construct(
         private LoggerInterface $logger,
@@ -20,31 +20,31 @@ class MailSender implements MailSenderInterface
     ) {
     }
 
-    public function send(Email $email): bool
+    public function send(NotifyMail $email): bool
     {
         try {
             $currentUser = $this->tokenStorage?->getToken()?->getUser();
 
             $this->notifyClient->sendEmail(
-                $email->getToEmail(),
-                $email->getTemplate(),
-                $email->getParameters(),
+                $email->toEmail->value,
+                $email->template->value,
+                $email->parameters,
                 '',
-                $email->getFromEmailNotifyID()
+                $email->notifyFromId->toRfc4122()
             );
 
             $this->logger->notice(
                 '',
-                (new AuditEvents($this->dateTimeProvider))->emailSent($email, $currentUser)
+                new AuditEvents($this->dateTimeProvider)->emailSent($email, $currentUser)
             );
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->error(sprintf('Error sending email: %s', $exception->getMessage()));
 
             $currentUser = $this->tokenStorage?->getToken()?->getUser();
 
             $this->logger->notice(
                 '',
-                (new AuditEvents($this->dateTimeProvider))->emailNotSent($email, $currentUser, $exception)
+                new AuditEvents($this->dateTimeProvider)->emailNotSent($email, $currentUser, $exception)
             );
 
             return false;

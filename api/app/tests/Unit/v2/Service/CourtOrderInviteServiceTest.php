@@ -2,24 +2,25 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\v2\Service;
+namespace Tests\OPG\Digideps\Backend\Unit\v2\Service;
 
-use App\Entity\Client;
-use App\Entity\CourtOrder;
-use App\Entity\Deputy;
-use App\Entity\PreRegistration;
-use App\Entity\User;
-use App\Repository\PreRegistrationRepository;
-use App\Service\DeputyService;
-use App\Service\UserService;
-use App\v2\DTO\InviteeDto;
-use App\v2\Service\CourtOrderInviteService;
-use App\v2\Service\CourtOrderService;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Exception\ORMException;
+use OPG\Digideps\Backend\Domain\CourtOrder\CourtOrderInviteService;
+use OPG\Digideps\Backend\Domain\CourtOrder\CourtOrderService;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\PreRegistration;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\PreRegistrationRepository;
+use OPG\Digideps\Backend\Service\DeputyService;
+use OPG\Digideps\Backend\Service\UserService;
+use OPG\Digideps\Backend\v2\DTO\InviteeDto;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CourtOrderInviteServiceTest extends TestCase
 {
     private PreRegistrationRepository&MockObject $mockPreRegistrationRepository;
@@ -50,7 +51,7 @@ final class CourtOrderInviteServiceTest extends TestCase
     {
         $inviteeDTO = new InviteeDto('foo@bar.com', 'Herbert', 'Glope', User::ROLE_ORG_TEAM_MEMBER);
 
-        $invitingUser = self::createMock(User::class);
+        $invitingUser = self::createStub(User::class);
 
         $invited = $this->sut->inviteLayDeputy('1122334455', $invitingUser, $inviteeDTO);
 
@@ -64,7 +65,7 @@ final class CourtOrderInviteServiceTest extends TestCase
 
         $inviteeDTO = new InviteeDto('foo@bar.com', 'Herbert', 'Glope');
 
-        $invitingUser = self::createMock(User::class);
+        $invitingUser = self::createStub(User::class);
 
         $this->mockCourtOrderService->expects(self::once())
             ->method('getByUidAsUser')
@@ -83,7 +84,7 @@ final class CourtOrderInviteServiceTest extends TestCase
 
         $inviteeDTO = new InviteeDto('foo@bar.com', 'Herbert', 'Glope');
 
-        $invitingUser = self::createMock(User::class);
+        $invitingUser = self::createStub(User::class);
         $mockCourtOrder = self::createMock(CourtOrder::class);
         $mockClient = self::createMock(Client::class);
 
@@ -108,7 +109,7 @@ final class CourtOrderInviteServiceTest extends TestCase
 
         $inviteeDTO = new InviteeDto('foo@bar.com', 'Herbert', 'Glope');
 
-        $invitingUser = self::createMock(User::class);
+        $invitingUser = self::createStub(User::class);
         $mockCourtOrder = self::createMock(CourtOrder::class);
         $mockClient = self::createMock(Client::class);
 
@@ -138,7 +139,7 @@ final class CourtOrderInviteServiceTest extends TestCase
 
         $inviteeDTO = new InviteeDto('foo@bar.com', 'Herbert', 'Glope');
 
-        $invitingUser = self::createMock(User::class);
+        $invitingUser = self::createStub(User::class);
         $mockCourtOrder = self::createMock(CourtOrder::class);
         $mockClient = self::createMock(Client::class);
         $mockPreRegistration = self::createMock(PreRegistration::class);
@@ -173,7 +174,7 @@ final class CourtOrderInviteServiceTest extends TestCase
 
         $inviteeDTO = new InviteeDto('foo@bar.com', 'Herbert', 'Glope');
 
-        $invitingUser = self::createMock(User::class);
+        $invitingUser = self::createStub(User::class);
         $mockCourtOrder = self::createMock(CourtOrder::class);
         $mockClient = self::createMock(Client::class);
         $mockPreregistration = self::createMock(PreRegistration::class);
@@ -193,11 +194,6 @@ final class CourtOrderInviteServiceTest extends TestCase
 
         $mockPreregistration->expects(self::once())->method('getDeputyUid')->willReturn($deputyUid);
 
-        $this->mockCourtOrderService->expects(self::once())
-            ->method('getByUidAsUser')
-            ->with($courtOrderUid, $invitingUser)
-            ->willReturn($mockCourtOrder);
-
         $this->mockEntityManager->expects(self::once())->method('beginTransaction');
         $this->mockEntityManager->expects(self::once())->method('rollback');
 
@@ -208,7 +204,7 @@ final class CourtOrderInviteServiceTest extends TestCase
         $this->mockUserService->expects(self::once())
             ->method('getOrAddUser')
             ->with($inviteeDTO, $invitingUser, $deputyUid, $clientId)
-            ->willThrowException(new ORMException('something bad happened on the way to the database'));
+            ->willThrowException(new \RuntimeException('something bad happened on the way to the database'));
 
         $result = $this->sut->inviteLayDeputy($courtOrderUid, $invitingUser, $inviteeDTO);
 
@@ -225,12 +221,12 @@ final class CourtOrderInviteServiceTest extends TestCase
 
         $inviteeDTO = new InviteeDto('foo@bar.com', 'Herbert', 'Glope');
 
-        $invitingUser = self::createMock(User::class);
+        $invitingUser = self::createStub(User::class);
         $mockCourtOrder = self::createMock(CourtOrder::class);
         $mockClient = self::createMock(Client::class);
         $mockPreregistration = self::createMock(PreRegistration::class);
-        $mockDeputy = self::createMock(Deputy::class);
-        $mockInvitedUser = self::createMock(User::class);
+        $stubDeputy = self::createStub(Deputy::class);
+        $stubInvitedUser = self::createStub(User::class);
 
         $this->mockCourtOrderService->expects(self::once())
             ->method('getByUidAsUser')
@@ -247,11 +243,6 @@ final class CourtOrderInviteServiceTest extends TestCase
 
         $mockPreregistration->expects(self::once())->method('getDeputyUid')->willReturn($deputyUid);
 
-        $this->mockCourtOrderService->expects(self::once())
-            ->method('getByUidAsUser')
-            ->with($courtOrderUid, $invitingUser)
-            ->willReturn($mockCourtOrder);
-
         $this->mockEntityManager->expects(self::once())->method('beginTransaction');
         $this->mockEntityManager->expects(self::once())->method('commit');
 
@@ -262,16 +253,16 @@ final class CourtOrderInviteServiceTest extends TestCase
         $this->mockUserService->expects(self::once())
             ->method('getOrAddUser')
             ->with($inviteeDTO, $invitingUser, $deputyUid, $clientId)
-            ->willReturn($mockInvitedUser);
+            ->willReturn($stubInvitedUser);
 
         $this->mockDeputyService->expects(self::once())
             ->method('getOrAddDeputy')
-            ->with(self::isInstanceOf(Deputy::class), $mockInvitedUser)
-            ->willReturn($mockDeputy);
+            ->with(self::isInstanceOf(Deputy::class), $stubInvitedUser)
+            ->willReturn($stubDeputy);
 
         $this->mockCourtOrderService->expects(self::once())
             ->method('associateCourtOrderWithDeputy')
-            ->with($mockDeputy, $mockCourtOrder, true);
+            ->with($stubDeputy, $mockCourtOrder, true);
 
         $result = $this->sut->inviteLayDeputy($courtOrderUid, $invitingUser, $inviteeDTO);
 

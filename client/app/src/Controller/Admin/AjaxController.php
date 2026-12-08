@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Admin;
+namespace OPG\Digideps\Frontend\Controller\Admin;
 
-use App\Controller\AbstractController;
-use App\Service\Client\Internal\LayDeputyshipApi;
-use App\Service\Client\Internal\PreRegistrationApi;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Service\Client\Internal\LayDeputyshipApi;
+use OPG\Digideps\Frontend\Service\Client\Internal\PreRegistrationApi;
 use Predis\ClientInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -26,7 +26,7 @@ class AjaxController extends AbstractController
     }
 
     #[Route(path: '/pre-registration-delete', name: 'pre_registration_delete_ajax')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function deletePreRegistrationAjaxAction(): JsonResponse
     {
         try {
@@ -41,7 +41,7 @@ class AjaxController extends AbstractController
     }
 
     #[Route(path: '/pre-registration-add', name: 'pre_registration_add_ajax')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function uploadUsersAjaxAction(Request $request, ClientInterface $redisClient): JsonResponse
     {
         $chunkId = 'chunk' . $request->get('chunk');
@@ -49,7 +49,7 @@ class AjaxController extends AbstractController
 
         try {
             $compressedData = $redisClient->get($chunkId);
-            if ($compressedData) {
+            if (is_string($compressedData) && $compressedData !== '') {
                 $ret = $this->layDeputyshipApi->uploadLayDeputyShip($compressedData, $chunkId);
                 $this->verboseLogger->notice(sprintf('AJAX: Successfully processed chunkId: %s', $chunkId));
                 $redisClient->del($chunkId); // cleanup for next execution

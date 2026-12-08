@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\TestHelpers;
+namespace OPG\Digideps\Backend\TestHelpers;
 
-use App\Entity\Client;
-use App\Entity\Organisation;
-use App\Entity\User;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Organisation;
+use OPG\Digideps\Backend\Entity\User;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Faker\Factory;
@@ -26,7 +26,7 @@ class ClientTestHelper
     ): Client {
         $faker = Factory::create('en_GB');
 
-        $client = (new Client())
+        $client = new Client()
             ->setFirstname($faker->firstName())
             ->setLastname($faker->lastName())
             ->setCaseNumber($caseNumber ?: self::createValidCaseNumber())
@@ -36,7 +36,7 @@ class ClientTestHelper
             ->setAddress2($faker->streetAddress())
             ->setPostcode($faker->postcode());
 
-        if (!is_null($user) && User::ROLE_LAY_DEPUTY === $user->getRoleName()) {
+        if (!is_null($user) && $user->getRoleName() === User::ROLE_LAY_DEPUTY) {
             /** @var EntityManager $em */
             return $client->addUser($user ?: (UserTestHelper::create())->createAndPersistUser($em));
         }
@@ -65,7 +65,7 @@ class ClientTestHelper
 
         $checkbit = (11 - ($sum % 11)) % 11;
 
-        if (10 === $checkbit) {
+        if ($checkbit === 10) {
             $checkbit = 'T';
         }
 

@@ -1,29 +1,26 @@
 <?php
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
-use App\Entity\User;
-use App\Service\BruteForce\AttemptsIncrementalWaitingChecker;
-use App\Service\BruteForce\AttemptsInTimeChecker;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsIncrementalWaitingChecker;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsInTimeChecker;
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Test;
 
 class AuthControllerTest extends AbstractTestController
 {
     public static function tearDownAfterClass(): void
     {
         parent::tearDownAfterClass();
-
-        self::fixtures()->clear();
     }
 
-    /**
-     * @test
-     */
-    public function endpointAuthChecks()
+    #[Test] public function endpointAuthChecks(): void
     {
         $this->assertEndpointNeedsAuth('GET', '/auth/get-logged-user');
     }
 
-    public function testLoginFailWrongPassword()
+    #[Test] public function testLoginFailWrongPassword(): void
     {
         $this->resetAttempts('emailuser@mail.com-WRONG');
 
@@ -33,11 +30,11 @@ class AuthControllerTest extends AbstractTestController
                 'email' => 'user@mail.com-WRONG',
                 'password' => 'password-WRONG',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
             'assertCode' => 498,
             'assertResponseCode' => 498,
         ]);
-        $this->assertStringContainsString('Bad credentials', $return['message']);
+        $this->assertStringContainsString('Cannot find user with the given credentials', $return['message']);
 
         // assert I'm still not logged
         $this->assertJsonRequest('GET', '/auth/get-logged-user', [
@@ -45,13 +42,13 @@ class AuthControllerTest extends AbstractTestController
         ]);
     }
 
-    private function resetAttempts($key)
+    private function resetAttempts($key): void
     {
         static::getContainer()->get(AttemptsInTimeChecker::class)->resetAttempts($key);
         static::getContainer()->get(AttemptsIncrementalWaitingChecker::class)->resetAttempts($key);
     }
 
-    public function testLoginFailSecretPermissions()
+    #[Test] public function testLoginFailSecretPermissions(): void
     {
         $this->resetAttempts('emailadmin@example.org');
 
@@ -61,7 +58,7 @@ class AuthControllerTest extends AbstractTestController
                 'email' => 'admin@example.org',
                 'password' => 'DigidepsPass1234',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
             'assertCode' => 403,
             'assertResponseCode' => 403,
         ]);
@@ -73,9 +70,9 @@ class AuthControllerTest extends AbstractTestController
         ]);
     }
 
-    public function testFailWrongAuthToken()
+    #[Test] public function testFailWrongAuthToken(): void
     {
-        $authToken = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $authToken = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $this->assertTrue(strlen($authToken) > 5, "Token $authToken not valid");
 
@@ -88,9 +85,9 @@ class AuthControllerTest extends AbstractTestController
         ]);
     }
 
-    public function testLoginSuccess()
+    #[Test] public function testLoginSuccess(): mixed
     {
-        $authToken = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $authToken = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         // assert succeed with token
         $data = $this->assertJsonRequest('GET', '/auth/get-logged-user', [
@@ -104,10 +101,7 @@ class AuthControllerTest extends AbstractTestController
         return $authToken;
     }
 
-    /**
-     * @depends testLoginSuccess
-     */
-    public function testLogout($authToken)
+    #[Depends('testLoginSuccess')] public function testLogout($authToken): void
     {
         $this->assertJsonRequest('POST', '/auth/logout', [
             'mustSucceed' => true,
@@ -118,13 +112,13 @@ class AuthControllerTest extends AbstractTestController
         $this->assertEndpointNeedsAuth('GET', '/auth/get-logged-user');
     }
 
-    public function testMultipleAccountCanLoginAtTheSameTimeAndThereIsNoInterference()
+    #[Test] public function testMultipleAccountCanLoginAtTheSameTimeAndThereIsNoInterference(): void
     {
         $this->resetAttempts('emaildeputy@example.org');
         $this->resetAttempts('emailadmin@example.org');
 
-        $authTokenDeputy = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
-        $authTokenAdmin = $this->login('admin@example.org', 'DigidepsPass1234', API_TOKEN_ADMIN);
+        $authTokenDeputy = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
+        $authTokenAdmin = $this->login('admin@example.org', 'DigidepsPass1234', self::$adminSecret);
 
         // assert deputy can access
         $data = $this->assertJsonRequest('GET', '/auth/get-logged-user', [
@@ -154,12 +148,12 @@ class AuthControllerTest extends AbstractTestController
         $this->assertEquals('deputy@example.org', $data['email']);
     }
 
-    public function testLoginTimeout()
+    #[Test] public function testLoginTimeout(): void
     {
-        $authToken = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $authToken = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         // manually expire token in REDIS
-        static::getContainer()->get('snc_redis.default')->expire($authToken, 0);
+        static::getContainer()->get('predis')->expire($authToken, 0);
 
         $this->assertJsonRequest('GET', '/auth/get-logged-user', [
             'mustFail' => true,
@@ -169,9 +163,9 @@ class AuthControllerTest extends AbstractTestController
         ]);
     }
 
-    public function testPasswordHashNotInResponse()
+    #[Test] public function testPasswordHashNotInResponse(): void
     {
-        $authToken = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $authToken = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         // assert succeed with token
         $data = $this->assertJsonRequest('GET', '/auth/get-logged-user', [
@@ -183,21 +177,21 @@ class AuthControllerTest extends AbstractTestController
         $this->assertFalse(isset($data['password']), 'A password was returned when it should not have been returned');
     }
 
-    public function testBruteForceSameEmail()
+    #[Test] public function testBruteForceSameEmail(): void
     {
         $this->resetAttempts('emaildeputy@example.org');
 
         // assert the application returns 498 (invalid credentials) for the 1st 4 attempts
         // and after 4 attempts it will return 499 (invalid credentials + too many attempts detected),
         // still allowing the user to try
-        foreach ([498, 498, 498, 498, 500] as $expectedReturnCode) {
+        foreach ([498, 498, 498, 498, 499] as $expectedReturnCode) {
             $this->assertJsonRequest('POST', '/auth/login', [
                 'mustFail' => true,
                 'data' => [
                     'email' => 'deputy@example.org',
                     'password' => 'password-WRONG',
                 ],
-                'ClientSecret' => API_TOKEN_DEPUTY,
+                'ClientSecret' => self::$deputySecret,
                 'assertCode' => $expectedReturnCode,
                 'assertResponseCode' => $expectedReturnCode,
             ]);
@@ -210,27 +204,29 @@ class AuthControllerTest extends AbstractTestController
                 'email' => 'deputy@example.org',
                 'password' => 'DigidepsPass1234',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
             'assertResponseCode' => 200,
         ])['data'];
         $this->assertEquals('deputy@example.org', $data['email']);
 
+
+        $response = self::$frameworkBundleClient->getResponse();
         // logout
-        $authToken = self::$frameworkBundleClient->getResponse()->headers->get('AuthToken');
+        $authToken = $response->headers->get('AuthToken');
         $this->assertJsonRequest('POST', '/auth/logout', [
             'mustSucceed' => true,
             'AuthToken' => $authToken,
         ]);
 
-        // 10  attempts
-        foreach ([498, 498, 498, 498, 500, 500, 500, 500, 500] as $expectedReturnCode) {
+        // 9 attempts
+        foreach ([498, 498, 498, 498, 499, 499, 499, 499, 499] as $expectedReturnCode) {
             $this->assertJsonRequest('POST', '/auth/login', [
                 'mustFail' => true,
                 'data' => [
                     'email' => 'deputy@example.org',
                     'password' => 'password-WRONG',
                 ],
-                'ClientSecret' => API_TOKEN_DEPUTY,
+                'ClientSecret' => self::$deputySecret,
                 'assertCode' => $expectedReturnCode,
                 'assertResponseCode' => $expectedReturnCode,
             ]);
@@ -243,7 +239,7 @@ class AuthControllerTest extends AbstractTestController
                 'email' => 'deputy@example.org',
                 'password' => 'DigidepsPass1234',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
             'assertCode' => 423,
             'assertResponseCode' => 423,
         ])['data'];

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Service\File\Storage;
+namespace OPG\Digideps\Backend\Service\File\Storage;
 
 use Aws\Result;
 use Aws\ResultInterface;
@@ -8,7 +8,6 @@ use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3ClientInterface;
 use GuzzleHttp\Psr7\Stream;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 
 /**
  * Class to upload/download/delete files from S3.
@@ -19,7 +18,7 @@ use RuntimeException;
 class S3Storage implements StorageInterface
 {
     // If a file is deleted in S3 it will return an AccessDenied error until its permanently deleted
-    public const MISSING_FILE_AWS_ERROR_CODES = ['NoSuchKey', 'AccessDenied'];
+    public const array MISSING_FILE_AWS_ERROR_CODES = ['NoSuchKey', 'AccessDenied'];
 
     /**
      * S3Storage constructor.
@@ -32,7 +31,7 @@ class S3Storage implements StorageInterface
      * https://github.com/jubos/fake-s3
      * https://github.com/jubos/fake-s3/wiki/Supported-Clients
      */
-    function __construct(
+    public function __construct(
         private readonly S3ClientInterface $s3Client,
         private readonly string $bucketName,
         private readonly LoggerInterface $logger
@@ -72,7 +71,7 @@ class S3Storage implements StorageInterface
     public function removeFromS3(string $key): array
     {
         if (empty($key)) {
-            throw new RuntimeException('Could not remove file: Document not specified');
+            throw new \RuntimeException('Could not remove file: Document not specified');
         } else {
             /*
              * ListObjectVersions is permitted by ListBucketVersions in IAM.
@@ -83,13 +82,13 @@ class S3Storage implements StorageInterface
             ]);
 
             if (!$objectVersions instanceof ResultInterface || !$objectVersions->hasKey('Versions')) {
-                throw new RuntimeException('Could not remove file: No results returned');
+                throw new \RuntimeException('Could not remove file: No results returned');
             } else {
                 $objectVersions = $objectVersions->toArray();
 
                 $objectsToDelete = $this->prepareObjectsToDelete($objectVersions);
                 if (empty($objectsToDelete)) {
-                    throw new RuntimeException('Could not remove file: No objects founds');
+                    throw new \RuntimeException('Could not remove file: No objects founds');
                 } else {
                     $s3Result = $this->s3Client->deleteObjects([
                         'Bucket' => $this->bucketName,
@@ -140,7 +139,7 @@ class S3Storage implements StorageInterface
         return $objectsToDelete;
     }
 
-    private function handleS3DeletionErrors(array $s3Result)
+    private function handleS3DeletionErrors(array $s3Result): void
     {
         if (array_key_exists('Errors', $s3Result) && count($s3Result['Errors']) > 0) {
             foreach ($s3Result['Errors'] as $s3Error) {
@@ -149,7 +148,7 @@ class S3Storage implements StorageInterface
                     $s3Error['VersionId'] . ', Code: ' . $s3Error['Code'] . ', Message: ' . $s3Error['Message']);
             }
             $this->log('error', 'Unable to remove key from S3: ' . json_encode($s3Result['Errors']));
-            throw new RuntimeException('Could not remove files: ' . json_encode($s3Result['Errors']));
+            throw new \RuntimeException('Could not remove files: ' . json_encode($s3Result['Errors']));
         }
     }
 
@@ -185,7 +184,7 @@ class S3Storage implements StorageInterface
      *
      * @throws \Exception
      */
-    public function appendTagset($key, $newTagset)
+    public function appendTagset($key, $newTagset): void
     {
         $this->log('info', "Appending Purge tag for $key to S3");
         if (empty($key)) {
@@ -227,7 +226,7 @@ class S3Storage implements StorageInterface
      * @param $level
      * @param $message
      */
-    private function log($level, $message)
+    private function log($level, $message): void
     {
         // echo $message."\n"; //enable for debugging reasons. Tail the log with log-level=info otherwise
 

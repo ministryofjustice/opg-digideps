@@ -1,249 +1,140 @@
 <?php
 
-namespace App\Entity\Report;
+declare(strict_types=1);
 
-use App\Entity\Ndr\Ndr;
-use App\Entity\SynchronisableInterface;
-use App\Entity\SynchronisableTrait;
-use App\Entity\Traits\CreationAudit;
-use App\Entity\User;
+namespace OPG\Digideps\Backend\Entity\Report;
+
+use Doctrine\ORM\Event\PreRemoveEventArgs;
+use Doctrine\ORM\Event\PreUpdateEventArgs;
+use OPG\Digideps\Backend\Entity\SynchronisableTrait;
+use OPG\Digideps\Backend\Entity\Traits\CreationAudit;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Repository\DocumentRepository;
+use OPG\Digideps\Backend\Entity\SynchronisableInterface;
+use OPG\Digideps\Backend\Repository\ReportSubmissionRepository;
 
-/**
- * Documents.
- *
- * @ORM\Table(name="document",
- *     indexes={
- *
- *     @ORM\Index(name="ix_document_report_id", columns={"report_id"}),
- *     @ORM\Index(name="ix_document_created_by", columns={"created_by"})
- *     })
- *
- * @ORM\Entity(repositoryClass="App\Repository\DocumentRepository")
- */
+#[ORM\Table(name: 'document')]
+#[ORM\Entity(repositoryClass: DocumentRepository::class), ORM\HasLifecycleCallbacks]
+#[ORM\Index(name: 'ix_document_report_id', columns: ['report_id'])]
+#[ORM\Index(name: 'ix_document_created_by', columns: ['created_by'])]
+#[ORM\Index(name: 'ix_document_report_id', columns: ['report_id'])]
+#[ORM\Index(name: 'ix_document_created_by', columns: ['created_by'])]
 class Document implements SynchronisableInterface
 {
     use CreationAudit;
     use SynchronisableTrait;
 
-    /**
-     * @var int
-     *
-     * @JMS\Type("integer")
-     *
-     * @JMS\Groups({"documents", "document-id"})
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="user_id_seq", allocationSize=1, initialValue=1)
-     */
-    private $id;
+    #[JMS\Type('integer')]
+    #[JMS\Groups(['documents', 'document-id'])]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'user_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"documents"})
-     *
-     * @ORM\Column(name="filename", type="string", length=255, nullable=false)
-     */
-    private $fileName;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['documents'])]
+    #[ORM\Column(name: 'filename', type: 'string', length: 255, nullable: false)]
+    private string $fileName;
 
     /**
      * Set to null when documents belong to a reportSubmission and documentsAvailable is set to false.
-     *
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"document-storage-reference", "documents"})
-     *
-     * @ORM\Column(name="storage_reference", type="string", length=512, nullable=true)
      */
-    private $storageReference;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['document-storage-reference', 'documents'])]
+    #[ORM\Column(name: 'storage_reference', type: 'string', length: 512, nullable: true)]
+    private ?string $storageReference = null;
 
-    /**
-     * @var bool
-     *
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"documents"})
-     *
-     * @ORM\Column(name="is_report_pdf", type="boolean", options={ "default": false}, nullable=false)
-     */
-    private $isReportPdf;
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['documents'])]
+    #[ORM\Column(name: 'is_report_pdf', type: 'boolean', nullable: false, options: ['default' => false])]
+    private bool $isReportPdf;
 
-    /**
-     * @var Report
-     *
-     * @JMS\Groups({"document-report"})
-     *
-     * @JMS\Type("App\Entity\Report\Report")
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Report\Report", inversedBy="documents")
-     *
-     * @ORM\JoinColumn(name="report_id", referencedColumnName="id", onDelete="CASCADE")
-     */
-    private $report;
+    #[JMS\Groups(['document-report'])]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\Report')]
+    #[ORM\JoinColumn(name: 'report_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\ManyToOne(targetEntity: Report::class, inversedBy: 'documents')]
+    private Report $report;
 
-    /**
-     * @var Ndr
-     *
-     * @JMS\Groups({"document-report"})
-     *
-     * @JMS\Type("App\Entity\Ndr\Ndr")
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Ndr\Ndr")
-     *
-     * @ORM\JoinColumn(name="ndr_id", referencedColumnName="id", onDelete="CASCADE")
-     */
-    private $ndr;
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\ReportSubmission')]
+    #[JMS\Groups(['document-report-submission'])]
+    #[ORM\JoinColumn(name: 'report_submission_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: ReportSubmission::class, cascade: ['persist'], inversedBy: 'documents')]
+    private ?ReportSubmission $reportSubmission = null;
 
-    /**
-     * @var ReportSubmission
-     *
-     * @JMS\Type("App\Entity\Report\ReportSubmission")
-     *
-     * @JMS\Groups({"document-report-submission"})
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Report\ReportSubmission", inversedBy="documents", cascade={"persist"})
-     *
-     * @ORM\JoinColumn(name="report_submission_id", referencedColumnName="id", onDelete="SET NULL")
-     */
-    private $reportSubmission;
+    #[JMS\Type('integer')]
+    #[JMS\Groups(['synchronisation'])]
+    #[ORM\Column(name: 'sync_attempts', type: 'integer', nullable: false, options: ['default' => 0])]
+    protected int $syncAttempts = 0;
 
-    /**
-     * @var int|null
-     *
-     * @JMS\Type("integer")
-     *
-     * @JMS\Groups({"synchronisation"})
-     *
-     * @ORM\Column(name="sync_attempts", type="integer", nullable=false, options={"default": 0})
-     */
-    protected $syncAttempts = 0;
-
-    /**
-     * Document constructor.
-     *
-     * Report is initially required, but will be set to null at submission time,
-     * and associated to a specific ReportSubmission instead
-     */
-    public function __construct($report)
+    public function __construct(Report $report, string $fileName)
     {
-        // TODO create ReportInterface class and use as type hinting
-        if ($report instanceof Report) {
-            $this->report = $report;
-        } elseif ($report instanceof Ndr) {
-            $this->ndr = $report;
-        }
+        $this->report = $report;
+        $this->fileName = $fileName;
         $this->isReportPdf = true;
     }
 
-    /**
-     * @return int
-     */
-    public function getId()
+    public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    /**
-     * @param int $id
-     *
-     * @return $this
-     */
-    public function setId($id)
+    public function setId(int $id): static
     {
-        $this->id = $id;
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getFileName()
+    public function getFileName(): string
     {
         return $this->fileName;
     }
 
-    /**
-     * @param string $fileName
-     *
-     * @return $this
-     */
-    public function setFileName($fileName)
+    public function setFileName(string $fileName): static
     {
         $this->fileName = $fileName;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getStorageReference()
+    public function getStorageReference(): ?string
     {
         return $this->storageReference;
     }
 
-    /**
-     * @param string $storageReference
-     *
-     * @return $this
-     */
-    public function setStorageReference($storageReference)
+    public function setStorageReference(?string $storageReference): static
     {
         $this->storageReference = $storageReference;
 
         return $this;
     }
 
-    /**
-     * @return Report
-     */
-    public function getReport()
+    public function getReport(): Report
     {
         return $this->report;
     }
 
-    /**
-     * @return Ndr
-     */
-    public function getNdr()
-    {
-        return $this->ndr;
-    }
-
-    /**
-     * @return $this
-     */
-    public function setReport(Report $report)
+    public function setReport(Report $report): static
     {
         $this->report = $report;
 
         return $this;
     }
 
-    /**
-     * @return ReportSubmission|null
-     */
-    public function getReportSubmission()
+    public function getReportSubmission(): ?ReportSubmission
     {
         return $this->reportSubmission;
     }
 
-    /**
-     * @return Document
-     */
-    public function setReportSubmission(ReportSubmission $reportSubmission)
+    public function setReportSubmission(ReportSubmission $reportSubmission): static
     {
         $this->reportSubmission = $reportSubmission;
         $reportSubmission->addDocument($this);
@@ -251,20 +142,12 @@ class Document implements SynchronisableInterface
         return $this;
     }
 
-    /**
-     * @return bool
-     */
-    public function isReportPdf()
+    public function isReportPdf(): bool
     {
         return $this->isReportPdf;
     }
 
-    /**
-     * @param bool $isReportPdf
-     *
-     * @return Document
-     */
-    public function setIsReportPdf($isReportPdf)
+    public function setIsReportPdf(bool $isReportPdf): static
     {
         $this->isReportPdf = $isReportPdf;
 
@@ -273,25 +156,21 @@ class Document implements SynchronisableInterface
 
     /**
      * Is document for OPG admin eyes only.
-     *
-     * @return bool
      */
-    public function isAdminDocument()
+    public function isAdminDocument(): bool
     {
         return $this->isReportPdf() || $this->isTransactionDocument();
     }
 
     /**
      * Is document a list of transaction document (admin only).
-     *
-     * @return bool|int
      */
-    private function isTransactionDocument()
+    private function isTransactionDocument(): bool
     {
-        return false !== strpos($this->getFileName(), 'DigiRepTransactions');
+        return str_contains($this->getFileName(), 'DigiRepTransactions');
     }
 
-    public function getSyncAttempts(): ?int
+    public function getSyncAttempts(): int
     {
         return $this->syncAttempts;
     }
@@ -304,5 +183,23 @@ class Document implements SynchronisableInterface
     public function resetSyncAttempts(): void
     {
         $this->syncAttempts = 0;
+    }
+
+    #[ORM\PreUpdate]
+    public function onPreUpdate(PreUpdateEventArgs $eventArgs): void
+    {
+        if ($this->getReportSubmission() !== null) {
+            /** @var ReportSubmissionRepository $reportSubmissionRepo */
+            $reportSubmissionRepo = $eventArgs->getObjectManager()->getRepository(ReportSubmission::class);
+            $reportSubmissionRepo->updateArchivedStatus($this->getReportSubmission());
+        }
+    }
+
+    #[ORM\PreRemove]
+    public function onPreRemove(PreRemoveEventArgs $_): void
+    {
+        if ($this->getReport()->getDocuments()->count() === 1) {
+            $this->getReport()->setWishToProvideDocumentation(null);
+        }
     }
 }

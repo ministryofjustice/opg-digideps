@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Service\File;
+namespace OPG\Digideps\Frontend\Service\File;
 
-use App\Entity\Report\Document;
-use App\Entity\Report\Report;
-use App\Entity\ReportInterface;
-use App\Exception\MimeTypeAndFileExtensionDoNotMatchException;
-use App\Service\Client\RestClient;
-use App\Service\File\Storage\StorageInterface;
-use App\Service\Time\DateTimeProvider;
+use OPG\Digideps\Frontend\Entity\Report\Document;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Exception\MimeTypeAndFileExtensionDoNotMatchException;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\File\Storage\StorageInterface;
+use OPG\Digideps\Frontend\Service\Time\DateTimeProvider;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class S3FileUploader
@@ -22,7 +21,6 @@ class S3FileUploader
         private DateTimeProvider $dateTimeProvider,
         private MimeTypeAndExtensionChecker $mimeTypeAndExtensionChecker,
         private ImageConvertor $imageConvertor,
-        private array $options = []
     ) {
     }
 
@@ -60,12 +58,14 @@ class S3FileUploader
 
     /**
      * Uploads a file into S3 + create and persist a Document entity using that reference.
-     *
-     * @return Document
      */
     public function uploadFileAndPersistDocument(
-        ReportInterface $report, string $body, string $fileName, bool $isReportPdf, bool $overwrite = false
-    ) {
+        Report $report,
+        string $body,
+        string $fileName,
+        bool $isReportPdf,
+        bool $overwrite = false
+    ): Document {
         $storageReference = sprintf(
             'dd_doc_%s_%s%s',
             $report->getId(),
@@ -76,17 +76,15 @@ class S3FileUploader
 
         $this->s3Storage->store($storageReference, $body);
 
-        $document = (new Document())
+        $document = new Document()
             ->setStorageReference($storageReference)
             ->setFileName($fileName)
             ->setIsReportPdf($isReportPdf);
 
-        $reportType = $report instanceof Report ? 'report' : 'ndr';
-
         if ($overwrite) {
-            $response = $this->persistDocumentOverwrite($reportType, intval($report->getId()), $document);
+            $response = $this->persistDocumentOverwrite(intval($report->getId()), $document);
         } else {
-            $response = $this->persistDocument($reportType, intval($report->getId()), $document);
+            $response = $this->persistDocument(intval($report->getId()), $document);
         }
 
         $document->setId($response['id'] ?? null);
@@ -94,14 +92,14 @@ class S3FileUploader
         return $document;
     }
 
-    private function persistDocument(string $reportType, int $reportId, Document $document)
+    private function persistDocument(int $reportId, Document $document)
     {
-        return $this->restClient->post("/document/{$reportType}/{$reportId}", $document, ['document']);
+        return $this->restClient->post("/document/report/$reportId", $document, ['document']);
     }
 
-    private function persistDocumentOverwrite(string $reportType, int $reportId, Document $document)
+    private function persistDocumentOverwrite(int $reportId, Document $document)
     {
-        return $this->restClient->post("/document/{$reportType}/{$reportId}/overwrite", $document, ['document']);
+        return $this->restClient->post("/document/report/$reportId/overwrite", $document, ['document']);
     }
 
     /**

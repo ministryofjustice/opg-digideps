@@ -1,74 +1,53 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\Decision;
-use App\Entity\Report\Report;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Report\Decision;
 
 trait DecisionTrait
 {
     /**
-     * @var Decision[]
-     *
-     * @JMS\Groups({"decision"})
-     *
-     * @JMS\Type("ArrayCollection<App\Entity\Report\Decision>")
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\Decision", mappedBy="report", cascade={"persist", "remove"})
+     * @var Collection<int, Decision>
      */
-    private $decisions;
+    #[JMS\Groups(['decision'])]
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\Decision>')]
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: Decision::class, cascade: ['persist', 'remove'])]
+    private Collection $decisions;
 
     /**
-     * @var string deputy reason for not having decision. Required if no decisions are added
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report","decision"})
-     *
-     * @ORM\Column(name="reason_for_no_decisions", type="text", nullable=true)
-     **/
-    private $reasonForNoDecisions;
+     * Deputy reason for not having decision. Required if no decisions are added.
+     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report', 'decision'])]
+    #[ORM\Column(name: 'reason_for_no_decisions', type: 'text', nullable: true)]
+    private ?string $reasonForNoDecisions = null;
 
     /**
-     * Get decisions.
-     *
-     * @return \Doctrine\Common\Collections\Collection
+     * @return Collection<int, Decision>
      */
-    public function getDecisions()
+    public function getDecisions(): Collection
     {
         return $this->decisions;
     }
 
-    /**
-     * Add decisions.
-     *
-     * @return Report
-     */
-    public function addDecision(Decision $decision)
+    public function addDecision(Decision $decision): static
     {
         $this->decisions[] = $decision;
 
         return $this;
     }
 
-    /**
-     * Remove decisions.
-     */
-    public function removeDecision(Decision $decision)
+    public function removeDecision(Decision $decision): void
     {
         $this->decisions->removeElement($decision);
     }
 
-    /**
-     * Set reasonForNoDecisions.
-     *
-     * @param string $reasonForNoDecisions
-     *
-     * @return Report
-     **/
-    public function setReasonForNoDecisions($reasonForNoDecisions)
+    public function setReasonForNoDecisions(?string $reasonForNoDecisions): static
     {
         if (is_string($reasonForNoDecisions)) {
             $this->reasonForNoDecisions = trim($reasonForNoDecisions, " \n");
@@ -79,12 +58,7 @@ trait DecisionTrait
         return $this;
     }
 
-    /**
-     * Get ReasonForNoDecisions.
-     *
-     * @return string
-     */
-    public function getReasonForNoDecisions()
+    public function getReasonForNoDecisions(): ?string
     {
         return $this->reasonForNoDecisions;
     }

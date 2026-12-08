@@ -5,9 +5,10 @@ data "aws_kms_alias" "source_default_key" {
 
 // CREATE BACKUP ROLE USED FOR LOCAL AND CROSS ACCOUNT REPLICATION
 resource "aws_iam_role" "backup_role" {
-  name               = "digideps-backup-role.${local.environment}"
-  description        = "IAM Role for s3 replication in ${local.environment}"
-  assume_role_policy = data.aws_iam_policy_document.backup_role_policy.json
+  name                 = "digideps-backup-role.${local.environment}"
+  permissions_boundary = data.aws_iam_policy.default_boundary.arn
+  description          = "IAM Role for s3 replication in ${local.environment}"
+  assume_role_policy   = data.aws_iam_policy_document.backup_role_policy.json
 }
 
 // CREATE INSTANCE PROFILE
@@ -93,12 +94,12 @@ data "aws_iam_policy_document" "replication_policy" {
       test     = "StringLikeIfExists"
       variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
       values = [
-        "arn:aws:kms:eu-west-1:${local.backup_account_id}:key/${var.account.s3_backup_kms_arn}"
+        "arn:aws:kms:eu-west-1:${local.backup_account_id}:key/${var.account.s3.backup_kms_arn}"
       ]
     }
     #trivy:ignore:avd-aws-0057 - Not overly permissive
     resources = [
-      "arn:aws:s3:::${var.account.name}.backup.digideps.opg.service.justice.gov.uk/*",
+      "arn:aws:s3:::${var.account.environment.name}.backup.digideps.opg.service.justice.gov.uk/*",
       "${local.replication_bucket}/*"
     ]
   }
@@ -155,10 +156,10 @@ data "aws_iam_policy_document" "replication_policy" {
       variable = "kms:EncryptionContext:aws:s3:arn"
 
       values = [
-        "arn:aws:s3:::${var.account.name}.backup.digideps.opg.service.justice.gov.uk/*",
+        "arn:aws:s3:::${var.account.environment.name}.backup.digideps.opg.service.justice.gov.uk/*",
       ]
     }
 
-    resources = ["arn:aws:kms:eu-west-1:${local.backup_account_id}:key/${var.account.s3_backup_kms_arn}"]
+    resources = ["arn:aws:kms:eu-west-1:${local.backup_account_id}:key/${var.account.s3.backup_kms_arn}"]
   }
 }

@@ -1,18 +1,16 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Backend\Service;
 
-use App\Entity\CourtOrder;
-use App\Entity\Deputy;
-use App\Entity\PreRegistration;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\Model\Hydrator;
-use App\Repository\CourtOrderRepository;
-use App\Repository\DeputyRepository;
-use Doctrine\DBAL\Exception;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\Organisation;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\CourtOrderRepository;
+use OPG\Digideps\Backend\Repository\DeputyRepository;
+use OPG\Digideps\Backend\Repository\OrganisationRepository;
+use OPG\Digideps\Backend\Utility\Query\Hydrator;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Log\LoggerInterface;
 
 class DeputyService
 {
@@ -26,11 +24,17 @@ class DeputyService
     /**
      * Adds a new deputy to the database if it doesn't already exist, or retrieve any existing one.
      * $userForDeputy becomes the user associated with the deputy if there is no existing deputy.
+     * Or if there is an existing deputy, and it has no user, then $userForDeputy will be set as the user for the existing deputy.
      */
     public function getOrAddDeputy(Deputy $deputyToAdd, User $userForDeputy): Deputy
     {
         $existingDeputy = $this->deputyRepository->findOneBy(['deputyUid' => $deputyToAdd->getDeputyUid()]);
         if ($existingDeputy) {
+            if ($existingDeputy->getUser() === null) {
+                $existingDeputy->setUser($userForDeputy);
+                $this->em->persist($existingDeputy);
+                $this->em->flush();
+            }
             return $existingDeputy;
         }
 
@@ -43,8 +47,28 @@ class DeputyService
 
     public function populateDeputy(array $data, ?Deputy $deputy = null): Deputy
     {
+        $deputyUid = $data['deputy_uid'] ?? null;
+        $deputyType = null;
+
+
+        if (array_key_exists('role_name', $data) && !empty($data['role_name'])) {
+            if (str_contains($data['role_name'], 'LAY')) {
+                $deputyType = DeputyType::LAY;
+            } elseif (str_contains($data['role_name'], 'PROF')) {
+                $deputyType = DeputyType::PRO;
+            } elseif (str_contains($data['role_name'], 'PA')) {
+                $deputyType = DeputyType::PA;
+            }
+        }
+
+
         if (is_null($deputy)) {
-            $deputy = new Deputy();
+            $deputy = new Deputy(
+                $deputyUid,
+                $deputyType ?? DeputyType::LAY,
+                $data['firstname'],
+                $data['lastname']
+            );
         }
 
         Hydrator::hydrateEntityWithArrayData($deputy, $data, [
@@ -61,34 +85,44 @@ class DeputyService
             'phone_main' => 'setPhoneMain',
         ]);
 
-        if (array_key_exists('email', $data) && !empty($data['email'])) {
-            $deputy->setEmail1($data['email']);
+        if (array_key_exists('email', $data)) {
+            $email = $data['email'];
+            if (is_string($email) && $email !== '') {
+                $deputy->setEmail1($email);
+                /**
+                 * @var OrganisationRepository $repository
+                 */
+                $repository = $this->em->getRepository(Organisation::class);
+                $deputy->setOrganisation($repository->findByEmailIdentifier($email));
+            }
         }
 
-        if (array_key_exists('deputy_uid', $data) && !empty($data['deputy_uid'])) {
-            $deputy->setDeputyUid($data['deputy_uid']);
+        if ($deputyUid !== null) {
+            $deputy->setDeputyUid($deputyUid);
+        }
+
+        if ($deputyType !== null) {
+            $deputy->setDeputyType($deputyType);
         }
 
         return $deputy;
     }
 
-    public function createDeputyFromPreRegistration(?PreRegistration $preReg, array $data = []): ?Deputy
+    public function createDeputyFromUser(User $user): Deputy
     {
-        if (is_null($preReg)) {
-            return null;
-        }
-
-        $data = array_merge($data, [
-            'firstname' => $preReg->getDeputyFirstname(),
-            'lastname' => $preReg->getDeputySurname(),
-            'address1' => $preReg->getDeputyAddress1(),
-            'address2' => $preReg->getDeputyAddress2(),
-            'address3' => $preReg->getDeputyAddress3(),
-            'address4' => $preReg->getDeputyAddress4(),
-            'address5' => $preReg->getDeputyAddress5(),
-            'address_postcode' => $preReg->getDeputyPostcode(),
-            'deputy_uid' => $preReg->getDeputyUid(),
-        ]);
+        $data = [
+            'firstname' => $user->getFirstname(),
+            'lastname' => $user->getLastname(),
+            'address1' => $user->getAddress1(),
+            'address2' => $user->getAddress2(),
+            'address3' => $user->getAddress3(),
+            'address4' => $user->getAddress4(),
+            'address5' => $user->getAddress5(),
+            'address_postcode' => $user->getAddressPostcode(),
+            'deputy_uid' => $user->getDeputyUid(),
+            'email' => $user->getEmail(),
+            'role_name' => $user->getRoleName(),
+        ];
 
         return $this->populateDeputy($data);
     }

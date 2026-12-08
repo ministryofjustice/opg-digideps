@@ -47,8 +47,6 @@ case "$INTEGRATION_SELECTION" in
     # IMPORTANT: these tests are order dependent, so don't rearrange them or try to run them as an aggregate
     printf '\n Running DBAL Suite \n\n'
     php vendor/bin/phpunit --debug -c tests/Integration tests/Integration/DBAL/ --coverage-php tests/coverage/DBAL.cov
-    printf '\n Running Controller-Ndr Suite \n\n'
-    php vendor/bin/phpunit -c tests/Integration tests/Integration/Controller-Ndr/ --coverage-php tests/coverage/Controller-Ndr.cov
     printf '\n Running Entity Suite \n\n'
     php vendor/bin/phpunit -c tests/Integration tests/Integration/Entity/ --coverage-php tests/coverage/Entity.cov
     printf '\n Running Command Suite \n\n'
@@ -63,6 +61,8 @@ case "$INTEGRATION_SELECTION" in
     php vendor/bin/phpunit -c tests/Integration tests/Integration/Model/ --coverage-php tests/coverage/Model.cov
     printf '\n Running Service Suite \n\n'
     php vendor/bin/phpunit -c tests/Integration tests/Integration/Service/ --coverage-php tests/coverage/Service.cov
+    printf '\n Running Factory Suite \n\n'
+    php vendor/bin/phpunit -c tests/Integration tests/Integration/Factory/ --coverage-php tests/coverage/Factory.cov
     ;;
   selection-all)
     # selection-1
@@ -76,8 +76,6 @@ case "$INTEGRATION_SELECTION" in
     # selection-3
     printf '\n Running DBAL Suite \n\n'
     php vendor/bin/phpunit --debug -c tests/Integration tests/Integration/DBAL/ --coverage-php tests/coverage/DBAL.cov
-    printf '\n Running Controller-Ndr Suite \n\n'
-    php vendor/bin/phpunit -c tests/Integration tests/Integration/Controller-Ndr/ --coverage-php tests/coverage/Controller-Ndr.cov
     printf '\n Running Entity Suite \n\n'
     php vendor/bin/phpunit -c tests/Integration tests/Integration/Entity/ --coverage-php tests/coverage/Entity.cov
     printf '\n Running Command Suite \n\n'
@@ -92,6 +90,9 @@ case "$INTEGRATION_SELECTION" in
     php vendor/bin/phpunit -c tests/Integration tests/Integration/Model/ --coverage-php tests/coverage/Model.cov
     printf '\n Running Service Suite \n\n'
     php vendor/bin/phpunit -c tests/Integration tests/Integration/Service/ --coverage-php tests/coverage/Service.cov
+    printf '\n Running Factory Suite \n\n'
+    php vendor/bin/phpunit -c tests/Integration tests/Integration/Factory/ --coverage-php tests/coverage/Factory.cov
+
     # generate HTML coverage report
     php -d memory_limit=256M vendor/phpunit/phpcov/phpcov merge --html "./build/coverage-api" "./tests/coverage"
     ;;

@@ -1,10 +1,7 @@
 <?php
 
-namespace App\Entity;
+namespace OPG\Digideps\Frontend\Entity;
 
-/**
- * Common functionalities among Report and NDR.
- */
 interface BankAccountInterface
 {
     public function getNameOneLine();

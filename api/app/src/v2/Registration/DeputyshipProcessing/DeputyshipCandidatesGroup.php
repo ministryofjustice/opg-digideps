@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\v2\Registration\DeputyshipProcessing;
+namespace OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing;
 
-use App\v2\Registration\Enum\DeputyshipCandidateAction;
+use OPG\Digideps\Backend\v2\Registration\Enum\DeputyshipCandidateAction;
 
 /**
  * A sorted group of StagingDeputyshipCandidates, represented as arrays, which can be converted into appropriate
@@ -29,8 +29,8 @@ class DeputyshipCandidatesGroup implements \IteratorAggregate
     public array $updates = [];
 
     /**
-     * If group is invalid (i.e. has multiple order UIDs) this returns null, as a candidate group
-     * cannot be created.
+     * If the group has multiple order UIDs or an InsertOrderDeputy candidate without a deputy ID,
+     * this returns null, as a candidate group cannot be created.
      *
      * @param array<array<string, mixed>> $candidatesList List of candidates represented as arrays
      */
@@ -44,7 +44,7 @@ class DeputyshipCandidatesGroup implements \IteratorAggregate
 
         $group->orderUid = $orderUid;
 
-        /** @var array<string, mixed> $candidate */
+        /** @var array<string, int|string|null> $candidate */
         foreach ($candidatesList as $candidate) {
             if ($candidate['orderUid'] !== $orderUid) {
                 return null;
@@ -55,10 +55,27 @@ class DeputyshipCandidatesGroup implements \IteratorAggregate
                     $group->insertOrder = $candidate;
                     break;
                 case DeputyshipCandidateAction::InsertOrderReport:
+                    $reportId = $candidate['reportId'] ?? null;
+                    if ($reportId !== null) {
+                        $group->insertOthers[(string)$reportId] ??= $candidate;
+                    }
+                    break;
                 case DeputyshipCandidateAction::InsertOrderDeputy:
-                    $group->insertOthers[] = $candidate;
+                    $deputyId = $candidate['deputyId'] ?? null;
+                    if ($deputyId === null) {
+                        return null;
+                    }
+                    $group->insertOthers[(string)$deputyId] ??= $candidate;
+                    if ($candidate['deputyStatusOnOrder'] ?? false) {
+                        $group->insertOthers[(string)$deputyId]['deputyStatusOnOrder'] = true;
+                    }
                     break;
                 case DeputyshipCandidateAction::UpdateDeputyStatus:
+                    $group->updates[(string)$candidate['deputyId']] ??= $candidate;
+                    if ($candidate['deputyStatusOnOrder'] ?? false) {
+                        $group->updates[(string)$candidate['deputyId']]['deputyStatusOnOrder'] = true;
+                    }
+                    break;
                 case DeputyshipCandidateAction::UpdateOrderStatus:
                     $group->updates[] = $candidate;
                     break;

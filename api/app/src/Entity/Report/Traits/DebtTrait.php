@@ -1,93 +1,71 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\Debt;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
+use Doctrine\Common\Collections\Collection;
+use OPG\Digideps\Backend\Entity\Report\Debt;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
 
 trait DebtTrait
 {
     /**
-     * @var Debt[]
-     *
-     * @JMS\Groups({"debt"})
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\Debt", mappedBy="report", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"id" = "ASC"})
+     * @var Collection<int, Debt>
      */
-    private $debts;
+    #[JMS\Groups(['debt'])]
+    #[ORM\OneToMany(targetEntity: Debt::class, mappedBy: 'report', cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $debts;
 
     /**
-     * @var string yes|no|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"debt"})
-     *
-     * @ORM\Column(name="has_debts", type="string", length=5, nullable=true)
-     *
-     * @var string
+     * yes|no|null
      */
-    private $hasDebts;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['debt'])]
+    #[ORM\Column(name: 'has_debts', type: 'string', length: 5, nullable: true)]
+    private ?string $hasDebts = null;
+
+    #[JMS\Type('string')]
+    #[JMS\Groups(['debt-management'])]
+    #[ORM\Column(name: 'debt_management', type: 'text', nullable: true)]
+    private ?string $debtManagement = null;
 
     /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"debt-management"})
-     *
-     * @ORM\Column( name="debt_management", type="text", nullable=true)
+     * @param Collection<int, Debt> $debts
      */
-    private $debtManagement;
-
-    /**
-     * @param mixed $debts
-     */
-    public function setDebts($debts)
+    public function setDebts(Collection $debts): void
     {
         $this->debts = $debts;
     }
 
     /**
-     * @return Debt[]
+     * @return Collection<int, Debt>
      */
-    public function getDebts()
+    public function getDebts(): Collection
     {
         return $this->debts;
     }
 
-    /**
-     * @return string
-     */
-    public function getDebtManagement()
+    public function getDebtManagement(): ?string
     {
         return $this->debtManagement;
     }
 
-    /**
-     * @param string $debtManagement
-     */
-    public function setDebtManagement($debtManagement)
+    public function setDebtManagement(?string $debtManagement): void
     {
         $this->debtManagement = $debtManagement;
     }
 
-    /**
-     * @param string $typeId
-     *
-     * @return Debt
-     */
-    public function getDebtByTypeId($typeId)
+    public function getDebtByTypeId(string $typeId): ?Debt
     {
-        return $this->getDebts()->filter(function (Debt $debt) use ($typeId) {
-            return $debt->getDebtTypeId() == $typeId;
-        })->first();
+        return $this->getDebts()->filter(function (Debt $debt) use ($typeId): bool {
+            return $debt->getDebtTypeId() === $typeId;
+        })->first() ?: null;
     }
 
-    public function addDebt(Debt $debt)
+    public function addDebt(Debt $debt): static
     {
         if (!$this->debts->contains($debt)) {
             $this->debts->add($debt);
@@ -96,54 +74,37 @@ trait DebtTrait
         return $this;
     }
 
-    /**
-     * Get debts total value.
-     *
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\SerializedName("debts_total_amount")
-     *
-     * @JMS\Groups({"debt"})
-     *
-     * @return float
-     */
-    public function getDebtsTotalAmount()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('double')]
+    #[JMS\SerializedName('debts_total_amount')]
+    #[JMS\Groups(['debt'])]
+    public function getDebtsTotalAmount(): float
     {
-        $ret = 0;
+        $ret = 0.0;
         foreach ($this->getDebts() as $debt) {
-            $ret += $debt->getAmount();
+            $ret += (float)$debt->getAmount();
         }
 
         return $ret;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getHasDebts()
+    public function getHasDebts(): ?string
     {
         return $this->hasDebts;
     }
 
-    /**
-     * @param mixed $hasDebts
-     */
-    public function setHasDebts($hasDebts)
+    public function setHasDebts(?string $hasDebts): void
     {
         $this->hasDebts = $hasDebts;
     }
 
     /**
-     * @return Debt[]
+     * @return Collection<int, Debt>
      */
-    public function getDebtsWithValidAmount()
+    public function getDebtsWithValidAmount(): Collection
     {
-        $debtsWithAValidAmount = $this->getDebts()->filter(function ($debt) {
+        return $this->getDebts()->filter(function ($debt): bool {
             return !empty($debt->getAmount());
         });
-
-        return $debtsWithAValidAmount;
     }
 }

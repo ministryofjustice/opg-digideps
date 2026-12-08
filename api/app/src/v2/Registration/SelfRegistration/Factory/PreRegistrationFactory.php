@@ -1,9 +1,11 @@
 <?php
 
-namespace App\v2\Registration\SelfRegistration\Factory;
+declare(strict_types=1);
 
-use App\Entity\PreRegistration;
-use App\v2\Registration\DTO\LayDeputyshipDto;
+namespace OPG\Digideps\Backend\v2\Registration\SelfRegistration\Factory;
+
+use OPG\Digideps\Backend\Entity\PreRegistration;
+use OPG\Digideps\Backend\v2\Registration\DTO\LayDeputyshipDto;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class PreRegistrationFactory
@@ -12,10 +14,7 @@ class PreRegistrationFactory
     {
     }
 
-    /**
-     * @return PreRegistration
-     */
-    public function createFromDto(LayDeputyshipDto $dto)
+    public function createFromDto(LayDeputyshipDto $dto): PreRegistration
     {
         $entity = new PreRegistration($this->convertDtoToArray($dto));
 
@@ -46,7 +45,6 @@ class PreRegistrationFactory
             'DeputyAddress5' => $dto->getDeputyAddress5(),
             'DeputyPostcode' => trim($dto->getDeputyPostcode()),
             'ReportType' => $dto->getTypeOfReport(),
-            'NDR' => $dto->isNdrEnabled() ? 'yes' : 'no',
             'MadeDate' => $dto->getOrderDate()->format('Y-m-d'),
             'OrderType' => $dto->getOrderType(),
             'CoDeputy' => $dto->getIsCoDeputy() ? 'yes' : 'no',
@@ -59,7 +57,7 @@ class PreRegistrationFactory
         $errors = $this->validator->validate($entity);
 
         if (count($errors) > 0) {
-            throw new PreRegistrationCreationException(str_replace('Object(App\Entity\PreRegistration).', '', (string) $errors));
+            throw new PreRegistrationCreationException(str_replace('Object(OPG\Digideps\Backend\Entity\PreRegistration).', '', (string) $errors));
         }
     }
 }

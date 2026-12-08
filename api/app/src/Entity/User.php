@@ -1,76 +1,80 @@
 <?php
 
-namespace App\Entity;
+declare(strict_types=1);
 
-use App\Entity\Report\Report;
-use App\Entity\Traits\AddressTrait;
-use App\Entity\Traits\CreateUpdateTimestamps;
-use App\Entity\UserResearch\UserResearchResponse;
-use App\Model\Hydrator;
-use DateTime;
+namespace OPG\Digideps\Backend\Entity;
+
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
-use Random\RandomException;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Traits\AddressTrait;
+use OPG\Digideps\Backend\Entity\Traits\CreateUpdateTimestamps;
+use OPG\Digideps\Backend\Entity\UserResearch\UserResearchResponse;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\Utility\Query\Hydrator;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
-/**
- * Users.
- *
- * @ORM\Table(name="dd_user", indexes={
- *     @ORM\Index(name="created_by_idx", columns={"created_by_id"})
- * })
- *
- * @ORM\Entity(repositoryClass="App\Repository\UserRepository")
- *
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\Table(name: 'dd_user')]
+#[ORM\Index(columns: ['created_by_id'], name: 'created_by_idx')]
+#[ORM\Entity(repositoryClass: UserRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     use CreateUpdateTimestamps;
     use AddressTrait;
 
-    public const ACTIVATE_TOKEN_EXPIRE_HOURS = 48;
+    public const int ACTIVATE_TOKEN_EXPIRE_HOURS = 48;
 
-    public const ROLE_ADMIN = 'ROLE_ADMIN';
-    public const ROLE_ADMIN_MANAGER = 'ROLE_ADMIN_MANAGER';
-    public const ROLE_SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
+    public const string ROLE_ADMIN = 'ROLE_ADMIN';
+    public const string ROLE_ADMIN_MANAGER = 'ROLE_ADMIN_MANAGER';
+    public const string ROLE_SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
 
-    public const ROLE_DEPUTY = 'ROLE_DEPUTY';
-    public const ROLE_LAY_DEPUTY = 'ROLE_LAY_DEPUTY';
-    public const ROLE_AD = 'ROLE_AD';
+    public const string ROLE_DEPUTY = 'ROLE_DEPUTY';
+    public const string ROLE_LAY_DEPUTY = 'ROLE_LAY_DEPUTY';
 
-    public const ROLE_ORG_NAMED = 'ROLE_ORG_NAMED';
-    public const ROLE_ORG_ADMIN = 'ROLE_ORG_ADMIN';
-    public const ROLE_ORG_TEAM_MEMBER = 'ROLE_ORG_TEAM_MEMBER';
+    public const string ROLE_ORG_NAMED = 'ROLE_ORG_NAMED';
+    public const string ROLE_ORG_ADMIN = 'ROLE_ORG_ADMIN';
+    public const string ROLE_ORG_TEAM_MEMBER = 'ROLE_ORG_TEAM_MEMBER';
 
-    public const ROLE_PA = 'ROLE_PA';
-    public const ROLE_PA_NAMED = 'ROLE_PA_NAMED';
-    public const ROLE_PA_ADMIN = 'ROLE_PA_ADMIN';
-    public const ROLE_PA_TEAM_MEMBER = 'ROLE_PA_TEAM_MEMBER';
+    public const string ROLE_PA = 'ROLE_PA';
+    public const string ROLE_PA_NAMED = 'ROLE_PA_NAMED';
+    public const string ROLE_PA_ADMIN = 'ROLE_PA_ADMIN';
+    public const string ROLE_PA_TEAM_MEMBER = 'ROLE_PA_TEAM_MEMBER';
 
-    public const ROLE_PROF = 'ROLE_PROF';
-    public const ROLE_PROF_NAMED = 'ROLE_PROF_NAMED';
-    public const ROLE_PROF_ADMIN = 'ROLE_PROF_ADMIN';
-    public const ROLE_PROF_TEAM_MEMBER = 'ROLE_PROF_TEAM_MEMBER';
+    public const string ROLE_PROF = 'ROLE_PROF';
+    public const string ROLE_PROF_NAMED = 'ROLE_PROF_NAMED';
+    public const string ROLE_PROF_ADMIN = 'ROLE_PROF_ADMIN';
+    public const string ROLE_PROF_TEAM_MEMBER = 'ROLE_PROF_TEAM_MEMBER';
 
-    public const TYPE_LAY = 'LAY';
-    public const TYPE_PA = 'PA';
-    public const TYPE_PROF = 'PROF';
+    public const string TYPE_LAY = 'LAY';
+    public const string TYPE_PA = 'PA';
+    public const string TYPE_PROF = 'PROF';
 
-    public static $adminRoles = [
+    /**
+     * @var array<string> $adminRoles
+     */
+    public static array $adminRoles = [
         self::ROLE_ADMIN,
         self::ROLE_SUPER_ADMIN,
         self::ROLE_ADMIN_MANAGER,
     ];
 
+    /**
+     * @var array<string> $caseManagerRoles
+     */
     public static array $caseManagerRoles = [
         self::ROLE_ADMIN,
         self::ROLE_ADMIN_MANAGER,
     ];
 
-    public static $orgRoles = [
+    /**
+     * @var array<string> $orgRoles
+     */
+    public static array $orgRoles = [
         self::ROLE_PA,
         self::ROLE_PA_NAMED,
         self::ROLE_PA_ADMIN,
@@ -84,464 +88,242 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         self::ROLE_ORG_TEAM_MEMBER,
     ];
 
-    public static $depTypeIdToRealm = [
-        // PA
-        23 => PreRegistration::REALM_PA,
-        // PROFESSIONAL
-        21 => PreRegistration::REALM_PROF,
-        26 => PreRegistration::REALM_PROF,
-        63 => PreRegistration::REALM_PROF,
-        22 => PreRegistration::REALM_PROF,
-        24 => PreRegistration::REALM_PROF,
-        25 => PreRegistration::REALM_PROF,
-        27 => PreRegistration::REALM_PROF,
-        29 => PreRegistration::REALM_PROF,
-        50 => PreRegistration::REALM_PROF,
-    ];
+    public const string SELF_REGISTER = 'SELF_REGISTER';
+    public const string ADMIN_INVITE = 'ADMIN_INVITE';
+    public const string ORG_ADMIN_INVITE = 'ORG_ADMIN_INVITE';
+    public const string CO_DEPUTY_INVITE = 'CO_DEPUTY_INVITE';
+    public const string UNKNOWN_REGISTRATION_ROUTE = 'UNKNOWN';
+    public const string ACCOUNT_REQUEST = 'ACCOUNT_REQUEST';
 
-    public const SELF_REGISTER = 'SELF_REGISTER';
-    public const ADMIN_INVITE = 'ADMIN_INVITE';
-    public const ORG_ADMIN_INVITE = 'ORG_ADMIN_INVITE';
-    public const CO_DEPUTY_INVITE = 'CO_DEPUTY_INVITE';
-    public const UNKNOWN_REGISTRATION_ROUTE = 'UNKNOWN';
-
-    /**
-     * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="user_id_seq", allocationSize=1, initialValue=1)
-     */
     #[JMS\Type('integer')]
     #[JMS\Groups(['user', 'report-submitted-by', 'user-id', 'user-list'])]
-    private $id;
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'user_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
 
     /**
-     * @ORM\ManyToMany(targetEntity="App\Entity\Client", mappedBy="users", cascade={"persist"}, fetch="EXTRA_LAZY")
+     * @var Collection<int, Client> $clients
      */
     #[JMS\Groups(['user-clients'])]
-    #[JMS\Type('ArrayCollection<App\Entity\Client>')]
-    private $clients;
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Client>')]
+    #[ORM\ManyToMany(targetEntity: Client::class, mappedBy: 'users', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
+    private Collection $clients;
 
     /**
-     * @ORM\ManyToMany(targetEntity="App\Entity\Organisation", mappedBy="users", fetch="EXTRA_LAZY")
-     *
-     * @var ArrayCollection
+     * @var Collection<int, Organisation> $organisations
      */
-    #[JMS\Type('ArrayCollection<App\Entity\Organisation>')]
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Organisation>')]
     #[JMS\Groups(['user-organisations'])]
     #[JMS\Accessor(getter: 'getOrganisations')]
-    private $organisations;
+    #[ORM\ManyToMany(targetEntity: Organisation::class, mappedBy: 'users', fetch: 'EXTRA_LAZY')]
+    private Collection $organisations;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="firstname", type="string", length=100, nullable=false)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['user', 'report-submitted-by', 'user-name', 'user-list'])]
-    private $firstname;
+    #[ORM\Column(name: 'firstname', type: 'string', length: 100, nullable: false)]
+    private string $firstname;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="lastname", type="string", length=100, nullable=false)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['user', 'report-submitted-by', 'user-name', 'user-list'])]
-    private $lastname;
+    #[ORM\Column(name: 'lastname', type: 'string', length: 100, nullable: false)]
+    private string $lastname;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="password", type="string", length=100, nullable=false)
-     */
     #[JMS\Groups(['user-login'])]
     #[JMS\Exclude]
-    private $password;
+    #[ORM\Column(name: 'password', type: 'string', length: 100, nullable: true)]
+    private ?string $password = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="email", type="string", length=60, nullable=false, unique=true)
-     */
     #[JMS\Groups(['user', 'report-submitted-by', 'user-email', 'user-list'])]
     #[JMS\Type('string')]
-    private $email;
+    #[ORM\Column(name: 'email', type: 'string', length: 60, unique: true, nullable: false)]
+    private string $email;
 
-    /**
-     * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=true, options = { "default": false })
-     */
     #[JMS\Type('boolean')]
     #[JMS\Groups(['user', 'user-list'])]
-    private $active;
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: true, options: ['default' => false])]
+    private ?bool $active = false;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="salt", type="string", length=100, nullable=true)
-     */
-    private $salt;
+    #[ORM\Column(name: 'salt', type: 'string', length: 100, nullable: true)]
+    private ?string $salt = null;
 
-    /**
-     * @var \DateTime
-     *
-     * @ORM\Column(name="registration_date", type="datetime", nullable=true)
-     */
     #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
     #[JMS\Groups(['user'])]
-    private $registrationDate;
+    #[ORM\Column(name: 'registration_date', type: 'datetime', nullable: true)]
+    private ?\DateTime $registrationDate = null;
 
-    /**
-     * @ORM\Column(name="registration_token", type="string", length=100, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['user'])]
-    private ?string $registrationToken;
+    #[ORM\Column(name: 'registration_token', type: 'string', length: 100, nullable: true)]
+    private ?string $registrationToken = null;
 
-    /**
-     * @var \DateTime
-     *
-     * @ORM\Column(name="token_date", type="datetime", nullable=true)
-     */
     #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
     #[JMS\Groups(['user'])]
-    private $tokenDate;
+    #[ORM\Column(name: 'token_date', type: 'datetime', nullable: true)]
+    private ?\DateTime $tokenDate = null;
 
     /**
-     * @var string ROLE_
-     *             see roles in Role class
-     *
-     * @ORM\Column(name="role_name", type="string", length=50, nullable=true)
+     * @var null|string $roleName ROLE_: see roles in Role class
      */
     #[JMS\Type('string')]
     #[JMS\Groups(['user', 'report-submitted-by', 'user-rolename', 'user-list', 'team-users'])]
-    private $roleName;
+    #[ORM\Column(name: 'role_name', type: 'string', length: 50, nullable: true)]
+    private ?string $roleName = null;
 
-    /**
-     * This id is supplied to GA for UserID tracking. It is an md5 of the user id,
-     * does not get stored in the database.
-     *
-     * @var string
-     */
-    #[JMS\Type('string')]
-    #[JMS\Groups(['user'])]
-    private $gaTrackingId;
-
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="phone_main", type="string", length=20, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['user', 'report-submitted-by', 'user-list', 'user-phone-main'])]
-    private $phoneMain;
+    #[ORM\Column(name: 'phone_main', type: 'string', length: 20, nullable: true)]
+    private ?string $phoneMain = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="phone_alternative", type="string", length=20, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['user', 'report-submitted-by'])]
-    private $phoneAlternative;
+    #[ORM\Column(name: 'phone_alternative', type: 'string', length: 20, nullable: true)]
+    private ?string $phoneAlternative = null;
 
-    /**
-     * @var \DateTime
-     *
-     * @ORM\Column(name="last_logged_in", type="datetime", nullable=true)
-     */
     #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
     #[JMS\Groups(['user'])]
-    private $lastLoggedIn;
+    #[ORM\Column(name: 'last_logged_in', type: 'datetime', nullable: true)]
+    private ?\DateTime $lastLoggedIn = null;
 
-    /**
-     * @ORM\Column(name="deputy_uid", type="bigint", nullable=true)
-     */
     #[JMS\Type('integer')]
     #[JMS\Groups(['user'])]
+    #[ORM\Column(name: 'deputy_uid', type: 'bigint', unique: true, nullable: true)]
     private ?int $deputyUid = null;
 
-    /**
-     * @var bool
-     *
-     * @ORM\Column(name="odr_enabled", type="boolean", nullable=true, options = { "default": false })
-     */
-    #[JMS\Type('boolean')]
-    #[JMS\Groups(['user', 'user-login'])]
-    private $ndrEnabled;
-
-    /**
-     * @var bool
-     *
-     * @ORM\Column(name="ad_managed", type="boolean", nullable=true, options = { "default": false })
-     */
-    #[JMS\Type('boolean')]
-    #[JMS\Groups(['user'])]
-    private $adManaged;
-
-    /**
-     * @ORM\Column(name="job_title", type="string", length=150, nullable=true)
-     *
-     * @var string
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['user', 'user-list'])]
-    private $jobTitle;
+    #[ORM\Column(name: 'job_title', type: 'string', length: 150, nullable: true)]
+    private ?string $jobTitle = null;
 
-    /**
-     * @var bool
-     *
-     * @ORM\Column(name="agree_terms_use", type="boolean", nullable=true, options = { "default": false })
-     */
     #[JMS\Type('boolean')]
     #[JMS\Groups(['user'])]
-    private $agreeTermsUse;
+    #[ORM\Column(name: 'agree_terms_use', type: 'boolean', nullable: true, options: ['default' => false])]
+    private ?bool $agreeTermsUse = false;
 
-    /**
-     * @var \DateTime
-     *
-     * @ORM\Column(name="agree_terms_use_date", type="datetime", nullable=true)
-     */
     #[JMS\Type("DateTime<'Y-m-d'>")]
     #[JMS\Groups(['user'])]
-    private $agreeTermsUseDate;
+    #[ORM\Column(name: 'agree_terms_use_date', type: 'datetime', nullable: true)]
+    private ?\DateTime $agreeTermsUseDate = null;
 
-    /**
-     * @var bool
-     *
-     * @ORM\Column(name="codeputy_client_confirmed", type="boolean", nullable=false, options = { "default": false })
-     */
     #[JMS\Type('boolean')]
     #[JMS\Groups(['user'])]
-    private $coDeputyClientConfirmed;
+    #[ORM\Column(name: 'codeputy_client_confirmed', type: 'boolean', nullable: false, options: ['default' => false])]
+    private bool $coDeputyClientConfirmed = false;
 
     /**
-     * @var UserResearchResponse|null
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\UserResearch\UserResearchResponse", mappedBy="user", cascade={"persist"})
+     * @var Collection<int,UserResearchResponse>
      */
-    #[JMS\Type('App\Entity\UserResearch\UserResearchResponse')]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\UserResearch\UserResearchResponse')]
     #[JMS\Groups(['user', 'satisfaction', 'user-research'])]
-    private $userResearchResponse;
+    #[ORM\OneToMany(targetEntity: UserResearchResponse::class, mappedBy: 'user', cascade: ['persist'])]
+    private Collection $userResearchResponse;
 
-    /**
-     * @var User|null
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\User", inversedBy="user")
-     *
-     * @ORM\JoinColumn(name="created_by_id", referencedColumnName="id", onDelete="SET NULL")
-     */
-    #[JMS\Type('App\Entity\User')]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\User')]
     #[JMS\Groups(['user', 'created-by'])]
     #[JMS\MaxDepth(3)]
-    private $createdBy;
+    #[ORM\JoinColumn(name: 'created_by_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'user')]
+    private ?User $createdBy = null;
 
-    /**
-     * @var bool
-     *
-     * @ORM\Column(name="deletion_protection", type="boolean", nullable=true, options = { "default": null })
-     */
-    #[JMS\Type('boolean')]
-    #[JMS\Groups(['user'])]
-    private $deletionProtection;
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Deputy')]
+    #[ORM\OneToOne(targetEntity: Deputy::class, mappedBy: 'user')]
+    private ?Deputy $deputy = null;
 
-    /**
-     * @ORM\OneToOne(targetEntity="App\Entity\Deputy", mappedBy="user", cascade={"persist"})
-     */
-    #[JMS\Type('App\Entity\Deputy')]
-    private ?Deputy $deputy;
-
-    /**
-     * @var \DateTime
-     *
-     * @ORM\Column(name="pre_register_validated", type="datetime", nullable=true)
-     */
     #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
     #[JMS\Groups(['user'])]
-    private $preRegisterValidatedDate;
+    #[ORM\Column(name: 'pre_register_validated', type: 'datetime', nullable: true)]
+    private ?\DateTime $preRegisterValidatedDate = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="registration_route", type="string", length=30, nullable=false, options = { "default": "UNKNOWN" })
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['user'])]
-    private $registrationRoute = self::UNKNOWN_REGISTRATION_ROUTE;
+    #[ORM\Column(name: 'registration_route', type: 'string', length: 30, nullable: false, options: ['default' => 'UNKNOWN'])]
+    private string $registrationRoute = self::UNKNOWN_REGISTRATION_ROUTE;
 
-    /**
-     * @var bool
-     *
-     * @ORM\Column(name="is_primary", type="boolean", nullable=false, options = { "default": false })
-     */
-    #[JMS\Type('boolean')]
-    #[JMS\Groups(['user'])]
-    private $isPrimary = false;
-
-    public function __construct($coDeputyClientConfirmed = false)
+    public function __construct(string $firstname, string $lastname, string $email, bool $coDeputyClientConfirmed = false)
     {
+        $this->firstname = $firstname;
+        $this->lastname = $lastname;
+        $this->setEmail($email);
         $this->clients = new ArrayCollection();
-        $this->password = '';
         $this->organisations = new ArrayCollection();
+        $this->userResearchResponse = new ArrayCollection();
         $this->setCoDeputyClientConfirmed($coDeputyClientConfirmed);
     }
 
-    /**
-     * Get id.
-     *
-     * @return int
-     */
-    public function getId()
+    public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    /**
-     * @return User
-     */
-    public function setId(?int $id)
+    public function setId(int $id): static
     {
-        $this->id = $id;
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
 
         return $this;
     }
 
-    /**
-     * Set firstname.
-     *
-     * @param string $firstname
-     *
-     * @return User
-     */
-    public function setFirstname($firstname)
+    public function setFirstname(string $firstname): static
     {
         $this->firstname = $firstname;
 
         return $this;
     }
 
-    /**
-     * Get firstname.
-     *
-     * @return string
-     */
-    public function getFirstname()
+    public function getFirstname(): string
     {
         return $this->firstname;
     }
 
-    /**
-     * Set password.
-     *
-     * @param string $password
-     *
-     * @return User
-     */
-    public function setPassword($password)
+    public function setPassword(?string $password): static
     {
         $this->password = $password;
 
         return $this;
     }
 
-    /**
-     * Set email.
-     *
-     * @param string $email
-     *
-     * @return User
-     */
-    public function setEmail($email)
+    public function setEmail(string $email): static
     {
         $this->email = strtolower($email);
 
         return $this;
     }
 
-    /**
-     * Get email.
-     *
-     * @return string
-     */
-    public function getEmail()
+    public function getEmail(): string
     {
         return $this->email;
     }
 
-    /**
-     * Set active.
-     *
-     * @param bool $active
-     *
-     * @return User
-     */
-    public function setActive($active)
+    public function setActive(bool $active): static
     {
-        $this->active = (bool) $active;
+        $this->active = $active;
 
         return $this;
     }
 
-    /**
-     * Get active.
-     *
-     * @return bool
-     */
-    public function getActive()
+    public function getActive(): bool
     {
-        return $this->active;
+        return $this->active ?? false;
     }
 
-    /**
-     * Set salt.
-     *
-     * @param string $salt
-     *
-     * @return User
-     */
-    public function setSalt($salt)
-    {
-        $this->salt = $salt;
-
-        return $this;
-    }
-
-    /**
-     * Set registrationDate.
-     *
-     * @param \DateTime $registrationDate
-     *
-     * @return User
-     */
-    public function setRegistrationDate($registrationDate)
+    public function setRegistrationDate(?\DateTime $registrationDate): static
     {
         $this->registrationDate = $registrationDate;
 
         return $this;
     }
 
-    /**
-     * Get registrationDate.
-     *
-     * @return \DateTime
-     */
-    public function getRegistrationDate()
+    public function getRegistrationDate(): ?\DateTime
     {
         return $this->registrationDate;
     }
 
-    /**
-     * Set registrationToken.
-     *
-     * @throws RandomException
-     */
     public function recreateRegistrationToken(): static
     {
         $userIdWithLeadingZeros = sprintf('%08d', $this->getId());
@@ -553,9 +335,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * Set registrationToken.
-     */
     public function setRegistrationToken(?string $registrationToken): static
     {
         $this->registrationToken = $registrationToken;
@@ -563,68 +342,36 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * Get registrationToken.
-     */
     public function getRegistrationToken(): ?string
     {
         return $this->registrationToken;
     }
 
-    /**
-     * Set lastname.
-     *
-     * @param string $lastname
-     *
-     * @return User
-     */
-    public function setLastname($lastname)
+    public function setLastname(string $lastname): static
     {
         $this->lastname = $lastname;
 
         return $this;
     }
 
-    /**
-     * Get lastname.
-     *
-     * @return string
-     */
-    public function getLastname()
+    public function getLastname(): string
     {
         return $this->lastname;
     }
 
-    /**
-     * Set tokenDate.
-     *
-     * @param \DateTime $tokenDate
-     *
-     * @return User
-     */
-    public function setTokenDate($tokenDate)
+    public function setTokenDate(\DateTime $tokenDate): static
     {
         $this->tokenDate = $tokenDate;
 
         return $this;
     }
 
-    /**
-     * Get tokenDate.
-     *
-     * @return \DateTime
-     */
-    public function getTokenDate()
+    public function getTokenDate(): ?\DateTime
     {
         return $this->tokenDate;
     }
 
-    /**
-     * Add clients.
-     *
-     * @return User
-     */
-    public function addClient(Client $client)
+    public function addClient(Client $client): static
     {
         $client->addUser($this);
         if (!$this->clients->contains($client)) {
@@ -635,29 +382,24 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * Get clients.
-     *
-     * @return Client[]
+     * @return Collection<int, Client>
      */
-    public function getClients()
+    public function getClients(): Collection
     {
         return $this->clients;
     }
 
     /**
-     * @return Organisation[]
+     * @return Collection<int, Organisation>
      */
-    public function getOrganisations()
+    public function getOrganisations(): Collection
     {
-        return $this->organisations->filter(function ($organisation) {
+        return $this->organisations->filter(function ($organisation): bool {
             return $organisation->isActivated();
         });
     }
 
-    /**
-     * @return User
-     */
-    public function addOrganisation(Organisation $organisation)
+    public function addOrganisation(Organisation $organisation): static
     {
         if (!$this->organisations->contains($organisation)) {
             $this->organisations->add($organisation);
@@ -676,26 +418,19 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $organisationIds;
     }
 
-    public function getRoleName()
+    public function getRoleName(): string
     {
-        return $this->roleName;
+        return $this->roleName ?? User::ROLE_LAY_DEPUTY;
     }
 
     /**
      * @param string $roleName ROLE_.*
-     *
-     * @return User
      */
-    public function setRoleName($roleName)
+    public function setRoleName(string $roleName): static
     {
         $this->roleName = $roleName;
 
         return $this;
-    }
-
-    public function getSalt(): void
-    {
-        return;
     }
 
     public function getPassword(): ?string
@@ -705,81 +440,43 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getRoles(): array
     {
-        return [$this->roleName];
+        return [$this->getRoleName()];
     }
 
     public function eraseCredentials()
     {
     }
 
-    /**
-     * Get gaTrackingId.
-     *
-     * @return string $gaTrackingId
-     */
-    public function getGaTrackingId()
-    {
-        if (!empty($this->gaTrackingId)) {
-            return $this->gaTrackingId;
-        }
-        $this->gaTrackingId = md5($this->id);
-
-        return $this->gaTrackingId;
-    }
-
-    /**
-     * @return string
-     */
-    public function getFullName()
+    public function getFullName(): string
     {
         return $this->firstname . ' ' . $this->lastname;
     }
 
-    /**
-     * @return string
-     */
-    public function getPhoneMain()
+    public function getPhoneMain(): ?string
     {
         return $this->phoneMain;
     }
 
-    /**
-     * @return string
-     */
-    public function getPhoneAlternative()
-    {
-        return $this->phoneAlternative;
-    }
-
-    /**
-     * @return $this
-     */
-    public function setPhoneMain($phoneMain)
+    public function setPhoneMain(?string $phoneMain): static
     {
         $this->phoneMain = $phoneMain;
 
         return $this;
     }
 
-    /**
-     * @return $this
-     */
-    public function setPhoneAlternative($phoneAlternative)
+    public function setPhoneAlternative(?string $phoneAlternative): static
     {
         $this->phoneAlternative = $phoneAlternative;
 
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
-    public function getLastLoggedIn()
+    public function getLastLoggedIn(): ?\DateTime
     {
         return $this->lastLoggedIn;
     }
 
-    public function setLastLoggedIn(?\DateTime $lastLoggedIn = null)
+    public function setLastLoggedIn(?\DateTime $lastLoggedIn): static
     {
         $this->lastLoggedIn = $lastLoggedIn;
 
@@ -788,12 +485,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     /**
      * convert 7 into 00000007.
-     *
-     * @return string
      */
-    public static function padDeputyNumber($deputyNo)
+    public static function padDeputyNumber(string|int $deputyNo): string
     {
-        return str_pad($deputyNo, 8, '0', STR_PAD_LEFT);
+        return str_pad((string)$deputyNo, 8, '0', STR_PAD_LEFT);
     }
 
     public function getDeputyUid(): ?int
@@ -801,9 +496,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->deputyUid;
     }
 
-    public function setDeputyUid(?int $deputyUid): User
+    public function setDeputyUid(null|int|string $deputyUid): static
     {
-        $this->deputyUid = $deputyUid;
+        $this->deputyUid = $deputyUid === null ? null : (int)$deputyUid;
 
         return $this;
     }
@@ -815,7 +510,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[JMS\SerializedName('id_of_client_with_details')]
     #[JMS\Groups(['user'])]
     #[JMS\Type('integer')]
-    public function getIdOfClientWithDetails()
+    public function getIdOfClientWithDetails(): ?int
     {
         return $this->getFirstClient() && $this->getFirstClient()->hasDetails()
             ? $this->getFirstClient()->getId()
@@ -826,25 +521,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[JMS\Groups(['user-login'])]
     #[JMS\Type('integer')]
     #[JMS\SerializedName('active_report_id')]
-    public function getActiveReportId()
+    public function getActiveReportId(): ?int
     {
-        $client = $this->getFirstClient() ? $this->getFirstClient() : null;
-        if (!$client) {
+        $firstClient = $this->getFirstClient();
+        if ($firstClient === null) {
             return null;
         }
 
-        if (1 === $client->getUnsubmittedReports()->count()) {
-            return $client->getUnsubmittedReports()->first()->getId();
+        $firstUnsubmittedReport = $firstClient->getUnsubmittedReports()->first();
+        if (!$firstUnsubmittedReport instanceof Report) {
+            return null;
         }
 
-        return null;
+        return $firstUnsubmittedReport->getId();
     }
 
     #[JMS\VirtualProperty]
     #[JMS\Groups(['user'])]
     #[JMS\Type('integer')]
     #[JMS\SerializedName('number_of_reports')]
-    public function getNumberOfReports()
+    public function getNumberOfReports(): ?int
     {
         return $this->getFirstClient() ? count($this->getFirstClient()->getReports()) : 0;
     }
@@ -853,92 +549,39 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[JMS\Groups(['user'])]
     #[JMS\Type('integer')]
     #[JMS\SerializedName('number_of_submitted_reports')]
-    public function getNumberOfSubmittedReports()
+    public function getNumberOfSubmittedReports(): ?int
     {
-        if (!$this->getFirstClient()) {
+        $firstClient = $this->getFirstClient();
+
+        if ($firstClient === null) {
             return 0;
         }
 
-        $isSubmittedClosure = function (Report $report) {
-            return !is_null($report->getSubmitDate());
-        };
-
-        $submittedReports = array_filter(
-            $this->getFirstClient()->getReports()->toArray(),
-            $isSubmittedClosure
-        );
-
-        return count($submittedReports);
+        return count($firstClient->getReports()->filter(
+            fn ($report) => $report->getSubmitDate() !== null
+        ));
     }
 
-    /**
-     * @return Client|null
-     */
-    public function getFirstClient()
+    public function getFirstClient(): ?Client
     {
-        $clients = $this->getClients();
-        if (0 === count($clients)) {
-            return null;
-        }
-
-        return $clients->first();
+        return $this->getClients()->first() ?: null;
     }
 
-    /**
-     * @return bool
-     */
-    public function getNdrEnabled()
-    {
-        return $this->ndrEnabled;
-    }
-
-    /**
-     * @param bool $ndrEnabled
-     */
-    public function setNdrEnabled($ndrEnabled): User
-    {
-        $this->ndrEnabled = $ndrEnabled;
-
-        return $this;
-    }
-
-    /**
-     * @return bool
-     */
-    public function isAdManaged()
-    {
-        return $this->adManaged;
-    }
-
-    public function setAdManaged(?bool $adManaged)
-    {
-        $this->adManaged = $adManaged;
-    }
-
-    /**
-     * @return string
-     */
-    public function getJobTitle()
+    public function getJobTitle(): ?string
     {
         return $this->jobTitle;
     }
 
-    /**
-     * @return User
-     */
-    public function setJobTitle(?string $jobTitle)
+    public function setJobTitle(?string $jobTitle): static
     {
         $this->jobTitle = $jobTitle;
 
         return $this;
     }
 
-    /**
-     * @return bool
-     */
-    public function getAgreeTermsUse()
+    public function getAgreeTermsUse(): bool
     {
-        return $this->agreeTermsUse;
+        return $this->agreeTermsUse ?? false;
     }
 
     public function setAgreeTermsUse(?bool $agreeTermsUse): User
@@ -952,26 +595,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
-    public function getAgreeTermsUseDate()
+    public function getAgreeTermsUseDate(): ?\DateTime
     {
         return $this->agreeTermsUseDate;
     }
 
-    /**
-     * @return bool
-     */
-    public function getCoDeputyClientConfirmed()
+    public function getCoDeputyClientConfirmed(): bool
     {
         return $this->coDeputyClientConfirmed;
     }
 
-    /**
-     * @param bool $coDeputyClientConfirmed
-     */
-    public function setCoDeputyClientConfirmed($coDeputyClientConfirmed = false): User
+    public function setCoDeputyClientConfirmed(bool $coDeputyClientConfirmed): User
     {
         $this->coDeputyClientConfirmed = $coDeputyClientConfirmed;
 
@@ -980,14 +614,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     /**
      * Return true if the client has other users.
-     *
-     * @return bool
      */
     #[JMS\VirtualProperty]
     #[JMS\Type('boolean')]
     #[JMS\SerializedName('is_co_deputy')]
     #[JMS\Groups(['user'])]
-    public function isCoDeputy()
+    public function isCoDeputy(): bool
     {
         $isCoDeputy = false;
         if ($this->isLayDeputy()) {
@@ -1002,169 +634,133 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     /**
      * Is a PA (any role)?
-     *
-     * @return bool
      */
-    public function isPaDeputy()
+    public function isPaDeputy(): bool
     {
         return $this->isPaNamedDeputy() || $this->isPaAdministrator() || $this->isPaTeamMember() || $this->isPaTopRole();
     }
 
     /**
      * Is a Professional Deputy (any role)?
-     *
-     * @return bool
      */
-    public function isProfDeputy()
+    public function isProfDeputy(): bool
     {
         return $this->isProfNamedDeputy() || $this->isProfAdministrator() || $this->isProfTeamMember() || $this->isProfTopRole();
     }
 
     /**
      * Is Organisation Named deputy?
-     *
-     * @return bool
      */
-    public function isOrgNamedDeputy()
+    public function isOrgNamedDeputy(): bool
     {
         return $this->isPaNamedDeputy() || $this->isProfNamedDeputy();
     }
 
     /**
      * Is PA Named deputy?
-     *
-     * @return bool
      */
-    public function isPaNamedDeputy()
+    public function isPaNamedDeputy(): bool
     {
-        return self::ROLE_PA_NAMED === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_PA_NAMED;
     }
 
     /**
      * Is PA Named deputy?
-     *
-     * @return bool
      */
-    public function isProfNamedDeputy()
+    public function isProfNamedDeputy(): bool
     {
-        return self::ROLE_PROF_NAMED === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_PROF_NAMED;
     }
 
-    /**
-     * @return bool
-     */
-    public function isLayDeputy()
+    public function isLayDeputy(): bool
     {
-        return self::ROLE_LAY_DEPUTY === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_LAY_DEPUTY;
     }
 
     /**
      * Is PA Administrator?
-     *
-     * @return bool
      */
-    public function isPaAdministrator()
+    public function isPaAdministrator(): bool
     {
-        return in_array($this->roleName, [self::ROLE_PA_ADMIN]);
+        return $this->roleName === self::ROLE_PA_ADMIN;
     }
 
     /**
      * Is user a Professional Administrator?
-     *
-     * @return bool
      */
-    public function isProfAdministrator()
+    public function isProfAdministrator(): bool
     {
-        return in_array($this->roleName, [self::ROLE_PROF_ADMIN]);
+        return $this->roleName === self::ROLE_PROF_ADMIN;
     }
 
     /**
      * Is Organisation Administrator?
-     *
-     * @return bool
      */
-    public function isOrgAdministrator()
+    public function isOrgAdministrator(): bool
     {
         return $this->isPaAdministrator() || $this->isProfAdministrator();
     }
 
     /**
      * Is PA Team member?
-     *
-     * @return bool
      */
-    public function isPaTeamMember()
+    public function isPaTeamMember(): bool
     {
-        return self::ROLE_PA_TEAM_MEMBER === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_PA_TEAM_MEMBER;
     }
 
     /**
      * Is Professional Team member?
-     *
-     * @return bool
      */
-    public function isProfTeamMember()
+    public function isProfTeamMember(): bool
     {
-        return self::ROLE_PROF_TEAM_MEMBER === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_PROF_TEAM_MEMBER;
     }
 
-    /**
-     * @return bool
-     */
-    public function isPaTopRole()
+    public function isPaTopRole(): bool
     {
-        return self::ROLE_PA === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_PA;
     }
 
-    /**
-     * @return bool
-     */
-    public function isProfTopRole()
+    public function isProfTopRole(): bool
     {
-        return self::ROLE_PROF === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_PROF;
     }
 
-    /**
-     * @return bool
-     */
-    public function isOrgNamedOrAdmin()
+    public function isOrgNamedOrAdmin(): bool
     {
         return $this->isOrgNamedDeputy() || $this->isOrgAdministrator();
     }
 
     /**
      * Is user an organisation Team Member?
-     *
-     * @return bool
      */
-    public function isOrgTeamMember()
+    public function isOrgTeamMember(): bool
     {
         return $this->isPaTeamMember() || $this->isProfTeamMember();
     }
 
     /**
      * Is user an Organisation deputy? Any role. PA or Org.
-     *
-     * @return bool
      */
-    public function isDeputyOrg()
+    public function isDeputyOrg(): bool
     {
         return $this->isOrgNamedDeputy() || $this->isOrgAdministrator() || $this->isOrgTeamMember();
     }
 
     public function isAdmin(): bool
     {
-        return self::ROLE_ADMIN === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_ADMIN;
     }
 
     public function isSuperAdmin(): bool
     {
-        return self::ROLE_SUPER_ADMIN === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_SUPER_ADMIN;
     }
 
     public function isAdminManager(): bool
     {
-        return self::ROLE_ADMIN_MANAGER === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_ADMIN_MANAGER;
     }
 
     public function hasAdminRole(): bool
@@ -1175,7 +771,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     /**
      * Set role to team member.
      */
-    public function setDefaultRoleIfEmpty()
+    public function setDefaultRoleIfEmpty(): void
     {
         if (empty($this->getRoleName())) {
             if ($this->isProfDeputy()) {
@@ -1186,19 +782,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
     }
 
-    public function hasReports()
+    public function hasReports(): bool
     {
-        if (0 === count($this->clients)) {
+        $firstClient = $this->getFirstClient();
+
+        if ($firstClient === null) {
             return false;
         }
 
-        $reports = $this->clients[0]->getReports();
-
-        if (!empty($reports)) {
-            return true;
-        }
-
-        return false;
+        return !$firstClient->getReports()->isEmpty();
     }
 
     public function isCoDeputyWith(User $coDeputy): bool
@@ -1214,12 +806,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return false;
     }
 
-    public function getUserResearchResponse(): ?UserResearchResponse
+    /**
+     * @return Collection<int,UserResearchResponse>
+     */
+    public function getUserResearchResponse(): Collection
     {
         return $this->userResearchResponse;
     }
 
-    public function setUserResearchResponse(?UserResearchResponse $userResearchResponse): User
+    /**
+     * @param Collection<int,UserResearchResponse> $userResearchResponse
+     */
+    public function setUserResearchResponse(Collection $userResearchResponse): User
     {
         $this->userResearchResponse = $userResearchResponse;
 
@@ -1243,7 +841,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function regBeforeToday(User $user): bool
     {
-        return $user->getRegistrationDate() < (new \DateTime())->setTime(00, 00, 00);
+        return $user->getRegistrationDate() < new \DateTime()->setTime(00, 00, 00);
     }
 
     public function getCreatedBy(): ?User
@@ -1286,21 +884,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->email;
     }
 
-    /**
-     * Set preRegisterValidatedDate.
-     *
-     * @param \DateTime $preRegisterValidatedDate
-     */
-    public function setPreRegisterValidatedDate($preRegisterValidatedDate): User
+    public function setPreRegisterValidatedDate(?\DateTime $preRegisterValidatedDate): User
     {
         $this->preRegisterValidatedDate = $preRegisterValidatedDate;
 
         return $this;
     }
 
-    /**
-     * Get preRegisterValidatedDate.
-     */
     public function getPreRegisterValidatedDate(): ?\DateTime
     {
         return $this->preRegisterValidatedDate;
@@ -1311,34 +901,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->registrationRoute;
     }
 
-    /**
-     * @param string $registrationRoute
-     */
-    public function setRegistrationRoute($registrationRoute): User
+    public function setRegistrationRoute(string $registrationRoute): User
     {
         $this->registrationRoute = $registrationRoute;
 
         return $this;
-    }
-
-    /**
-     * Set primary.
-     *
-     * @param bool $primary
-     */
-    public function setIsPrimary($primary): User
-    {
-        $this->isPrimary = $primary;
-
-        return $this;
-    }
-
-    /**
-     * Get primary.
-     */
-    public function getIsPrimary(): bool
-    {
-        return $this->isPrimary;
     }
 
     /**
@@ -1363,8 +930,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             'address_country' => 'setAddressCountry',
             'phone_alternative' => 'setPhoneAlternative',
             'phone_main' => 'setPhoneMain',
-            'ndr_enabled' => 'setNdrEnabled',
-            'ad_managed' => 'setAdManaged',
             'role_name' => 'setRoleName',
             'job_title' => 'setJobTitle',
             'co_deputy_client_confirmed' => 'setCoDeputyClientConfirmed',
@@ -1407,10 +972,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             $this->setPreRegisterValidatedDate($preRegisterValidateDate);
         }
 
-        if (array_key_exists('is_primary', $data)) {
-            $this->setIsPrimary($data['is_primary']);
-        }
-
         return $this;
+    }
+
+    public function deriveDeputyType(): ?DeputyType
+    {
+        return match (true) {
+            str_contains($this->roleName ?? '', 'LAY') => DeputyType::LAY,
+            str_contains($this->roleName ?? '', 'PROF') => DeputyType::PRO,
+            str_contains($this->roleName ?? '', 'PA') => DeputyType::PA,
+            default => null
+        };
     }
 }

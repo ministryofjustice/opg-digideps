@@ -1,0 +1,5 @@
+{%- props id, name, action='#', method='post', inputs -%}
+
+<form id="{{ id }}" name="{{ name }}" method="{{ method }}" action="{{ action }}" novalidate="novalidate">
+    <twig:Render self="{{ inputs }}"/>
+</form>{#--#}

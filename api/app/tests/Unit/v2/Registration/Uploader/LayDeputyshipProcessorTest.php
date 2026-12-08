@@ -2,74 +2,61 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\v2\Registration\Uploader;
+namespace Tests\OPG\Digideps\Backend\Unit\v2\Registration\Uploader;
 
-use DateTime;
-use App\Entity\Client;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\Factory\ReportFactory;
-use App\Repository\UserRepository;
-use App\v2\Assembler\ClientAssembler;
-use App\v2\Registration\DTO\LayDeputyshipDto;
-use App\v2\Registration\Uploader\ClientMatch;
-use App\v2\Registration\Uploader\LayClientMatcher;
-use App\v2\Registration\Uploader\LayDeputyshipProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Exception;
 use Doctrine\ORM\EntityManagerInterface;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\v2\Assembler\ClientAssembler;
+use OPG\Digideps\Backend\v2\Registration\DTO\LayDeputyshipDto;
+use OPG\Digideps\Backend\v2\Registration\Uploader\ClientMatch;
+use OPG\Digideps\Backend\v2\Registration\Uploader\LayClientMatcher;
+use OPG\Digideps\Backend\v2\Registration\Uploader\LayDeputyshipProcessor;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class LayDeputyshipProcessorTest extends TestCase
 {
-    private EntityManagerInterface $mockEm;
-    private ClientAssembler $mockClientAssembler;
-    private LoggerInterface $mockLogger;
-    private LayClientMatcher $mockClientMatcher;
-    private ReportFactory $mockReportFactory;
-    private UserRepository $mockUserRepository;
-    private LayDeputyshipProcessor $sut;
-
-    public function setUp(): void
-    {
-        $this->mockEm = $this->createMock(EntityManagerInterface::class);
-        $this->mockClientAssembler = $this->createMock(ClientAssembler::class);
-        $this->mockClientMatcher = $this->createMock(LayClientMatcher::class);
-        $this->mockLogger = $this->createMock(LoggerInterface::class);
-        $this->mockReportFactory = $this->createMock(ReportFactory::class);
-
-        $this->mockUserRepository = $this->createMock(UserRepository::class);
-
-        $this->sut = new LayDeputyshipProcessor(
-            $this->mockEm,
-            $this->mockClientAssembler,
-            $this->mockClientMatcher,
-            $this->mockReportFactory,
-            $this->mockLogger
-        );
-    }
-
     /*
      * Unable to find the user to associate the client with -> error
      */
     public function testProcessRowNoUserException(): void
     {
+        $stubEm = $this->createStub(EntityManagerInterface::class);
+        $stubClientAssembler = $this->createStub(ClientAssembler::class);
+        $mockClientMatcher = $this->createMock(LayClientMatcher::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
+
+        $sut = new LayDeputyshipProcessor(
+            $stubEm,
+            $stubClientAssembler,
+            $mockClientMatcher,
+            $mockLogger
+        );
+
         // Expectations
         $layDeputyshipDto = new LayDeputyshipDto();
         $layDeputyshipDto->setDeputyUid('11111111');
         $layDeputyshipDto->setCaseNumber('99999999');
 
-        $this->mockClientMatcher->expects($this->once())
+        $mockClientMatcher->expects($this->once())
             ->method('matchDto')
             ->willThrowException(new Exception('Error matching Lay Deputy DTO to database'));
 
-        $this->mockLogger->expects($this->once())
+        $mockLogger->expects($this->once())
             ->method('warning')
             ->with($this->matchesRegularExpression('/Error matching Lay Deputy DTO to database/'));
 
         // Test
-        $output = $this->sut->processLayDeputyship($layDeputyshipDto);
+        $output = $sut->processLayDeputyship($layDeputyshipDto);
 
         // Assert
         $this->assertEquals([], $output['entityDetails']);
@@ -82,24 +69,30 @@ final class LayDeputyshipProcessorTest extends TestCase
     // matching client and report -> possible co-deputy, so do nothing
     public function testProcessRowMatchingClientAndReport(): void
     {
+        $stubEm = $this->createStub(EntityManagerInterface::class);
+        $stubClientAssembler = $this->createStub(ClientAssembler::class);
+        $mockClientMatcher = $this->createMock(LayClientMatcher::class);
+        $stubLogger = $this->createStub(LoggerInterface::class);
+
+        $sut = new LayDeputyshipProcessor(
+            $stubEm,
+            $stubClientAssembler,
+            $mockClientMatcher,
+            $stubLogger
+        );
+
         // Expectations
-        $orderDate = new DateTime('2025-02-14');
-
         $layDeputyshipDto = new LayDeputyshipDto();
-        $layDeputyshipDto->setDeputyUid('222222222')
-            ->setCaseNumber('88888888')
-            ->setOrderType('pfa')
-            ->setTypeOfReport('OPG102')
-            ->setOrderDate($orderDate);
+        $existingClient = new Client();
 
-        $user = new User();
-        $user->setDeputyUid(222222222);
-
-        $existingClient = $this->createMock(Client::class);
-
-        $mockReportClass = $this->createPartialMock(Report::class, methods: ['getId']);
-        $existingReport = new $mockReportClass($existingClient, '102', new DateTime(), new DateTime(), false);
-        $existingReport->expects($this->once())->method('getId')->willReturn(1);
+        $existingReport = new Report(new CourtOrder(
+            '',
+            CourtOrderType::PFA,
+            CourtOrderReportType::OPG102,
+            CourtOrderKind::Single,
+            new \DateTime(),
+            $existingClient
+        ), '102', new \DateTime(), new \DateTime(), false)->setId(1);
 
         $clientMatch = new ClientMatch(
             client: $existingClient,
@@ -108,13 +101,13 @@ final class LayDeputyshipProcessorTest extends TestCase
             activeClientExistsForCase: true,
         );
 
-        $this->mockClientMatcher->expects($this->once())
+        $mockClientMatcher->expects($this->once())
             ->method('matchDto')
             ->with($layDeputyshipDto)
             ->willReturn($clientMatch);
 
         // Test
-        $output = $this->sut->processLayDeputyship($layDeputyshipDto);
+        $output = $sut->processLayDeputyship($layDeputyshipDto);
 
         // Assert
         $expected = [
@@ -129,8 +122,22 @@ final class LayDeputyshipProcessorTest extends TestCase
     // no matching client -> create a new client and report
     public function testProcessRowNoMatchingClient(): void
     {
+        $mockEm = $this->createMock(EntityManagerInterface::class);
+        $mockClientAssembler = $this->createMock(ClientAssembler::class);
+        $mockClientMatcher = $this->createMock(LayClientMatcher::class);
+        $stubLogger = $this->createStub(LoggerInterface::class);
+
+        $mockUserRepository = $this->createMock(UserRepository::class);
+
+        $sut = new LayDeputyshipProcessor(
+            $mockEm,
+            $mockClientAssembler,
+            $mockClientMatcher,
+            $stubLogger
+        );
+
         // Expectations
-        $orderDate = new DateTime('2025-02-14');
+        $orderDate = new \DateTime('2025-02-14');
 
         $layDeputyshipDto = new LayDeputyshipDto();
         $layDeputyshipDto->setDeputyUid('222222222')
@@ -139,12 +146,12 @@ final class LayDeputyshipProcessorTest extends TestCase
             ->setTypeOfReport('OPG102')
             ->setOrderDate($orderDate);
 
-        $user = new User();
+        $user = new User('', '', '');
         $user->setDeputyUid(222222222);
 
-        $this->mockEm->expects($this->once())->method('getRepository')->willReturn($this->mockUserRepository);
+        $mockEm->expects($this->once())->method('getRepository')->willReturn($mockUserRepository);
 
-        $this->mockUserRepository->expects($this->once())
+        $mockUserRepository->expects($this->once())
             ->method('findPrimaryUserByDeputyUid')
             ->with('222222222')
             ->willReturn($user);
@@ -156,48 +163,37 @@ final class LayDeputyshipProcessorTest extends TestCase
             activeClientExistsForCase: false,
         );
 
-        $this->mockClientMatcher->expects($this->once())
+        $mockClientMatcher->expects($this->once())
             ->method('matchDto')
             ->with($layDeputyshipDto)
             ->willReturn($clientMatch);
 
         $mockClient = $this->createMock(Client::class);
 
-        $this->mockClientAssembler->expects($this->once())
+        $mockClientAssembler->expects($this->once())
             ->method('assembleFromLayDeputyshipDto')
             ->with($layDeputyshipDto)
             ->willReturn($mockClient);
 
         $mockClient->expects($this->once())->method('addUser')->with($user);
 
-        $mockReport = $this->createMock(Report::class);
-        $mockReport->expects($this->once())->method('getId')->willReturn(1);
-        $mockReport->expects($this->once())->method('getType')->willReturn('102-4');
-
-        $this->mockReportFactory->expects($this->once())
-            ->method('create')
-            ->with($mockClient, $layDeputyshipDto->getTypeOfReport(), $layDeputyshipDto->getOrderType(), $layDeputyshipDto->getOrderDate())
-            ->willReturn($mockReport);
-
-        $this->mockEm->expects($this->exactly(2))->method('persist');
-        $this->mockEm->expects($this->once())->method('flush');
-        $this->mockEm->expects($this->once())->method('commit');
-        $this->mockEm->expects($this->once())->method('clear');
+        $mockEm->expects($this->once())->method('persist');
+        $mockEm->expects($this->once())->method('flush');
+        $mockEm->expects($this->once())->method('commit');
+        $mockEm->expects($this->once())->method('clear');
 
         $mockClient->expects($this->once())->method('getUsers')->willReturn(new ArrayCollection([$user]));
         $mockClient->expects($this->once())->method('getId')->willReturn(33333333);
         $mockClient->expects($this->once())->method('getCaseNumber')->willReturn('88888888');
 
         // Test
-        $output = $this->sut->processLayDeputyship($layDeputyshipDto);
+        $output = $sut->processLayDeputyship($layDeputyshipDto);
 
         // Assert
         $expected = [
             'clientId' => 33333333,
             'clientCaseNumber' => '88888888',
             'clientDeputyUids' => [222222222],
-            'reportId' => 1,
-            'reportType' => '102-4',
             'dto.caseNumber' => '88888888',
             'dto.deputyUid' => '222222222',
             'dto.orderType' => 'hw',

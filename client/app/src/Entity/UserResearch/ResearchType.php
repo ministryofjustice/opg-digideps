@@ -2,41 +2,29 @@
 
 declare(strict_types=1);
 
-namespace App\Entity\UserResearch;
+namespace OPG\Digideps\Frontend\Entity\UserResearch;
 
 use JMS\Serializer\Annotation as JMS;
-use Ramsey\Uuid\UuidInterface;
+use Symfony\Component\Uid\Uuid;
 
 class ResearchType
 {
-    /**
-     * @JMS\Type("App\Entity\UserResearch\UserResearchResponse")
-     */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\UserResearch\UserResearchResponse')]
     private $userResearchResponse;
 
-    /**
-     * @JMS\Type("string")
-     */
-    private $id;
+    #[JMS\Type('string')]
+    private Uuid $id;
 
-    /**
-     * @JMS\Type("bool")
-     */
+    #[JMS\Type('bool')]
     private ?bool $surveys = null;
 
-    /**
-     * @JMS\Type("bool")
-     */
+    #[JMS\Type('bool')]
     private ?bool $videoCall = null;
 
-    /**
-     * @JMS\Type("bool")
-     */
+    #[JMS\Type('bool')]
     private ?bool $phone = null;
 
-    /**
-     * @JMS\Type("bool")
-     */
+    #[JMS\Type('bool')]
     private ?bool $inPerson = null;
 
     public function getUserResearchResponse(): UserResearchResponse
@@ -51,14 +39,16 @@ class ResearchType
         return $this;
     }
 
-    public function getId(): UuidInterface
+    public function getId(): Uuid
     {
         return $this->id;
     }
 
-    public function setId(UuidInterface $id): void
+    public function setId(Uuid $id): static
     {
         $this->id = $id;
+
+        return $this;
     }
 
     public function getSurveys(): ?bool
@@ -66,7 +56,7 @@ class ResearchType
         return $this->surveys;
     }
 
-    public function setSurveys(?bool $surveys): ResearchType
+    public function setSurveys(?bool $surveys): static
     {
         $this->surveys = $surveys;
 
@@ -78,7 +68,7 @@ class ResearchType
         return $this->videoCall;
     }
 
-    public function setVideoCall(?bool $videoCall): ResearchType
+    public function setVideoCall(?bool $videoCall): static
     {
         $this->videoCall = $videoCall;
 
@@ -90,7 +80,7 @@ class ResearchType
         return $this->phone;
     }
 
-    public function setPhone(?bool $phone): ResearchType
+    public function setPhone(?bool $phone): static
     {
         $this->phone = $phone;
 
@@ -102,14 +92,14 @@ class ResearchType
         return $this->inPerson;
     }
 
-    public function setInPerson(?bool $inPerson): ResearchType
+    public function setInPerson(?bool $inPerson): static
     {
         $this->inPerson = $inPerson;
 
         return $this;
     }
 
-    public function getCommaSeparatedTypesAgreed()
+    public function getCommaSeparatedTypesAgreed(): string
     {
         $props = get_object_vars($this);
 

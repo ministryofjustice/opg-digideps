@@ -2,27 +2,28 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\v2\Registration\DeputyshipProcessing;
+namespace Tests\OPG\Digideps\Backend\Unit\v2\Registration\DeputyshipProcessing;
 
-use ArrayIterator;
-use DateTimeImmutable;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipBuilderResult;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipCandidatesSelectorResult;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipsCSVLoaderResult;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipsIngestResultRecorder;
 use Doctrine\DBAL\Exception;
+use OPG\Digideps\Backend\Factory\DataFactoryResult;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipBuilderResult;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipCandidatesSelectorResult;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCSVLoaderResult;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsIngestResultRecorder;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DeputyshipsIngestResultRecorderTest extends TestCase
 {
-    private LoggerInterface $mockLogger;
+    private LoggerInterface $stubLogger;
     private DeputyshipsIngestResultRecorder $sut;
 
     public function setUp(): void
     {
-        $this->mockLogger = $this->createMock(LoggerInterface::class);
-        $this->sut = new DeputyshipsIngestResultRecorder($this->mockLogger);
+        $this->stubLogger = self::createStub(LoggerInterface::class);
+        $this->sut = new DeputyshipsIngestResultRecorder($this->stubLogger);
     }
 
     public function testRecordCsvLoadResultFailure(): void
@@ -38,7 +39,7 @@ final class DeputyshipsIngestResultRecorderTest extends TestCase
     public function testRecordDeputyshipCandidatesResultExceptionFail(): void
     {
         $exception = new Exception('Database connection failed');
-        $candidatesSelectorResult = new DeputyshipCandidatesSelectorResult(new ArrayIterator([]), 0, $exception);
+        $candidatesSelectorResult = new DeputyshipCandidatesSelectorResult(new \ArrayIterator([]), 0, $exception);
         $this->sut->recordDeputyshipCandidatesResult($candidatesSelectorResult);
 
         $result = $this->sut->result();
@@ -51,44 +52,42 @@ final class DeputyshipsIngestResultRecorderTest extends TestCase
     {
         $this->sut->recordCsvLoadResult(new DeputyshipsCSVLoaderResult('/tmp/deputyships.csv', true, 10));
 
-        $candidatesSelectorResult = new DeputyshipCandidatesSelectorResult(new ArrayIterator([]), 20, null);
+        $candidatesSelectorResult = new DeputyshipCandidatesSelectorResult(new \ArrayIterator([]), 20, null);
         $this->sut->recordDeputyshipCandidatesResult($candidatesSelectorResult);
 
-        $expectedMessage1 = 'loaded 10 deputyships from CSV file /tmp/deputyships.csv; found 20 candidate database '.
-            'updates; number of candidates applied = 0; number of candidates failed = 0; successfully ingested '.
-            'deputyships CSV';
+        $this->sut->recordPreCSVDataFactoryResult(new DataFactoryResult());
+        $this->sut->recordPostCSVDataFactoryResult(new DataFactoryResult());
+
+        $expectedMessage = 'found 20 candidate database updates';
 
         $result = $this->sut->result();
 
         self::assertTrue($result->success);
-        self::assertStringContainsString($expectedMessage1, $result->message);
+        self::assertStringContainsString($expectedMessage, $result->message);
     }
 
     public function testRecordBuilderResult(): void
     {
-        $builderResult1 = $this->createMock(DeputyshipBuilderResult::class);
-        $builderResult1->expects($this->once())->method('getNumCandidatesApplied')->willReturn(7);
-        $builderResult1->expects($this->once())->method('getNumCandidatesFailed')->willReturn(1);
-        $this->sut->recordBuilderResult($builderResult1);
+        $candidatesResult = new DeputyshipCandidatesSelectorResult(new \ArrayIterator([]), 10, null);
+        $this->sut->recordDeputyshipCandidatesResult($candidatesResult);
+
+        $builderResult = self::createMock(DeputyshipBuilderResult::class);
+        $builderResult->expects($this->once())->method('getErrorMessage')->willReturn('Builder result error');
+        $this->sut->recordBuilderResult($builderResult);
+
+        $this->sut->recordCsvLoadResult(new DeputyshipsCSVLoaderResult('/tmp/deputyships.csv', true, 8));
+
+        $this->sut->recordPreCSVDataFactoryResult(new DataFactoryResult());
+        $this->sut->recordPostCSVDataFactoryResult(new DataFactoryResult());
 
         $result = $this->sut->result();
-        self::assertStringContainsString('number of candidates applied = 7', $result->message);
-        self::assertStringContainsString('number of candidates failed = 1', $result->message);
-
-        $builderResult2 = $this->createMock(DeputyshipBuilderResult::class);
-        $builderResult2->expects($this->once())->method('getNumCandidatesApplied')->willReturn(3);
-        $builderResult2->expects($this->once())->method('getNumCandidatesFailed')->willReturn(4);
-        $this->sut->recordBuilderResult($builderResult2);
-
-        $result = $this->sut->result();
-        self::assertStringContainsString('number of candidates applied = 10', $result->message);
-        self::assertStringContainsString('number of candidates failed = 5', $result->message);
+        self::assertStringContainsString('Builder result error', $result->message);
     }
 
     public function testStartAndEndDateAndTimings(): void
     {
-        $start = new DateTimeImmutable('2025-05-21 23:59:00');
-        $end = new DateTimeImmutable('2025-05-22 01:05:10');
+        $start = new \DateTimeImmutable('2025-05-21 23:59:00');
+        $end = new \DateTimeImmutable('2025-05-22 01:05:10');
 
         $this->sut->recordStart($start);
         $this->sut->recordEnd($end);
@@ -102,16 +101,19 @@ final class DeputyshipsIngestResultRecorderTest extends TestCase
 
     public function testDryRun(): void
     {
-        $this->sut->setDryRun(true);
+        $mockLogger = $this->createMock(LoggerInterface::class);
+        $sut = new DeputyshipsIngestResultRecorder($mockLogger);
+
+        $sut->setDryRun(true);
 
         // logger should only log at warning level
-        $this->mockLogger->expects($this->once())->method('warning')->willReturnCallback(
+        $mockLogger->expects($this->once())->method('warning')->willReturnCallback(
             function (string $message): void {
                 self::assertStringContainsString('failed to load deputyships CSV from', $message);
             }
         );
 
         // record a failed ingest step
-        $this->sut->recordCsvLoadResult(new DeputyshipsCSVLoaderResult('/tmp/test.csv', false));
+        $sut->recordCsvLoadResult(new DeputyshipsCSVLoaderResult('/tmp/test.csv', false));
     }
 }

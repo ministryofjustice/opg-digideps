@@ -1,15 +1,14 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Backend\Service;
 
-use App\Entity\Client;
-use App\Entity\Ndr\Ndr;
-use App\Entity\User;
-use App\Repository\ClientRepository;
-use App\Repository\UserRepository;
-use App\v2\DTO\InviteeDto;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\ClientRepository;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\v2\DTO\InviteeDto;
 use Doctrine\ORM\EntityManagerInterface;
 use Random\RandomException;
+use Doctrine\ORM\OptimisticLockException;
 
 class UserService
 {
@@ -56,9 +55,9 @@ class UserService
     /**
      * @param User $originalUser Original user for comparison checks
      *
-     * @throws \Doctrine\ORM\OptimisticLockException
+     * @throws OptimisticLockException
      */
-    public function editUser(User $originalUser, User $updatedUser)
+    public function editUser(User $originalUser, User $updatedUser): void
     {
         $this
             ->throwExceptionIfUpdatedEmailExists($originalUser, $updatedUser)
@@ -67,10 +66,7 @@ class UserService
         $this->em->flush();
     }
 
-    /**
-     * @return UserService
-     */
-    private function throwExceptionIfUpdatedEmailExists(User $originalUser, User $updatedUser)
+    private function throwExceptionIfUpdatedEmailExists(User $originalUser, User $updatedUser): UserService
     {
         if ($originalUser->getEmail() != $updatedUser->getEmail()) {
             $this->exceptionIfEmailExist($updatedUser->getEmail());
@@ -82,7 +78,7 @@ class UserService
     /**
      * @return UserService
      */
-    private function throwExceptionIfUserChangesRoleType(User $originalUser, User $updatedUser)
+    private function throwExceptionIfUserChangesRoleType(User $originalUser, User $updatedUser): UserService
     {
         $adminBefore = in_array($originalUser->getRoleName(), User::$adminRoles);
         $adminAfter = in_array($updatedUser->getRoleName(), User::$adminRoles);
@@ -94,7 +90,7 @@ class UserService
         return $this;
     }
 
-    private function exceptionIfEmailExist($email)
+    private function exceptionIfEmailExist($email): void
     {
         if ($this->userRepository->findOneBy(['email' => $email])) {
             throw new \RuntimeException("User with email {$email} already exists.", 422);
@@ -129,28 +125,15 @@ class UserService
             return $existingUser;
         }
 
-        // check whether the deputy already has an active primary user account, so we know whether this is a secondary
-        // user we're adding
-        $isPrimary = true;
-        $existingUser = $this->userRepository->findOneBy([
-            'deputyUid' => $deputyUid,
-            'active' => true,
-            'isPrimary' => true,
-        ]);
-
-        if (!is_null($existingUser)) {
-            $isPrimary = false;
-        }
-
-        $invitedUser = new User();
-        $invitedUser->setIsPrimary($isPrimary);
-        $invitedUser->setEmail($invitedDeputyData->email);
-        $invitedUser->setFirstname($invitedDeputyData->firstname);
-        $invitedUser->setLastname($invitedDeputyData->lastname);
-        $invitedUser->setRoleName($invitedDeputyData->roleName);
-        $invitedUser->setDeputyUid($deputyUid);
-        $invitedUser->setActive(true);
-        $invitedUser->setRegistrationRoute(User::CO_DEPUTY_INVITE);
+        $invitedUser = new User(
+            $invitedDeputyData->firstname,
+            $invitedDeputyData->lastname,
+            $invitedDeputyData->email
+        )
+            ->setRoleName($invitedDeputyData->roleName)
+            ->setDeputyUid($deputyUid)
+            ->setActive(true)
+            ->setRegistrationRoute(User::CO_DEPUTY_INVITE);
 
         return $this->addUser($invitingDeputy, $invitedUser, $clientId);
     }

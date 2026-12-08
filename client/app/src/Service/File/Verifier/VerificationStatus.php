@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Service\File\Verifier;
+namespace OPG\Digideps\Frontend\Service\File\Verifier;
 
 class VerificationStatus
 {
@@ -10,8 +10,8 @@ class VerificationStatus
     /** @var int */
     private $status;
 
-    const FAILED = 0;
-    const PASSED = 1;
+    public const int FAILED = 0;
+    public const int PASSED = 1;
 
     /**
      * @param $message
@@ -24,7 +24,7 @@ class VerificationStatus
 
     public function getStatus(): int
     {
-        return self::FAILED === $this->status ? self::FAILED : self::PASSED;
+        return $this->status === self::FAILED ? self::FAILED : self::PASSED;
     }
 
     public function getError(): ?string

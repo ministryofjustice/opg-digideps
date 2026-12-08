@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Tests\Behat\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\Common;
 
 use Behat\Gherkin\Node\TableNode;
 
@@ -9,7 +9,7 @@ trait CourtOrderTrait
     /**
      * @Given the following court orders exist:
      */
-    public function theFollowingCourtOrdersExist(TableNode $table)
+    public function theFollowingCourtOrdersExist(TableNode $table): void
     {
         $this->iAmLoggedInToAdminAsWithPassword('super-admin@publicguardian.gov.uk', 'DigidepsPass1234');
 
@@ -17,13 +17,13 @@ trait CourtOrderTrait
             $queryString = http_build_query([
                 'case-number' => $row['client'],
                 'court-date' => $row['court_date'],
-                'deputy-email' => $row['deputy'].'@behat-test.com',
+                'deputy-email' => $row['deputy'] . '@behat-test.com',
             ]);
 
             $url = sprintf('/admin/fixtures/court-orders?%s', $queryString);
             $this->visitAdminPath($url);
 
-            $activated = is_null($row['activated']) || 'true' == $row['activated'];
+            $activated = is_null($row['activated']) || $row['activated'] == 'true';
             $this->fillField('court_order_fixture_activated', $activated);
             $this->fillField('court_order_fixture_deputyType', $row['deputy_type']);
             $this->fillField('court_order_fixture_reportType', $this->resolveReportType($row));
@@ -50,8 +50,6 @@ trait CourtOrderTrait
                 return '102-4';
             case 'low assets with health and welfare':
                 return '103-4';
-            case 'ndr':
-                return 'ndr';
             default:
                 return '102';
         }

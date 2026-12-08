@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
 trait AssertTrait
 {
@@ -10,7 +10,7 @@ trait AssertTrait
         string $needle,
         string $haystack,
         string $reasonForFailedAssert,
-    ) {
+    ): void {
         $haystack = trim(strtolower($haystack));
         $needle = trim(strtolower($needle));
         assert(
@@ -23,9 +23,9 @@ trait AssertTrait
         $expected,
         $found,
         string $comparisonSubject,
-    ) {
-        $foundFormatted = strval(trim(strtolower((string) $found)));
-        $expectedFormatted = strval(trim(strtolower((string) $expected)));
+    ): void {
+        $foundFormatted = trim(strtolower((string) $found));
+        $expectedFormatted = trim(strtolower((string) $expected));
         assert(
             $foundFormatted == $expectedFormatted,
             $this->getAssertMessage($expectedFormatted, $foundFormatted, $comparisonSubject)
@@ -36,7 +36,7 @@ trait AssertTrait
         int $expected,
         int $found,
         string $comparisonSubject,
-    ) {
+    ): void {
         assert(
             $expected == $found,
             $this->getAssertMessage("$expected", "$found", $comparisonSubject)
@@ -46,9 +46,9 @@ trait AssertTrait
     public function assertBoolIsTrue(
         bool $expected,
         string $comparisonSubject,
-    ) {
+    ): void {
         assert(
-            true === $expected,
+            $expected === true,
             $this->getAssertMessage("$expected", 'false', $comparisonSubject)
         );
     }
@@ -57,7 +57,7 @@ trait AssertTrait
         string $notExpected,
         string $found,
         string $comparisonSubject,
-    ) {
+    ): void {
         $foundFormatted = trim(strtolower($found));
         $notExpectedFormatted = trim(strtolower($notExpected));
         assert(
@@ -70,7 +70,7 @@ trait AssertTrait
         string $notExpected,
         string $found,
         string $comparisonSubject,
-    ) {
+    ): void {
         $foundFormatted = trim(strtolower($found));
         $notExpectedFormatted = trim(strtolower($notExpected));
         assert(
@@ -83,7 +83,7 @@ trait AssertTrait
         string $expected,
         string $found,
         string $comparisonSubject,
-    ) {
+    ): string {
         $message = <<<MESSAGE
 
 ============================
@@ -110,7 +110,7 @@ MESSAGE;
         );
     }
 
-    public function assertValueIsInSelect(string $expectedValue, string $selectNameAttributeValue)
+    public function assertValueIsInSelect(string $expectedValue, string $selectNameAttributeValue): void
     {
         $values = $this->getValuesFromSelect($selectNameAttributeValue);
         $roleSelectable = in_array($expectedValue, $values);
@@ -125,7 +125,7 @@ MESSAGE;
         );
     }
 
-    public function assertValueIsNotInSelect(string $expectedMissingValue, string $selectNameAttributeValue)
+    public function assertValueIsNotInSelect(string $expectedMissingValue, string $selectNameAttributeValue): void
     {
         $values = $this->getValuesFromSelect($selectNameAttributeValue);
         $roleSelectable = !in_array($expectedMissingValue, $values);
@@ -161,93 +161,96 @@ MESSAGE;
         $expectedClassName,
         $actual,
         string $comparisonSubject,
-    ) {
-        if (is_null($actual)) {
-            assert(
-                false,
-                $this->getAssertMessage($expectedClassName, 'null', $comparisonSubject)
-            );
-        }
+    ): void {
+        $this->assertIsNotNull(
+            $actual,
+            $this->getAssertMessage($expectedClassName, 'null', $comparisonSubject)
+        );
 
         $actualClass = get_class($actual);
-        $isExpectedClass = $actualClass === $expectedClassName;
 
         assert(
-            $isExpectedClass,
+            $actualClass === $expectedClassName,
             $this->getAssertMessage($expectedClassName, $actualClass, $comparisonSubject)
         );
     }
 
+    /**
+     * @psalm-assert null $actual
+     */
     public function assertIsNull(
         $actual,
         string $comparisonSubject,
-    ) {
+    ): void {
         assert(
-            is_null($actual),
+            $actual === null,
             $this->getAssertMessage('null', gettype($actual), $comparisonSubject)
         );
     }
 
-    public function assertLinkWithTextIsOnPage(string $linkText)
+    /**
+     * @psalm-assert !null $actual
+     */
+    public function assertIsNotNull(
+        mixed $actual,
+        string $comparisonSubject,
+    ): void {
+        assert(
+            $actual !== null,
+            $this->getAssertMessage('null', gettype($actual), $comparisonSubject)
+        );
+    }
+
+    public function assertLinkWithTextIsOnPage(string $linkText): void
     {
         $linkElement = $this->getSession()->getPage()->find(
             'xpath',
             "//a[normalize-space() = '$linkText']"
         );
 
-        if (is_null($linkElement)) {
-            $expected = sprintf('Anchor element with text value \'%s\'', $linkText);
-
-            $message = $this->getAssertMessage(
-                $expected,
+        $this->assertIsNotNull(
+            $linkElement,
+            $this->getAssertMessage(
+                sprintf('Anchor element with text value \'%s\'', $linkText),
                 'Could not find specified anchor element',
                 $this->getSession()->getPage()->getHtml()
-            );
-
-            assert(false, $message);
-        }
+            )
+        );
     }
 
-    public function assertLinkWithTextIsNotOnPage(string $linkText)
+    public function assertLinkWithTextIsNotOnPage(string $linkText): void
     {
         $linkElement = $this->getSession()->getPage()->find(
             'xpath',
             "//a[text() = '$linkText']"
         );
 
-        if (!is_null($linkElement)) {
-            $expected = sprintf('Not to find anchor element with text value \'%s\'', $linkText);
-
-            $message = $this->getAssertMessage(
-                $expected,
+        $this->assertIsNull(
+            $linkElement,
+            $this->getAssertMessage(
+                sprintf('Not to find anchor element with text value \'%s\'', $linkText),
                 'The element appeared on the page',
                 $this->getSession()->getPage()->getHtml()
-            );
-
-            assert(false, $message);
-        }
+            )
+        );
     }
 
     public function assertEntitiesAreTheSame(
         $expectedEntity,
         $actualEntity,
         string $comparisonSubject,
-    ) {
-        if (is_null($actualEntity)) {
-            assert(
-                false,
-                $this->getAssertMessage(
-                    sprintf('id: %s', $expectedEntity->getId()),
-                    'null',
-                    $comparisonSubject
-                )
-            );
-        }
-
-        $objectsAreTheSame = $expectedEntity->getId() === $actualEntity->getId();
+    ): void {
+        $this->assertIsNotNull(
+            $actualEntity,
+            $this->getAssertMessage(
+                sprintf('id: %s', $expectedEntity->getId()),
+                'null',
+                $comparisonSubject
+            )
+        );
 
         assert(
-            $objectsAreTheSame,
+            $expectedEntity->getId() === $actualEntity->getId(),
             $this->getAssertMessage(
                 sprintf('Expected %s id: %s', get_class($expectedEntity), $expectedEntity->getId()),
                 sprintf('Actual %s id: %s', get_class($actualEntity), $actualEntity->getId()),
@@ -260,22 +263,18 @@ MESSAGE;
         $expectedEntity,
         $actualEntity,
         string $comparisonSubject,
-    ) {
-        if (is_null($actualEntity)) {
-            assert(
-                false,
-                $this->getAssertMessage(
-                    sprintf('id: %s', $expectedEntity->getId()),
-                    'null',
-                    $comparisonSubject
-                )
-            );
-        }
-
-        $objectsAreNotTheSame = $expectedEntity->getId() !== $actualEntity->getId();
+    ): void {
+        $this->assertIsNotNull(
+            $actualEntity,
+            $this->getAssertMessage(
+                sprintf('id: %s', $expectedEntity->getId()),
+                'null',
+                $comparisonSubject
+            )
+        );
 
         assert(
-            $objectsAreNotTheSame,
+            $expectedEntity->getId() !== $actualEntity->getId(),
             $this->getAssertMessage(
                 sprintf('Expected %s id: %s', get_class($expectedEntity), $expectedEntity->getId()),
                 sprintf('Actual %s id: %s', get_class($actualEntity), $actualEntity->getId()),

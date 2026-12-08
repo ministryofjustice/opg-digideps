@@ -1,146 +1,85 @@
 <?php
 
-namespace App\Entity\Report;
+declare(strict_types=1);
 
-use App\Entity\AssetInterface;
-use App\Entity\Ndr\AssetOther as NdrAssetOther;
+namespace OPG\Digideps\Backend\Entity\Report;
+
+use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
 
-/**
- * @ORM\Entity
- */
-class AssetOther extends Asset implements AssetInterface
+#[ORM\Entity, ORM\HasLifecycleCallbacks]
+class AssetOther extends Asset
 {
     /**
-     * @var string type of the asset
-     *             Vehicles | Jewellery etc...
-     *             (needs refactor into an enum, as it originally was a freetext)
-     *
-     * @JMS\Groups({"asset"})
-     *
-     * @ORM\Column(name="title", type="string", length=100, nullable=true)
+     * type of the asset
+     * Vehicles | Jewellery etc...
+     * (needs refactor into an enum, as it originally was a freetext)
      */
-    private $title;
+    #[JMS\Groups(['asset'])]
+    #[ORM\Column(name: 'title', type: 'string', length: 100, nullable: true)]
+    private ?string $title = null;
 
-    /**
-     * @var string more info about asset
-     *
-     * @JMS\Groups({"asset"})
-     *
-     * @ORM\Column(name="description", type="text", nullable=true)
-     */
-    private $description;
+    #[JMS\Groups(['asset'])]
+    #[ORM\Column(name: 'description', type: 'text', nullable: true)]
+    private ?string $description = null;
 
-    /**
-     * @var \Date
-     *
-     * @JMS\Type("DateTime")
-     *
-     * @JMS\Groups({"asset"})
-     *
-     * @ORM\Column(name="valuation_date", type="date", nullable=true)
-     */
-    private $valuationDate;
+    #[JMS\Type('DateTime')]
+    #[JMS\Groups(['asset'])]
+    #[ORM\Column(name: 'valuation_date', type: 'date', nullable: true)]
+    private ?\DateTime $valuationDate = null;
 
-    /**
-     * Set description.
-     *
-     * @param string $description
-     *
-     * @return Asset
-     */
-    public function setDescription($description)
+    protected function getType(): string
+    {
+        return 'other';
+    }
+
+    public function setDescription(?string $description): static
     {
         $this->description = $description;
 
         return $this;
     }
 
-    /**
-     * Get description.
-     *
-     * @return string
-     */
-    public function getDescription()
+    public function getDescription(): ?string
     {
         return $this->description;
     }
 
-    /**
-     * Set valuationDate.
-     *
-     * @param \DateTime $valuationDate
-     *
-     * @return Asset
-     */
-    public function setValuationDate($valuationDate)
+    public function setValuationDate(?\DateTime $valuationDate): static
     {
         $this->valuationDate = $valuationDate;
 
         return $this;
     }
 
-    /**
-     * Get valuationDate.
-     *
-     * @return \DateTime
-     */
-    public function getValuationDate()
+    public function getValuationDate(): ?\DateTime
     {
         return $this->valuationDate;
     }
 
-    /**
-     * Set title.
-     *
-     * @param string $title
-     *
-     * @return Asset
-     */
-    public function setTitle($title)
+    public function setTitle(?string $title): static
     {
         $this->title = $title;
 
         return $this;
     }
 
-    /**
-     * Get title.
-     *
-     * @return string
-     */
-    public function getTitle()
+    public function getTitle(): ?string
     {
         return $this->title;
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\SerializedName("type")
-     *
-     * @JMS\Groups({"asset"})
-     */
-    public function getAssetType()
+    public function isEqual(Asset $asset): bool
     {
-        return 'other';
+        return $asset instanceof AssetOther && $asset->getDescription() === $this->getDescription();
     }
 
-    public function getType()
+    #[ORM\PreRemove]
+    public function onPreRemove(PreRemoveEventArgs $_): void
     {
-        return 'other';
-    }
-
-    /**
-     * @return bool
-     */
-    public function isEqual(AssetInterface $asset)
-    {
-        if (!($asset instanceof self) && !($asset instanceof NdrAssetOther)) {
-            return false;
+        if ($this->getReport()->getAssets()->count() === 1) {
+            $this->getReport()->setNoAssetToAdd(null);
         }
-
-        return $asset->getDescription() === $this->getDescription();
     }
 }

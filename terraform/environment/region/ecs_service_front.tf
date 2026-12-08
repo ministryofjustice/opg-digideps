@@ -2,8 +2,8 @@ resource "aws_ecs_task_definition" "front" {
   family                   = "front-${local.environment}"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = var.account.cpu_low
-  memory                   = var.account.memory_low
+  cpu                      = var.account.ecs.cpu_low
+  memory                   = var.account.ecs.memory_low
   container_definitions    = "[${local.front_web}, ${local.front_container}]"
   task_role_arn            = aws_iam_role.front.arn
   execution_role_arn       = aws_iam_role.execution_role.arn
@@ -18,23 +18,23 @@ resource "aws_ecs_service" "front" {
   name                    = aws_ecs_task_definition.front.family
   cluster                 = aws_ecs_cluster.main.id
   task_definition         = aws_ecs_task_definition.front.arn
-  desired_count           = var.account.task_count
+  desired_count           = var.account.ecs.primary_task_count
   platform_version        = "1.4.0"
   enable_ecs_managed_tags = true
   propagate_tags          = "SERVICE"
-  wait_for_steady_state   = true
+  wait_for_steady_state   = var.account.ecs.wait_for_steady_state
   tags                    = var.default_tags
 
   network_configuration {
     security_groups  = [module.front_service_security_group.id]
-    subnets          = data.aws_subnet.private[*].id
+    subnets          = data.aws_subnet.application[*].id
     assign_public_ip = false
   }
 
   load_balancer {
-    target_group_arn = aws_lb_target_group.front.arn
+    target_group_arn = aws_lb_target_group.front_http.arn
     container_name   = "front_web"
-    container_port   = 80
+    container_port   = 8080
   }
 
   service_connect_configuration {
@@ -45,7 +45,7 @@ resource "aws_ecs_service" "front" {
       port_name      = "front-port"
       client_alias {
         dns_name = "front"
-        port     = 80
+        port     = 8080
       }
     }
   }
@@ -80,10 +80,11 @@ locals {
       image       = local.images.client-webserver,
       mountPoints = [],
       name        = "front_web",
+      user        = "nginx"
       portMappings = [{
         name          = "front-port",
-        containerPort = 80,
-        hostPort      = 80,
+        containerPort = 8080,
+        hostPort      = 8080,
         protocol      = "tcp"
       }],
       healthCheck = {
@@ -117,6 +118,7 @@ locals {
       image       = local.images.client,
       mountPoints = [],
       name        = "front_app",
+      user        = "www-data",
       portMappings = [{
         containerPort = 9000,
         hostPort      = 9000,

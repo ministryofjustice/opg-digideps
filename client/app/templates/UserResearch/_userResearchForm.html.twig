@@ -10,16 +10,10 @@
 
     {{ checkbox_group(form.agreedResearchTypes) }}
 
+    {{ checkbox_group(form.electronicDeviceTypes) }}
+
     {{ radio_group(form.hasAccessToVideoCallDevice) }}
 
-    {{ form_submit_ga(
-        form.submitButton,
-        'form.submitButton',
-        gaCategory,
-        gaAction,
-        gaLabel,
-        null,
-        {'labelText': 'form.submitButton.label' | trans({}, translationDomain)}
-    ) }}
+    {{ form_submit(form.submitButton, 'form.submitButton') }}
 
 {{ form_end(form) }}

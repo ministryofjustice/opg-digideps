@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Client\Internal;
+namespace OPG\Digideps\Frontend\Service\Client\Internal;
 
-use App\Entity\User;
-use App\Service\Client\RestClientInterface;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Service\Client\RestClientInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 class DeputyApi
 {
-    private const CREATE_DEPUTY_FROM_USER_ENDPOINT = 'deputy/add';
-    private const FIND_ALL_DEPUTY_COURT_ORDERS = 'v2/deputy/%s/courtorders';
+    private const string CREATE_DEPUTY_FROM_USER_ENDPOINT = 'deputy/add';
+    private const string FIND_ALL_DEPUTY_COURT_ORDERS = 'v2/deputy/%s/courtorders';
 
     public function __construct(
         private readonly RestClientInterface $restClient,

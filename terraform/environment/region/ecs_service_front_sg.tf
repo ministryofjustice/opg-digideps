@@ -5,7 +5,7 @@ module "front_service_security_group" {
   rules       = local.front_sg_rules
   name        = "front-service"
   tags        = var.default_tags
-  vpc_id      = data.aws_vpc.vpc.id
+  vpc_id      = data.aws_vpc.main.id
   environment = local.environment
 }
 
@@ -18,7 +18,7 @@ locals {
     ecr_api = local.common_sg_rules.ecr_api
     secrets = local.common_sg_rules.secrets
     front_elb_http = {
-      port        = 80
+      port        = 8080
       type        = "ingress"
       protocol    = "tcp"
       target_type = "security_group_id"
@@ -29,10 +29,10 @@ locals {
       type        = "egress"
       protocol    = "tcp"
       target_type = "security_group_id"
-      target      = data.aws_security_group.cache_front_sg.id
+      target      = data.aws_security_group.redis_front_sg.id
     }
     api = {
-      port        = 80
+      port        = 8080
       type        = "egress"
       protocol    = "tcp"
       target_type = "security_group_id"

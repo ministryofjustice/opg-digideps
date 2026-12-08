@@ -1,11 +1,7 @@
 <?php
 
-namespace App\Tests\Behat;
+namespace Tests\OPG\Digideps\Backend\Behat;
 
-use Exception;
-use Throwable;
-use RuntimeException;
-use DateTime;
 use Behat\Gherkin\Node\TableNode;
 
 trait UserTrait
@@ -15,7 +11,6 @@ trait UserTrait
         'super admin' => 'ROLE_SUPER_ADMIN',
         'admin' => 'ROLE_ADMIN',
         'lay deputy' => 'ROLE_LAY_DEPUTY',
-        'ad' => 'ROLE_AD',
         'pa named' => 'ROLE_PA_NAMED',
         'prof named' => 'ROLE_PROF_NAMED',
     ];
@@ -25,7 +20,7 @@ trait UserTrait
      *
      * @Given the following admins exist:
      */
-    public function adminsExist(TableNode $table)
+    public function adminsExist(TableNode $table): void
     {
         foreach ($table as $inputs) {
             $this->assertValidInputs($inputs);
@@ -41,7 +36,7 @@ trait UserTrait
         $adminType = $inputs['adminType'];
 
         if (!in_array($adminType, ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN'])) {
-            throw new Exception("adminType should be 'ROLE_ADMIN' or 'ROLE_SUPER_ADMIN'; '$adminType' provided");
+            throw new \Exception("adminType should be 'ROLE_ADMIN' or 'ROLE_SUPER_ADMIN'; '$adminType' provided");
         }
 
         foreach (['adminType', 'firstName', 'lastName', 'email', 'activated'] as $key) {
@@ -53,7 +48,7 @@ trait UserTrait
 
             if (count($missingKeys) > 0) {
                 $missingKeysString = implode(', ', $missingKeys);
-                throw new Exception("Missing required parameter headings: $missingKeysString");
+                throw new \Exception("Missing required parameter headings: $missingKeysString");
             }
         }
     }
@@ -63,20 +58,20 @@ trait UserTrait
      *
      * @Given the following users exist:
      */
-    public function usersExist(TableNode $table)
+    public function usersExist(TableNode $table): void
     {
         foreach ($table as $inputs) {
             $this->assertValidRole($inputs['deputyType']);
 
-            $ndr = $inputs['ndr'];
             $deputyType = $inputs['deputyType'];
             $firstName = $inputs['firstName'];
             $lastName = $inputs['lastName'];
             $email = $inputs['email'];
             $postCode = $inputs['postCode'];
             $activated = $inputs['activated'];
+            $deputyUid = $inputs['deputyUid'];
 
-            $query = "ndr=$ndr&deputyType=$deputyType&firstName=$firstName&lastName=$lastName&email=$email&postCode=$postCode&activated=$activated";
+            $query = "deputyType=$deputyType&firstName=$firstName&lastName=$lastName&email=$email&postCode=$postCode&activated=$activated&deputyUid=$deputyUid";
 
             $this->visitAdminPath("/admin/fixtures/createUser?$query");
         }
@@ -87,33 +82,33 @@ trait UserTrait
      *
      * @Given I delete the following users:
      */
-    public function deleteUsers(TableNode $table)
+    public function deleteUsers(TableNode $table): void
     {
         foreach ($table as $inputs) {
             $email = $inputs['email'];
             try {
                 $this->visitAdminPath("/admin/fixtures/deleteUser?email=$email");
-            } catch (Throwable $e) {
-                throw new Exception(sprintf('Error deleting user: %s', $e->getMessage()));
+            } catch (\Throwable $e) {
+                throw new \Exception(sprintf('Error deleting user: %s', $e->getMessage()));
             }
         }
     }
 
     private function assertValidRole(string $roleName): void
     {
-        $allowedRoles = ['ADMIN', 'AD', 'LAY', 'PA', 'PA_TEAM_MEMBER', 'PA_ADMIN', 'PROF', 'PROF_TEAM_MEMBER', 'PROF_ADMIN'];
+        $allowedRoles = ['ADMIN', 'LAY', 'PA', 'PA_TEAM_MEMBER', 'PA_ADMIN', 'PROF', 'PROF_TEAM_MEMBER', 'PROF_ADMIN'];
 
         if (!in_array($roleName, $allowedRoles)) {
-            throw new Exception(sprintf("DeputyType should be one of %s; '%s' provided", implode(', ', $allowedRoles), $roleName));
+            throw new \Exception(sprintf("DeputyType should be one of %s; '%s' provided", implode(', ', $allowedRoles), $roleName));
         }
     }
 
     /**
      * @Given I change the user :userId token to :token dated last week
      */
-    public function iChangeTheUserToken($userId, $token)
+    public function iChangeTheUserToken($userId, $token): void
     {
-        $tokenDate = (new DateTime('-7days'))->format('Y-m-d');
+        $tokenDate = new \DateTime('-7days')->format('Y-m-d');
         $query = sprintf('UPDATE dd_user SET registration_token = \'%s\', token_date = \'%s\' WHERE email = \'%s\'', $token, $tokenDate, $userId);
         $command = sprintf('psql %s -c "%s"', self::$dbName, $query);
 
@@ -123,7 +118,7 @@ trait UserTrait
     /**
      * @When I activate the user :email with password :password
      */
-    public function iActivateTheUserAndSetThePasswordTo($email, $password)
+    public function iActivateTheUserAndSetThePasswordTo($email, $password): void
     {
         $this->visit('/logout');
         $this->openActivationOrPasswordResetPage(false, 'activation', $email);
@@ -139,7 +134,7 @@ trait UserTrait
     /**
      * @When I activate the admin user :email with password :password
      */
-    public function iActivateTheAdminUserAndSetThePasswordTo($email, $password)
+    public function iActivateTheAdminUserAndSetThePasswordTo($email, $password): void
     {
         $this->visitAdminPath('/logout');
         $this->openActivationOrPasswordResetPage(true, 'activation', $email);
@@ -154,7 +149,7 @@ trait UserTrait
     /**
      * @When I activate the named deputy :email with password :password
      */
-    public function iActivateTheNamedDeputyAndSetThePasswordTo($email, $password)
+    public function iActivateTheNamedDeputyAndSetThePasswordTo($email, $password): void
     {
         $this->visit('/logout');
         $this->openActivationOrPasswordResetPage(false, 'activation', $email);
@@ -179,7 +174,7 @@ trait UserTrait
     /**
      * @When I fill in the password fields with :password
      */
-    public function iFillThePasswordFieldsWith($password)
+    public function iFillThePasswordFieldsWith($password): void
     {
         $this->fillField('set_password_password_first', $password);
         $this->fillField('set_password_password_second', $password);
@@ -188,7 +183,7 @@ trait UserTrait
     /**
      * @When I fill in the reset password fields with :password
      */
-    public function iFillTheResetPasswordFieldsWith($password)
+    public function iFillTheResetPasswordFieldsWith($password): void
     {
         $this->fillField('reset_password_password_first', $password);
         $this->fillField('reset_password_password_second', $password);
@@ -197,15 +192,15 @@ trait UserTrait
     /**
      * @When I set the user details to:
      */
-    public function iSetTheUserDetailsTo(TableNode $table)
+    public function iSetTheUserDetailsTo(TableNode $table): void
     {
         $this->visit('/user/details');
         $rows = $table->getRowsHash();
         if (isset($rows['name'])) {
-            if ('PREFILLED' != trim($rows['name'][0])) {
+            if (trim($rows['name'][0]) != 'PREFILLED') {
                 $this->fillField('user_details_firstname', $rows['name'][0]);
             }
-            if ('PREFILLED' != trim($rows['name'][1])) {
+            if (trim($rows['name'][1]) != 'PREFILLED') {
                 $this->fillField('user_details_lastname', $rows['name'][1]);
             }
         }
@@ -214,7 +209,7 @@ trait UserTrait
             $this->fillField('user_details_address1', $rows['address'][0]);
             $this->fillField('user_details_address2', $rows['address'][1]);
             $this->fillField('user_details_address3', $rows['address'][2]);
-            if ('PREFILLED' != trim($rows['address'][3])) {
+            if (trim($rows['address'][3]) != 'PREFILLED') {
                 $this->fillField('user_details_addressPostcode', $rows['address'][3]);
             }
             $this->fillField('user_details_addressCountry', $rows['address'][4]);
@@ -233,15 +228,15 @@ trait UserTrait
     /**
      * @When I set the client details to:
      */
-    public function iSetTheClientDetailsTo(TableNode $table)
+    public function iSetTheClientDetailsTo(TableNode $table): void
     {
         $this->visit('/client/add');
         $rows = $table->getRowsHash();
         if (isset($rows['name'])) {
-            if ('PREFILLED' != trim($rows['name'][0])) {
+            if (trim($rows['name'][0]) != 'PREFILLED') {
                 $this->fillField('client_firstname', $rows['name'][0]);
             }
-            if ('PREFILLED' != trim($rows['name'][1])) {
+            if (trim($rows['name'][1]) != 'PREFILLED') {
                 $this->fillField('client_lastname', $rows['name'][1]);
             }
         }
@@ -254,7 +249,7 @@ trait UserTrait
         $this->fillField('client_address', $rows['address'][0]);
         $this->fillField('client_address2', $rows['address'][1]);
         $this->fillField('client_county', $rows['address'][2]);
-        if ('PREFILLED' != trim($rows['address'][3])) {
+        if (trim($rows['address'][3]) != 'PREFILLED') {
             $this->fillField('client_postcode', $rows['address'][3]);
         }
         $this->fillField('client_country', $rows['address'][4]);
@@ -268,15 +263,15 @@ trait UserTrait
     /**
      * @When I set the client details with:
      */
-    public function iSetTheClientDetailsWith(TableNode $table)
+    public function iSetTheClientDetailsWith(TableNode $table): void
     {
         $this->visit('/client/add');
         $rows = $table->getRowsHash();
         if (isset($rows['name'])) {
-            if ('PREFILLED' !== $rows['name'][0]) {
+            if ($rows['name'][0] !== 'PREFILLED') {
                 $this->fillField('client_firstname', $rows['name'][0]);
             }
-            if (isset($rows['name']) && 'PREFILLED' !== $rows['name'][1]) {
+            if (isset($rows['name']) && $rows['name'][1] !== 'PREFILLED') {
                 $this->fillField('client_lastname', $rows['name'][1]);
             }
         }
@@ -289,7 +284,7 @@ trait UserTrait
         $this->fillField('client_address', $rows['address'][0]);
         $this->fillField('client_address2', $rows['address'][1]);
         $this->fillField('client_county', $rows['address'][2]);
-        if ('PREFILLED' !== $rows['address'][3]) {
+        if ($rows['address'][3] !== 'PREFILLED') {
             $this->fillField('client_postcode', $rows['address'][3]);
         }
         $this->fillField('client_country', $rows['address'][4]);

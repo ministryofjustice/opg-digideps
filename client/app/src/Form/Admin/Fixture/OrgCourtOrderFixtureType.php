@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Form\Admin\Fixture;
+namespace OPG\Digideps\Frontend\Form\Admin\Fixture;
 
-use App\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\Report;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -44,11 +44,11 @@ class OrgCourtOrderFixtureType extends AbstractType
                 'data' => $options['activated'],
             ])
             ->add('orgSizeClients', ChoiceType::class, [
-                'choices' => ['1 Client' => 1, '10 Clients' => 10, '100 Clients' => 100, '500 Clients' => 500, '1000 Clients' => 1000],
+                'choices' => ['1 Client' => 1, '10 Clients' => 10, '100 Clients' => 100],
                 'data' => $options['orgSizeClients'],
             ])
             ->add('orgSizeUsers', ChoiceType::class, [
-                'choices' => ['1 User' => 1, '10 Users' => 10, '50 Users' => 50, '100 Users' => 100, '150 Users' => 150],
+                'choices' => ['1 User' => 1, '10 Users' => 10, '50 Users' => 50],
                 'data' => $options['orgSizeUsers'],
             ])
             ->add('submit', SubmitType::class);

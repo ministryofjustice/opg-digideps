@@ -74,7 +74,9 @@ startPage:
 stepPage:
   moneyIn:
     htmlTitle: "Add an item of income - Complete the deputy report | GOV.UK"
+    editHtmlTitle: "Edit an item of income - Complete the deputy report | GOV.UK"
     pageTitle: Add an item of income
+    editPageTitle: Edit an item of income
     supportTitle: Money in
     pageSectionDescription:
       step1: You can add one or more items and come back to complete the section later.
@@ -83,7 +85,9 @@ stepPage:
         <a href="%moneyTransfersPath%">money transfers</a> section
   moneyOut:
     htmlTitle: "Add a payment - Complete the deputy report | GOV.UK"
+    editHtmlTitle: "Edit a payment - Complete the deputy report | GOV.UK"
     pageTitle: Add a payment
+    editPageTitle: Edit a payment
     supportTitle: Money out
     pageSectionDescription:
       step1: You can add one or more types of payment and come back to complete the section later.
@@ -160,6 +164,7 @@ summaryPage:
         totalAmount: Total amount
 
 form:
+  thing: payment
   group:
     moneyIn.legend: What category does the item of income come under?
     moneyOut.legend: What category does the payment come under?
@@ -193,13 +198,13 @@ form:
       label: Description
       hint: ""
     optional:
-      label: Description (optional)
+      label: Description
   bankAccount:
     hint: ""
     moneyIn:
-      label: Which bank account was this paid into? (optional)
+      label: Which bank account was this paid into?
     moneyOut:
-      label: Which bank account was this paid from? (optional)
+      label: Which bank account was this paid from?
   category:
     moneyOut.legend: What type of payment was it?
     moneyIn.legend:
@@ -400,3 +405,21 @@ form:
         moreInformation: Give us more information
       telephone-and-broadband:
         label: Combined telephone and broadband
+
+review:
+  moneyIn:
+    title: Money in
+    question: Question
+    answer: Answer
+    notEntered: Not entered
+    income: Income
+    totalAmount: Total amount
+    totalMoneyIn: Total money in
+  moneyOut:
+    title: Money out
+    question: Question
+    answer: Answer
+    notEntered: Not entered
+    payments: Payments
+    totalAmount: Total amount
+    totalMoneyOut: Total money out

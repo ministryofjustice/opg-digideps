@@ -22,7 +22,7 @@ app_secrets_list = [
 def get_session(account_id):
     # Check if the CI environment variable is set
     if "CI" in os.environ:
-        role_to_assume = f"arn:aws:iam::{account_id}:role/digideps-ci"
+        role_to_assume = f"arn:aws:iam::{account_id}:role/digideps-ci-boundary"
     else:
         role_to_assume = f"arn:aws:iam::{account_id}:role/operator"
 
@@ -104,7 +104,7 @@ def modify_db_instances_password(session, workspaces, aws_config):
 
     for workspace in workspaces:
         secret_name = f"{workspace}/{db_password_suffix}"
-        cluster_identifier = f"api-{workspace}"
+        cluster_identifier = f"digideps-{workspace}"
 
         try:
             # Fetch the secret value from AWS Secrets Manager
@@ -121,6 +121,7 @@ def modify_db_instances_password(session, workspaces, aws_config):
                 ApplyImmediately=True,
             )
             print(f"RDS modification initiated successfully for {cluster_identifier}.")
+
             wait_for_cluster_update(rds_client, cluster_identifier)
         except Exception as e:
             print("Error occurred:")
@@ -164,12 +165,13 @@ def restart_ecs_services(session, workspaces, aws_config, api_only=False):
 def main(environment, secret_type):
     accounts = {
         # Can add key for development if it's been brought up
+        # NEW_NETWORK_SWITCH
         "development": {"id": "248804316466", "workspaces": ["staging"]},
         "preproduction": {
             "id": "454262938596",
             "workspaces": ["training", "preproduction"],
         },
-        "production": {"id": "515688267891", "workspaces": ["production02"]},
+        "production": {"id": "515688267891", "workspaces": ["production"]},
     }
     region_name = os.environ.get("AWS_REGION", "eu-west-1")
     aws_config = Config(region_name=region_name)

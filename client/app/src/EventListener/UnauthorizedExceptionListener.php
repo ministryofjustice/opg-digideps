@@ -1,6 +1,6 @@
 <?php
 
-namespace App\EventListener;
+namespace OPG\Digideps\Frontend\EventListener;
 
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,7 +15,7 @@ class UnauthorizedExceptionListener
         $exception = $exceptionEvent->getThrowable();
 
         if ($exception instanceof HttpException) {
-            if (Response::HTTP_UNAUTHORIZED == $exception->getStatusCode()) {
+            if ($exception->getStatusCode() == Response::HTTP_UNAUTHORIZED) {
                 $url = '/login?from=api&lastPage=' . urlencode($request->getRequestUri());
 
                 $response = new RedirectResponse($url);

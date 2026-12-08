@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Admin;
+namespace OPG\Digideps\Frontend\Controller\Admin;
 
-use App\Controller\AbstractController;
-use App\Exception\DisplayableException;
-use App\Form\Admin\BenefitsMetricsFilterType;
-use App\Form\Admin\ImbalanceMetricsFilterType;
-use App\Form\Admin\InactiveAdminReportFilterType;
-use App\Form\Admin\ReportSubmissionDownloadFilterType;
-use App\Form\Admin\SatisfactionFilterType;
-use App\Form\Admin\StatPeriodType;
-use App\Form\Admin\UserResearchResponseFilterType;
-use App\Mapper\DateRangeQuery;
-use App\Mapper\ReportSatisfaction\ReportSatisfactionSummaryMapper;
-use App\Mapper\ReportSubmission\ReportSubmissionSummaryMapper;
-use App\Mapper\UserResearchResponse\UserResearchResponseSummaryMapper;
-use App\Service\Client\Internal\StatsApi;
-use App\Service\Client\RestClient;
-use App\Service\Csv\ActiveLaysCsvGenerator;
-use App\Service\Csv\AssetsTotalsCSVGenerator;
-use App\Service\Csv\ClientBenefitMetricsCsvGenerator;
-use App\Service\Csv\InactiveAdminUsersCsvGenerator;
-use App\Service\Csv\ReportImbalanceCsvGenerator;
-use App\Service\Csv\SatisfactionCsvGenerator;
-use App\Service\Csv\UserResearchResponseCsvGenerator;
-use App\Transformer\ReportSubmission\ReportSubmissionBurFixedWidthTransformer;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Exception\DisplayableException;
+use OPG\Digideps\Frontend\Form\Admin\BenefitsMetricsFilterType;
+use OPG\Digideps\Frontend\Form\Admin\ImbalanceMetricsFilterType;
+use OPG\Digideps\Frontend\Form\Admin\InactiveAdminReportFilterType;
+use OPG\Digideps\Frontend\Form\Admin\ReportSubmissionDownloadFilterType;
+use OPG\Digideps\Frontend\Form\Admin\SatisfactionFilterType;
+use OPG\Digideps\Frontend\Form\Admin\StatPeriodType;
+use OPG\Digideps\Frontend\Form\Admin\UserResearchResponseFilterType;
+use OPG\Digideps\Frontend\Mapper\DateRangeQuery;
+use OPG\Digideps\Frontend\Mapper\ReportSatisfaction\ReportSatisfactionSummaryMapper;
+use OPG\Digideps\Frontend\Mapper\ReportSubmission\ReportSubmissionSummaryMapper;
+use OPG\Digideps\Frontend\Mapper\UserResearchResponse\UserResearchResponseSummaryMapper;
+use OPG\Digideps\Frontend\Service\Client\Internal\StatsApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\Csv\ActiveLaysCsvGenerator;
+use OPG\Digideps\Frontend\Service\Csv\AssetsTotalsCSVGenerator;
+use OPG\Digideps\Frontend\Service\Csv\ClientBenefitMetricsCsvGenerator;
+use OPG\Digideps\Frontend\Service\Csv\InactiveAdminUsersCsvGenerator;
+use OPG\Digideps\Frontend\Service\Csv\ReportImbalanceCsvGenerator;
+use OPG\Digideps\Frontend\Service\Csv\SatisfactionCsvGenerator;
+use OPG\Digideps\Frontend\Service\Csv\UserResearchResponseCsvGenerator;
+use OPG\Digideps\Frontend\Transformer\ReportSubmission\ReportSubmissionBurFixedWidthTransformer;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\FormInterface;
@@ -53,7 +53,7 @@ class StatsController extends AbstractController
     }
 
     #[Route(path: '', name: 'admin_stats')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Stats/stats.html.twig')]
     public function stats(
         Request $request,
@@ -123,10 +123,9 @@ class StatsController extends AbstractController
                 /** @var DateRangeQuery $query */
                 $query = $form->getData();
 
-                /** @var string $userResearchResponses */
                 $userResearchResponses = $mapper->getBy($query);
 
-                $reportData = json_decode($userResearchResponses, true)['data'];
+                $reportData = json_decode($userResearchResponses->getContents(), true)['data'];
                 $csv = $this->userResearchResponseCsvGenerator->generateUserResearchResponsesCsv($reportData);
 
                 return $this->csvResponseGeneration($fileName, $csv);
@@ -154,7 +153,7 @@ class StatsController extends AbstractController
     }
 
     #[Route(path: '/metrics', name: 'admin_metrics')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Stats/metrics.html.twig')]
     public function metricsAction(Request $request): array|Response
     {
@@ -177,7 +176,7 @@ class StatsController extends AbstractController
         foreach ($metrics as $metric) {
             $all = $this->restClient->get('stats?metric=' . $metric . $append, 'array');
 
-            if ('respondents' != $metric) {
+            if ($metric != 'respondents') {
                 $byRole = $this->restClient->get('stats?metric=' . $metric . '&dimension[]=deputyType' . $append, 'array');
                 $stats[$metric] = array_merge(
                     ['all' => $all[0]['amount']],
@@ -242,7 +241,7 @@ class StatsController extends AbstractController
                 /** @var ?\DateTime $endDate */
                 $endDate = $form->get('endDate')->getData();
 
-                if (null !== $startDate && null !== $endDate) {
+                if ($startDate !== null && $endDate !== null) {
                     $append .= "&startDate={$startDate->format('Y-m-d')}&endDate={$endDate->format('Y-m-d')}";
                 }
 
@@ -330,7 +329,7 @@ class StatsController extends AbstractController
                 /** @var ?\DateTime $endDate */
                 $endDate = $form->get('endDate')->getData();
 
-                if (null !== $startDate && null !== $endDate) {
+                if ($startDate !== null && $endDate !== null) {
                     $append .= "?startDate={$startDate->format('Y-m-d')}&endDate={$endDate->format('Y-m-d')}";
                 }
 

@@ -32,8 +32,20 @@ data "aws_iam_policy_document" "ecs_task_logs" {
       "logs:PutLogEvents"
     ]
   }
+
+  statement {
+    effect  = "Allow"
+    actions = ["kms:GenerateDataKey*"]
+    resources = [
+      data.aws_kms_alias.cloudwatch_application_logs_encryption.target_key_arn,
+    ]
+  }
 }
 
 data "aws_iam_role" "ecs_autoscaling_service_role" {
   name = "AWSServiceRoleForApplicationAutoScaling_ECSService"
+}
+
+data "aws_iam_policy" "default_boundary" {
+  name = "digideps-non-ci-boundary"
 }

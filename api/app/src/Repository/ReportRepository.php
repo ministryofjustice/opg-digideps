@@ -2,59 +2,42 @@
 
 declare(strict_types=1);
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\Report\Debt as ReportDebt;
-use App\Entity\Report\Fee as ReportFee;
-use App\Entity\Report\MoneyShortCategory as ReportMoneyShortCategory;
-use App\Entity\Report\Report;
-use App\Entity\SynchronisableInterface;
-use App\Service\Search\ClientSearchFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DBALException;
 use Doctrine\ORM\AbstractQuery;
-use Doctrine\ORM\NonUniqueResultException;
-use Doctrine\ORM\ORMException;
 use Doctrine\ORM\Query\ResultSetMappingBuilder;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use OPG\Digideps\Backend\Domain\Report\ReportAccessService;
+use OPG\Digideps\Backend\Entity\Report\Fee;
+use OPG\Digideps\Backend\Entity\Report\MoneyShortCategory as ReportMoneyShortCategory;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\SynchronisableInterface;
+use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
+/**
+ * @extends ServiceEntityRepository<Report>
+ */
 class ReportRepository extends ServiceEntityRepository
 {
-    public const USER_DETERMINANT = 1;
-    public const ORG_DETERMINANT = 2;
-
-    public function __construct(ManagerRegistry $registry, private readonly ClientSearchFilter $filter)
-    {
-        parent::__construct($registry, Report::class);
+    public function __construct(
+        private readonly ManagerRegistry $registry,
+        private readonly ClientSearchFilter $filter,
+        private readonly ReportAccessService $reportAccessService,
+    ) {
+        parent::__construct($this->registry, Report::class);
     }
 
-    /**
-     * add empty Debts to Report.
-     * Called from doctrine listener.
-     */
-    public function addDebtsToReportIfMissing(Report $report): int
+    public function clear(): void
     {
-        $ret = 0;
-
-        // skips if already added
-        if (count($report->getDebts()) > 0) {
-            return $ret;
-        }
-
-        foreach (ReportDebt::$debtTypeIds as $row) {
-            $debt = new ReportDebt($report, $row[0], $row[1], null);
-            $this->_em->persist($debt);
-            ++$ret;
-        }
-
-        return $ret;
+        $this->registry->getManager()->clear();
     }
 
-    /**
-     * @throws ORMException
-     */
     public function addFeesToReportIfMissing(Report $report): ?int
     {
         if (!$report->isPAreport()) {
@@ -68,9 +51,8 @@ class ReportRepository extends ServiceEntityRepository
             return $ret;
         }
 
-        foreach (ReportFee::$feeTypeIds as $id => $row) {
-            $debt = new ReportFee($report, $id, null);
-            $this->_em->persist($debt);
+        foreach (Fee::$feeTypeIds as $id => $row) {
+            new Fee($report, $id, null);
             ++$ret;
         }
 
@@ -80,27 +62,29 @@ class ReportRepository extends ServiceEntityRepository
     /**
      * Called from doctrine listener.
      *
-     * @return int changed records
+     * @return Collection<int, ReportMoneyShortCategory>
      */
-    public function addMoneyShortCategoriesIfMissing(Report $report)
+    public function getMissingMoneyShortCategories(Report $report): Collection
     {
-        $ret = 0;
+        $missingCategories = new ArrayCollection();
 
         if (count($report->getMoneyShortCategories()) > 0) {
-            return $ret;
+            return $missingCategories;
         }
+
 
         $cats = ReportMoneyShortCategory::getCategories('in') + ReportMoneyShortCategory::getCategories('out');
         foreach ($cats as $typeId => $options) {
-            $debt = new ReportMoneyShortCategory($report, $typeId, false);
-            $this->_em->persist($debt);
-            ++$ret;
+            $missingCategories->add(new ReportMoneyShortCategory($report, $typeId, false));
         }
 
-        return $ret;
+        return $missingCategories;
     }
 
-    public function findAllActiveReportsByCaseNumbersAndRole(array $caseNumbers, string $role)
+    /**
+     * @return array<Report>
+     */
+    public function findAllActiveReportsByCaseNumbersAndRole(array $caseNumbers, string $role): array
     {
         $caseNumbers = array_map('strtolower', $caseNumbers);
 
@@ -111,36 +95,26 @@ class ReportRepository extends ServiceEntityRepository
             ->setParameter('caseNumbers', $caseNumbers, Connection::PARAM_STR_ARRAY)
             ->setParameter('roleName', $role);
 
-        return $qb->getQuery()->getResult();
+        /**
+         * @var array<Report>|never $result
+         */
+        $result = $qb->getQuery()->getResult();
+        return is_array($result) ? $result : [];
     }
 
-    /**
-     * @return array|mixed|null
-     *
-     * @throws NonUniqueResultException
-     */
-    public function getAllByDeterminant(mixed $orgIdsOrUserId, int $determinant, ParameterBag $query, string $select, ?string $status)
+    private function getAllByUserIdQuery(int $userId, ParameterBag $query, string $select, string $status): ?QueryBuilder
     {
-        $qb = $this->createQueryBuilder('r');
-
-        if (self::USER_DETERMINANT === $determinant) {
-            $qb
-                ->select(('count' === $select) ? 'COUNT(DISTINCT r)' : 'r,c')
-                ->leftJoin('r.client', 'c')
-                ->leftJoin('c.users', 'u')->where('u.id = ' . $orgIdsOrUserId);
-        } else {
-            $qb
-                ->select(('count' === $select) ? 'COUNT(DISTINCT r)' : 'r,c,o')
-                ->leftJoin('r.client', 'c')
-                ->leftJoin('c.organisation', 'o')
-                ->where('o.isActivated = true')
-                ->andWhere($qb->expr()->in('o.id', ':orgIdsOrUserId'))
-                ->setParameter(':orgIdsOrUserId', $orgIdsOrUserId);
+        $reportIds = $this->reportAccessService->getVisibleReportIdsGivenUserId($userId);
+        if (count($reportIds) === 0) {
+            return null;
         }
 
-        $qb
-            ->andWhere('c.archivedAt IS NULL')
+        $qb = $this->createQueryBuilder('r')
+            ->select(($select === 'count') ? 'COUNT(DISTINCT r)' : 'r,c,o')
+            ->leftJoin('r.client', 'c')
+            ->leftJoin('c.organisation', 'o')
             ->andWhere('r.submitted = false OR r.submitted is null');
+        $qb->andWhere($qb->expr()->in('r.id', $reportIds));
 
         if ($searchTerm = $query->get('q')) {
             $this->filter->handleSearchTermFilter($searchTerm, $qb, 'c');
@@ -148,45 +122,49 @@ class ReportRepository extends ServiceEntityRepository
 
         $endOfToday = new \DateTime('today midnight');
 
-        if (Report::STATUS_READY_TO_SUBMIT === $status) {
+        if ($status === Report::STATUS_READY_TO_SUBMIT) {
             $qb->andWhere('r.reportStatusCached = :status AND r.endDate < :endOfToday')
                 ->setParameter('status', $status)
                 ->setParameter('endOfToday', $endOfToday);
-        } elseif (Report::STATUS_NOT_FINISHED === $status) {
+        } elseif ($status === Report::STATUS_NOT_FINISHED) {
             $qb->andWhere('r.reportStatusCached = :status OR (r.reportStatusCached = :readyToSubmit AND r.endDate >= :endOfToday)')
                 ->setParameter('status', $status)
                 ->setParameter('readyToSubmit', Report::STATUS_READY_TO_SUBMIT)
                 ->setParameter('endOfToday', $endOfToday);
-        } elseif (Report::STATUS_NOT_STARTED === $status) {
+        } elseif ($status === Report::STATUS_NOT_STARTED) {
             $qb->andWhere('r.reportStatusCached = :status')
                 ->setParameter('status', $status);
         }
 
-        if ('count' === $select) {
-            return $qb->getQuery()->getSingleScalarResult();
-        }
-
-        $qb
-            ->setFirstResult($query->get('offset', 0))
-            ->setMaxResults($query->get('limit', 15))
-            ->addOrderBy('r.dueDate', 'ASC')
-            ->addOrderBy('c.caseNumber', 'ASC');
-
-        $result = $qb->getQuery()->getArrayResult();
-
-        return 0 === count($result) ? null : $result;
+        return $qb;
     }
 
-    /**
-     * @throws DBALException
-     */
+    public function getAllByUserIdCount(int $userId, ParameterBag $query, string $status): int
+    {
+        $qb = $this->getAllByUserIdQuery($userId, $query, 'count', $status);
+        $count = $qb?->getQuery()->getSingleScalarResult() ?? 0;
+        return (int)$count;
+    }
+
+    public function getAllByUserId(int $userId, ParameterBag $query, string $status): array
+    {
+        return $this->getAllByUserIdQuery($userId, $query, 'reports', $status)
+            ?->setFirstResult($query->getInt('offset', 0))
+            ?->setMaxResults($query->getInt('limit', 15))
+            ?->addOrderBy('r.dueDate', 'ASC')
+            ?->addOrderBy('c.caseNumber', 'ASC')
+            ?->getQuery()
+            ?->getArrayResult() ?? [];
+    }
+
     public function getReportsIdsWithQueuedChecklistsAndSetChecklistsToInProgress(int $limit): array
     {
         $em = $this->getEntityManager();
 
+        $qualified = Report::class;
         $dql = <<<DQL
 SELECT c.id as checklist_id, r.id as report_id
-FROM App\Entity\Report\Report r
+FROM $qualified r
 JOIN r.checklist c
 WHERE c.synchronisationStatus = :status
 DQL;
@@ -195,16 +173,16 @@ DQL;
             ->createQuery($dql)
             ->setParameter('status', SynchronisableInterface::SYNC_STATUS_QUEUED)
             ->setMaxResults($limit);
-
+        /** @var Int[] $result */
         $result = $query->getArrayResult();
 
         if (count($result)) {
-            $ids = array_map(function ($result) {
+            $ids = array_map(function (array $result) {
                 return $result['checklist_id'];
             }, $result);
 
             $dql = <<<DQL
-UPDATE App\Entity\Report\Checklist c SET c.synchronisationStatus = 'IN_PROGRESS' WHERE c.id IN (:idsString)
+UPDATE OPG\Digideps\Backend\Entity\Report\Checklist c SET c.synchronisationStatus = 'IN_PROGRESS' WHERE c.id IN (:idsString)
 DQL;
 
             $em
@@ -229,7 +207,7 @@ DQL;
             ->getEntityManager()
             ->createQueryBuilder()
             ->select('c.id')
-            ->from('App\Entity\Report\Report', 'r')
+            ->from('OPG\Digideps\Backend\Entity\Report\Report', 'r')
             ->leftJoin('r.client', 'c')
             ->where('r.submitDate > :oneYearAgo')
             ->andWhere('r.type IN (:types)')
@@ -251,7 +229,7 @@ END deputy_type";
             ->getEntityManager()
             ->createQueryBuilder()
             ->select('b.whenLastCheckedEntitlement, b.doOthersReceiveMoneyOnClientsBehalf, b.dateLastCheckedEntitlement, b.neverCheckedExplanation, b.dontKnowMoneyExplanation, b.created')
-            ->from('App\Entity\Report\ClientBenefitsCheck', 'b')
+            ->from('OPG\Digideps\Backend\Entity\Report\ClientBenefitsCheck', 'b')
             ->addSelect($caseStatement)
             ->leftJoin('b.report', 'r')
             ->leftJoin('r.client', 'c')
@@ -266,7 +244,7 @@ END deputy_type";
                 ->setParameter('endDate', $endDate->setTime(23, 59, 59));
         }
 
-        if ($deputyType && 'all' !== $deputyType) {
+        if ($deputyType && $deputyType !== 'all') {
             $types = match (strtoupper($deputyType)) {
                 'LAY' => Report::getAllLayTypes(),
                 'PROF' => Report::getAllProfTypes(),
@@ -274,7 +252,7 @@ END deputy_type";
                 default => [],
             };
 
-            if (null === $startDate && null === $endDate) {
+            if ($startDate === null && $endDate === null) {
                 $query->where('r.type IN (:deputyTypes)')
                     ->setParameter('deputyTypes', $types);
             } else {
@@ -399,8 +377,9 @@ END deputy_type";
         SELECT DISTINCT r.*
         FROM court_order co
         INNER JOIN court_order_deputy cod ON cod.court_order_id = co.id
-        INNER JOIN court_order_report cor ON cor.court_order_id = co.id
-        INNER JOIN report r ON r.id = cor.report_id
+        INNER JOIN report r
+            ON co.id = r.pfa_court_order_id AND co.order_type = 'pfa'
+            OR co.id = r.hw_court_order_id AND co.order_type = 'hw'
         WHERE co.court_order_uid = :courtOrderUid
         AND cod.is_active = TRUE;
         SQL;

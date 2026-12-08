@@ -5,38 +5,31 @@ on:
     # 11am every Sunday
     - cron: "0 11 * * 0"
 
-permissions:
-  id-token: write
-  contents: read
-  security-events: none
-  pull-requests: none
-  actions: none
-  checks: none
-  deployments: none
-  issues: none
-  packages: none
-  repository-projects: none
-  statuses: none
+permissions: {}
 
 jobs:
   scale_services_up:
-    name: scale up integration services
-    uses: ./.github/workflows/_scale-services.yml
+    name: scale up staging services
+    uses: $/.github/workflows/_scale-services.yml
+    permissions:
+      id-token: write
     with:
       replicas: 3
       acu: 8
-      account_id: ${{ vars.PREPRODUCTION_ACCOUNT }}
-      workspace: integration
+      account_id: ${{ vars.DEVELOPMENT_ACCOUNT }}
+      workspace: staging
 
-  resilience_tests_integration:
-    name: resilience tests on integration
-    uses: ./.github/workflows/_run-task.yml
+  resilience_tests_staging:
+    name: resilience tests on staging
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
     needs:
       - scale_services_up
     with:
-      workspace: integration
-      account_id: ${{ vars.PREPRODUCTION_ACCOUNT }}
-      account_name: preproduction
+      workspace: staging
+      account_id: ${{ vars.DEVELOPMENT_ACCOUNT }}
+      account_name: development
       task_name: "resilience_tests"
       timeout: "3600"
     secrets:
@@ -44,12 +37,14 @@ jobs:
 
   scale_services_down:
     if: always()
-    name: scale down integration services
-    uses: ./.github/workflows/_scale-services.yml
+    name: scale down staging services
+    uses: $/.github/workflows/_scale-services.yml
+    permissions:
+      id-token: write
     needs:
-      - resilience_tests_integration
+      - resilience_tests_staging
     with:
       replicas: 1
       acu: 4
-      account_id: ${{ vars.PREPRODUCTION_ACCOUNT }}
-      workspace: integration
+      account_id: ${{ vars.DEVELOPMENT_ACCOUNT }}
+      workspace: staging

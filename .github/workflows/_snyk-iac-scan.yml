@@ -1,0 +1,66 @@
+name: "Snyk IAC scan"
+
+defaults:
+  run:
+    shell: bash
+
+on:
+  workflow_call:
+    secrets:
+      snyk_token:
+        required: true
+
+permissions:
+  security-events: write
+  id-token: write
+  pull-requests: read
+
+jobs:
+  snyk_iac_scan:
+    name: Run Snyk IAC scan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: account
+            terraform_configuration_path: ./terraform/account/
+          - name: environment
+            terraform_configuration_path: ./terraform/environment/
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Configure OIDC AWS Credentials Pull
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          aws-region: eu-west-1
+          role-to-assume: arn:aws:iam::${{ vars.MANAGEMENT_ACCOUNT }}:role/digideps-gh-actions-ecr-pull
+          role-duration-seconds: 900
+          role-session-name: ga-ecr-pull-digideps
+
+      - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+        id: login-ecr
+        with:
+          registries: ${{ vars.MANAGEMENT_ACCOUNT }}
+          mask-password: "true"
+
+      - name: Snyk IaC ${{ matrix.name }}
+        id: snyk_iac
+        uses: ministryofjustice/opg-github-actions/actions/snyk-iac@e8b6e80d440613671b8d6f87b5e52a5363cc974a # v5.0.0
+        with:
+          iac_test_directory: "${{ matrix.terraform_configuration_path }}"
+          SNYK_TOKEN: ${{ secrets.snyk_token }}
+          snyk_test_args: "--severity-threshold=low"
+          snyk_policy_path: "${{ matrix.terraform_configuration_path }}.snyk"
+          snyk_image_tag: "latest"
+
+      - name: Upload Snyk IaC results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@9e0d7b8d25671d64c341c19c0152d693099fb5ba # v4.35.5
+        if: always()
+        with:
+          category: "IaC-${{matrix.name}}"
+          sarif_file: "test-results/snyk.sarif"

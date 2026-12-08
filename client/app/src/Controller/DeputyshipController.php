@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Controller;
+namespace OPG\Digideps\Frontend\Controller;
 
-use App\Entity\Client;
-use App\Entity\User;
-use App\Service\Client\Internal\ClientApi;
+use OPG\Digideps\Frontend\Entity\Client;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Service\Client\Internal\ClientApi;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\Routing\Annotation\Route;
@@ -47,7 +47,7 @@ class DeputyshipController extends AbstractController
 
         $numClients = count($clients);
 
-        if (1 === $numClients) {
+        if ($numClients === 1) {
             /** @var Client $client */
             $client = reset($clients);
 
@@ -55,7 +55,7 @@ class DeputyshipController extends AbstractController
         }
 
         if ($numClients > 1) {
-            usort($clients, fn($client1, $client2): int => strnatcmp((string) $client1->getFirstName(), (string) $client2->getFirstName()));
+            usort($clients, fn ($client1, $client2): int => strnatcmp((string) $client1->getFirstName(), (string) $client2->getFirstName()));
         }
 
         return ['clients' => $clients];

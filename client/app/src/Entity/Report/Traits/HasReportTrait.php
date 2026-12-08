@@ -1,41 +1,31 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\Report;
+namespace OPG\Digideps\Frontend\Entity\Report\Traits;
+
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Frontend\Entity\Report\Report;
 
 trait HasReportTrait
 {
-    /**
-     * @JMS\Type("App\Entity\Report\Report")
-     * @JMS\Groups({"report-object"})
-     */
-    private $report;
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Report\Report')]
+    #[JMS\Groups(['report-object'])]
+    private ?Report $report = null;
 
-    /**
-     * @JMS\VirtualProperty
-     * @JMS\Groups({"report-id"})
-     *
-     * @return int
-     */
-    public function getReportId()
+    #[JMS\VirtualProperty]
+    #[JMS\Groups(['report-id'])]
+    public function getReportId(): ?int
     {
-        return $this->report ? $this->report->getId() : null;
+        return $this->report?->getId();
     }
 
-    /**
-     * @return Report
-     */
-    public function getReport()
+    public function getReport(): ?Report
     {
         return $this->report;
     }
 
-    /**
-     * @param Report $report
-     */
-    public function setReport($report)
+    public function setReport(Report $report): static
     {
         $this->report = $report;
 

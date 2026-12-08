@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Validator;
+namespace OPG\Digideps\Backend\Service\Validator;
 
 class RestArrayValidator
 {
@@ -11,7 +11,7 @@ class RestArrayValidator
      *
      * @throws \InvalidArgumentException
      */
-    public function validateArray(array $data, array $assertions = [])
+    public function validateArray(array $data, array $assertions = []): void
     {
         $errors = [];
 
@@ -30,12 +30,12 @@ class RestArrayValidator
                     break;
 
                 default:
-                    throw new \InvalidArgumentException(__METHOD__.": {$validation} not recognised.");
+                    throw new \InvalidArgumentException(__METHOD__ . ": {$validation} not recognised.");
             }
         }
 
         if (!empty($errors)) {
-            throw new \InvalidArgumentException('Errors('.count($errors).'): '.implode(', ', $errors));
+            throw new \InvalidArgumentException('Errors(' . count($errors) . '): ' . implode(', ', $errors));
         }
     }
 }

@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Frontend\Controller\Report;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\Decision;
-use App\Entity\Report\MentalCapacity;
-use App\Entity\Report\Status;
-use App\Form\AddAnotherThingType;
-use App\Form\ConfirmDeleteType;
-use App\Form\Report\DecisionExistType;
-use App\Form\Report\DecisionType;
-use App\Form\Report\MentalAssessment;
-use App\Form\Report\MentalCapacityType;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\Decision;
+use OPG\Digideps\Frontend\Entity\Report\MentalCapacity;
+use OPG\Digideps\Frontend\Entity\Report\Status;
+use OPG\Digideps\Frontend\Form\AddAnotherThingType;
+use OPG\Digideps\Frontend\Form\ConfirmDeleteType;
+use OPG\Digideps\Frontend\Form\Report\DecisionExistType;
+use OPG\Digideps\Frontend\Form\Report\DecisionType;
+use OPG\Digideps\Frontend\Form\Report\MentalAssessment;
+use OPG\Digideps\Frontend\Form\Report\MentalCapacityType;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\Form\Form;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -26,6 +26,7 @@ use Symfony\Component\Routing\Exception\RouteNotFoundException;
 class DecisionController extends AbstractController
 {
     private static array $jmsGroups = [
+        'created-at',
         'decision',
         'mental-capacity',
         'decision-status',
@@ -44,7 +45,7 @@ class DecisionController extends AbstractController
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
 
-        if (Status::STATE_NOT_STARTED != $report->getStatus()->getDecisionsState()['state']) {
+        if ($report->getStatus()->getDecisionsState()['state'] != Status::STATE_NOT_STARTED) {
             return $this->redirectToRoute('decisions_summary', ['reportId' => $reportId]);
         }
 
@@ -58,10 +59,10 @@ class DecisionController extends AbstractController
     public function mentalCapacityAction(Request $request, int $reportId): array|RedirectResponse
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        $fromSummaryPage = 'summary' == $request->get('from');
+        $fromSummaryPage = $request->get('from') == 'summary';
 
         $mc = $report->getMentalCapacity();
-        if (null == $mc) {
+        if ($mc == null) {
             $mc = new MentalCapacity();
         }
 
@@ -93,10 +94,10 @@ class DecisionController extends AbstractController
     public function mentalAssessmentAction(Request $request, int $reportId): array|RedirectResponse
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        $fromSummaryPage = 'summary' == $request->get('from');
+        $fromSummaryPage = $request->get('from') == 'summary';
 
         $mc = $report->getMentalCapacity();
-        if (null == $mc) {
+        if ($mc == null) {
             $mc = new MentalCapacity();
         }
 
@@ -138,7 +139,7 @@ class DecisionController extends AbstractController
             $significantDecisionsMade = $form['significantDecisionsMade'];
             $answer = $significantDecisionsMade->getData();
 
-            if ('Yes' == $answer) {
+            if ($answer == 'Yes') {
                 $report->setReasonForNoDecisions(null);
 
                 $this->updateReport($report, $reportId);
@@ -157,7 +158,7 @@ class DecisionController extends AbstractController
         }
 
         $backLink = $this->generateUrl('decisions_mental_assessment', ['reportId' => $reportId]);
-        if ('summary' == $request->get('from')) {
+        if ($request->get('from') == 'summary') {
             $backLink = $this->generateUrl('decisions_summary', ['reportId' => $reportId]);
         }
 
@@ -255,17 +256,18 @@ class DecisionController extends AbstractController
         $fromPage = $request->get('from');
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
 
-        if (Status::STATE_NOT_STARTED == $report->getStatus()->getDecisionsState()['state'] && 'skip-step' != $fromPage) {
+        if ($report->getStatus()->getDecisionsState()['state'] == Status::STATE_NOT_STARTED && $fromPage != 'skip-step') {
             return $this->redirectToRoute('decisions', ['reportId' => $reportId]);
         }
 
-        $numberOfDecisions = count($report->getDecisions());
+        $decisions = $report->getDecisions();
 
         return [
-            'comingFromLastStep' => 'skip-step' == $fromPage || 'last-step' == $fromPage,
+            'comingFromLastStep' => $fromPage == 'skip-step' || $fromPage == 'last-step',
             'report' => $report,
+            'decisions' => $decisions,
             'status' => $report->getStatus(),
-            'numOfDecisions' => $numberOfDecisions,
+            'numOfDecisions' => count($decisions),
         ];
     }
 

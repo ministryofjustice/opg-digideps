@@ -1,7 +1,6 @@
 parameters:
     fixtures:
         account_password: "%env(FIXTURES_ACCOUNTPASSWORD)%"
-        legacy_password_hash: "%env(FIXTURES_LEGACYPASSWORDHASH)%"
 
     # To avoid undefined variable errors at build time during clear-cache, we can define default values for env vars
     # At runtime Symfony will fetch the actual value from the environment
@@ -10,7 +9,7 @@ parameters:
     # set this param to a higher value than session_expire_seconds on the client
     user_provider_timeout_seconds: 3901
     client_permissions:
-        admin: [ROLE_AD, ROLE_ADMIN]
+        admin: [ROLE_ADMIN]
         frontend: [ROLE_DEPUTY]
 
     shared_email_domains:
@@ -36,6 +35,10 @@ parameters:
         - "yahoo.com"
         - "yahoo.co.uk"
         - "example.com"
+        - "blueyonder.co.uk"
+        - "btopenworld.com"
+
+    fallback_notify_base_uri: null
 
 services:
     em:
@@ -51,32 +54,42 @@ services:
             $fixtureParams: "%fixtures%"
             $symfonyEnvironment: "%kernel.environment%"
             $projectDir: "%kernel.project_dir%"
-            $redis: "@snc_redis.default"
-            $frontendHost: "%env(JWT_HOST)%"
             $workspace: "%workspace%"
             $sessionPrefix: "%env(SESSION_PREFIX)%"
-            Predis\ClientInterface: "@snc_redis.default"
+            Predis\ClientInterface: "@predis"
+            $redis: "@predis"
+
+    predis:
+        class: Predis\Client
+        arguments:
+            - "%redis_dsn%"
+
+    Symfony\Component\HttpFoundation\Session\Storage\Handler\RedisSessionHandler:
+        arguments:
+            $redis: "@predis"
+            $options:
+                prefix: "%workspace%_%sessionPrefix%"
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name
-    App\:
+    OPG\Digideps\Backend\:
         resource: "../src/*"
-        exclude: "../src/{DependencyInjection,Entity,Migrations,Tests,Kernel.php}"
+        exclude: "../src/{DependencyInjection,Entity,Fixture,Migrations,Tests,Kernel.php}"
 
-    App\Controller\:
+    OPG\Digideps\Backend\Controller\:
         resource: "../src/Controller/"
         tags: [controller.service_arguments]
 
-    App\v2\Controller\:
+    OPG\Digideps\Backend\v2\Controller\:
         resource: "../src/v2/Controller"
         tags: [controller.service_arguments]
 
-    App\v2\Registration\Controller\:
+    OPG\Digideps\Backend\v2\Registration\Controller\:
         resource: "../src/v2/Registration/Controller"
         tags: [controller.service_arguments]
 
     monolog.processor.add_request_id:
-        class: App\Service\RequestIdLoggerProcessor
+        class: OPG\Digideps\Backend\Service\RequestIdLoggerProcessor
         arguments: ["@service_container"]
         tags:
             - { name: monolog.processor, method: processRecord }
@@ -85,23 +98,19 @@ services:
         class: Gedmo\SoftDeleteable\SoftDeleteableListener
         tags:
             - { name: doctrine.event_subscriber, connection: default }
-        calls:
-            - [setAnnotationReader, ["@annotation_reader"]]
 
     gedmo.listener.timestampable:
         class: Gedmo\Timestampable\TimestampableListener
         tags:
             - { name: doctrine.event_subscriber, connection: default }
-        calls:
-            - [setAnnotationReader, ["@annotation_reader"]]
 
-    App\DataFixtures\:
+    OPG\Digideps\Backend\DataFixtures\:
         resource: "../src/DataFixtures"
         tags: ["doctrine.fixture.orm"]
         autowire: true
 
-    App\Controller\Report\ReportController:
-        class: App\Controller\Report\ReportController
+    OPG\Digideps\Backend\Controller\Report\ReportController:
+        class: OPG\Digideps\Backend\Controller\Report\ReportController
         arguments:
             $updateHandlers:
                 [
@@ -110,7 +119,7 @@ services:
                     "@rest_handler.report.pa_fees_expenses_report_update_handler",
                 ]
 
-    App\EventListener\RestInputOuputFormatter:
+    OPG\Digideps\Backend\EventListener\RestInputOutputFormatter:
         arguments:
             ["@jms_serializer", "@logger", ["json"], "json", "%kernel.debug%"]
         tags:
@@ -130,26 +139,8 @@ services:
                   method: onKernelRequest,
               }
 
-    App\EventListener\DoctrineListener:
-        tags:
-            - {
-                  name: doctrine.event_listener,
-                  event: prePersist,
-                  method: prePersist,
-              }
-            - {
-                  name: doctrine.event_listener,
-                  event: preUpdate,
-                  method: preUpdate,
-              }
-            - {
-                  name: doctrine.event_listener,
-                  event: preRemove,
-                  method: preRemove,
-              }
-
-    App\EventListener\FixDefaultSchemaListener:
-        class: App\EventListener\FixDefaultSchemaListener
+    OPG\Digideps\Backend\EventListener\FixDefaultSchemaListener:
+        class: OPG\Digideps\Backend\EventListener\FixDefaultSchemaListener
         tags:
             - {
                   name: doctrine.event_listener,
@@ -157,56 +148,62 @@ services:
                   method: postGenerateSchema,
               }
 
-    App\Factory\OrganisationFactory:
-        class: App\Factory\OrganisationFactory
+    OPG\Digideps\Backend\Factory\OrganisationFactory:
+        class: OPG\Digideps\Backend\Factory\OrganisationFactory
         arguments: ["%shared_email_domains%"]
         public: true
 
-    App\Service\RestHandler\OrganisationRestHandler:
-        class: App\Service\RestHandler\OrganisationRestHandler
+    OPG\Digideps\Backend\Service\RestHandler\OrganisationRestHandler:
+        class: OPG\Digideps\Backend\Service\RestHandler\OrganisationRestHandler
         arguments:
             - "@em"
             - "@validator"
-            - '@App\Repository\OrganisationRepository'
-            - '@App\Repository\UserRepository'
-            - '@App\Factory\OrganisationFactory'
+            - '@OPG\Digideps\Backend\Repository\OrganisationRepository'
+            - '@OPG\Digideps\Backend\Repository\UserRepository'
+            - '@OPG\Digideps\Backend\Factory\OrganisationFactory'
             - "%shared_email_domains%"
 
-    App\Security\RedisUserProvider:
+    OPG\Digideps\Backend\Security\RedisUserProvider:
         arguments:
             [
-                "@snc_redis.default",
+                "@predis",
                 "@logger",
                 { "timeout_seconds": "%user_provider_timeout_seconds%" },
-                '@App\Repository\UserRepository',
+                '@OPG\Digideps\Backend\Repository\UserRepository',
             ]
 
-    App\Security\OrganisationVoter:
-        class: App\Security\OrganisationVoter
+    OPG\Digideps\Backend\Security\OrganisationVoter:
+        class: OPG\Digideps\Backend\Security\OrganisationVoter
         arguments: ["@security.helper"]
         tags:
             - { name: security.voter }
 
-    App\Security\ClientVoter:
-        class: App\Security\ClientVoter
+    OPG\Digideps\Backend\Security\ClientVoter:
+        class: OPG\Digideps\Backend\Security\ClientVoter
         arguments: ["@security.helper"]
         tags:
             - { name: security.voter }
 
-    App\Security\UserVoter:
-        class: App\Security\UserVoter
+    OPG\Digideps\Backend\Security\ReportVoter:
+        class: OPG\Digideps\Backend\Security\ReportVoter
+        arguments: ["@security.helper"]
         tags:
             - { name: security.voter }
 
-    App\Service\Client\TokenStorage\RedisStorage:
+    OPG\Digideps\Backend\Security\UserVoter:
+        class: OPG\Digideps\Backend\Security\UserVoter
+        tags:
+            - { name: security.voter }
+
+    OPG\Digideps\Backend\Service\Client\TokenStorage\RedisStorage:
         arguments:
-            $redis: "@snc_redis.default"
+            $redis: "@predis"
 
-    App\Service\DataImporter\CsvToArray: ~
+    OPG\Digideps\Backend\Service\DataImporter\CsvToArray: ~
 
-    # Disable autowiring for these helper classes
-    App\Service\ReportStatusService: ~
-    App\Service\Stats\StatsQueryParameters: ~
+    # Disable autowiring for these helper classes
+    OPG\Digideps\Backend\Service\ReportStatusService: ~
+    OPG\Digideps\Backend\Service\Stats\StatsQueryParameters: ~
 
     Aws\S3\S3ClientInterface:
         alias: Aws\S3\S3Client
@@ -214,109 +211,93 @@ services:
     Aws\S3\S3Client:
         arguments: ["%s3_client_params%"]
 
-    App\Service\File\Storage\S3Storage:
+    OPG\Digideps\Backend\Service\File\Storage\S3Storage:
         arguments: ['@Aws\S3\S3Client', "%s3_sirius_bucket%", "@logger"]
 
-    App\Service\File\Storage\S3SatisfactionDataStorage:
-        parent: App\Service\File\Storage\S3Storage
+    OPG\Digideps\Backend\Service\File\Storage\S3SatisfactionDataStorage:
+        parent: OPG\Digideps\Backend\Service\File\Storage\S3Storage
         arguments:
             index_1: "%s3_satisfaction_bucket%"
 
     Symfony\Component\Security\Core\Role\RoleHierarchyInterface: "@security.role_hierarchy"
 
-    App\Repository\PreRegistrationRepository:
-        class: App\Repository\PreRegistrationRepository
+    OPG\Digideps\Backend\Repository\PreRegistrationRepository:
+        class: OPG\Digideps\Backend\Repository\PreRegistrationRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\ClientRepository:
-        class: App\Repository\ClientRepository
+    OPG\Digideps\Backend\Repository\ClientRepository:
+        class: OPG\Digideps\Backend\Repository\ClientRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\DocumentRepository:
-        class: App\Repository\DocumentRepository
+    OPG\Digideps\Backend\Repository\DocumentRepository:
+        class: OPG\Digideps\Backend\Repository\DocumentRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\ChecklistRepository:
-        class: App\Repository\ChecklistRepository
+    OPG\Digideps\Backend\Repository\ChecklistRepository:
+        class: OPG\Digideps\Backend\Repository\ChecklistRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\CourtOrderRepository:
-        class: App\Repository\CourtOrderRepository
+    OPG\Digideps\Backend\Repository\CourtOrderRepository:
+        class: OPG\Digideps\Backend\Repository\CourtOrderRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\CourtOrderDeputyRepository:
-        class: App\Repository\CourtOrderDeputyRepository
+    OPG\Digideps\Backend\Repository\CourtOrderDeputyRepository:
+        class: OPG\Digideps\Backend\Repository\CourtOrderDeputyRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\DeputyRepository:
-        class: App\Repository\DeputyRepository
+    OPG\Digideps\Backend\Repository\DeputyRepository:
+        class: OPG\Digideps\Backend\Repository\DeputyRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\NdrRepository:
-        class: App\Repository\NdrRepository
+    OPG\Digideps\Backend\Repository\OrganisationRepository:
+        class: OPG\Digideps\Backend\Repository\OrganisationRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\NoteRepository:
-        class: App\Repository\NoteRepository
+    OPG\Digideps\Backend\Repository\ReportRepository:
+        class: OPG\Digideps\Backend\Repository\ReportRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\OrganisationRepository:
-        class: App\Repository\OrganisationRepository
+    OPG\Digideps\Backend\Repository\ReportSubmissionRepository:
+        class: OPG\Digideps\Backend\Repository\ReportSubmissionRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\ReportRepository:
-        class: App\Repository\ReportRepository
+    OPG\Digideps\Backend\Repository\SatisfactionRepository:
+        class: OPG\Digideps\Backend\Repository\SatisfactionRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\ReportSubmissionRepository:
-        class: App\Repository\ReportSubmissionRepository
+    OPG\Digideps\Backend\Repository\StagingDeputyshipRepository:
+        class: OPG\Digideps\Backend\Repository\StagingDeputyshipRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\SatisfactionRepository:
-        class: App\Repository\SatisfactionRepository
+    OPG\Digideps\Backend\Repository\UserRepository:
+        class: OPG\Digideps\Backend\Repository\UserRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\StagingDeputyshipRepository:
-        class: App\Repository\StagingDeputyshipRepository
+    OPG\Digideps\Backend\Repository\UserResearchResponseRepository:
+        class: OPG\Digideps\Backend\Repository\UserResearchResponseRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\UserRepository:
-        class: App\Repository\UserRepository
+    OPG\Digideps\Backend\Repository\AssetRepository:
+        class: OPG\Digideps\Backend\Repository\AssetRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\UserResearchResponseRepository:
-        class: App\Repository\UserResearchResponseRepository
+    OPG\Digideps\Backend\Repository\BankAccountRepository:
+        class: OPG\Digideps\Backend\Repository\BankAccountRepository
         tags: ["doctrine.repository_service"]
 
-    App\Repository\AssetRepository:
-        class: App\Repository\AssetRepository
-        tags: ["doctrine.repository_service"]
-
-    App\Repository\BankAccountRepository:
-        class: App\Repository\BankAccountRepository
-        tags: ["doctrine.repository_service"]
-
-    App\Repository\NdrAssetRepository:
-        class: App\Repository\NdrAssetRepository
-        tags: ["doctrine.repository_service"]
-
-    App\Repository\NdrBankAccountRepository:
-        class: App\Repository\NdrBankAccountRepository
-        tags: ["doctrine.repository_service"]
-
-    App\Service\Auth\AuthService:
+    OPG\Digideps\Backend\Service\Auth\AuthService:
         arguments:
             $clientPermissions: "%client_permissions%"
 
-    App\Service\BruteForce\AttemptsInTimeChecker:
-        arguments: ["@snc_redis.default"]
+    OPG\Digideps\Backend\Service\BruteForce\AttemptsInTimeChecker:
+        arguments: ["@predis"]
         calls:
             - [setRedisPrefix, ["ac_ret_code"]]
             # after 5 attempts in the last 10 minutes, return a different return code (activate captcha)
             - [addTrigger, [5, 600]]
 
-    App\Service\BruteForce\AttemptsIncrementalWaitingChecker:
-        arguments: ["@snc_redis.default"]
+    OPG\Digideps\Backend\Service\BruteForce\AttemptsIncrementalWaitingChecker:
+        arguments: ["@predis"]
         calls:
             - [setRedisPrefix, ["ac_exception"]]
             # after 10 attempts, freeze for 30 minutes
@@ -333,85 +314,54 @@ services:
             - null
             - null
             - ""
-            - 1
+            - "1"
     line_formatter:
         class: Monolog\Formatter\LineFormatter
 
     opg_json_formatter:
-        class: App\Logger\OpgJsonFormatter
+        class: OPG\Digideps\Common\Logger\OpgJsonFormatter
 
     opg_line_formatter:
-        class: App\Logger\OpgLineFormatter
+        class: OPG\Digideps\Common\Logger\OpgLineFormatter
 
     rest_handler.report.deputy_costs_estimate_report_update_handler:
-        class: App\Service\RestHandler\Report\DeputyCostsEstimateReportUpdateHandler
+        class: OPG\Digideps\Backend\Service\RestHandler\Report\DeputyCostsEstimateReportUpdateHandler
         arguments: ["@em"]
 
     rest_handler.report.deputy_costs_report_update_handler:
-        class: App\Service\RestHandler\Report\DeputyCostsReportUpdateHandler
+        class: OPG\Digideps\Backend\Service\RestHandler\Report\DeputyCostsReportUpdateHandler
         arguments: ["@em"]
 
     rest_handler.report.pa_fees_expenses_report_update_handler:
-        class: App\Service\RestHandler\Report\PaFeesExpensesReportUpdateHandler
+        class: OPG\Digideps\Backend\Service\RestHandler\Report\PaFeesExpensesReportUpdateHandler
         arguments: ["@em"]
 
     PlainUserAssembler:
-        class: App\v2\Assembler\UserAssembler
-
-    App\v2\Assembler\Report\ReportSummaryAssembler: ~
-    App\v2\Assembler\Report\ReportAssemblerInterface: '@App\v2\Assembler\Report\ReportSummaryAssembler'
+        class: OPG\Digideps\Backend\v2\Assembler\UserAssembler
 
     PlainOrganisationAssembler:
-        class: App\v2\Assembler\OrganisationAssembler
+        class: OPG\Digideps\Backend\v2\Assembler\OrganisationAssembler
 
-    uuid_normalizer:
-        class: GBProd\UuidNormalizer\UuidNormalizer
-        tags:
-            - { name: serializer.normalizer }
-
-    uuid_denormalizer:
-        class: GBProd\UuidNormalizer\UuidDenormalizer
-        tags:
-            - { name: serializer.denormalizer }
-
-    Aws\Ssm\SsmClient:
-        arguments: ["%ssm_client_params%"]
-
-    App\Service\ParameterStoreService:
+    OPG\Digideps\Backend\Security\HeaderTokenAuthenticator:
+        class: OPG\Digideps\Backend\Security\HeaderTokenAuthenticator
         arguments:
-            [
-                '@Aws\Ssm\SsmClient',
-                "%env(PARAMETER_PREFIX)%",
-                "%env(FEATURE_FLAG_PREFIX)%",
-            ]
-
-    App\Security\HeaderTokenAuthenticator:
-        class: App\Security\HeaderTokenAuthenticator
-        arguments:
-            $redis: "@snc_redis.default"
+            $redis: "@predis"
 
     Aws\SecretsManager\SecretsManagerClient:
         arguments: ["%secrets_manager_client_params%"]
-
-    App\Service\SecretManagerService:
-        arguments:
-            [
-                '@Aws\SecretsManager\SecretsManagerClient',
-                "%env(SECRETS_PREFIX)%",
-            ]
 
     Aws\CloudWatchLogs\CloudWatchLogsClient:
         class: Aws\CloudWatchLogs\CloudWatchLogsClient
         arguments: ["%cloudwatch_logs_client_params%"]
 
-    App\Service\Audit\AwsAuditLogHandler:
-        class: App\Service\Audit\AwsAuditLogHandler
+    OPG\Digideps\Backend\Service\Audit\AwsAuditLogHandler:
+        class: OPG\Digideps\Backend\Service\Audit\AwsAuditLogHandler
         arguments:
             - '@Aws\CloudWatchLogs\CloudWatchLogsClient'
             - "%env(AUDIT_LOG_GROUP_NAME)%"
 
-    App\Service\Audit\LocalAuditLogHandler:
-        class: App\Service\Audit\LocalAuditLogHandler
+    OPG\Digideps\Backend\Service\Audit\LocalAuditLogHandler:
+        class: OPG\Digideps\Backend\Service\Audit\LocalAuditLogHandler
 
     app.guzzlehttp_clientinterface:
         class: GuzzleHttp\Client
@@ -424,53 +374,140 @@ services:
                 allow_redirects: false
 
     app.response_comparer_cli:
-        class: App\Service\ResponseComparison\ClientsResponseComparer
+        class: OPG\Digideps\Backend\Service\ResponseComparison\ClientsResponseComparer
 
     app.response_comparer_co:
-        class: App\Service\ResponseComparison\CourtOrderResponseComparer
+        class: OPG\Digideps\Backend\Service\ResponseComparison\CourtOrderResponseComparer
 
-    App\Command\ApiComparison:
+    OPG\Digideps\Backend\Command\ApiComparison:
         arguments:
             $httpClient: "@app.guzzlehttp_clientinterface"
-            $redis: "@snc_redis.default"
+            $redis: "@predis"
             $comparers:
                 - "@app.response_comparer_cli"
                 - "@app.response_comparer_co"
 
-    App\v2\Registration\DeputyshipProcessing\DeputyshipsCSVLoader:
+    OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCSVLoader:
         public: true
 
-    App\v2\Registration\DeputyshipProcessing\DeputyshipsCandidatesSelector:
+    OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCandidatesSelector:
         public: true
 
-    App\v2\Registration\DeputyshipProcessing\CourtOrderReportCandidatesFactory:
-        public: true
-
-    App\Model\DeputyshipProcessingRawDbAccess:
+    OPG\Digideps\Backend\Domain\Deputyship\DeputyshipProcessingRawDbAccess:
         arguments:
             $ingestWriterEm: "@doctrine.orm.ingestwriter_entity_manager"
         public: true
 
-    App\v2\Service\DeputyshipCandidatesConverter:
+    OPG\Digideps\Backend\Domain\Deputyship\DeputyshipCandidatesConverter:
         public: true
 
-    App\Service\DeputyCaseService:
+    OPG\Digideps\Backend\Service\DeputyCaseService:
         public: true
 
-    App\v2\Assembler\ClientAssembler:
+    OPG\Digideps\Backend\v2\Assembler\ClientAssembler:
         public: true
 
-    App\v2\Assembler\DeputyAssembler:
+    OPG\Digideps\Backend\v2\Assembler\DeputyAssembler:
         public: true
 
-    App\v2\Service\CourtOrderService:
+    OPG\Digideps\Backend\Domain\CourtOrder\CourtOrderService:
         public: true
 
-    App\Service\LayRegistrationService:
+    OPG\Digideps\Backend\Service\DeputyService:
         public: true
 
-    App\Service\DeputyService:
+    OPG\Digideps\Backend\Service\UserDeputyService:
         public: true
 
-    App\Service\UserDeputyService:
+    OPG\Digideps\Backend\Factory\UpdateReportTypeDataFactory:
         public: true
+
+    preCSVDataFactory:
+        class: OPG\Digideps\Backend\Factory\ChainedDataFactory
+        public: true
+        arguments:
+            $name: "preCSVDataFactory"
+            $dataFactories:
+                - [
+                      '@OPG\Digideps\Backend\Factory\LayPaProCsvUploadDataFactory',
+                      "active",
+                  ]
+                - [
+                      '@OPG\Digideps\Backend\Factory\ImportOrganisationDataFactory',
+                      "active",
+                  ]
+                - [
+                      '@OPG\Digideps\Backend\Factory\ImportDeputyDataFactory',
+                      "active",
+                  ]
+                - [
+                      '@OPG\Digideps\Backend\Factory\ImportClientDataFactory',
+                      "active",
+                  ]
+                - [
+                      '@OPG\Digideps\Backend\Factory\MissingDeputyDataFactory',
+                      "active",
+                  ]
+
+    postCSVDataFactory:
+        class: OPG\Digideps\Backend\Factory\ChainedDataFactory
+        public: true
+        arguments:
+            $name: "postCSVDataFactory"
+            $dataFactories:
+                - [
+                      '@OPG\Digideps\Backend\Factory\UpdateCourtOrderReportTypeDataFactory',
+                      "active",
+                  ]
+                - [
+                      '@OPG\Digideps\Backend\Factory\UpdateDeputyTypeDataFactory',
+                      "active",
+                  ]
+                - [
+                      '@OPG\Digideps\Backend\Factory\ClientIdFixDataFactory',
+                      "active",
+                  ]
+                - [
+                      '@OPG\Digideps\Backend\Factory\FixClientOrganisationFactory',
+                      "active",
+                  ]
+                - [
+                      '@OPG\Digideps\Backend\Factory\RequiredReport\RequiredReportDataFactory',
+                      "active",
+                  ]
+                - [
+                      '@OPG\Digideps\Backend\Factory\UpdateReportTypeDataFactory',
+                      "active",
+                  ]
+
+    OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCSVIngester:
+        public: true
+        arguments:
+            $preCSVDataFactory: "@preCSVDataFactory"
+            $postCSVDataFactory: "@postCSVDataFactory"
+
+    OPG\Digideps\Backend\Domain\Report\ReportTransitionService:
+        public: true
+
+    OPG\Digideps\Backend\Fixture\FixtureService:
+        public: true
+
+    OPG\Digideps\Backend\Utility\Environment:
+        factory: ['OPG\Digideps\Backend\Utility\Environment', "fromEnv"]
+        arguments:
+            - "%workspace%"
+            - "%env(VALIDATION_KEY_PEPPER)%"
+
+    OPG\Digideps\Common\Mail\MailSenderInterface: '@OPG\Digideps\Backend\Mail\MailSender'
+
+    Http\Adapter\Guzzle7\Client:
+        class: Http\Adapter\Guzzle7\Client
+
+    Alphagov\Notifications\Client:
+        class: Alphagov\Notifications\Client
+        arguments:
+            $config:
+                httpClient: '@Http\Adapter\Guzzle7\Client'
+                apiKey: "%env(NOTIFY_API_KEY)%"
+                # Setting the URI to null defaults to the uri defined in the package
+                baseUrl: "%env(default:fallback_notify_base_uri:NOTIFY_API_BASE_URI)%"

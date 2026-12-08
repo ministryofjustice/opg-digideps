@@ -7,7 +7,7 @@
     </div>
     <div class="govuk-grid-column-one-half text--right">
         <strong>
-            <a href="{{ path('bank_accounts_step' , {'reportId': report.id, 'step': 1}) }}" class="behat-link-add">
+            <a href="{{ path('bank_accounts_step' , {'reportId': report.id, 'step': 1}) }}" class="govuk-!-font-size-19 govuk-!-font-weight-bold govuk-link behat-link-add">
                 <span class="icon icon-plus"></span>
                 Add account
             </a>
@@ -52,10 +52,8 @@
                 £{{ account.openingBalance | money_format }}
             </td>
             <td class="govuk-table__cell govuk-table__cell--numeric">
-            {% if account.closingBalance == null %}
-                <div class="error-message">
-                    {{ 'summaryPage.balanceRequired' | trans({ '%date%': report.endDate | date("j F Y") }) }}
-                </div>
+            {% if account.closingBalance === null %}
+                <twig:GOV:ErrorMessage message="{{ 'summaryPage.balanceRequired' | trans({ '%date%': report.endDate | date("j F Y") }) }}"/>
                 <a class="govuk-link" href="{{ path('bank_accounts_step' , {'reportId': report.id, 'step': 3, 'accountId': account.id}) }}">
                     {{ 'summaryPage.addBalance' | trans }}
                 </a>
@@ -65,9 +63,15 @@
             </td>
             <td class="govuk-table__cell govuk-table__cell--numeric">
                 <a class="behat-link-edit govuk-link"
-                   href="{{ path('bank_accounts_step' , {'reportId': report.id, 'step': 1, 'accountId': account.id}) }}">{{ 'edit' | trans({}, 'common' ) }}</a>
+                   href="{{ path('bank_accounts_step' , {'reportId': report.id, 'step': 1, 'accountId': account.id}) }}">
+                    {{ 'edit' | trans({}, 'common' ) }}
+                    <span class="govuk-visually-hidden">account with number ending in {{ account.accountNumber }}</span>
+                </a>
                 <a class="behat-link-delete govuk-link govuk-!-margin-left-1"
-                   href="{{ path('bank_account_delete' , {'reportId': report.id, 'accountId': account.id}) }}">{{ 'remove' | trans({}, 'common' ) }}</a>
+                   href="{{ path('bank_account_delete' , {'reportId': report.id, 'accountId': account.id}) }}">
+                    {{ 'remove' | trans({}, 'common' ) }}
+                    <span class="govuk-visually-hidden">account with number ending in {{ account.accountNumber }}</span>
+                </a>
             </td>
         </tr>
     {% endfor %}

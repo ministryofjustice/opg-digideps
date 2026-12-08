@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Tests\Integration\Entity\Command;
+namespace Tests\OPG\Digideps\Backend\Integration\Command;
 
-use App\Command\SatisfactionPerformanceStatsCommand;
+use OPG\Digideps\Backend\Command\SatisfactionPerformanceStatsCommand;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -20,6 +21,7 @@ class SatisfactionPerformanceStatsCommandTest extends KernelTestCase
         $this->commandTester = new CommandTester($command);
     }
 
+    #[RequiresOperatingSystemFamily('Linux')]
     public function testExecuteSuccessful()
     {
         $this->commandTester->execute([]);

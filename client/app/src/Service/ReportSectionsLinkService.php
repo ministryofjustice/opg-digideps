@@ -1,50 +1,22 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Frontend\Service;
 
-use App\Entity\Ndr\Ndr;
-use App\Entity\ReportInterface;
+use OPG\Digideps\Frontend\Entity\Report\Report;
 use Symfony\Component\Routing\RouterInterface;
 
 class ReportSectionsLinkService
 {
-    /**
-     * @var RouterInterface
-     */
-    protected $router;
+    protected RouterInterface $router;
 
-    /**
-     * ReportSectionsLinkService constructor.
-     */
     public function __construct(RouterInterface $router)
     {
         $this->router = $router;
     }
 
-    /**
-     * @return array
-     */
-    private function getOptions(ReportInterface $report)
+    private function getOptions(Report $report): array
     {
-        if ($report instanceof Ndr) {
-            $routeParams = ['ndrId' => $report->getId()];
-
-            $clientBenefitsRouteParams = ['reportId' => $report->getId(), 'reportOrNdr' => 'ndr'];
-
-            return [
-                ['section' => 'visitsCare', 'link' => $this->router->generate('ndr_visits_care', $routeParams)],
-                ['section' => 'deputyExpenses', 'link' => $this->router->generate('ndr_deputy_expenses', $routeParams)],
-                ['section' => 'clientBenefitsCheck', 'link' => $this->router->generate('client_benefits_check', $clientBenefitsRouteParams)],
-                ['section' => 'incomeBenefits', 'link' => $this->router->generate('ndr_income_benefits', $routeParams)],
-                ['section' => 'bankAccounts', 'link' => $this->router->generate('ndr_bank_accounts', $routeParams)],
-                ['section' => 'assets', 'link' => $this->router->generate('ndr_assets', $routeParams)],
-                ['section' => 'debts', 'link' => $this->router->generate('ndr_debts', $routeParams)],
-                ['section' => 'actions', 'link' => $this->router->generate('ndr_actions', $routeParams)],
-                ['section' => 'otherInfo', 'link' => $this->router->generate('ndr_other_info', $routeParams)],
-            ];
-        }
-
-        $routeParams = ['reportId' => $report->getId(), 'reportOrNdr' => 'report'];
+        $routeParams = ['reportId' => $report->getId()];
 
         // define sections and links (not following the order with which are presented in the dashboards)
         $allSectionsAvailable = [
@@ -68,50 +40,40 @@ class ReportSectionsLinkService
             'profDeputyCosts' => ['section' => 'profDeputyCosts', 'link' => $this->router->generate('prof_deputy_costs', $routeParams)],
             'profDeputyCostsEstimate' => ['section' => 'profDeputyCostsEstimate', 'link' => $this->router->generate('prof_deputy_costs_estimate', $routeParams)],
             'paDeputyExpenses' => ['section' => 'paFeeExpense', 'link' => $this->router->generate('pa_fee_expense', $routeParams)],
-            'profCurrentFees' => ['section' => 'profCurrentFees', 'link' => $this->router->generate('prof_current_fees', $routeParams)],
             'visitsCare' => ['section' => 'visitsCare', 'link' => $this->router->generate('visits_care', $routeParams)],
         ];
 
-        // TODO ask the business if links can follow a single order
-
         // defined order for Client profile page (PROF or PA)
-        if ($report->hasSection('paDeputyExpenses')) { // PAs
-            // PAs
+        if ($report->isPAreport()) { // PAs
             $sectionIdOrder = [
                 'decisions', 'contacts', 'visitsCare', 'lifestyle',
-                'paDeputyExpenses',
-                'gifts',
-                'actions', 'otherInfo',
-                'profDeputyCosts',
-                'profDeputyCostsEstimate',
                 'clientBenefitsCheck',
                 'bankAccounts',
-                'moneyTransfers', 'moneyIn', 'moneyOut',
-                'moneyInShort', 'moneyOutShort',
+                'gifts',
+                'moneyTransfers', 'moneyIn', 'moneyOut', 'moneyInShort', 'moneyOutShort',
                 'assets', 'debts',
+                'paDeputyExpenses',
+                'actions', 'otherInfo',
                 'documents',
             ];
-        } elseif ($report->hasSection('profDeputyCosts')) { // Professionals
+        } elseif ($report->isProfReport()) { // Professionals
             $sectionIdOrder = [
-                'decisions', 'contacts', 'visitsCare',
+                'decisions', 'contacts', 'visitsCare', 'lifestyle',
                 'clientBenefitsCheck',
                 'bankAccounts',
-                'moneyIn', 'moneyInShort', 'moneyTransfers', 'moneyOut', 'moneyOutShort',
-                'lifestyle',
                 'gifts',
+                'moneyTransfers', 'moneyIn', 'moneyOut', 'moneyInShort', 'moneyOutShort',
                 'assets', 'debts',
-                'profCurrentFees',
-                'profDeputyCosts',
-                'profDeputyCostsEstimate',
+                'profDeputyCosts', 'profDeputyCostsEstimate',
                 'actions', 'otherInfo',
                 'documents',
-                ];
+            ];
         } else { // Lay
             $sectionIdOrder = [
                 'decisions', 'contacts', 'visitsCare', 'lifestyle',
                 'clientBenefitsCheck',
                 'bankAccounts',
-                'deputyExpenses', // Lay
+                'deputyExpenses', // Lay only
                 'gifts',
                 'moneyTransfers', 'moneyIn', 'moneyOut', 'moneyInShort', 'moneyOutShort',
                 'assets', 'debts',
@@ -133,17 +95,15 @@ class ReportSectionsLinkService
     }
 
     /**
-     * @param int $offset
-     *
      * @return array empty if it's the last or first section
      */
-    public function getSectionParams(ReportInterface $report, $sectionId, $offset = 0)
+    public function getSectionParams(Report $report, string $sectionId, int $offset = 0): array
     {
         $config = $this->getOptions($report);
 
         foreach ($config as $index => $currentSectionParams) {
             if ($currentSectionParams['section'] == $sectionId) {
-                return isset($config[$index + $offset]) ? $config[$index + $offset] : [];
+                return $config[$index + $offset] ?? [];
             }
         }
 

@@ -2,115 +2,86 @@
 
 declare(strict_types=1);
 
-namespace App\Entity;
+namespace OPG\Digideps\Backend\Entity;
 
-use App\Entity\Ndr\Ndr;
-use App\Entity\Report\Report;
-use App\Entity\UserResearch\UserResearchResponse;
-use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\UserResearch\UserResearchResponse;
+use OPG\Digideps\Backend\Repository\SatisfactionRepository;
 
-/**
- * User satisfaction scores.
- *
- * @ORM\Table(name="satisfaction")
- *
- * @ORM\Entity()
- * @ORM\Entity(repositoryClass="App\Repository\SatisfactionRepository")
- */
+#[ORM\Table(name: 'satisfaction')]
+#[ORM\Entity(repositoryClass: SatisfactionRepository::class)]
 class Satisfaction
 {
-    /**
-     * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="satisfaction_id_seq", allocationSize=1, initialValue=1)
-     */
     #[JMS\Type('integer')]
     #[JMS\Groups(['satisfaction'])]
-    private $id;
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'satisfaction_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
 
-    /**
-     * @var int
-     *
-     * @ORM\Column(type="integer")
-     */
     #[JMS\Type('integer')]
     #[JMS\Groups(['satisfaction'])]
-    private $score;
+    #[ORM\Column(type: 'integer')]
+    private int $score;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(type="string", name="comments", length=1200, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['satisfaction'])]
-    private $comments;
+    #[ORM\Column(name: 'comments', type: 'string', length: 1200, nullable: true)]
+    private ?string $comments;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(type="string", name="deputy_role", length=50, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['satisfaction'])]
-    private $deputyrole;
+    #[ORM\Column(name: 'deputy_role', type: 'string', length: 50, nullable: true)]
+    private ?string $deputyRole = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(type="string", name="report_type", length=9, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['satisfaction'])]
-    private $reporttype;
+    #[ORM\Column(name: 'report_type', type: 'string', length: 9, nullable: true)]
+    private ?string $reportType = null;
 
-    /**
-     * @ORM\Column(name="created_at", type="datetime")
-     *
-     * @Gedmo\Timestampable(on="create")
-     */
+
     #[JMS\Type('DateTime')]
     #[JMS\Groups(['satisfaction'])]
+    #[ORM\Column(name: 'created_at', type: 'datetime')]
+    #[Gedmo\Timestampable(on: 'create')]
     private \DateTime $created;
 
-    /**
-     * @ORM\OneToOne(targetEntity="App\Entity\UserResearch\UserResearchResponse", mappedBy="satisfaction", cascade={"persist", "remove"})
-     */
-    #[JMS\Type('App\Entity\UserResearch\UserResearchResponse')]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\UserResearch\UserResearchResponse')]
     #[JMS\Groups(['user-research', 'satisfaction'])]
-    private UserResearchResponse $userResearchResponse;
+    #[ORM\OneToOne(targetEntity: UserResearchResponse::class, mappedBy: 'satisfaction', cascade: ['persist', 'remove'])]
+    private ?UserResearchResponse $userResearchResponse = null;
 
-    /**
-     * @ORM\OneToOne(targetEntity="App\Entity\Report\Report", inversedBy="satisfaction", cascade={"persist"})
-     */
-    #[JMS\Type('App\Entity\Report\Report')]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\Report')]
     #[JMS\Groups(['user-research', 'satisfaction'])]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    #[ORM\OneToOne(targetEntity: Report::class, inversedBy: 'satisfaction', cascade: ['persist'])]
     private ?Report $report = null;
 
-    /**
-     * @ORM\OneToOne(targetEntity="App\Entity\Ndr\Ndr", inversedBy="satisfaction", cascade={"persist"})
-     */
-    #[JMS\Type('App\Entity\Ndr\Ndr')]
-    #[JMS\Groups(['user-research', 'satisfaction'])]
-    private ?Ndr $ndr = null;
+    public function __construct(int $score, ?string $comments = null)
+    {
+        $this->score = $score;
+        $this->comments = $comments;
+        $this->created = new \DateTime();
+    }
 
     public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    public function setId(int $id): Satisfaction
+    public function setId(int $id): static
     {
-        $this->id = $id;
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
 
         return $this;
     }
@@ -139,32 +110,26 @@ class Satisfaction
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getDeputyrole(): ?string
+    public function getDeputyRole(): ?string
     {
-        return $this->deputyrole;
+        return $this->deputyRole;
     }
 
-    public function setDeputyrole(string $deputyrole): Satisfaction
+    public function setDeputyRole(string $deputyRole): static
     {
-        $this->deputyrole = $deputyrole;
+        $this->deputyRole = $deputyRole;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getReporttype(): ?string
+    public function getReportType(): ?string
     {
-        return $this->reporttype;
+        return $this->reportType;
     }
 
-    public function setReporttype(string $reporttype): Satisfaction
+    public function setReportType(string $reportType): static
     {
-        $this->reporttype = $reporttype;
+        $this->reportType = $reportType;
 
         return $this;
     }
@@ -174,51 +139,33 @@ class Satisfaction
         return $this->created;
     }
 
-    public function setCreated(\DateTime $created): Satisfaction
+    public function setCreated(\DateTime $created): static
     {
         $this->created = $created;
 
         return $this;
     }
 
-    public function getUserResearchResponse(): UserResearchResponse
+    public function getUserResearchResponse(): ?UserResearchResponse
     {
         return $this->userResearchResponse;
     }
 
-    public function setUserResearchResponse(UserResearchResponse $userResearchResponse): Satisfaction
+    public function setUserResearchResponse(?UserResearchResponse $userResearchResponse): static
     {
         $this->userResearchResponse = $userResearchResponse;
 
         return $this;
     }
 
-    /**
-     * @return Report
-     */
     public function getReport(): ?Report
     {
         return $this->report;
     }
 
-    public function setReport(?Report $report): Satisfaction
+    public function setReport(?Report $report): static
     {
         $this->report = $report;
-
-        return $this;
-    }
-
-    /**
-     * @return Ndr
-     */
-    public function getNdr(): ?Ndr
-    {
-        return $this->ndr;
-    }
-
-    public function setNdr(?Ndr $ndr): Satisfaction
-    {
-        $this->ndr = $ndr;
 
         return $this;
     }

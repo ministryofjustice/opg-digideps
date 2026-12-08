@@ -2,22 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Client\Internal;
+namespace OPG\Digideps\Frontend\Service\Client\Internal;
 
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
 
 class PreRegistrationApi
 {
     public function __construct(private RestClient $restClient)
     {
-    }
-
-    /**
-     * @return bool
-     */
-    public function clientHasCoDeputies(string $caseNumber)
-    {
-        return $this->restClient->get(sprintf('/pre-registration/clientHasCoDeputies/%s', $caseNumber), 'array');
     }
 
     public function deleteAll(): void

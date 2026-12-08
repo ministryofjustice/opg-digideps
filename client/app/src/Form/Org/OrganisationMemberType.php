@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Form\Org;
+namespace OPG\Digideps\Frontend\Form\Org;
 
-use App\Entity\User;
-use App\Validator\Constraints\EmailSameDomain;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Component\Validator\Constraints\Email;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
@@ -51,7 +50,7 @@ class OrganisationMemberType extends AbstractType
             $user = $event->getData();
             $form = $event->getForm();
 
-            if (!$user || null === $user->getId() || !$user->getActive()) {
+            if (!$user || $user->getId() === null || !$user->getActive()) {
                 $form->add('email', FormTypes\TextType::class, [
                     'required' => true,
                     'constraints' => [

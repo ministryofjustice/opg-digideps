@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\v2\Registration\Assembler;
+namespace OPG\Digideps\Backend\v2\Registration\Assembler;
 
-use App\Service\ReportUtils;
-use App\v2\Registration\DTO\OrgDeputyshipDto;
+use OPG\Digideps\Backend\Service\ReportUtils;
+use OPG\Digideps\Backend\v2\Registration\DTO\OrgDeputyshipDto;
 
 class SiriusToOrgDeputyshipDtoAssembler
 {
@@ -13,7 +13,10 @@ class SiriusToOrgDeputyshipDtoAssembler
     {
     }
 
-    public function assembleMultipleDtosFromArray(array $rows)
+    /**
+     * @return OrgDeputyshipDto[]
+     */
+    public function assembleMultipleDtosFromArray(array $rows): array
     {
         $dtos = [];
 
@@ -34,7 +37,7 @@ class SiriusToOrgDeputyshipDtoAssembler
         $dateOfBirth = $this->processDate($row['ClientDateOfBirth']);
         $deputyEmail = filter_var($row['DeputyEmail'], FILTER_VALIDATE_EMAIL) ? $row['DeputyEmail'] : null;
 
-        return (new OrgDeputyshipDto())
+        return new OrgDeputyshipDto()
             ->setCaseNumber($row['Case'])
             ->setClientFirstname($row['ClientForename'])
             ->setClientLastname($row['ClientSurname'])
@@ -56,6 +59,7 @@ class SiriusToOrgDeputyshipDtoAssembler
             ->setDeputyLastname($row['DeputySurname'])
             ->setDeputyPostcode($row['DeputyPostcode'])
             ->setDeputyUid($row['DeputyUid'])
+            ->setDeputyType($row['DeputyType'])
             ->setOrganisationName($row['DeputyOrganisation'])
             ->setReportStartDate($reportStartDate)
             ->setReportEndDate($reportEndDate)
@@ -68,7 +72,7 @@ class SiriusToOrgDeputyshipDtoAssembler
         if ($date) {
             $result = \DateTime::createFromFormat('Y-m-d', $date);
 
-            if (false != $result) {
+            if ($result != false) {
                 return $result;
             } else {
                 return null;

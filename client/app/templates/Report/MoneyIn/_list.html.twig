@@ -17,7 +17,7 @@
                 </span>
             </dt>
             <dd class="govuk-summary-list__value">
-                <span class="error-message">{{ 'pleaseAnswer' | trans({}, 'common' ) }}</span>
+                <twig:GOV:ErrorMessage message="{{ 'pleaseAnswer' | trans({}, 'common' ) }}"/>
             </dd>
         {% else %}
             <dt class="govuk-summary-list__key">
@@ -31,6 +31,7 @@
             <dd class="govuk-summary-list__actions">
                 <a class="govuk-link behat-link-edit" id="moneyInExistsEdit" href="{{ path('does_money_in_exist', { 'reportId': report.id, 'from': 'summary' }) }}">
                     {{ 'edit' | trans({}, 'common') }}
+                    <span class="govuk-visually-hidden">{{ 'summaryPage.moneyIn.hasMoneyIn.label' | trans(transOptions) }}</span>
                 </a>
             </dd>
         {% endif %}
@@ -48,6 +49,7 @@
                 <dd class="govuk-summary-list__actions">
                     <a class="govuk-link behat-link-edit" href="{{ path('no_money_in_exists', { 'reportId': report.id, 'from': 'summary'}) }}">
                         {{ 'edit' | trans({}, 'common') }}
+                        <span class="govuk-visually-hidden">{{ 'summaryPage.moneyIn.reasonForNoMoneyIn.label' | trans(transOptions) }}</span>
                     </a>
                 </dd>
             {% endif %}
@@ -62,9 +64,9 @@
                 <h2 class="govuk-heading-l">{{ 'summaryPage.moneyIn.listOfMoneyIns' | trans(transOptions) }}</h2>
             </div>
         {% endif %}
-        <div class="govuk-grid-column-two-half text--right">
+        <div class="govuk-grid-column-one-half text--right">
             {% if not hideEditLink %}
-            <a href="{{ path('money_in_step' , {'reportId': report.id, 'step': 1, 'from': 'summary'}) }}" class="govuk-link behat-link-add">
+            <a href="{{ path('money_in_step' , {'reportId': report.id, 'step': 1, 'from': 'summary'}) }}" class="govuk-!-font-size-19 govuk-!-font-weight-bold govuk-link behat-link-add">
                 <strong>
                     <span class="icon icon-plus"></span>
                     {{ 'summaryPage.moneyIn.addIncome' | trans(transOptions) }}
@@ -125,9 +127,11 @@
                         <td class="govuk-table__cell govuk-table__cell--numeric">
                             <a class="behat-link-edit govuk-link" href="{{ path('money_in_step', {'reportId': report.id, 'step': 2, 'transactionId': entry.id, 'from': 'summary'}) }}">
                                 {{ 'edit' | trans({}, 'common' ) }}
+                                <span class="govuk-visually-hidden">{{ ('form.category.entries.' ~ entry.category ~ '.label') | trans}} £{{ entry.amount | money_format }}</span>
                             </a>
                             <a class="behat-link-delete govuk-link govuk-!-margin-left-1" href="{{ path('money_in_delete', {'reportId': report.id, 'transactionId': entry.id}) }}">
                                 {{ 'remove' | trans({}, 'common' ) }}
+                                <span class="govuk-visually-hidden">{{ ('form.category.entries.' ~ entry.category ~ '.label') | trans}} £{{ entry.amount | money_format }}</span>
                             </a>
                         </td>
                     {% endif %}
@@ -137,7 +141,7 @@
 
             <tbody class="govuk-table__body">
             <tr class="govuk-table__row">
-                <th scope="col" class="govuk-summary-list__key">
+                <th scope="col" class="govuk-table__header">
                     <span class="govuk-!-font-size-19 govuk-!-font-weight-bold">{{ 'summaryPage.moneyIn.list.label.totalAmount' | trans(transOptions) }}</span>
                 </th>
                 <td class="govuk-table__cell"></td>

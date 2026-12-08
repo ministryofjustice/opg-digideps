@@ -1,14 +1,15 @@
 <?php
 
-namespace App\Tests\Integration\Entity\Command;
+namespace Tests\OPG\Digideps\Backend\Integration\Command;
 
-use App\Command\IngestDeputyshipsCSVCommand;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipsCSVIngester;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipsCSVIngestResult;
 use Aws\Result;
 use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3Client;
+use OPG\Digideps\Backend\Command\IngestDeputyshipsCSVCommand;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCSVIngester;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCSVIngestResult;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -18,10 +19,10 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 class IngestDeputyshipsCSVCommandTest extends KernelTestCase
 {
     private string $csvFilename;
-    private S3Client|MockObject $s3;
+    private S3Client&Stub $s3;
     private ParameterBag $params;
-    private DeputyshipsCSVIngester|MockObject $deputyshipsCSVIngester;
-    private LoggerInterface $logger;
+    private MockObject $deputyshipsCSVIngester;
+    private LoggerInterface&Stub $logger;
     private CommandTester $commandTester;
 
     public function setUp(): void
@@ -32,37 +33,47 @@ class IngestDeputyshipsCSVCommandTest extends KernelTestCase
         $this->csvFilename = 'deputyshipsReport.csv';
         copy(dirname(dirname(__DIR__)) . '/csv/' . $this->csvFilename, '/tmp/' . $this->csvFilename);
 
-        $this->s3 = $this->getMockBuilder(S3Client::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['getObject'])
-            ->getMock();
+        /** @var S3Client&Stub $s3 */
+        $s3 = $this->createStub(S3Client::class);
+        $this->s3 = $s3;
+
         $this->params = new ParameterBag(['s3_sirius_bucket' => 'bucket']);
-        $this->deputyshipsCSVIngester = $this->createMock(DeputyshipsCSVIngester::class);
-        $this->logger = $this->createMock(LoggerInterface::class);
+        $deputyshipsCSVIngester = $this->createMock(DeputyshipsCSVIngester::class);
+        $this->deputyshipsCSVIngester = $deputyshipsCSVIngester;
+        $this->logger = $this->createStub(LoggerInterface::class);
 
         $setUp = new IngestDeputyshipsCSVCommand(
             $this->s3,
             $this->params,
-            $this->deputyshipsCSVIngester,
+            $deputyshipsCSVIngester,
             $this->logger
         );
 
         $app->add($setUp);
 
-        $command = $app->find(IngestDeputyshipsCSVCommand::$defaultName);
+        $commandName = IngestDeputyshipsCSVCommand::$defaultName;
+        self::assertIsString($commandName);
+        $command = $app->find($commandName);
+
         $this->commandTester = new CommandTester($command);
     }
 
     public function testExecuteWithFailedFilePullS3Error(): void
     {
+        $this->deputyshipsCSVIngester->expects($this->never())
+            ->method('processCsv');
+
         $mockException = $this->createMock(S3Exception::class);
         $mockException->expects($this->once())
             ->method('getAwsErrorCode')
             ->willReturn('oops');
 
-        $this->s3->expects($this->once())
-            ->method('getObject')
-            ->willThrowException($mockException);
+        $this->s3->method('__call')
+            ->willReturnCallback(function ($method, $_) use ($mockException) {
+                if ($method === 'getObject') {
+                    throw $mockException;
+                }
+            });
 
         $this->commandTester->execute(['csv-filename' => $this->csvFilename]);
         $output = $this->commandTester->getDisplay();
@@ -75,9 +86,12 @@ class IngestDeputyshipsCSVCommandTest extends KernelTestCase
 
     public function testExecuteWithFailedCSVProcessing(): void
     {
-        $this->s3->expects($this->once())
-            ->method('getObject')
-            ->willReturn(new Result());
+        $this->s3->method('__call')
+            ->willReturnCallback(function ($method, $_) {
+                if ($method === 'getObject') {
+                    return new Result();
+                }
+            });
 
         $this->deputyshipsCSVIngester->expects($this->once())
             ->method('processCsv')
@@ -95,9 +109,12 @@ class IngestDeputyshipsCSVCommandTest extends KernelTestCase
 
     public function testExecuteWithSuccessfulFilePull(): void
     {
-        $this->s3->expects($this->once())
-            ->method('getObject')
-            ->willReturn(new Result());
+        $this->s3->method('__call')
+            ->willReturnCallback(function ($method, $args) {
+                if ($method === 'getObject') {
+                    return new Result();
+                }
+            });
 
         $this->deputyshipsCSVIngester->expects($this->once())
             ->method('processCsv')

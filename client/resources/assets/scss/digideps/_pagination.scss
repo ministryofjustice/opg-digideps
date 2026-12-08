@@ -31,7 +31,7 @@
 
     &:hover,
     &:active {
-      background-color: $canvas-colour;
+      background-color: govuk-colour("black", $variant: "tint-95");
     }
 
     &::before {
@@ -67,7 +67,7 @@
   }
 
   &__link-text {
-    @include govuk-font(27);
+    @include govuk-font($size: 27);
     display: block;
   }
 }

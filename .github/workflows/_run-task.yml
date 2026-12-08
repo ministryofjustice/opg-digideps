@@ -41,6 +41,14 @@ on:
         required: false
         default: false
         type: boolean
+      retry_on_fail:
+        description: "Retry on fail"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  id-token: write
 
 env:
   HELPER_VERSION: "0.10.4"
@@ -49,24 +57,24 @@ jobs:
   run-task:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
-
-      - uses: unfor19/install-aws-cli-action@f5b46b7f32cf5e7ebd652656c5036bf83dd1e60c # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - id: terraform_version
         name: get terraform version
-        uses: ministryofjustice/opg-github-actions/actions/terraform-version@4f345be3f706950d1fdc05bc86383967a149bd99 # v4.3.4
+        uses: ministryofjustice/opg-github-actions/actions/terraform-version@e8b6e80d440613671b8d6f87b5e52a5363cc974a # v5.0.0
         with:
           terraform_directory: terraform/environment
 
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
         with:
           terraform_version: ${{ steps.terraform_version.outputs.version }}
           terraform_wrapper: false
 
       - name: cache ecs-helper
         id: cache-ecs-helper
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ecs-helper
           key: ecs-helper-${{ env.HELPER_VERSION }}
@@ -79,12 +87,13 @@ jobs:
           tar -xvf opg-ecs-helper_Linux_x86_64.tar.gz -C ecs-helper
           chmod +x ecs-helper/ecs-runner
 
-      - uses: webfactory/ssh-agent@a6f90b1f127823b31d4d4a8d96047790581349bd # v0.9.1
+      - id: deploy-key
+        uses: ministryofjustice/opg-github-actions/actions/github-deploy-key@e8b6e80d440613671b8d6f87b5e52a5363cc974a # v5.0.0
         with:
-          ssh-private-key: ${{ secrets.ssh_private_key }}
+          deploy_key: ${{ secrets.ssh_private_key }}
 
       - name: configure OIDC AWS credentials for terraform
-        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
         with:
           role-to-assume: "arn:aws:iam::${{ vars.IDENTITY_ACCOUNT }}:role/oidc-digideps-${{ inputs.account_name }}"
           role-session-name: github-actions-terraform
@@ -106,7 +115,7 @@ jobs:
         working-directory: terraform/environment
 
       - name: configure OIDC AWS credentials for gh run task
-        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
         with:
           role-to-assume: "arn:aws:iam::${{ inputs.account_id }}:role/digideps-gh-actions-run-task"
           role-session-name: github-actions-terraform-run-task
@@ -119,15 +128,27 @@ jobs:
           TASK_NAME: ${{ inputs.task_name }}
           TIMEOUT: ${{ inputs.timeout }}
           HIDE_LOGS: ${{ inputs.hide_logs }}
+          RETRY_ON_FAIL: ${{ inputs.retry_on_fail }}
         run: |
           echo "${TASK_NAME}"
           echo "${TIMEOUT}"
           echo "${OVERRIDE}"
-          if [ -z "${OVERRIDE}" ]; then
-            ../../ecs-helper/ecs-runner -task "${TASK_NAME}" -timeout "${TIMEOUT}" -assumeRoleFromTFOut false -hideLogs "${HIDE_LOGS}"
-          else
-            ../../ecs-helper/ecs-runner -task "${TASK_NAME}" -timeout "${TIMEOUT}" -override "${OVERRIDE}" -assumeRoleFromTFOut false -hideLogs "${HIDE_LOGS}"
+
+          run_task() {
+            if [ -z "${OVERRIDE}" ]; then
+              ../../ecs-helper/ecs-runner -task "${TASK_NAME}" -timeout "${TIMEOUT}" -assumeRoleFromTFOut false -hideLogs "${HIDE_LOGS}"
+            else
+              ../../ecs-helper/ecs-runner -task "${TASK_NAME}" -timeout "${TIMEOUT}" -override "${OVERRIDE}" -assumeRoleFromTFOut false -hideLogs "${HIDE_LOGS}"
+            fi
+          }
+          run_task
+          EXIT_CODE=$?
+          if [ "$EXIT_CODE" -ne 0 ] && [ "${RETRY_ON_FAIL}" = "true" ]; then
+            echo "First attempt failed, retrying once..."
+            run_task
+            EXIT_CODE=$?
           fi
+          exit $EXIT_CODE
         working-directory: terraform/environment
 
       - name: Unset AWS variables

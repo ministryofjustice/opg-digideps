@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Frontend\Event;
 
 use Symfony\Contracts\EventDispatcher\Event;
 
 class RegistrationFailedEvent extends Event
 {
-    public const NAME = 'registration.failed';
+    public const string NAME = 'registration.failed';
 
     public function __construct(private array $failureData, private string $errorMessage)
     {

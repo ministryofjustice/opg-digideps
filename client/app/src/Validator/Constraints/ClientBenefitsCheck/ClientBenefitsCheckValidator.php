@@ -2,14 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Validator\Constraints\ClientBenefitsCheck;
+namespace OPG\Digideps\Frontend\Validator\Constraints\ClientBenefitsCheck;
 
-use App\Entity\ClientBenefitsCheckInterface;
-use App\Entity\Report\ClientBenefitsCheck;
-use App\Entity\Report\Report;
-use App\Validator\Constraints\ClientBenefitsCheck\ClientBenefitsCheck as ClientBenefitsCheckConstraint;
-use DateTime;
-use Doctrine\Common\Collections\ArrayCollection;
+use OPG\Digideps\Frontend\Entity\ClientBenefitsCheckInterface;
+use OPG\Digideps\Frontend\Entity\Report\ClientBenefitsCheck;
+use OPG\Digideps\Frontend\Validator\Constraints\ClientBenefitsCheck\ClientBenefitsCheck as ClientBenefitsCheckConstraint;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
@@ -25,42 +22,44 @@ class ClientBenefitsCheckValidator extends ConstraintValidator
             throw new UnexpectedTypeException($constraint, ClientBenefitsCheckConstraint::class);
         }
 
+        /** @var ClientBenefitsCheck $object */
         $object = $this->context->getObject();
-        $report = $object->getReport() instanceof Report ? $object->getReport() : $object->getNdr();
+
+        $report = $object->getReport();
         $this->clientName = $report->getClient()->getFirstName();
         $propertyName = $this->context->getPropertyName();
 
-        if ('whenLastCheckedEntitlement' === $propertyName) {
-            $this->whenLastCheckedEntitlementValid($value, $object, $constraint);
+        if ($propertyName === 'whenLastCheckedEntitlement') {
+            $this->whenLastCheckedEntitlementValid($value, $constraint);
         }
 
-        if ('dateLastCheckedEntitlement' === $propertyName) {
+        if ($propertyName === 'dateLastCheckedEntitlement') {
             $this->dateLastCheckedEntitlementValid($value, $object, $constraint);
         }
 
-        if ('neverCheckedExplanation' === $propertyName) {
+        if ($propertyName === 'neverCheckedExplanation') {
             $this->neverCheckedExplanationValid($value, $object, $constraint);
         }
 
-        if ('doOthersReceiveMoneyOnClientsBehalf' === $propertyName) {
-            $this->moneyOnClientsBehalfValid($value, $object, $constraint);
+        if ($propertyName === 'doOthersReceiveMoneyOnClientsBehalf') {
+            $this->moneyOnClientsBehalfValid($value, $constraint);
         }
 
-        if ('dontKnowMoneyExplanation' === $propertyName) {
+        if ($propertyName === 'dontKnowMoneyExplanation') {
             $this->dontKnowMoneyExplanationValid($value, $object, $constraint);
         }
 
-        if ('typesOfMoneyReceivedOnClientsBehalf' === $propertyName) {
-            $this->typesOfMoneyReceivedOnClientsBehalfValid($value, $object, $constraint);
+        if ($propertyName === 'typesOfMoneyReceivedOnClientsBehalf') {
+            $this->typesOfMoneyReceivedOnClientsBehalfValid($object, $constraint);
         }
     }
 
-    private function whenLastCheckedEntitlementValid($value, ClientBenefitsCheckInterface $object, ClientBenefitsCheckConstraint $constraint)
+    private function whenLastCheckedEntitlementValid($value, ClientBenefitsCheckConstraint $constraint): void
     {
         $expectedValues = [
-            ClientBenefitsCheck::WHEN_CHECKED_I_HAVE_CHECKED,
-            ClientBenefitsCheck::WHEN_CHECKED_IM_CURRENTLY_CHECKING,
-            ClientBenefitsCheck::WHEN_CHECKED_IVE_NEVER_CHECKED,
+            ClientBenefitsCheckInterface::WHEN_CHECKED_I_HAVE_CHECKED,
+            ClientBenefitsCheckInterface::WHEN_CHECKED_IM_CURRENTLY_CHECKING,
+            ClientBenefitsCheckInterface::WHEN_CHECKED_IVE_NEVER_CHECKED,
         ];
 
         if (!in_array($value, $expectedValues)) {
@@ -72,9 +71,9 @@ class ClientBenefitsCheckValidator extends ConstraintValidator
         }
     }
 
-    private function dateLastCheckedEntitlementValid($value, ClientBenefitsCheckInterface $object, ClientBenefitsCheckConstraint $constraint)
+    private function dateLastCheckedEntitlementValid($value, ClientBenefitsCheckInterface $object, ClientBenefitsCheckConstraint $constraint): void
     {
-        if (is_null($value) && ClientBenefitsCheck::WHEN_CHECKED_I_HAVE_CHECKED === $object->getWhenLastCheckedEntitlement()) {
+        if (is_null($value) && $object->getWhenLastCheckedEntitlement() === ClientBenefitsCheckInterface::WHEN_CHECKED_I_HAVE_CHECKED) {
             $this->context
                 ->buildViolation($constraint->whenLastCheckedMissingDate)
                 ->setTranslationDomain($this->translationDomain)
@@ -82,7 +81,7 @@ class ClientBenefitsCheckValidator extends ConstraintValidator
                 ->addViolation();
         }
 
-        if (!is_null($value) && $value > new DateTime()) {
+        if (!is_null($value) && $value > new \DateTime()) {
             $this->context
                 ->buildViolation($constraint->whenLastCheckedFutureDate)
                 ->setTranslationDomain($this->translationDomain)
@@ -91,9 +90,9 @@ class ClientBenefitsCheckValidator extends ConstraintValidator
         }
     }
 
-    private function neverCheckedExplanationValid($value, ClientBenefitsCheckInterface $object, ClientBenefitsCheckConstraint $constraint)
+    private function neverCheckedExplanationValid($value, ClientBenefitsCheckInterface $object, ClientBenefitsCheckConstraint $constraint): void
     {
-        if (is_null($value) && ClientBenefitsCheck::WHEN_CHECKED_IVE_NEVER_CHECKED === $object->getWhenLastCheckedEntitlement()) {
+        if (is_null($value) && $object->getWhenLastCheckedEntitlement() === ClientBenefitsCheckInterface::WHEN_CHECKED_IVE_NEVER_CHECKED) {
             $this->context
                 ->buildViolation($constraint->whenLastCheckedNeverCheckedEntitlementMissingExplanation)
                 ->setTranslationDomain($this->translationDomain)
@@ -110,7 +109,7 @@ class ClientBenefitsCheckValidator extends ConstraintValidator
         }
     }
 
-    private function moneyOnClientsBehalfValid($value, ClientBenefitsCheckInterface $object, ClientBenefitsCheckConstraint $constraint)
+    private function moneyOnClientsBehalfValid($value, ClientBenefitsCheckConstraint $constraint): void
     {
         if (is_null($value)) {
             $this->context
@@ -121,9 +120,9 @@ class ClientBenefitsCheckValidator extends ConstraintValidator
         }
     }
 
-    private function dontKnowMoneyExplanationValid($value, ClientBenefitsCheckInterface $object, ClientBenefitsCheckConstraint $constraint)
+    private function dontKnowMoneyExplanationValid($value, ClientBenefitsCheckInterface $object, ClientBenefitsCheckConstraint $constraint): void
     {
-        if (is_null($value) && ClientBenefitsCheck::OTHER_MONEY_DONT_KNOW === $object->getDoOthersReceiveMoneyOnClientsBehalf()) {
+        if (is_null($value) && $object->getDoOthersReceiveMoneyOnClientsBehalf() === ClientBenefitsCheckInterface::OTHER_MONEY_DONT_KNOW) {
             $this->context
                 ->buildViolation($constraint->moneyOnClientsBehalfNeverCheckedMoneyMissingExplanation)
                 ->setTranslationDomain($this->translationDomain)
@@ -140,12 +139,12 @@ class ClientBenefitsCheckValidator extends ConstraintValidator
         }
     }
 
-    private function typesOfMoneyReceivedOnClientsBehalfValid($value, ClientBenefitsCheckInterface $object, ClientBenefitsCheckConstraint $constraint)
+    private function typesOfMoneyReceivedOnClientsBehalfValid(ClientBenefitsCheck $object, ClientBenefitsCheckConstraint $constraint): void
     {
-        if ($object->getTypesOfMoneyReceivedOnClientsBehalf() instanceof ArrayCollection && 1 === $object->getTypesOfMoneyReceivedOnClientsBehalf()->count()) {
-            $money = $object->getTypesOfMoneyReceivedOnClientsBehalf()->first();
+        if (!is_null($object->getTypesOfMoneyReceivedOnClientsBehalf()) && count($object->getTypesOfMoneyReceivedOnClientsBehalf()) === 1) {
+            $money = $object->getTypesOfMoneyReceivedOnClientsBehalf()[0];
 
-            if (is_null($money->getAmount()) && is_null($money->getMoneyType()) && false === $money->getAmountDontKnow()) {
+            if (is_null($money->getAmount()) && is_null($money->getMoneyType()) && $money->getAmountDontKnow() === false) {
                 $this->context
                     ->buildViolation($constraint->moneyOnClientsBehalfMissingMoney)
                     ->setTranslationDomain($this->translationDomain)

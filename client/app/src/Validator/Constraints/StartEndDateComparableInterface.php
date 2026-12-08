@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Validator\Constraints;
+declare(strict_types=1);
+
+namespace OPG\Digideps\Frontend\Validator\Constraints;
 
 interface StartEndDateComparableInterface
 {

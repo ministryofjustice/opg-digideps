@@ -2,100 +2,54 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Admin\Client;
+namespace OPG\Digideps\Frontend\Controller\Admin\Client;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\Checklist;
-use App\Entity\Report\Report;
-use App\Entity\SynchronisableInterface;
-use App\Entity\User;
-use App\Exception\ReportNotSubmittedException;
-use App\Form\Admin\CloseReportConfirmType;
-use App\Form\Admin\CloseReportType;
-use App\Form\Admin\ManageActiveReportType;
-use App\Form\Admin\ManageReportConfirmType;
-use App\Form\Admin\ManageSubmittedReportType;
-use App\Form\Admin\ReportChecklistType;
-use App\Form\Admin\ReviewChecklistType;
-use App\Service\Audit\AuditEvents;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\RestClient;
-use App\Service\ParameterStoreService;
-use App\Service\ReportSubmissionService;
+use OPG\Digideps\Common\Validating\ValidatingArray;
+use OPG\Digideps\Frontend\Components\OPG\Review\Section;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\Checklist;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\ReviewChecklist;
+use OPG\Digideps\Frontend\Entity\Report\UnsubmittedSection;
+use OPG\Digideps\Frontend\Entity\SynchronisableInterface;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Exception\ReportNotSubmittedException;
+use OPG\Digideps\Frontend\Form\Admin\CloseReportConfirmType;
+use OPG\Digideps\Frontend\Form\Admin\CloseReportType;
+use OPG\Digideps\Frontend\Form\Admin\ManageActiveReportType;
+use OPG\Digideps\Frontend\Form\Admin\ManageReportConfirmType;
+use OPG\Digideps\Frontend\Form\Admin\ManageSubmittedReportType;
+use OPG\Digideps\Frontend\Form\Admin\ReportChecklistType;
+use OPG\Digideps\Frontend\Form\Admin\ReviewChecklistType;
+use OPG\Digideps\Frontend\Report\ReportSectionService;
+use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\ParameterStoreService;
+use OPG\Digideps\Frontend\Service\ReportSubmissionService;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\Form;
+use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\SubmitButton;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Twig\Error\Error;
 
 #[Route(path: '/admin/report/{id}/', requirements: ['id' => '\d+'])]
 class ReportController extends AbstractController
 {
-    /**
-     * JMS groups used for report preview and PDF
-     * TODO consider take/merge the value from ReportController::$reportGroupsAll.
-     */
-    private static array $reportGroupsAll = [
-        'report',
-        'client',
-        'account',
-        'expenses',
-        'fee',
-        'gifts',
-        'prof-deputy-other-costs',
-        'prof-deputy-costs-how-charged',
-        'report-prof-deputy-costs',
-        'report-prof-deputy-costs-prev', 'prof-deputy-costs-prev',
-        'report-prof-deputy-costs-interim', 'prof-deputy-costs-interim',
-        'report-prof-deputy-costs-scco',
-        'report-prof-deputy-fixed-cost',
-        'prof-deputy-estimate-costs',
-        'prof-deputy-costs-estimate-how-charged',
-        'prof-deputy-estimate-management-costs',
-        'prof-deputy-costs-estimate-more-info',
-        'action',
-        'action-more-info',
-        'asset',
-        'debt',
-        'debt-management',
-        'fee',
-        'balance',
-        'contact',
-        'debts',
-        'decision',
-        'visits-care',
-        'lifestyle',
-        'mental-capacity',
-        'money-transfer',
-        'transaction',
-        'transactionsIn',
-        'transactionsOut',
-        'moneyShortCategoriesIn',
-        'moneyShortCategoriesOut',
-        'moneyTransactionsShortIn',
-        'moneyTransactionsShortOut',
-        'status',
-        'report-submitted-by',
-        'wish-to-provide-documentation',
-        'report-documents',
-        'balance-state',
-        'documents',
-        'report-prof-service-fees',
-        'prof-service-fees',
-        'client-deputy',
-        'client-benefits-check',
-        'client-benefits-check-state',
-    ];
-
     public function __construct(
         private readonly RestClient $restClient,
         private readonly ReportApi $reportApi,
+        private readonly FormFactoryInterface $formFactory,
+        private readonly ReportSectionService $reportSectionService,
+        private readonly ParameterStoreService $parameterStore,
     ) {
     }
 
@@ -107,7 +61,7 @@ class ReportController extends AbstractController
         $report = $this->reportApi->getReport(
             intval($id),
             array_merge(
-                self::$reportGroupsAll,
+                ReportApi::$reportGroupsAll,
                 [
                     'report-checklist', 'checklist-information', 'last-modified', 'user', 'previous-report-data', 'action', 'report-submitted-by', 'synchronisation',
                 ]
@@ -128,7 +82,11 @@ class ReportController extends AbstractController
         /** @var SubmitButton $buttonClicked */
         $buttonClicked = $form->getClickedButton();
 
-        $reviewChecklist = $this->restClient->get('report/' . $report->getId() . '/checklist', 'Report\\ReviewChecklist');
+        /**
+         * @var ReviewChecklist $reviewChecklist
+         */
+        $reviewChecklist = $this->restClient->get('report/' . $report->getId() . '/checklist', ReviewChecklist::class);
+        $reviewChecklist->setReport($report);
         /** @var Form $reviewForm */
         $reviewForm = $this->createForm(ReviewChecklistType::class, $reviewChecklist);
         $reviewForm->handleRequest($request);
@@ -136,7 +94,7 @@ class ReportController extends AbstractController
         if ($reviewForm->isSubmitted() && $reviewForm->isValid()) {
             /** @var SubmitButton $button */
             $button = $reviewForm->getClickedButton();
-            if (ReviewChecklistType::SUBMIT_ACTION === $button->getName()) {
+            if ($button->getName() === ReviewChecklistType::SUBMIT_ACTION) {
                 $reviewChecklist->setIsSubmitted(true);
             }
 
@@ -146,7 +104,8 @@ class ReportController extends AbstractController
                 $this->restClient->post('report/' . $report->getId() . '/checklist', $reviewChecklist);
             }
 
-            if (ReviewChecklistType::SUBMIT_ACTION === $button->getName()) {
+            if ($button->getName() === ReviewChecklistType::SUBMIT_ACTION) {
+                $this->queueChecklistForSyncing($report->getId());
                 return $this->redirect($this->generateUrl('admin_report_checklist_submitted', ['id' => $report->getId()]));
             } else {
                 $this->addFlash('notice', 'Review checklist saved');
@@ -179,12 +138,13 @@ class ReportController extends AbstractController
                 $this->addFlash('notice', 'Lodging checklist saved');
             }
 
-            if ('saveFurtherInformation' == $buttonClicked->getName()) {
+            if ($buttonClicked->getName() == 'saveFurtherInformation') {
                 return $this->redirect(
                     $this->generateUrl('admin_report_checklist', ['id' => $report->getId()]) . '#furtherInformation'
                 );
             } else {
-                if ('submitAndContinue' == $buttonClicked->getName()) {
+                if ($buttonClicked->getName() == 'submitAndContinue') {
+                    $this->queueChecklistForSyncing($report->getId());
                     return $this->redirect($this->generateUrl('admin_report_checklist_submitted', ['id' => $report->getId()]));
                 } else {
                     return $this->redirect($this->generateUrl('admin_report_checklist', ['id' => $report->getId()]) . '#');
@@ -194,7 +154,7 @@ class ReportController extends AbstractController
 
         $costBreakdown = null;
 
-        if (Report::PROF_DEPUTY_COSTS_TYPE_FIXED !== $report->getProfDeputyCostsEstimateHowCharged()) {
+        if ($report->getProfDeputyCostsEstimateHowCharged() !== Report::PROF_DEPUTY_COSTS_TYPE_FIXED) {
             $costBreakdown = $report->generateActualSubmittedEstimateCosts();
         }
 
@@ -216,7 +176,6 @@ class ReportController extends AbstractController
             'checklist' => $checklist,
             'reviewChecklist' => $reviewChecklist,
             'previousReportData' => $report->getPreviousReportData(),
-            'reportOrNdr' => 'report',
             'syncStatus' => $syncStatus,
         ];
     }
@@ -224,25 +183,31 @@ class ReportController extends AbstractController
     #[Route(path: 'checklist-submitted', name: 'admin_report_checklist_submitted')]
     #[IsGranted(attribute: 'ROLE_ADMIN')]
     #[Template('@App/Admin/Client/Report/checklistSubmitted.html.twig')]
-    public function checklistSubmittedAction(int $id, ParameterStoreService $parameterStore): array
+    public function checklistSubmittedAction(int $id): array
     {
         $report = $this->reportApi->getReport($id, ['report-checklist']);
-        $syncFeatureIsEnabled = false;
-
-        if ('1' === $parameterStore->getFeatureFlag(ParameterStoreService::FLAG_CHECKLIST_SYNC)) {
-            $syncFeatureIsEnabled = true;
-            $this->queueChecklistForSyncing($report);
-        }
 
         return [
             'report' => $report,
-            'syncFeatureIsEnabled' => $syncFeatureIsEnabled,
+            'syncFeatureIsEnabled' => $this->isChecklistSyncEnabled(),
         ];
     }
 
-    protected function queueChecklistForSyncing(Report $report): void
+    private function queueChecklistForSyncing(int $id): void
     {
-        $report->getChecklist()->setSynchronisationStatus(Checklist::SYNC_STATUS_QUEUED);
+        if (!$this->isChecklistSyncEnabled()) {
+            return;
+        }
+
+        // reload report from db to ensure checklist is available
+        $report = $this->reportApi->getReport($id, ['report-checklist']);
+
+        $checklist = $report->getChecklist();
+        if ($checklist === null) {
+            throw new \DomainException('Cannot synchronise checklist for report as it does not have one');
+        }
+
+        $checklist->setSynchronisationStatus(SynchronisableInterface::SYNC_STATUS_QUEUED);
         $this->restClient->put('report/' . $report->getId() . '/checked', $report->getChecklist(), ['synchronisation']);
     }
 
@@ -253,15 +218,26 @@ class ReportController extends AbstractController
     #[IsGranted(attribute: 'ROLE_ADMIN')]
     public function checklistPDFViewAction(int $id, ReportSubmissionService $reportSubmissionService): Response
     {
-        $report = $this->reportApi->getReport($id, array_merge(self::$reportGroupsAll, ['report-checklist', 'checklist-information', 'user']));
+        $report = $this->reportApi->getReport($id, array_merge(ReportApi::$reportGroupsAll, ['report-checklist', 'checklist-information', 'user']));
 
-        $pdfBinary = $reportSubmissionService->getChecklistPdfBinaryContent($report);
-        $response = new Response($pdfBinary);
-        $response->headers->set('Content-Type', 'application/pdf');
-
-        if (is_null($report->getEndDate())) {
+        if ($report->getEndDate() === null) {
             throw $this->createNotFoundException();
         }
+
+        try {
+            $pdfBinary = $reportSubmissionService->getChecklistPdfBinaryContent($report);
+
+            if ($pdfBinary === false) {
+                // could not access PDF generator endpoint
+                throw $this->createNotFoundException();
+            }
+        } catch (Error) {
+            // error thrown while rendering report to Twig template
+            throw $this->createNotFoundException();
+        }
+
+        $response = new Response($pdfBinary);
+        $response->headers->set('Content-Type', 'application/pdf');
 
         $attachmentName = sprintf(
             'DigiChecklist-%s_%s_%s.pdf',
@@ -286,7 +262,7 @@ class ReportController extends AbstractController
     #[Template('@App/Admin/ReportSubmission/regenerate-pdf.html.twig')]
     public function regeneratePDF(int $id, ReportSubmissionService $reportSubmissionService): array
     {
-        $report = $this->reportApi->getReport($id, self::$reportGroupsAll);
+        $report = $this->reportApi->getReport($id, ReportApi::$reportGroupsAll);
         $reportSubmissionService->generateReportPdf($report, true);
 
         return [
@@ -294,18 +270,57 @@ class ReportController extends AbstractController
         ];
     }
 
+    #[Route(path: 'preview-pdf', name: 'admin_preview_pdf', methods: ['GET'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
+    public function previewPdf(
+        int $id,
+        ReportSubmissionService $reportSubmissionService,
+    ): Response {
+        $report = $this->reportApi->getReport($id, ReportApi::$reportGroupsAll);
+
+        $html = $reportSubmissionService->getPdfHtml($report);
+
+        if ($html === false) {
+            throw $this->createNotFoundException('Unable to generate report HTML.');
+        }
+
+        return new Response($html);
+    }
+
     /**
      * @throws \Exception
      */
     #[Route(path: 'manage', name: 'admin_report_manage')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Client/Report/manage.html.twig')]
     public function manageAction(Request $request, string $id): RedirectResponse|array
     {
         $report = $this->reportApi->getReport(intval($id), ['report-checklist', 'action']);
 
-        $formClass = ($report->isSubmitted()) ? ManageSubmittedReportType::class : ManageActiveReportType::class;
-        $form = $this->createForm($formClass, $report);
+        $formClass = ManageActiveReportType::class;
+        if ($report->isSubmitted()) {
+            $formClass = ManageSubmittedReportType::class;
+        }
+
+        $unsubmittedSectionsList = $report->getUnsubmittedSectionsList() ?? '';
+        $unsubmittedSectionIds = array_map('trim', array_filter(explode(',', $unsubmittedSectionsList)));
+        $reportMeta = $this->reportSectionService->getReportMetadata($report);
+        $unsubmittedSections = [];
+
+        foreach ($reportMeta->sections as $reportSection) {
+            $sectionMeta = $this->reportSectionService->getSectionMetadata($reportMeta, $reportSection);
+            if ($sectionMeta === null) {
+                continue;
+            }
+
+            $present = in_array($reportSection->value, $unsubmittedSectionIds, true);
+
+            $unsubmittedSections[] = new UnsubmittedSection($reportSection->value, $sectionMeta->texts->title, $present);
+        }
+
+        $report->setUnsubmittedSections($unsubmittedSections);
+
+        $form = $this->formFactory->createNamed('manage_report', $formClass, $report, ['translation_domain' => 'admin-clients']);
 
         if (is_array($request->get('data'))) {
             $this->prepopulateWithPreviousChoices($request->get('data'), $form);
@@ -314,7 +329,6 @@ class ReportController extends AbstractController
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $this->setChoicesInSession($request, $form, $report);
-
             return $this->redirect($this->generateUrl('admin_report_manage_confirm', ['id' => $report->getId()]));
         }
 
@@ -341,22 +355,26 @@ class ReportController extends AbstractController
     private function prepopulateWithPreviousChoices(array $dataFromUrl, FormInterface $form): void
     {
         foreach (['type', 'dueDateChoice'] as $field) {
-            $form->has($field) && $form[$field]->setData($dataFromUrl[$field]);
+            $form->has($field) && array_key_exists($field, $dataFromUrl) && $form[$field]->setData($dataFromUrl[$field]);
         }
 
         foreach (['dueDateCustom', 'startDate', 'endDate'] as $field) {
             $form->has($field) && array_key_exists($field, $dataFromUrl) && $form[$field]->setData(new \DateTime($dataFromUrl[$field]));
         }
 
-        if ($form->has('unsubmittedSection') && isset($dataFromUrl['unsubmittedSectionsList'])) {
-            foreach ($form['unsubmittedSection']->getData() as $index => $section) {
-                $unsubmitted = explode(',', (string) $dataFromUrl['unsubmittedSectionsList']);
-                if (in_array($section->getId(), $unsubmitted)) {
-                    $form['unsubmittedSection']->getData()[$index]->setPresent(true);
+        if ($form->has('unsubmittedSections') && isset($dataFromUrl['unsubmittedSectionsList'])) {
+            /** @var array<UnsubmittedSection> $unsubmittedSections */
+            $unsubmittedSections = $form['unsubmittedSections']->getData();
+
+            $unsubmitted = explode(',', (string) $dataFromUrl['unsubmittedSectionsList']);
+
+            foreach ($unsubmittedSections as $section) {
+                if (in_array($section->id, $unsubmitted)) {
+                    $section->present = true;
                 }
             }
 
-            $form['unsubmittedSection']->setData($form['unsubmittedSection']->getData());
+            $form['unsubmittedSections']->setData($unsubmittedSections);
         }
     }
 
@@ -369,54 +387,81 @@ class ReportController extends AbstractController
         $startDate = isset($form['startDate']) ? $form['startDate']->getData()->format('Y-m-d') : null;
         $endDate = isset($form['endDate']) ? $form['endDate']->getData()->format('Y-m-d') : null;
 
+        $unsubmittedSectionsList = null;
+        if ($form->has('unsubmittedSections')) {
+            /** @var array<UnsubmittedSection> $unsubmittedSections */
+            $unsubmittedSections = $form['unsubmittedSections']->getData();
+
+            $unsubmittedSectionsList = implode(
+                ',',
+                array_map(
+                    fn (UnsubmittedSection $unsubmittedSection) => $unsubmittedSection->id,
+                    array_filter($unsubmittedSections, fn (UnsubmittedSection $unsubmittedSection) => $unsubmittedSection->present)
+                )
+            );
+        }
+
         $request->getSession()->set('report-management-changes', [
-            'type' => $form['type']->getData(),
             'dueDate' => $this->determineNewDueDateFromForm($report, $form)->format('Y-m-d'),
             'dueDateChoice' => $form['dueDateChoice']->getData(),
             'dueDateCustom' => $customDueDate instanceof \DateTime ? $customDueDate->format('Y-m-d') : null,
             'startDate' => $startDate,
             'endDate' => $endDate,
-            'unsubmittedSectionsList' => implode(',', $report->getUnsubmittedSectionsIds()),
+            'unsubmittedSectionsList' => $unsubmittedSectionsList,
         ]);
     }
 
     /**
      * @throws \Exception
      */
-    private function determineNewDueDateFromForm(Report $report, FormInterface $form): ?\DateTime
+    private function determineNewDueDateFromForm(Report $report, FormInterface $form): \DateTime
     {
-        $newDueDate = $report->getDueDate();
+        $dueDate = $report->getDueDate();
+        $endDate = $report->getEndDate();
+        if ($dueDate === null || $endDate === null) {
+            throw new \DomainException('cannot determine new due date as due date or end date is null');
+        }
 
         /** @var null|string|int $dueDateChoice */
         $dueDateChoice = $form['dueDateChoice']->getData();
 
         if (!empty($dueDateChoice) && preg_match('/^\d+$/', "$dueDateChoice")) {
-            $newDueDate = new \DateTime();
-            $newDueDate->modify("+$dueDateChoice weeks");
-        } elseif ('custom' == $dueDateChoice) {
+            $dueDate = new \DateTime();
+            $dueDate->modify("+$dueDateChoice weeks");
+        } elseif ($dueDateChoice == 'custom') {
             /** @var ?\DateTime $dueDateCustom */
             $dueDateCustom = $form['dueDateCustom']->getData();
 
             if (!is_null($dueDateCustom)) {
-                $newDueDate = $dueDateCustom;
+                $dueDate = $dueDateCustom;
             }
         }
 
-        return $newDueDate;
+        if ($dueDateChoice === null && $dueDate < $endDate) {
+            $dueDate = clone $endDate;
+            if ($report->isLayReport()) {
+                $dueDate = $dueDate->add(new \DateInterval('P21D'));
+            } else {
+                $dueDate = $dueDate->add(new \DateInterval('P56D'));
+            }
+        }
+
+        return $dueDate;
     }
 
     /**
      * @throws \Exception
      */
     #[Route(path: 'manage-confirm', name: 'admin_report_manage_confirm')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Client/Report/manageConfirm.html.twig')]
     public function manageConfirmAction(Request $request, $id): RedirectResponse|array
     {
         $report = $this->reportApi->getReport(intval($id), ['report-checklist', 'action']);
 
+        /** @var ?array $sessionData */
         $sessionData = $request->getSession()->get('report-management-changes');
-        if (null === $sessionData || !$this->sufficientDataInSession($sessionData)) {
+        if ($sessionData === null || !$this->sufficientDataInSession($sessionData)) {
             return $this->redirect($this->generateUrl('admin_report_manage', ['id' => $report->getId()]));
         }
 
@@ -424,15 +469,15 @@ class ReportController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if ($form->has('confirm') && 'no' === $form['confirm']->getData()) {
+            if ($form->has('confirm') && $form['confirm']->getData() === 'no') {
                 // User decided not to update.
                 return $this->redirect($this->generateUrl('admin_client_details', ['id' => $report->getClient()->getId()]));
             }
 
-            $this->populateReportFromSession($report, $sessionData);
-            $this->restClient->put('report/' . $report->getId(), $report, ['report_type', 'report_due_date']);
+            $this->populateReportFromSession($report, new ValidatingArray($sessionData));
+            $this->restClient->put('report/' . $report->getId(), $report, ['report_type', 'report_due_date', ...($report->isSubmitted() ? [] : ['startEndDates'])]);
 
-            if ($form->has('confirm') && 'yes' === $form['confirm']->getData() && $report->isSubmitted()) {
+            if ($form->has('confirm') && $form['confirm']->getData() === 'yes' && $report->isSubmitted()) {
                 /** @var User $user */
                 $user = $this->getUser();
 
@@ -460,8 +505,7 @@ class ReportController extends AbstractController
     private function sufficientDataInSession(array $sessionData): bool
     {
         return
-            array_key_exists('type', $sessionData)
-            && array_key_exists('dueDateChoice', $sessionData)
+            array_key_exists('dueDateChoice', $sessionData)
             && array_key_exists('dueDateCustom', $sessionData)
             && array_key_exists('startDate', $sessionData)
             && array_key_exists('endDate', $sessionData)
@@ -471,19 +515,20 @@ class ReportController extends AbstractController
     /**
      * @throws \Exception
      */
-    private function populateReportFromSession(Report $report, array $sessionData): void
+    private function populateReportFromSession(Report $report, ValidatingArray $sessionData): void
     {
-        foreach (['type', 'unsubmittedSectionsList'] as $field) {
-            if (isset($sessionData[$field])) {
-                $setter = sprintf('set%s', ucfirst($field));
-                $report->{$setter}($sessionData[$field]);
-            }
+        $report->setUnsubmittedSectionsList($sessionData->getStringOrNull('unsubmittedSectionsList'));
+
+        $reportType = $sessionData->getStringOrNull('type');
+        if ($reportType !== null) {
+            $report->setType($reportType);
         }
 
         foreach (['dueDate', 'startDate', 'endDate'] as $field) {
-            if (isset($sessionData[$field])) {
+            $fieldValue = $sessionData->getStringOrNull($field);
+            if ($fieldValue !== null) {
                 $setter = sprintf('set%s', ucfirst($field));
-                $report->{$setter}(new \DateTime($sessionData[$field]));
+                $report->{$setter}(new \DateTime($fieldValue));
             }
         }
     }
@@ -492,7 +537,7 @@ class ReportController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'manage-close-report-confirm', name: 'admin_report_manage_close_report_confirm')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Client/Report/manageCloseReportConfirm.html.twig')]
     public function manageCloseReportConfirmAction(Request $request, string $id): RedirectResponse|array
     {
@@ -521,11 +566,50 @@ class ReportController extends AbstractController
 
         $checklist = $report->getChecklist();
         $checklist = empty($checklist) ? new Checklist($report) : $checklist;
-        $checklist->setFurtherInformationReceived($content);
+        if ($content) {
+            $checklist->setFurtherInformationReceived($content);
+        }
 
         $httpMethod = empty($checklist->getId()) ? 'post' : 'put';
         $this->restClient->{$httpMethod}('report/' . $report->getId() . '/checked', $checklist, [
             'report-checklist', 'checklist-information',
         ]);
+    }
+
+    private function isChecklistSyncEnabled(): bool
+    {
+        return $this->parameterStore->getFeatureFlag(ParameterStoreService::FLAG_CHECKLIST_SYNC) === '1';
+    }
+
+    #[Route(path: 'summary', name: 'admin_report_view_summary')]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
+    #[Template('@App/Admin/Client/Report/summary.html.twig')]
+    public function viewSummary(Request $request, string $id): array|RedirectResponse
+    {
+        $reportId = (int)$id;
+        $report = $this->reportApi->getReport($reportId, ReportApi::$reportGroupsAll);
+
+        // check status
+        $status = $report->getStatus();
+
+
+        $backLink = $this->generateUrl('admin_client_details', ['id' => $report->getClient()->getId()]);
+
+        if (!$report->isSubmitted()) {
+            // Redirect back to client overview if report is not submitted
+            return $this->redirectToRoute('admin_client_details', ['id' => $report->getClient()->getId()]);
+        }
+
+        $sections = [];
+        foreach ($this->reportSectionService->getReportMetadata($report)->sections->getIterator() as $section) {
+            $sections[] = new Section($report, $section);
+        }
+
+        return [
+            'report' => $report,
+            'sections' => $sections,
+            'reportStatus' => $status,
+            'backLink' => $backLink,
+        ];
     }
 }

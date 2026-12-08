@@ -1,7 +1,8 @@
 resource "aws_iam_role" "admin" {
-  assume_role_policy = data.aws_iam_policy_document.task_role_assume_policy.json
-  name               = "admin.${local.environment}"
-  tags               = var.default_tags
+  assume_role_policy   = data.aws_iam_policy_document.task_role_assume_policy.json
+  name                 = "admin.${local.environment}"
+  permissions_boundary = data.aws_iam_policy.default_boundary.arn
+  tags                 = var.default_tags
 }
 
 resource "aws_iam_role_policy" "admin_s3" {
@@ -21,8 +22,8 @@ data "aws_iam_policy_document" "admin_s3" {
     resources = [
       module.pa_uploads.arn,
       "${module.pa_uploads.arn}/*",
-      "arn:aws:s3:::digideps.${var.account.sirius_environment}.eu-west-1.sirius.opg.justice.gov.uk",
-      "arn:aws:s3:::digideps.${var.account.sirius_environment}.eu-west-1.sirius.opg.justice.gov.uk/*"
+      "arn:aws:s3:::digideps.${var.account.sirius.environment}.eu-west-1.sirius.opg.justice.gov.uk",
+      "arn:aws:s3:::digideps.${var.account.sirius.environment}.eu-west-1.sirius.opg.justice.gov.uk/*"
     ]
   }
 
@@ -35,6 +36,19 @@ data "aws_iam_policy_document" "admin_s3" {
     resources = [
       module.pa_uploads.arn,
       "${module.pa_uploads.arn}/*"
+    ]
+  }
+
+  statement {
+    sid    = "AllowPutSSMParameters"
+    effect = "Allow"
+    actions = [
+      "ssm:PutParameter",
+      "ssm:GetParameter",
+      "ssm:GetParameters"
+    ]
+    resources = [
+      aws_ssm_parameter.flag_document_sync.arn
     ]
   }
 }

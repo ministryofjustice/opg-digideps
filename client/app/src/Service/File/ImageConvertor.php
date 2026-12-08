@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Service\File;
+namespace OPG\Digideps\Frontend\Service\File;
 
-use Exception;
-use InvalidArgumentException;
 use Orbitale\Component\ImageMagick\Command;
 
 class ImageConvertor
 {
-    public const JFIF = 'jfif';
-    public const HEIC = 'heic';
-    public const SUPPORTED_IMAGE_TYPES = [self::JFIF, self::HEIC];
+    public const string JFIF = 'jfif';
+    public const string HEIC = 'heic';
+    public const array SUPPORTED_IMAGE_TYPES = [self::JFIF, self::HEIC];
 
     /**
      * If a supported original file type id provided returns the body and filename of the newly converted file.
@@ -43,7 +41,7 @@ class ImageConvertor
 
         // Check if the command failed and get the error if needed
         if ($response->hasFailed()) {
-            throw new Exception('An error occurred: '.$response->getError());
+            throw new \Exception('An error occurred: ' . $response->getError());
         }
 
         $newBody = file_get_contents($newPath);
@@ -58,7 +56,7 @@ class ImageConvertor
     {
         if (!in_array($fileExtension, self::SUPPORTED_IMAGE_TYPES)) {
             $message = sprintf('Image type "%s" is not supported. Supported image types are %s', $fileExtension, implode(', ', self::SUPPORTED_IMAGE_TYPES));
-            throw new InvalidArgumentException($message);
+            throw new \InvalidArgumentException($message);
         }
 
         return $fileExtension;

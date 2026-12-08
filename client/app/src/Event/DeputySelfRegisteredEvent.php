@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Frontend\Event;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class DeputySelfRegisteredEvent extends Event
 {
-    public const NAME = 'deputy.self.registered';
+    public const string NAME = 'deputy.self.registered';
 
     /** @var User */
     private $registeredDeputy;

@@ -2,92 +2,59 @@
 
 declare(strict_types=1);
 
-namespace App\Entity\Report;
+namespace OPG\Digideps\Backend\Entity\Report;
 
-use App\Entity\MoneyReceivedOnClientsBehalfInterface;
-use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Gedmo\Mapping\Annotation as Gedmo;
 use JMS\Serializer\Annotation as JMS;
-use Ramsey\Uuid\Uuid;
-use Ramsey\Uuid\UuidInterface;
+use OPG\Digideps\Backend\Entity\MoneyReceivedOnClientsBehalfInterface;
+use Symfony\Bridge\Doctrine\IdGenerator\UuidGenerator;
+use Symfony\Component\Uid\Uuid;
 
-/**
- * @ORM\Table(name="income_received_on_clients_behalf")
- *
- * @ORM\Entity
- */
+#[ORM\Table(name: 'income_received_on_clients_behalf')]
+#[ORM\Entity]
 class MoneyReceivedOnClientsBehalf implements MoneyReceivedOnClientsBehalfInterface
 {
-    public function __construct(?UuidInterface $id = null)
+    public function __construct(?Uuid $id = null)
     {
-        $this->id = $id ?? Uuid::uuid4();
+        $this->id = $id ?? Uuid::v4();
         $this->created = new \DateTime();
     }
 
-    /**
-     * @ORM\Id
-     *
-     * @ORM\Column(name="id", type="uuid")
-     *
-     * @ORM\GeneratedValue(strategy="NONE")
-     *
-     * @ORM\CustomIdGenerator(class=UuidGenerator::class)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("string")
-     */
-    private UuidInterface $id;
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('string')]
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'uuid')]
+    #[ORM\GeneratedValue(strategy: 'NONE')]
+    #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
+    private Uuid $id;
 
-    /**
-     * @ORM\Column(name="created_at", type="datetime",nullable=true)
-     *
-     * @Gedmo\Timestampable(on="create")
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("DateTime<'Y-m-d'>")
-     */
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type("DateTime<'Y-m-d'>")]
+    #[ORM\Column(name: 'created_at', type: 'datetime', nullable: true)]
+    #[Gedmo\Timestampable(on: 'create')]
     private \DateTime $created;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\Report\ClientBenefitsCheck", inversedBy="moneyReceivedOnClientsBehalf", cascade={"persist"})
-     *
-     * @JoinColumn(name="client_benefits_check_id", referencedColumnName="id")
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("App\Entity\Report\ClientBenefitsCheck")
-     */
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\ClientBenefitsCheck')]
+    #[JoinColumn(name: 'client_benefits_check_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\ManyToOne(targetEntity: ClientBenefitsCheck::class, cascade: ['persist'], inversedBy: 'moneyReceivedOnClientsBehalf')]
     private ClientBenefitsCheck $clientBenefitsCheck;
 
-    /**
-     * @ORM\Column(name="money_type", type="string", nullable=false)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("string")
-     */
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('string')]
+    #[ORM\Column(name: 'money_type', type: 'string', nullable: false)]
     private string $moneyType;
 
-    /**
-     * @ORM\Column(name="amount", type="decimal", precision=14, scale=2, nullable=true)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("float")
-     */
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('float')]
+    #[ORM\Column(name: 'amount', type: 'decimal', precision: 14, scale: 2, nullable: true)]
     private ?float $amount;
 
-    /**
-     * @ORM\Column(name="who_received_money", type="string", nullable=true)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("string")
-     */
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('string')]
+    #[ORM\Column(name: 'who_received_money', type: 'string', nullable: true)]
     private ?string $whoReceivedMoney;
 
     public function getClientBenefitsCheck(): ClientBenefitsCheck
@@ -95,7 +62,7 @@ class MoneyReceivedOnClientsBehalf implements MoneyReceivedOnClientsBehalfInterf
         return $this->clientBenefitsCheck;
     }
 
-    public function setClientBenefitsCheck(ClientBenefitsCheck $clientBenefitsCheck): MoneyReceivedOnClientsBehalf
+    public function setClientBenefitsCheck(ClientBenefitsCheck $clientBenefitsCheck): static
     {
         $this->clientBenefitsCheck = $clientBenefitsCheck;
 
@@ -107,19 +74,19 @@ class MoneyReceivedOnClientsBehalf implements MoneyReceivedOnClientsBehalfInterf
         return $this->moneyType;
     }
 
-    public function setMoneyType(string $moneyType): MoneyReceivedOnClientsBehalf
+    public function setMoneyType(string $moneyType): static
     {
         $this->moneyType = $moneyType;
 
         return $this;
     }
 
-    public function getId(): UuidInterface
+    public function getId(): Uuid
     {
         return $this->id;
     }
 
-    public function setId(UuidInterface $id): MoneyReceivedOnClientsBehalf
+    public function setId(Uuid $id): static
     {
         $this->id = $id;
 
@@ -131,7 +98,7 @@ class MoneyReceivedOnClientsBehalf implements MoneyReceivedOnClientsBehalfInterf
         return $this->created;
     }
 
-    public function setCreated(\DateTime $created): MoneyReceivedOnClientsBehalf
+    public function setCreated(\DateTime $created): static
     {
         $this->created = $created;
 
@@ -143,7 +110,7 @@ class MoneyReceivedOnClientsBehalf implements MoneyReceivedOnClientsBehalfInterf
         return $this->amount;
     }
 
-    public function setAmount(?float $amount): MoneyReceivedOnClientsBehalf
+    public function setAmount(?float $amount): static
     {
         $this->amount = $amount;
 
@@ -155,7 +122,7 @@ class MoneyReceivedOnClientsBehalf implements MoneyReceivedOnClientsBehalfInterf
         return $this->whoReceivedMoney;
     }
 
-    public function setWhoReceivedMoney(?string $whoReceivedMoney): MoneyReceivedOnClientsBehalf
+    public function setWhoReceivedMoney(?string $whoReceivedMoney): static
     {
         $this->whoReceivedMoney = $whoReceivedMoney;
 

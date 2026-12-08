@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Service\DataImporter;
+namespace OPG\Digideps\Frontend\Service\DataImporter;
 
 class CsvToArray
 {
-    public const DELIMITER = ',';
-    public const ENCLOSURE = '"';
-    public const ESCAPE = '\\';
-    public const CHAR_LIMIT_PER_ROW = 2000; // current average is around the 300-400 chars
+    public const string DELIMITER = ',';
+    public const string ENCLOSURE = '"';
+    public const string ESCAPE = '\\';
+    public const int CHAR_LIMIT_PER_ROW = 2000; // current average is around the 300-400 chars
 
     /**
      * @var resource|false
@@ -49,12 +49,12 @@ class CsvToArray
         if ($this->normaliseNewLines) {
             // Normalize line endings explicitly
             $content = str_replace(["\r\n", "\r"], "\n", $fileContent);
-            $this->handle = fopen('data://text/plain,'.$content, 'r');
+            $this->handle = fopen('data://text/plain,' . $content, 'r');
         } else {
             // Read in binary mode and normalize line endings manually
             $fileContent = file_get_contents($file);
             $normalizedContent = str_replace(["\r\n", "\r"], "\n", $fileContent);
-            $this->handle = fopen('data://text/plain,'.$normalizedContent, 'r');
+            $this->handle = fopen('data://text/plain,' . $normalizedContent, 'r');
         }
     }
 
@@ -114,12 +114,12 @@ class CsvToArray
         }
         $missingColumns = array_diff($this->expectedColumns, $header);
         if ($missingColumns) {
-            throw new \RuntimeException('Invalid file. Cannot find expected header columns: '.implode(', ', $missingColumns));
+            throw new \RuntimeException('Invalid file. Cannot find expected header columns: ' . implode(', ', $missingColumns));
         }
 
         $rogueColumns = array_intersect($header, $this->unexpectedColumns);
         if (!empty($rogueColumns)) {
-            throw new \RuntimeException('Invalid file. File contains unexpected header columns: '.implode(', ', $rogueColumns));
+            throw new \RuntimeException('Invalid file. File contains unexpected header columns: ' . implode(', ', $rogueColumns));
         }
 
         // read rows
@@ -132,7 +132,7 @@ class CsvToArray
                     throw new \RuntimeException('Empty header in CSV file');
                 }
                 $index = array_search($expectedColumn, $header);
-                if (false !== $index && !empty($row)) {
+                if ($index !== false && !empty($row)) {
                     if (!array_key_exists($index, $row)) {
                         throw new \RuntimeException("Can't find $expectedColumn column in line $rowNumber");
                     }
@@ -141,7 +141,7 @@ class CsvToArray
             }
             foreach ($this->optionalColumns as $optionalColumn) {
                 $index = array_search($optionalColumn, $header);
-                if (false !== $index) {
+                if ($index !== false) {
                     // fix for CSV with last two columns being empty and not having commas
                     if (!isset($row[$index])) {
                         $row[$index] = '';
@@ -157,7 +157,7 @@ class CsvToArray
 
     public function __destruct()
     {
-        if (false !== $this->handle) {
+        if ($this->handle !== false) {
             fclose($this->handle);
         }
     }

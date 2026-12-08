@@ -2,46 +2,43 @@
 
 declare(strict_types=1);
 
-namespace App\TestHelpers;
+namespace OPG\Digideps\Backend\TestHelpers;
 
-use App\Entity\Client;
-use App\Entity\CourtOrder;
-use App\Entity\CourtOrderDeputy;
-use App\Entity\Deputy;
-use App\Entity\Ndr\Ndr;
-use App\Entity\Report\Report;
-use Doctrine\ORM\EntityManager;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\Deputy;
+use Doctrine\ORM\EntityManagerInterface;
+use OPG\Digideps\Common\Report\ReportType;
 
 class CourtOrderTestHelper
 {
     public static function generateCourtOrder(
-        EntityManager $em,
+        EntityManagerInterface $em,
         Client $client,
         string $courtOrderUid,
+        ReportType $reportType,
         string $status = 'ACTIVE',
-        string $type = 'pfa',
-        ?Report $report = null,
         ?Deputy $deputy = null,
         bool $deputyIsActive = true,
         \DateTime $orderDate = (new \DateTime()),
     ): CourtOrder {
-        /** @var CourtOrder $courtOrder */
-        $courtOrder = (new CourtOrder())
-            ->setCourtOrderUid($courtOrderUid)
-            ->setClient($client)
-            ->setOrderType($type)
-            ->setStatus($status)
-            ->setOrderMadeDate($orderDate);
-
-        if (!is_null($report)) {
-            $courtOrder->addReport($report);
-        }
+        $courtOrder = new CourtOrder(
+            $courtOrderUid,
+            $reportType->courtOrderType,
+            $reportType->courtOrderReportType,
+            $reportType->courtOrderKind,
+            $orderDate,
+            $client,
+            $status
+        );
 
         if (!is_null($deputy)) {
             $deputy->associateWithCourtOrder($courtOrder, $deputyIsActive);
+            $em->persist($deputy);
         }
 
         $em->persist($courtOrder);
+
         $em->flush();
 
         return $courtOrder;

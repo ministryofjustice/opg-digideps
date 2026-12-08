@@ -2,92 +2,74 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
-use DateTime;
-use App\Entity\Ndr\Ndr;
-use App\Entity\Report\Document;
-use App\Entity\Report\Report;
-use App\Entity\Report\ReportSubmission;
-use App\Repository\DocumentRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use OPG\Digideps\Backend\Entity\Report\Document;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Fixture\CourtOrderDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputyDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputySet;
+use OPG\Digideps\Backend\Fixture\Scenario;
 
 class DocumentControllerTest extends AbstractTestController
 {
-    /** @var Report */
-    private static $report1;
-    private static $report2;
-
-    /** @var Document */
-    private static $document1;
-    private static $document2;
-    private static $document3;
-
-    /** @var DocumentRepository */
-    private $repo;
-
-    // users
-    private static $tokenDeputy;
-
-    // lay
-    private static $deputy1;
-    private static $client1;
-
-    /** @var Ndr */
-    private static $ndr1;
-
-    /** @var ReportSubmission */
-    private static $reportSubmission1;
-    private static $reportSubmission2;
-
-
-    public static function setUpBeforeClass(): void
+    private function createDocument(Report $report, string $filename, bool $isReportPdf = true): Document
     {
-        // This is here to prevent the default setup until tests that fail with it are altered
+        $doc = new Document($report, $filename);
+        $doc->setIsReportPdf($isReportPdf);
+
+        self::fixtureService()->persist($doc);
+
+        return $doc;
     }
 
-    public function setUp(): void
+    private function createReportSubmission(Report $report, User $user): ReportSubmission
     {
-        parent::setUp();
+        $submission = new ReportSubmission($report, $user);
+        $report->setSubmitDate(new \DateTime('-2 days'));
 
-        self::setupFixtures();
+        self::fixtureService()->persist($submission);
+        self::fixtureService()->persist($report);
 
-        self::$deputy1 = self::fixtures()->getRepo('User')->findOneByEmail('deputy@example.org');
-        self::$client1 = self::fixtures()->createClient(self::$deputy1, ['setFirstname' => 'c1']);
-
-        self::$report1 = self::fixtures()->createReport(self::$client1);
-        self::$report2 = self::fixtures()->createReport(self::$client1);
-
-        self::$ndr1 = self::fixtures()->createNdr(self::$client1);
-
-        self::$document1 = self::fixtures()->createDocument(self::$report1, 'file_name.pdf');
-        self::$document2 = self::fixtures()->createDocument(self::$report1, 'another_file_name.pdf', false);
-        self::$document3 = self::fixtures()->createDocument(self::$report2, 'and_another_file_name.pdf');
-
-        self::$reportSubmission1 = self::fixtures()->createReportSubmission(self::$report1);
-        self::$reportSubmission2 = self::fixtures()->createReportSubmission(self::$report1);
-
-        self::$document1->setReportSubmission(self::$reportSubmission1);
-        self::$document2->setReportSubmission(self::$reportSubmission1);
-        self::$document3->setReportSubmission(self::$reportSubmission2);
-
-        self::fixtures()->flush();
-
-        $this->repo = self::fixtures()->getRepo('Report\Document');
-        self::$tokenDeputy = $this->loginAsDeputy();
+        return $submission;
     }
 
-    public static function tearDownAfterClass(): void
-    {
-        parent::tearDownAfterClass();
-
-        self::fixtures()->clear();
-    }
-
-    /** @test */
+    #[Test]
     public function addDocumentForDeputy()
     {
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [[
+            'pfa' => ['reports' => [$report1]],
+            'hw' => ['reports' => [$report2]],
+        ]]] = self::$fixtureService->instantiateScenario(
+            new Scenario(new CourtOrderDescriptor(
+                new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay2')),
+                single: false,
+                siblingDeputySet: new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay3')),
+            ))
+        );
+
+        $document1 = $this->createDocument($report1, 'file_name.pdf');
+        $document2 = $this->createDocument($report1, 'another_file_name.pdf', false);
+        $document3 = $this->createDocument($report2, 'and_another_file_name.pdf');
+
+        $reportSubmission1 = $this->createReportSubmission($report1, $user1);
+        $reportSubmission2 = $this->createReportSubmission($report1, $user1);
+
+        $document1->setReportSubmission($reportSubmission1);
+        $document2->setReportSubmission($reportSubmission1);
+        $document3->setReportSubmission($reportSubmission2);
+
+        self::fixtureService()->flush();
+
+        $repo = self::fixtures()->getRepo(Document::class);
+        $tokenDeputy = $this->loginAsDeputy($user1->getEmail());
+
         $type = 'report';
-        $reportId = self::$report1->getId();
+        $reportId = $report1->getId();
         $url = "/document/{$type}/{$reportId}";
 
         // assert Auth
@@ -96,7 +78,7 @@ class DocumentControllerTest extends AbstractTestController
         // assert POST for deputy
         $data = $this->assertJsonRequest('POST', $url, [
             'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $tokenDeputy,
             'data' => [
                 'file_name' => 'testfile.pdf',
                 'storage_reference' => 's3StorageKey',
@@ -104,51 +86,19 @@ class DocumentControllerTest extends AbstractTestController
             ],
         ])['data'];
 
-        /** @var Document $document */
-        $document = self::fixtures()->getRepo('Report\Document')->find($data['id']);
-
+        $document = $repo->find($data['id']);
+        $this->assertNotNull($document);
         $this->assertEquals($data['id'], $document->getId());
-        $this->assertEquals(self::$deputy1->getId(), $document->getCreatedBy()->getId());
-        $this->assertInstanceof(DateTime::class, $document->getCreatedOn());
+        $this->assertEquals($user1->getId(), $document->getCreatedBy()->getId());
+        $this->assertInstanceof(\DateTime::class, $document->getCreatedOn());
         $this->assertEquals('s3StorageKey', $document->getStorageReference());
         $this->assertEquals('testfile.pdf', $document->getFilename());
-        $this->assertEquals(true, $document->isReportPdf());
+        $this->assertTrue($document->isReportPdf());
 
         return $document->getId();
     }
 
-    /** @test */
-    public function addDocumentNdr()
-    {
-        $type = 'ndr';
-        $reportId = self::$ndr1->getId();
-        $url = "/document/{$type}/{$reportId}";
-
-        $data = $this->assertJsonRequest('POST', $url, [
-            'mustSucceed' => true,
-            'AuthToken' => self::$tokenDeputy,
-            'data' => [
-                'file_name' => 'ndr.pdf',
-                'storage_reference' => 's3NdrStorageKey',
-                'is_report_pdf' => true,
-            ],
-        ])['data'];
-
-        /** @var Document $document */
-        $document = $this->repo->find($data['id']);
-        $this->assertInstanceOf(Ndr::class, $document->getNdr());
-
-        $this->assertEquals($data['id'], $document->getId());
-        $this->assertEquals(self::$deputy1->getId(), $document->getCreatedBy()->getId());
-        $this->assertInstanceof(DateTime::class, $document->getCreatedOn());
-        $this->assertEquals('s3NdrStorageKey', $document->getStorageReference());
-        $this->assertEquals('ndr.pdf', $document->getFilename());
-        $this->assertEquals(true, $document->isReportPdf());
-
-        self::fixtures()->remove($document)->flush();
-    }
-
-    /** @test */
+    #[Test]
     public function getQueuedDocumentsUsesSecretAuth(): void
     {
         $return = $this->assertJsonRequest('GET', '/document/queued', [
@@ -170,11 +120,37 @@ class DocumentControllerTest extends AbstractTestController
         self::assertCount(0, json_decode($return['data'], true));
     }
 
-    /** @test */
+    #[Test]
     public function getQueuedDocuments(): void
     {
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [[
+            'pfa' => ['reports' => [$report1]],
+            'hw' => ['reports' => [$report2]],
+        ]]] = self::$fixtureService->instantiateScenario(
+            new Scenario(new CourtOrderDescriptor(
+                new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay2')),
+                single: false,
+                siblingDeputySet: new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay3')),
+            ))
+        );
+
+        $document1 = $this->createDocument($report1, 'file_name.pdf');
+        $document2 = $this->createDocument($report1, 'another_file_name.pdf', false);
+        $document3 = $this->createDocument($report2, 'and_another_file_name.pdf');
+
+        $reportSubmission1 = $this->createReportSubmission($report1, $user1);
+        $reportSubmission2 = $this->createReportSubmission($report1, $user1);
+
+        $document1->setReportSubmission($reportSubmission1);
+        $document2->setReportSubmission($reportSubmission1);
+        $document3->setReportSubmission($reportSubmission2);
+
+        self::fixtureService()->flush();
+
+        $repo = self::fixtures()->getRepo(Document::class);
+
         // Queue a document
-        $document = $this->repo->find(self::$document1->getId());
+        $document = $repo->find($document1->getId());
         self::assertInstanceOf(Document::class, $document);
 
         $document->setSynchronisationStatus(Document::SYNC_STATUS_QUEUED);
@@ -184,37 +160,82 @@ class DocumentControllerTest extends AbstractTestController
             'mustSucceed' => true,
             'ClientSecret' => API_TOKEN_DEPUTY,
             'data' => ['row_limit' => 100],
-        ], true);
+        ]);
 
         self::assertCount(1, json_decode($return['data'], true));
     }
 
-    /** @test */
+    #[Test]
     public function updateDocumentSyncSuccess(): void
     {
-        $url = sprintf('/document/%s', self::$document1->getId());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [[
+            'pfa' => ['reports' => [$report1]],
+            'hw' => ['reports' => [$report2]],
+        ]]] = self::$fixtureService->instantiateScenario(
+            new Scenario(new CourtOrderDescriptor(
+                new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay2')),
+                single: false,
+                siblingDeputySet: new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay3')),
+            ))
+        );
 
-        $syncTime = new DateTime();
+        $document1 = $this->createDocument($report1, 'file_name.pdf');
+        $document2 = $this->createDocument($report1, 'another_file_name.pdf', false);
+        $document3 = $this->createDocument($report2, 'and_another_file_name.pdf');
+
+        $reportSubmission1 = $this->createReportSubmission($report1, $user1);
+        $reportSubmission2 = $this->createReportSubmission($report1, $user1);
+
+        $document1->setReportSubmission($reportSubmission1);
+        $document2->setReportSubmission($reportSubmission1);
+        $document3->setReportSubmission($reportSubmission2);
+
+        self::fixtureService()->flush();
+
+        $url = sprintf('/document/%s', $document1->getId());
+
+        $syncTime = new \DateTime();
 
         $response = $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
             'ClientSecret' => API_TOKEN_DEPUTY,
             'data' => ['syncStatus' => Document::SYNC_STATUS_SUCCESS],
-        ], true);
+        ]);
 
-        self::assertEquals(self::$document1->getId(), $response['data']['id']);
+        self::assertEquals($document1->getId(), $response['data']['id']);
         self::assertEquals(Document::SYNC_STATUS_SUCCESS, $response['data']['synchronisation_status']);
-        self::assertEqualsWithDelta($syncTime->getTimeStamp(), (new DateTime($response['data']['synchronisation_time']))->getTimestamp(), 5);
+        self::assertEqualsWithDelta($syncTime->getTimeStamp(), new \DateTime($response['data']['synchronisation_time'])->getTimestamp(), 5);
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider statusProvider
-     */
+    #[Test]
+    #[DataProvider('statusProvider')]
     public function updateDocumentNotSuccess(string $providedStatus, string $expectedStatus, ?string $error): void
     {
-        $url = sprintf('/document/%s', self::$document1->getId());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [[
+            'pfa' => ['reports' => [$report1]],
+            'hw' => ['reports' => [$report2]],
+        ]]] = self::$fixtureService->instantiateScenario(
+            new Scenario(new CourtOrderDescriptor(
+                new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay2')),
+                single: false,
+                siblingDeputySet: new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay3')),
+            ))
+        );
+
+        $document1 = $this->createDocument($report1, 'file_name.pdf');
+        $document2 = $this->createDocument($report1, 'another_file_name.pdf', false);
+        $document3 = $this->createDocument($report2, 'and_another_file_name.pdf');
+
+        $reportSubmission1 = $this->createReportSubmission($report1, $user1);
+        $reportSubmission2 = $this->createReportSubmission($report1, $user1);
+
+        $document1->setReportSubmission($reportSubmission1);
+        $document2->setReportSubmission($reportSubmission1);
+        $document3->setReportSubmission($reportSubmission2);
+
+        self::fixtureService()->flush();
+
+        $url = sprintf('/document/%s', $document1->getId());
 
         $response = $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
@@ -222,7 +243,7 @@ class DocumentControllerTest extends AbstractTestController
             'data' => ['syncStatus' => $providedStatus, 'syncError' => $error],
         ]);
 
-        self::assertEquals(self::$document1->getId(), $response['data']['id']);
+        self::assertEquals($document1->getId(), $response['data']['id']);
         self::assertEquals($expectedStatus, $response['data']['synchronisation_status']);
         self::assertEquals($error, $response['data']['synchronisation_error']);
     }
@@ -237,12 +258,34 @@ class DocumentControllerTest extends AbstractTestController
         ];
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateDocumentTempErrorsIncreasesSyncAttemptCounterAndSetsToQueued(): void
     {
-        $url = sprintf('/document/%s', self::$document1->getId());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [[
+            'pfa' => ['reports' => [$report1]],
+            'hw' => ['reports' => [$report2]],
+        ]]] = self::$fixtureService->instantiateScenario(
+            new Scenario(new CourtOrderDescriptor(
+                new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay2')),
+                single: false,
+                siblingDeputySet: new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay3')),
+            ))
+        );
+
+        $document1 = $this->createDocument($report1, 'file_name.pdf');
+        $document2 = $this->createDocument($report1, 'another_file_name.pdf', false);
+        $document3 = $this->createDocument($report2, 'and_another_file_name.pdf');
+
+        $reportSubmission1 = $this->createReportSubmission($report1, $user1);
+        $reportSubmission2 = $this->createReportSubmission($report1, $user1);
+
+        $document1->setReportSubmission($reportSubmission1);
+        $document2->setReportSubmission($reportSubmission1);
+        $document3->setReportSubmission($reportSubmission2);
+
+        self::fixtureService()->flush();
+
+        $url = sprintf('/document/%s', $document1->getId());
 
         for ($i = 1; $i < 3; ++$i) {
             $response = $this->assertJsonRequest('PUT', $url, [
@@ -256,12 +299,36 @@ class DocumentControllerTest extends AbstractTestController
         }
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function updateDocumentPermErrorReturnsAfter4Attempts(): void
     {
-        $document = $this->repo->find(self::$document1->getId());
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [[
+            'pfa' => ['reports' => [$report1]],
+            'hw' => ['reports' => [$report2]],
+        ]]] = self::$fixtureService->instantiateScenario(
+            new Scenario(new CourtOrderDescriptor(
+                new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay2')),
+                single: false,
+                siblingDeputySet: new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay3')),
+            ))
+        );
+
+        $document1 = $this->createDocument($report1, 'file_name.pdf');
+        $document2 = $this->createDocument($report1, 'another_file_name.pdf', false);
+        $document3 = $this->createDocument($report2, 'and_another_file_name.pdf');
+
+        $reportSubmission1 = $this->createReportSubmission($report1, $user1);
+        $reportSubmission2 = $this->createReportSubmission($report1, $user1);
+
+        $document1->setReportSubmission($reportSubmission1);
+        $document2->setReportSubmission($reportSubmission1);
+        $document3->setReportSubmission($reportSubmission2);
+
+        self::fixtureService()->flush();
+
+        $repo = self::fixtures()->getRepo(Document::class);
+
+        $document = $repo->find($document1->getId());
         self::assertInstanceOf(Document::class, $document);
 
         $document->incrementSyncAttempts();
@@ -282,16 +349,40 @@ class DocumentControllerTest extends AbstractTestController
         self::assertEquals(0, $response['data']['sync_attempts']);
     }
 
-    /** @test */
+    #[Test]
     public function updateRelatedStatusesSuccess(): void
     {
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [[
+            'pfa' => ['reports' => [$report1]],
+            'hw' => ['reports' => [$report2]],
+        ]]] = self::$fixtureService->instantiateScenario(
+            new Scenario(new CourtOrderDescriptor(
+                new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay2')),
+                single: false,
+                siblingDeputySet: new DeputySet(new DeputyDescriptor('lay1'), new DeputyDescriptor('lay3')),
+            ))
+        );
+
+        $document1 = $this->createDocument($report1, 'file_name.pdf');
+        $document2 = $this->createDocument($report1, 'another_file_name.pdf', false);
+        $document3 = $this->createDocument($report2, 'and_another_file_name.pdf');
+
+        $reportSubmission1 = $this->createReportSubmission($report1, $user1);
+        $reportSubmission2 = $this->createReportSubmission($report1, $user1);
+
+        $document1->setReportSubmission($reportSubmission1);
+        $document2->setReportSubmission($reportSubmission1);
+        $document3->setReportSubmission($reportSubmission2);
+
+        self::fixtureService()->flush();
+
         $response = $this->assertJsonRequest(
             'PUT',
             '/document/update-related-statuses',
             [
                 'mustSucceed' => true,
                 'ClientSecret' => API_TOKEN_DEPUTY,
-                'data' => ['submissionIds' => [self::$reportSubmission1->getId(), self::$reportSubmission2->getId()], 'errorMessage' => 'An error message'],
+                'data' => ['submissionIds' => [$reportSubmission1->getId(), $reportSubmission2->getId()], 'errorMessage' => 'An error message'],
             ]
         );
 

@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\TestHelpers;
+namespace OPG\Digideps\Frontend\TestHelpers;
 
-use App\Entity\Organisation;
-use Doctrine\Common\Collections\ArrayCollection;
+use OPG\Digideps\Frontend\Entity\Organisation;
 use Faker\Factory;
 
 class OrganisationHelpers
@@ -15,7 +14,7 @@ class OrganisationHelpers
         $faker = Factory::create();
         $orgName = $faker->company();
 
-        $organisation = (new Organisation())
+        $organisation = new Organisation()
             ->setId(1)
             ->setName($orgName)
             ->setEmailAddress(sprintf('info@%s', str_replace(' ', '', $orgName)))
@@ -23,8 +22,8 @@ class OrganisationHelpers
             ->setIsActivated(true);
 
         $orgUsers = [
-            (UserHelpers::createUser())->setOrganisations(new ArrayCollection([$organisation])),
-            (UserHelpers::createUser())->setOrganisations(new ArrayCollection([$organisation])),
+            (UserHelpers::createUser())->setOrganisations([$organisation]),
+            (UserHelpers::createUser())->setOrganisations([$organisation]),
         ];
 
         $orgClients = [

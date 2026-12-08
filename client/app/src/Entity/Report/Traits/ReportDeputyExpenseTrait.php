@@ -1,48 +1,37 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\Expense;
+namespace OPG\Digideps\Frontend\Entity\Report\Traits;
+
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Frontend\Entity\Report\Expense;
 use Symfony\Component\Validator\Constraints as Assert;
 
 trait ReportDeputyExpenseTrait
 {
-    /**
-     * @var string yes/no
-     *
-     * @JMS\Type("string")
-     * @JMS\Groups({"expenses-paid-anything"})
-     * @Assert\NotBlank(message="ndr.expenses.paidForAnything.notBlank", groups={"expenses-paid-anything"})
-     */
-    private $paidForAnything;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['expenses-paid-anything'])]
+    #[Assert\NotBlank(message: 'expenses.paidForAnything.notBlank', groups: ['expenses-paid-anything'])]
+    private ?string $paidForAnything = null;
 
     /**
-     * @JMS\Type("array<App\Entity\Report\Expense>")
-     * @JMS\Groups({"expenses"})
-     *
      * @var Expense[]
      */
-    private $expenses = [];
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Report\Expense>')]
+    #[JMS\Groups(['expenses'])]
+    private array $expenses = [];
 
-    /**
-     * @JMS\Type("double")
-     * @JMS\Groups({"expenses-total"})
-     */
-    private $expensesTotal;
+    #[JMS\Type('double')]
+    #[JMS\Groups(['expenses-total'])]
+    private float $expensesTotal = 0.0;
 
-    /**
-     * @return string
-     */
-    public function getPaidForAnything()
+    public function getPaidForAnything(): ?string
     {
         return $this->paidForAnything;
     }
 
-    /**
-     * @param string $paidForAnything
-     */
-    public function setPaidForAnything($paidForAnything)
+    public function setPaidForAnything(string $paidForAnything): static
     {
         $this->paidForAnything = $paidForAnything;
 
@@ -50,48 +39,40 @@ trait ReportDeputyExpenseTrait
     }
 
     /**
+     * Returns expenses in ascending createdAt order. Does not change the order of the underlying $this->expenses.
+     *
      * @return Expense[]
      */
-    public function getExpenses()
+    public function getExpenses(): array
     {
+        $expenses = [...$this->expenses];
+        uasort($expenses, fn ($exp1, $exp2) => $exp1 <=> $exp2);
         return $this->expenses;
     }
 
-    /**
-     * @param mixed $expenses
-     *
-     * @return NdrExpensesTrait
-     */
-    public function setExpenses($expenses)
+    public function setExpenses(mixed $expenses): static
     {
         $this->expenses = $expenses;
 
         return $this;
     }
 
-    /**
-     * @return NdrExpensesTrait
-     */
-    public function addExpense(Expense $expense)
+    public function addExpense(Expense $expense): static
     {
         $this->expenses[] = $expense;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getExpensesTotal()
+    public function getExpensesTotal(): float
     {
         return $this->expensesTotal;
     }
 
-    /**
-     * @param string $expensesTotal
-     */
-    public function setExpensesTotal($expensesTotal)
+    public function setExpensesTotal(?float $expensesTotal): static
     {
-        $this->expensesTotal = $expensesTotal;
+        $this->expensesTotal = $expensesTotal ?? 0.0;
+
+        return $this;
     }
 }

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Service\File\Scanner;
+namespace OPG\Digideps\Frontend\Service\File\Scanner;
 
-use App\Service\File\Scanner\Exception\VirusFoundException;
+use OPG\Digideps\Frontend\Service\File\Scanner\Exception\VirusFoundException;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Psr7\Response;
@@ -21,8 +21,7 @@ class ClamFileScanner
     /** @var array */
     private $badPdfKeywords;
 
-    /** @var int */
-    public const MAX_SCAN_ATTEMPTS = 90;
+    public const int MAX_SCAN_ATTEMPTS = 90;
 
     public function __construct(ClientInterface $client, LoggerInterface $logger, array $badPdfKeywords)
     {
@@ -65,7 +64,7 @@ class ClamFileScanner
     {
         $getClientOriginalExtensionLower = is_null($file->getClientOriginalExtension()) ? '' : strtolower($file->getClientOriginalExtension());
 
-        return 'pdf' === $getClientOriginalExtensionLower;
+        return $getClientOriginalExtensionLower === 'pdf';
     }
 
     private function pdfContainsBadKeywords(UploadedFile $file): bool
@@ -99,6 +98,6 @@ class ClamFileScanner
     {
         $result = explode(':', trim($response->getBody()->getContents()));
 
-        return 'true' === trim(end($result)) ?: false;
+        return trim(end($result)) === 'true' ?: false;
     }
 }

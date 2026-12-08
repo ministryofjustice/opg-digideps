@@ -1,8 +1,7 @@
 <?php
 
-namespace App\EventListener;
+namespace OPG\Digideps\Frontend\EventListener;
 
-use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -19,7 +18,7 @@ class SessionListener
     /**
      * @param array $options keys: idleTimeout (seconds)
      *
-     * @throws InvalidArgumentException
+     * @throws \InvalidArgumentException
      */
     public function __construct(
         private readonly RouterInterface $router,
@@ -29,14 +28,14 @@ class SessionListener
         $this->idleTimeout = (int) $options['idleTimeout'];
 
         if ($this->idleTimeout < 5) {
-            throw new InvalidArgumentException(__CLASS__.' :session timeout cannot be lower than 5 seconds');
+            throw new \InvalidArgumentException(__CLASS__ . ' :session timeout cannot be lower than 5 seconds');
         }
     }
 
     public function onKernelRequest(RequestEvent $event)
     {
         // Only operate on the master request and when there is a session
-        if (HttpKernelInterface::MASTER_REQUEST !== $event->getRequestType()) {
+        if ($event->getRequestType() !== HttpKernelInterface::MAIN_REQUEST) {
             return 'no-master-request';
         }
         if (!$event->getRequest()->hasSession()) {
@@ -52,7 +51,7 @@ class SessionListener
         return 'no-timeout';
     }
 
-    private function hasReachedTimeout(RequestEvent $event)
+    private function hasReachedTimeout(RequestEvent $event): bool
     {
         $session = $event->getRequest()->getSession();
 
@@ -70,7 +69,7 @@ class SessionListener
         return $idleTime > $this->idleTimeout;
     }
 
-    private function handleTimeout(RequestEvent $event)
+    private function handleTimeout(RequestEvent $event): void
     {
         $session = $event->getRequest()->getSession();
         //Invalidate the current session and throw an exception

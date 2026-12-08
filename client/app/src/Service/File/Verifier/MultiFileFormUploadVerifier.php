@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Service\File\Verifier;
+namespace OPG\Digideps\Frontend\Service\File\Verifier;
 
-use App\Entity\Report\Document;
-use App\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\Document;
+use OPG\Digideps\Frontend\Entity\Report\Report;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -31,22 +31,22 @@ class MultiFileFormUploadVerifier
         foreach ($files as $file) {
             $status = $this->verifyFiles($report, $file);
 
-            if (VerificationStatus::FAILED === $status->getStatus()) {
+            if ($status->getStatus() === VerificationStatus::FAILED) {
                 $form->get('files')->addError(new FormError($status->getError()));
             }
         }
 
-        return (0 === count($form->getErrors(true))) ? true : false;
+        return (count($form->getErrors(true)) === 0) ? true : false;
     }
 
     private function verifyFiles(Report $report, UploadedFile $file): VerificationStatus
     {
-        $document = (new Document())->setFile($file)->setReport($report);
+        $document = new Document()->setFile($file)->setReport($report);
         $status = new VerificationStatus();
 
         foreach ($this->verifiers as $verifier) {
             // Return on first error to prevent further validation.
-            if (VerificationStatus::FAILED === $status->getStatus()) {
+            if ($status->getStatus() === VerificationStatus::FAILED) {
                 return $status;
             }
 

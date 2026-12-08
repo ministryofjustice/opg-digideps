@@ -2,35 +2,37 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Client\Internal;
+namespace OPG\Digideps\Frontend\Service\Client\Internal;
 
-use App\Entity\Client;
-use App\Entity\Report\Report;
-use App\Event\ClientDeletedEvent;
-use App\Event\ClientUpdatedEvent;
-use App\EventDispatcher\ObservableEventDispatcher;
-use App\Service\Client\RestClientInterface;
+use OPG\Digideps\Frontend\Entity\Client;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Event\ClientDeletedEvent;
+use OPG\Digideps\Frontend\Event\ClientUpdatedEvent;
+use OPG\Digideps\Frontend\EventDispatcher\ObservableEventDispatcher;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 class ClientApi
 {
-    private const GET_CLIENT_BY_ID = 'client/%s';
-    private const DELETE_CLIENT_BY_ID = 'client/%s/delete';
-    private const UPDATE_CLIENT = 'client/upsert';
-    private const CREATE_CLIENT = 'client/upsert';
-    private const UNARCHIVE_CLIENT = 'client/%s/unarchive';
-    private const GET_CLIENT_BY_ID_V2 = 'v2/client/%s';
-    private const GET_CLIENT_BY_CASE_NUMBER_V2 = 'v2/client/case-number/%s';
-    private const UPDATE_CLIENT_DEPUTY = 'client/%d/update-deputy/%d';
-    private const GET_ALL_CLIENTS_BY_DEPUTY_UID = 'client/get-all-clients-by-deputy-uid/%s';
+    private const string GET_CLIENT_BY_ID = 'client/%s';
+    private const string DELETE_CLIENT_BY_ID = 'client/%s/delete';
+    private const string UPDATE_CLIENT = 'client/upsert';
+    private const string CREATE_CLIENT = 'client/upsert';
+    private const string UNARCHIVE_CLIENT = 'client/%s/unarchive';
+    private const string GET_CLIENT_BY_ID_V2 = 'v2/client/%s';
+    private const string GET_CLIENT_BY_CASE_NUMBER_V2 = 'v2/client/case-number/%s';
+    private const string UPDATE_CLIENT_DEPUTY = 'client/%d/update-deputy/%d';
+    private const string GET_ALL_CLIENTS_BY_DEPUTY_UID = 'client/get-all-clients-by-deputy-uid/%s';
 
     public function __construct(
-        private readonly RestClientInterface $restClient,
+        private readonly RestClient $restClient,
         private readonly RouterInterface $router,
         private readonly UserApi $userApi,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ObservableEventDispatcher $eventDispatcher,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -80,42 +82,24 @@ class ClientApi
 
     public function getWithUsersV2(int $clientId)
     {
-        return $this->restClient->get(
-            sprintf(self::GET_CLIENT_BY_ID_V2, $clientId),
-            'Client',
-            [
-                'client',
-                'client-users',
-                'user',
-                'client-reports',
-                'client-ndr',
-                'ndr',
-                'report',
-                'status',
-                'client-deputy',
-                'deputy',
-                'client-organisations',
-                'organisation',
-            ]
-        );
+        return $this->restClient->get(sprintf(self::GET_CLIENT_BY_ID_V2, $clientId), Client::class);
     }
 
     public function getById(int $clientId)
     {
         return $this->restClient->get(
             sprintf(self::GET_CLIENT_BY_ID, $clientId),
-            'Client',
+            Client::class,
             [
                 'client',
                 'client-reports',
-                'client-ndr',
-                'ndr',
                 'report',
                 'status',
                 'client-deputy',
                 'deputy',
                 'client-organisations',
                 'organisation',
+                'court-order-basic',
             ]
         );
     }
@@ -170,13 +154,14 @@ class ClientApi
     /**
      * Return value can be null if deputy UID does not exist in the client table.
      *
-     * @return ?Client[]
+     * @return array<Client>|null
      */
-    public function getAllClientsByDeputyUid(int $deputyUid, $groups = [])
+    public function getAllClientsByDeputyUid(int $deputyUid, $groups = []): ?array
     {
         return $this->restClient->get(
             sprintf(self::GET_ALL_CLIENTS_BY_DEPUTY_UID, $deputyUid),
-            'Client[]', $groups
+            Client::class . '[]',
+            $groups
         );
     }
 }

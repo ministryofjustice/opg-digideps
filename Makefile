@@ -6,6 +6,10 @@ WHITE  := $(shell tput -Txterm setaf 7)
 YELLOW := $(shell tput -Txterm setaf 3)
 RESET  := $(shell tput -Txterm sgr0)
 
+
+.PHONY: playwright-test playwright-report playwright-lint \
+        playwright-ui playwright-check-format playwright-format
+
 # Add the following 'help' target to your Makefile
 # And add help text after each target name starting with '\#\#'
 # A category can be added with @category
@@ -68,23 +72,20 @@ down-app: ##@application Tears down the app
 	docker compose down -v --remove-orphans
 
 tag := "v2"
-end-to-end-tests: up-app reset-database ##@end-to-end-tests Brings the app up using test env vars (see test.env)
-	APP_DEBUG=0 docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run --rm end-to-end-tests sh ./tests/Behat/run-tests.sh --tags @$(tag)
+profile := "v2-tests-browserkit"
+end-to-end-tests: up-app cache-clear reset-database ##@end-to-end-tests Brings the app up using test env vars (see test.env); optionally pass profile, and suite and tag to run within that profile
+ifdef suite
+	APP_DEBUG=0 docker compose -f docker-compose.yml -f docker-compose.override.yml run --rm end-to-end-tests sh ./tests/Behat/run-tests.sh --profile $(profile) --tags @$(tag) --suite $(suite)
+else
+	APP_DEBUG=0 docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run --rm end-to-end-tests sh ./tests/Behat/run-tests.sh --profile $(profile) --tags @$(tag)
+endif
 
 end-to-end-tests-parallel: ##@end-to-end-tests Rerun the end to end tests in parallel (requires you to have run end-to-end-tests previously)
 	APP_DEBUG=0 docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run --rm end-to-end-tests sh ./tests/Behat/run-tests.sh --tags @v2_sequential
 	APP_DEBUG=0 docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run --rm end-to-end-tests sh ./tests/Behat/run-tests-parallel.sh --tags "@v2&&~@v2_sequential"
 
-end-to-end-tests-browserkit: ##@end-to-end-tests Pass in suite name as arg e.g. make behat-tests-v2-browserkit suite=<SUITE NAME>
-
-ifdef suite
-	APP_DEBUG=0 docker compose -f docker-compose.yml -f docker-compose.override.yml run -rm end-to-end-tests sh ./tests/Behat/run-tests.sh --profile v2-tests-browserkit --tags @v2 --suite $(suite)
-else
-	APP_DEBUG=0 docker compose -f docker-compose.yml -f docker-compose.override.yml run -rm end-to-end-tests sh ./tests/Behat/run-tests.sh --profile v2-tests-browserkit --tags @v2
-endif
-
 client-unit-tests: ##@unit-tests Run the client unit tests
-	docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run -e APP_ENV=dev -e APP_DEBUG=0 --rm client-unit-tests sh scripts/client-unit-tests.sh cov-html
+	docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run -e APP_ENV=test -e APP_DEBUG=0 --rm client-unit-tests sh scripts/client-unit-tests.sh cov-html
 
 api-unit-tests: ##@unit-tests Run the api unit tests
 	docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run -e APP_ENV=test -e APP_DEBUG=0 --rm api-unit-tests sh scripts/api_unit_test.sh cov-html
@@ -95,8 +96,7 @@ api-integration-tests: reset-database-integration-tests ##@integration-tests Run
 	docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run -e APP_ENV=test -e APP_DEBUG=0 --rm api-integration-tests sh scripts/api_integration_test.sh ${INTEGRATION_SELECTION}
 
 api-integration-tests-solo: reset-database-integration-tests ##@integration-tests Run individual api integration test
-#Example command: make api-integration-test-solo suite=Controller/AuthControllerTest.php test_case=testLoginFailWrongPassword (test case argument is optional)
-	docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run -e APP_ENV=test -e APP_DEBUG=0 --rm api-integration-tests sh scripts/setup_application_sql_query.sh
+	# Example command: make api-integration-test-solo suite=Controller/AuthControllerTest.php test_case=testBruteForceSameEmail (test case argument is optional)
 	docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run -e APP_ENV=test -e APP_DEBUG=0 --rm api-integration-tests sh scripts/api_integration_test.sh selection-solo $(suite) $(test_case)
 
 reset-database-integration-tests: ##@database Resets the DB schema and runs migrations
@@ -144,27 +144,59 @@ disable-debug: ##@application Puts app in dev mode and disables debug (so the ap
 	  echo "$$c: debug disabled." ; \
 	done
 
-PHPSTAN-LEVEL := max
+PHPSTAN_LEVEL := max
 phpstan-api: ##@static-analysis Runs PHPStan against API. Defaults to max level but supports passing level as an arg e.g. level=1
-	docker compose -f docker-compose.yml -f docker-compose.override.yml run --no-deps --rm api-app vendor/phpstan/phpstan/phpstan analyse src --memory-limit=1G --level=$(PHPSTAN-LEVEL)
+	docker compose -f docker-compose.yml -f docker-compose.override.yml run --no-deps --rm api-app vendor/bin/phpstan analyse --memory-limit=1G --level=$(PHPSTAN_LEVEL)
 
 phpstan-api-baseline:
-	docker compose -f docker-compose.yml -f docker-compose.override.yml run --no-deps --rm api-app vendor/phpstan/phpstan/phpstan analyse src --memory-limit=1G --level=max --generate-baseline
+	docker compose -f docker-compose.yml -f docker-compose.override.yml run --no-deps --rm api-app vendor/bin/phpstan --memory-limit=1G --generate-baseline
 
 phpstan-client: ##@static-analysis Runs PHPStan against client. Defaults to max level but supports passing level as an arg e.g. level=1
-	docker compose -f docker-compose.yml -f docker-compose.override.yml run --no-deps --rm frontend-app vendor/phpstan/phpstan/phpstan analyse src --memory-limit=1G --level=$(PHPSTAN-LEVEL)
+	docker compose -f docker-compose.yml -f docker-compose.override.yml run --no-deps --rm frontend-app vendor/bin/phpstan analyse --memory-limit=1G --level=$(PHPSTAN_LEVEL)
 
 phpstan-client-baseline:
-	docker compose -f docker-compose.yml -f docker-compose.override.yml run --no-deps --rm frontend-app vendor/phpstan/phpstan/phpstan analyse src --memory-limit=1G --level=max --generate-baseline
+	docker compose -f docker-compose.yml -f docker-compose.override.yml run --no-deps --rm frontend-app vendor/bin/phpstan --memory-limit=1G --generate-baseline
 
 get-audit-logs: ##@localstack Get audit log groups by passing event name e.g. get-audit-logs event_name=ROLE_CHANGED (see client/Audit/src/service/Audit/AuditEvents)
 	docker compose exec localstack awslocal logs get-log-events --log-group-name audit-local --log-stream-name $(event_name)
 
-composer-api: ##@application Drops you into the API container with composer installed
-	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/api/app:/app composer ${COMPOSER_ARGS}
+composer-api: ##@application Runs composer on Api
+	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/api/app:/app --volume ${PWD}/common:/common composer install ${COMPOSER_ARGS}
 
-composer-client: ##@application Drops you into the frontend container with composer installed
-	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/client/app:/app composer ${COMPOSER_ARGS}
+composer-client: ##@application Runs composer on Client
+	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/client/app:/app --volume ${PWD}/common:/common composer install ${COMPOSER_ARGS}
+
+composer-common: ##@application Runs composer on Common
+	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/common:/app composer install ${COMPOSER_ARGS}
+
+composer-api-audit: ##@application Runs audit composer on Api
+	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/api/app:/app --volume ${PWD}/common:/common composer audit ${COMPOSER_ARGS}
+
+composer-client-audit: ##@application Runs audit composer on Client
+	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/client/app:/app --volume ${PWD}/common:/common composer audit ${COMPOSER_ARGS}
+
+composer-common-audit: ##@application Runs audit composer on Common
+	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/common:/app composer audit ${COMPOSER_ARGS}
+
+composer-client-fix: ##@application Runs fix composer package on Client (eg make composer-client-fix package=mypackage)
+	docker compose run --rm \
+	--volume ~/.composer:/tmp \
+	--volume ${PWD}/client/app:/app \
+	--volume ${PWD}/common:/common \
+	composer sh -c 'composer update $(package) --with-all-dependencies --no-scripts && composer bump'
+
+composer-api-fix: ##@application Runs fix composer package on Api (eg make composer-api-fix package=mypackage)
+	docker compose run --rm \
+	--volume ~/.composer:/tmp \
+	--volume ${PWD}/api/app:/app \
+	--volume ${PWD}/common:/common \
+	composer sh -c 'composer update $(package) --with-all-dependencies --no-scripts && composer bump'
+
+composer-common-fix: ##@application Runs fix composer package on Common (eg make composer-common-fix package=mypackage)
+	docker compose run --rm \
+	--volume ~/.composer:/tmp \
+	--volume ${PWD}/common:/app \
+	composer sh -c 'composer update $(package) --with-all-dependencies --no-scripts && composer bump'
 
 js-lint: ##@javascript Lint JS resources
 	docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run --rm node-js npm run lint
@@ -197,6 +229,9 @@ smoke-tests-local: up-app reset-database reset-fixtures ##@smoke-tests Run smoke
 	docker compose build orchestration
 	docker compose run -e ENVIRONMENT=local --remove-orphans orchestration sh tests/run-smoke-tests.sh
 
+anonymise: ##@anonymise Run anonymise scripts
+	docker compose run orchestration ./anonymisation/anonymise
+
 resilience-tests: ##@resilience-tests Run resilience tests (requires app to be up)
 	docker compose build orchestration
 	docker compose run -e LOG_AND_CONTINUE=true --remove-orphans orchestration sh tests/run-resilience-tests.sh
@@ -223,3 +258,82 @@ sql-custom-command-revoke: ##@sql-custom-command Run SQL revoke custom command
 
 set-feature-flag: ##@localstack Set a particular feature flags value e.g. set-feature-flag name=multi-accounts value=1
 	docker compose exec localstack awslocal ssm put-parameter --name "/local/flag/$(name)" --value "$(value)" --type String --overwrite
+
+security-tests: ##@unit-tests Run the unit tests for IP blocking lambda.
+	docker compose -f docker-compose.commands.yml build --progress plain security-tests
+	docker compose -f docker-compose.commands.yml up security-tests
+
+anonymisation-tests: ##@unit-tests Run the unit tests for data anonymisation.
+	docker compose -f docker-compose.commands.yml up anonymisation-tests
+
+common-phpunit: ##@unit-tests Run the common unit tests.
+	docker compose run composer-common-phpunit
+
+common-phpstan: ##@static-analysis Runs PHPStan against common.
+	docker compose run composer-common-phpstan
+
+phpstan-regenerate: ##@static-analysis Regenerate PHPStan.
+	(cd ./common && composer run lint:phpstan)
+	(cd ./api/app && composer run lint:phpstan:baseline)
+	(cd ./client/app && composer run lint:phpstan:baseline)
+	composer run lint:phpstan:baseline
+
+phpstan-regenerate-force: ##@static-analysis Regenerate by force PHPStan.
+	(cd ./api/app && composer run lint:phpstan:baseline:force)
+	(cd ./client/app && composer run lint:phpstan:baseline:force)
+	composer run lint:phpstan:baseline:force
+
+playwright-test: ##@playwright Runs playwright tests suite.
+	docker compose build playwright-tests
+	docker compose run --rm playwright-tests test
+
+playwright-report: ##@playwright Shows report of last run in the browser.
+	docker compose build playwright-tests
+	docker compose run --rm -p 9323:9323 playwright-tests show-report
+
+playwright-lint: ##@playwright Runs eslint on all tests.
+	docker compose build playwright-tests
+	docker compose run --rm playwright-tests lint
+
+playwright-lint-fix: ##@playwright Runs eslint on all tests and fixes any fixable issues.
+	docker compose build playwright-tests
+	docker compose run --rm playwright-tests lint-fix
+
+playwright-ui: ##@playwright Runs tests in UI interface for debugging.
+	docker compose build playwright-tests
+	docker compose run --rm -p 9525:9525 playwright-tests ui
+
+playwright-check-format: ##@playwright Checks formatting of tests.
+	docker compose build playwright-tests
+	docker compose run --rm playwright-tests check-format
+
+playwright-format: ##@playwright Formats the tests.
+	docker compose build playwright-tests
+	docker compose run --rm playwright-tests format
+
+playwright-typecheck: ##@playwright Typechecks the tests.
+	docker compose build playwright-tests
+	docker compose run --rm playwright-tests typecheck
+
+audit-ga: ##@github-actions Audit github actions.
+	docker compose -f docker-compose.commands.yml build audit-ga
+	docker compose -f docker-compose.commands.yml up audit-ga
+
+frontend-apk-upgrade: ##@apk-upgrades Upgrade pinned frontend apk versions.
+	docker compose -f docker-compose.commands.yml build --no-cache frontend-apk-upgrade
+	docker compose -f docker-compose.commands.yml up frontend-apk-upgrade
+	docker cp opg-digideps-frontend-apk-upgrade:/var/www/Dockerfile ./client/docker/app/Dockerfile
+
+api-apk-upgrade: ##@apk-upgrades Upgrade pinned api apk versions.
+	docker compose -f docker-compose.commands.yml build --no-cache api-apk-upgrade
+	docker compose -f docker-compose.commands.yml up api-apk-upgrade
+	docker cp opg-digideps-api-apk-upgrade:/var/www/Dockerfile ./api/docker/app/Dockerfile
+
+htmltopdf-apk-upgrade: ##@apk-upgrades Upgrade pinned htmltopdf apk versions.
+	docker compose -f docker-compose.commands.yml build --no-cache htmltopdf-apk-upgrade
+	docker compose -f docker-compose.commands.yml up htmltopdf-apk-upgrade
+	docker cp opg-digideps-htmltopdf-apk-upgrade:/Dockerfile ./htmltopdf/Dockerfile
+
+check-php-cs-fixer: ##@php-cs-fixer Check php-cs-fixer.
+	CHANGED_PHP_FILES="$(shell git diff --diff-filter=d --name-only origin/main... -- '**/*.php' | xargs)" \
+	docker compose -f docker-compose.commands.yml up --build --exit-code-from php-cs-fixer php-cs-fixer

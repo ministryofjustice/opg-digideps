@@ -1,8 +1,10 @@
-[![codecov](https://codecov.io/gh/ministryofjustice/opg-digideps/branch/master/graph/badge.svg?token=asprWvTRqh)](https://codecov.io/gh/ministryofjustice/opg-digideps)
-
 # Complete the deputy report
 
 This app is the [Complete the deputy report][service] service. It provides an online reporting service that has a publicly available frontend used by deputies to submit their reports, and a VPN restricted admin area for case managers to review submitted reports.
+
+## High-Level Service Architecture
+
+![DigiDeps high-level service architecture](./docs/architecture/digideps.svg)
 
 ## Quicker start
 

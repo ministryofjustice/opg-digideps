@@ -1,12 +1,10 @@
 <?php
 
-namespace App\Entity;
+namespace OPG\Digideps\Frontend\Entity;
 
-use App\Entity\Traits\LoginInfoTrait;
-use App\Validator\Constraints\CommonPassword;
-use App\Validator\Constraints\EmailSameDomain;
-use DateTime;
-use Doctrine\Common\Collections\ArrayCollection;
+use OPG\Digideps\Frontend\Entity\Traits\LoginInfoTrait;
+use OPG\Digideps\Frontend\Validator\Constraints\CommonPassword;
+use OPG\Digideps\Frontend\Validator\Constraints\EmailSameDomain;
 use JMS\Serializer\Annotation as JMS;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -19,31 +17,30 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 {
     use LoginInfoTrait;
 
-    public const ROLE_ADMIN = 'ROLE_ADMIN';
-    public const ROLE_SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
-    public const ROLE_ADMIN_MANAGER = 'ROLE_ADMIN_MANAGER';
+    public const string ROLE_ADMIN = 'ROLE_ADMIN';
+    public const string ROLE_SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
+    public const string ROLE_ADMIN_MANAGER = 'ROLE_ADMIN_MANAGER';
 
-    public const ROLE_LAY_DEPUTY = 'ROLE_LAY_DEPUTY';
-    public const ROLE_AD = 'ROLE_AD';
+    public const string ROLE_LAY_DEPUTY = 'ROLE_LAY_DEPUTY';
 
-    public const ROLE_PA = 'ROLE_PA';
-    public const ROLE_PA_NAMED = 'ROLE_PA_NAMED';
-    public const ROLE_PA_ADMIN = 'ROLE_PA_ADMIN';
-    public const ROLE_PA_TEAM_MEMBER = 'ROLE_PA_TEAM_MEMBER';
+    public const string ROLE_PA = 'ROLE_PA';
+    public const string ROLE_PA_NAMED = 'ROLE_PA_NAMED';
+    public const string ROLE_PA_ADMIN = 'ROLE_PA_ADMIN';
+    public const string ROLE_PA_TEAM_MEMBER = 'ROLE_PA_TEAM_MEMBER';
 
-    public const ROLE_PROF = 'ROLE_PROF';
-    public const ROLE_PROF_NAMED = 'ROLE_PROF_NAMED';
-    public const ROLE_PROF_ADMIN = 'ROLE_PROF_ADMIN';
-    public const ROLE_PROF_TEAM_MEMBER = 'ROLE_PROF_TEAM_MEMBER';
+    public const string ROLE_PROF = 'ROLE_PROF';
+    public const string ROLE_PROF_NAMED = 'ROLE_PROF_NAMED';
+    public const string ROLE_PROF_ADMIN = 'ROLE_PROF_ADMIN';
+    public const string ROLE_PROF_TEAM_MEMBER = 'ROLE_PROF_TEAM_MEMBER';
 
-    public const ROLE_ORG_NAMED = 'ROLE_ORG_NAMED';
-    public const ROLE_ORG_ADMIN = 'ROLE_ORG_ADMIN';
+    public const string ROLE_ORG_NAMED = 'ROLE_ORG_NAMED';
+    public const string ROLE_ORG_ADMIN = 'ROLE_ORG_ADMIN';
 
-    public const ROLE_ORG = 'ROLE_ORG';
+    public const string ROLE_ORG = 'ROLE_ORG';
 
-    public const TYPE_LAY = 'LAY';
-    public const TYPE_PA = 'PA';
-    public const TYPE_PROF = 'PROF';
+    public const string TYPE_LAY = 'LAY';
+    public const string TYPE_PA = 'PA';
+    public const string TYPE_PROF = 'PROF';
 
     public static array $adminRoles = [
         self::ROLE_ADMIN,
@@ -56,15 +53,12 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         self::ROLE_ADMIN_MANAGER,
     ];
 
-    /**
-     * @JMS\Exclude
-     */
+    #[JMS\Exclude]
     private static $allowedRoles = [
         self::ROLE_ADMIN => 'Admin',
         self::ROLE_ADMIN_MANAGER => 'Admin Manager',
         self::ROLE_SUPER_ADMIN => 'Super admin',
         self::ROLE_LAY_DEPUTY => 'Lay Deputy',
-        self::ROLE_AD => 'Assisted Digital',
         // pa
         self::ROLE_PA_NAMED => 'Public Authority (named)',
         self::ROLE_PA_ADMIN => 'Public Authority admin',
@@ -75,418 +69,284 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         self::ROLE_PROF_TEAM_MEMBER => 'Professional Deputy team member',
     ];
 
-    public const ACTIVATE_TOKEN_EXPIRE_HOURS = 48;
-    public const PASSWORD_TOKEN_EXPIRE_HOURS = 1;
+    public const int ACTIVATE_TOKEN_EXPIRE_HOURS = 48;
+    public const int PASSWORD_TOKEN_EXPIRE_HOURS = 1;
 
-    public const SELF_REGISTER = 'SELF_REGISTER';
-    public const ADMIN_INVITE = 'ADMIN_INVITE';
-    public const ORG_ADMIN_INVITE = 'ORG_ADMIN_INVITE';
-    public const CO_DEPUTY_INVITE = 'CO_DEPUTY_INVITE';
-    public const UNKNOWN_REGISTRATION_ROUTE = 'UNKNOWN';
+    public const string SELF_REGISTER = 'SELF_REGISTER';
+    public const string ADMIN_INVITE = 'ADMIN_INVITE';
+    public const string ORG_ADMIN_INVITE = 'ORG_ADMIN_INVITE';
+    public const string CO_DEPUTY_INVITE = 'CO_DEPUTY_INVITE';
+    public const string UNKNOWN_REGISTRATION_ROUTE = 'UNKNOWN';
+    public const string ACCOUNT_REQUEST = 'ACCOUNT_REQUEST';
 
     /**
-     * @JMS\Type("integer")
-     *
-     * @JMS\Groups({"user_details_full", "user_details_basic", "admin_add_user"})
-     *
      * @var int
      */
+    #[JMS\Type('integer')]
+    #[JMS\Groups(['user_details_full', 'user_details_basic', 'admin_add_user'])]
     private $id;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "user_details_basic", "user_details_org", "org_team_add", "admin_add_user", "ad_add_user", "admin_edit_user", "codeputy", "codeputy_invite"})
-     *
-     * @Assert\NotBlank( message="user.firstname.notBlankOtherUser",
-     *     groups={"org_team_add", "user_details_org", "admin_add_user", "ad_add_user", "user_details_basic", "codeputy",
-     *     "user_details_full", "verify-codeputy", "admin_edit_user", "codeputy_invite"
-     * } )
-     *
-     * @Assert\Length(min=2, max=50, minMessage="user.firstname.minLength", maxMessage="user.firstname.maxLength",
-     * groups={"admin_add_user", "ad_add_user", "user_details_basic", "user_details_full", "user_details_org",
-     * "org_team_add", "verify-codeputy", "admin_edit_user", "codeputy_invite"} )
-     *
      * @var string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'user_details_basic', 'user_details_org', 'org_team_add', 'admin_add_user', 'ad_add_user', 'admin_edit_user', 'codeputy', 'codeputy_invite'])]
+    #[Assert\NotBlank(message: 'user.firstname.notBlankOtherUser', groups: ['org_team_add', 'user_details_org', 'admin_add_user', 'ad_add_user', 'user_details_basic', 'codeputy', 'user_details_full', 'verify-codeputy', 'admin_edit_user', 'codeputy_invite'])]
+    #[Assert\Length(min: 2, max: 50, minMessage: 'user.firstname.minLength', maxMessage: 'user.firstname.maxLength', groups: ['admin_add_user', 'ad_add_user', 'user_details_basic', 'user_details_full', 'user_details_org', 'org_team_add', 'verify-codeputy', 'admin_edit_user', 'codeputy_invite'])]
     private $firstname;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "user_details_basic", "user_details_org", "org_team_add", "admin_add_user", "ad_add_user", "admin_edit_user", "codeputy", "codeputy_invite"})
-     *
-     * @Assert\NotBlank(message="user.lastname.notBlankOtherUser",
-     *     groups={"admin_add_user","ad_add_user","user_details_basic","user_details_full","org_team_add",
-     *     "user_details_org", "verify-codeputy", "admin_edit_user", "codeputy_invite"
-     * } )
-     *
-     * @Assert\Length(min=2, max=50, minMessage="user.lastname.minLength", maxMessage="user.lastname.maxLength", groups={"admin_add_user", "ad_add_user", "user_details_basic", "user_details_full", "user_details_org", "verify-codeputy", "admin_edit_user", "codeputy_invite"} )
-     *
      * @var string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'user_details_basic', 'user_details_org', 'org_team_add', 'admin_add_user', 'ad_add_user', 'admin_edit_user', 'codeputy', 'codeputy_invite'])]
+    #[Assert\NotBlank(message: 'user.lastname.notBlankOtherUser', groups: ['admin_add_user', 'ad_add_user', 'user_details_basic', 'user_details_full', 'org_team_add', 'user_details_org', 'verify-codeputy', 'admin_edit_user', 'codeputy_invite'])]
+    #[Assert\Length(min: 2, max: 50, minMessage: 'user.lastname.minLength', maxMessage: 'user.lastname.maxLength', groups: ['admin_add_user', 'ad_add_user', 'user_details_basic', 'user_details_full', 'user_details_org', 'verify-codeputy', 'admin_edit_user', 'codeputy_invite'])]
     private $lastname;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"admin_add_user", "ad_add_user", "org_team_add", "user_details_full", "user_details_org", "codeputy", "admin_edit_user"})
-     *
-     * @Assert\NotBlank( message="user.email.notBlank", groups={"admin_add_user", "user_details_full", "user_details_org", "org_team_add", "password_reset", "codeputy_invite", "verify-codeputy", "admin_edit_user", "user_change_email"} )
-     *
-     * @Assert\Email( message="user.email.invalid", groups={"admin_add_user", "password_reset", "user_details_full", "user_details_org", "org_team_add", "codeputy_invite", "verify-codeputy", "admin_edit_user", "user_change_email"},   )
-     *
-     * @Assert\Length( max=60, maxMessage="user.email.maxLength", groups={"admin_add_user", "password_reset", "user_details_full", "user_details_org", "org_team_add", "codeputy_invite", "verify-codeputy", "admin_edit_user", "user_change_email"} )
-     *
-     * @EmailSameDomain( message="user.email.invalidDomain", groups={"email_same_domain"})
-     *
      * @var string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['admin_add_user', 'ad_add_user', 'org_team_add', 'user_details_full', 'user_details_org', 'codeputy', 'admin_edit_user'])]
+    #[Assert\NotBlank(message: 'user.email.notBlank', groups: ['admin_add_user', 'user_details_full', 'user_details_org', 'org_team_add', 'password_reset', 'codeputy_invite', 'verify-codeputy', 'admin_edit_user', 'user_change_email'])]
+    #[Assert\Email(message: 'user.email.invalid', groups: ['admin_add_user', 'password_reset', 'user_details_full', 'user_details_org', 'org_team_add', 'codeputy_invite', 'verify-codeputy', 'admin_edit_user', 'user_change_email'])]
+    #[Assert\Length(max: 60, maxMessage: 'user.email.maxLength', groups: ['admin_add_user', 'password_reset', 'user_details_full', 'user_details_org', 'org_team_add', 'codeputy_invite', 'verify-codeputy', 'admin_edit_user', 'user_change_email'])]
+    #[EmailSameDomain(options: ['message' => 'user.email.invalidDomain', 'groups' => ['email_same_domain']])]
     private $email;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @Assert\NotBlank( message="user.password.notBlank", groups={"user_set_password", "user_change_password"} )
-     *
-     * @Assert\Length( min=14, max=50, minMessage="user.password.minLength", maxMessage="user.password.maxLength", groups={"user_set_password", "user_change_password"} )
-     *
-     * @Assert\Regex( pattern="/[a-z]/" , message="user.password.noLowerCaseChars", groups={"user_set_password", "user_change_password" } )
-     * @Assert\Regex( pattern="/[A-Z]/" , message="user.password.noUpperCaseChars", groups={"user_set_password", "user_change_password" } )
-     * @Assert\Regex( pattern="/[0-9]/", message="user.password.noNumber", groups={"user_set_password", "user_change_password"} )
-     *
-     * @CommonPassword(message="user.password.notCommonPassword", groups={"user_set_password", "user_change_password"})
-     *
      * @var string
      */
+    #[JMS\Type('string')]
+    #[Assert\NotBlank(message: 'user.password.notBlank', groups: ['user_set_password', 'user_change_password'])]
+    #[Assert\Length(min: 14, max: 50, minMessage: 'user.password.minLength', maxMessage: 'user.password.maxLength', groups: ['user_set_password', 'user_change_password'])]
+    #[Assert\Regex(pattern: '/[a-z]/', message: 'user.password.noLowerCaseChars', groups: ['user_set_password', 'user_change_password'])]
+    #[Assert\Regex(pattern: '/[A-Z]/', message: 'user.password.noUpperCaseChars', groups: ['user_set_password', 'user_change_password'])]
+    #[Assert\Regex(pattern: '/[0-9]/', message: 'user.password.noNumber', groups: ['user_set_password', 'user_change_password'])]
+    #[CommonPassword(options: ['message' => 'user.password.notCommonPassword', 'groups' => ['user_set_password', 'user_change_password']])]
     private $password;
 
     /**
-     * @JMS\Type("string")
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
     private $salt;
 
     /**
-     * @JMS\Type("boolean")
-     *
      * @var bool
      */
+    #[JMS\Type('boolean')]
     private $active;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"admin_add_user", "ad_add_user", "org_team_add", "user_details_org"})
-     *
-     * @Assert\NotBlank( message="user.role.notBlank", groups={"admin_add_user", "ad_add_user"} )
-     * @Assert\NotBlank( message="user.role.notBlankPa", groups={"org_team_role_name"} )
-     *
      * @var string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['admin_add_user', 'ad_add_user', 'org_team_add', 'user_details_org'])]
+    #[Assert\NotBlank(message: 'user.role.notBlank', groups: ['admin_add_user', 'ad_add_user'])]
+    #[Assert\NotBlank(message: 'user.role.notBlankPa', groups: ['org_team_role_name'])]
     private $roleName;
 
     /**
-     * @JMS\Type("array<App\Entity\Client>")
-     *
      * @var Client[]
      */
-    private $clients = [];
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Client>')]
+    private array $clients = [];
 
     /**
-     * @JMS\Type("DateTime<'Y-m-d H:i:s'>")
-     *
-     * @JMS\Groups({"user"})
-     *
      * @var \DateTime|null
      */
+    #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
+    #[JMS\Groups(['user'])]
     private $registrationDate;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"registrationToken"})
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['registrationToken'])]
     private $registrationToken;
 
     /**
-     * @JMS\Type("DateTime<'Y-m-d H:i:s'>")
-     *
-     * @JMS\Groups({"registrationToken"})
-     *
      * @var \DateTime|null
      */
+    #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
+    #[JMS\Groups(['registrationToken'])]
     private $tokenDate;
 
     /**
-     * @JMS\Type("string")
-     *
      * @var string
      */
-    private $gaTrackingId;
-
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "profile_org"})
-     *
-     * @Assert\NotBlank( message="user.address1.notBlank", groups={"user_details_full", "verify-codeputy"} )
-     *
-     * @Assert\Length( max=200, maxMessage="user.address1.maxMessage", groups={"user_details_full", "verify-codeputy"} )
-     *
-     * @var string
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'profile_org'])]
+    #[Assert\NotBlank(message: 'user.address1.notBlank', groups: ['user_details_full', 'verify-codeputy'])]
+    #[Assert\Length(max: 200, maxMessage: 'user.address1.maxMessage', groups: ['user_details_full', 'verify-codeputy'])]
     private $address1;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "profile_org"})
-     *
-     * @Assert\Length( max=200, maxMessage="user.address1.maxMessage", groups={"user_details_full", "profile_org"} )
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'profile_org'])]
+    #[Assert\Length(max: 200, maxMessage: 'user.address1.maxMessage', groups: ['user_details_full', 'profile_org'])]
     private $address2;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "profile_org"})
-     *
-     * @Assert\Length( max=200, maxMessage="user.address1.maxMessage", groups={"user_details_full", "profile_org"} )
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'profile_org'])]
+    #[Assert\Length(max: 200, maxMessage: 'user.address1.maxMessage', groups: ['user_details_full', 'profile_org'])]
     private $address3;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "profile_org"})
-     *
-     * @Assert\Length( max=200, maxMessage="user.address1.maxMessage", groups={"user_details_full", "profile_org"} )
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'profile_org'])]
+    #[Assert\Length(max: 200, maxMessage: 'user.address1.maxMessage', groups: ['user_details_full', 'profile_org'])]
     private $address4;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "profile_org"})
-     *
-     * @Assert\Length( max=200, maxMessage="user.address1.maxMessage", groups={"user_details_full", "profile_org"} )
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'profile_org'])]
+    #[Assert\Length(max: 200, maxMessage: 'user.address1.maxMessage', groups: ['user_details_full', 'profile_org'])]
     private $address5;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "profile_org", "admin_add_user", "ad_add_user", "admin_edit_user"})
-     *
-     * @Assert\NotBlank( message="user.addressPostcode.notBlank", groups={"user_details_full", "verify-codeputy", "admin_edit_user"} )
-     *
-     * @Assert\Length(min=2, max=10, minMessage="user.addressPostcode.minLength", maxMessage="user.addressPostcode.maxLength", groups={"user_details_full", "profile_org", "verify-codeputy", "admin_edit_user", "admin_add_user"} )
-     *
      * @var string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'profile_org', 'admin_add_user', 'ad_add_user', 'admin_edit_user'])]
+    #[Assert\NotBlank(message: 'user.addressPostcode.notBlank', groups: ['user_details_full', 'verify-codeputy', 'admin_edit_user'])]
+    #[Assert\Length(min: 2, max: 10, minMessage: 'user.addressPostcode.minLength', maxMessage: 'user.addressPostcode.maxLength', groups: ['user_details_full', 'profile_org', 'verify-codeputy', 'admin_edit_user', 'admin_add_user'])]
     private $addressPostcode;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "profile_org"})
-     *
-     * @Assert\NotBlank( message="user.addressCountry.notBlank", groups={"user_details_full", "verify-codeputy"} )
-     *
      * @var string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'profile_org'])]
+    #[Assert\NotBlank(message: 'user.addressCountry.notBlank', groups: ['user_details_full', 'verify-codeputy'])]
     private $addressCountry;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "user_details_org", "org_team_add"})
-     *
-     * @Assert\NotBlank( message="user.phoneMain.notBlank", groups={"user_details_full", "verify-codeputy"} )
-     *
-     * @Assert\Length(min=10, max=20, minMessage="common.genericPhone.minLength", maxMessage="common.genericPhone.maxLength", groups={"user_details_full", "user_details_org", "org_team_add", "verify-codeputy"} )
-     *
      * @var string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'user_details_org', 'org_team_add'])]
+    #[Assert\NotBlank(message: 'user.phoneMain.notBlank', groups: ['user_details_full', 'verify-codeputy'])]
+    #[Assert\Length(min: 10, max: 20, minMessage: 'common.genericPhone.minLength', maxMessage: 'common.genericPhone.maxLength', groups: ['user_details_full', 'user_details_org', 'org_team_add', 'verify-codeputy'])]
     private $phoneMain;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "profile_org"})
-     *
-     * @Assert\Length(min=10, max=20, minMessage="common.genericPhone.minLength", maxMessage="common.genericPhone.maxLength", groups={"user_details_full"} )
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'profile_org'])]
+    #[Assert\Length(min: 10, max: 20, minMessage: 'common.genericPhone.minLength', maxMessage: 'common.genericPhone.maxLength', groups: ['user_details_full'])]
     private $phoneAlternative;
 
     /**
-     * @JMS\Type("DateTime<'Y-m-d H:i:s'>")
-     *
-     * @JMS\Groups({"lastLoggedIn"})
-     *
      * @var \DateTime|null
      */
+    #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
+    #[JMS\Groups(['lastLoggedIn'])]
     private $lastLoggedIn;
 
     /**
      * @var int
-     *
-     * @JMS\Type("integer")
-     *
-     * @JMS\Groups({"user"})
      */
+    #[JMS\Type('integer')]
+    #[JMS\Groups(['user'])]
     private $deputyUid;
 
     /**
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"admin_add_user", "ad_add_user", "admin_edit_user"})
-     *
-     * @var bool|null
-     */
-    private $ndrEnabled;
-
-    /**
-     * @var bool|null
-     *
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"ad_managed", "ad_add_user"})
-     */
-    private $adManaged;
-
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_org", "org_team_add"})
-     *
-     * @Assert\Length(max=150, maxMessage="user.jobTitle.maxMessage", groups={"user_details_org"} )
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_org', 'org_team_add'])]
+    #[Assert\Length(max: 150, maxMessage: 'user.jobTitle.maxMessage', groups: ['user_details_org'])]
     private $jobTitle;
 
     /**
      * @var bool
-     *
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"agree_terms_use", "update_terms_use"})
-     *
-     * @Assert\NotBlank( message="user.agreeTermsUse.notBlank", groups={"agree-terms-use"} )
      */
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['agree_terms_use', 'update_terms_use'])]
+    #[Assert\NotBlank(message: 'user.agreeTermsUse.notBlank', groups: ['agree-terms-use'])]
     private $agreeTermsUse;
 
     /**
-     * @JMS\Type("boolean")
-     *
      * @var bool|null
      */
+    #[JMS\Type('boolean')]
     private $isCoDeputy;
 
     /**
-     * @JMS\Type("boolean")
-     *
      * @var bool
      */
+    #[JMS\Type('boolean')]
     private $coDeputyClientConfirmed;
 
     /**
-     * @JMS\Type("array<App\Entity\Organisation>")
-     *
-     * @JMS\Groups({"user_organisations"})
-     *
-     * @var ArrayCollection
+     * @var array<Organisation>
      */
-    private $organisations;
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Organisation>')]
+    #[JMS\Groups(['user_organisations'])]
+    private array $organisations = [];
 
     /**
-     * @JMS\Type("int")
-     *
-     * @JMS\Groups({"user"})
-     *
      * @var int
      */
+    #[JMS\Type('int')]
+    #[JMS\Groups(['user'])]
     private $numberOfSubmittedReports;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user_details_full", "user_details_basic", "admin_add_user"})
-     **/
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user_details_full', 'user_details_basic', 'admin_add_user'])]
     private ?string $authToken = null;
 
     /**
-     * @JMS\Type("App\Entity\User")
-     *
-     * @JMS\Groups({"user"})
-     *
      * @var User
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\User')]
+    #[JMS\Groups(['user'])]
     private $createdBy;
 
     /**
-     * @JMS\Type("bool")
-     *
-     * @JMS\Groups({"user"})
-     *
      * @var bool
      */
+    #[JMS\Type('bool')]
+    #[JMS\Groups(['user'])]
     private $isCaseManager;
 
     /**
-     * @JMS\Type("bool")
-     *
-     * @JMS\Groups({"user"})
-     *
      * @var bool
      */
+    #[JMS\Type('bool')]
+    #[JMS\Groups(['user'])]
     private $createdByCaseManager;
 
     /**
-     * @JMS\Type("DateTime<'Y-m-d H:i:s'>")
-     *
-     * @JMS\Groups({"user"})
-     *
      * @var \DateTime|null
      */
+    #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
+    #[JMS\Groups(['user'])]
     private $preRegisterValidatedDate;
 
     /**
      * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user"})
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user'])]
     private $registrationRoute;
-
-    /**
-     * @var bool
-     *
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"user"})
-     */
-    private $isPrimary;
 
     public function __construct()
     {
-        $this->organisations = new ArrayCollection();
     }
 
     /**
@@ -499,10 +359,8 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param int $id
-     *
-     * @return User
      */
-    public function setId($id)
+    public function setId($id): static
     {
         $this->id = $id;
 
@@ -519,10 +377,8 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param string $firstname
-     *
-     * @return User
      */
-    public function setFirstname($firstname)
+    public function setFirstname($firstname): static
     {
         $this->firstname = $firstname;
 
@@ -539,10 +395,8 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param string $lastname
-     *
-     * @return User
      */
-    public function setLastname($lastname)
+    public function setLastname($lastname): static
     {
         $this->lastname = $lastname;
 
@@ -560,17 +414,15 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     /**
      * @return string $email
      */
-    public function getEmail()
+    public function getEmail(): string
     {
         return is_null($this->email) ? '' : strtolower($this->email);
     }
 
     /**
      * @param string $email
-     *
-     * @return User
      */
-    public function setEmail($email)
+    public function setEmail($email): static
     {
         $this->email = $email;
 
@@ -587,10 +439,8 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param string $password
-     *
-     * @return User
      */
-    public function setPassword($password)
+    public function setPassword($password): static
     {
         $this->password = $password;
 
@@ -602,7 +452,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return null;
     }
 
-    public function setSalt($salt)
+    public function setSalt($salt): static
     {
         $this->salt = $salt;
 
@@ -619,17 +469,15 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param bool $active
-     *
-     * @return User
      */
-    public function setActive($active)
+    public function setActive($active): static
     {
         $this->active = $active;
 
         return $this;
     }
 
-    public function setClients(array $clients)
+    public function setClients(array $clients): static
     {
         $this->clients = $clients;
 
@@ -649,10 +497,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->registrationDate;
     }
 
-    /**
-     * @return User
-     */
-    public function setRegistrationDate(?\DateTime $registrationDate = null)
+    public function setRegistrationDate(?\DateTime $registrationDate = null): static
     {
         $this->registrationDate = $registrationDate;
 
@@ -669,10 +514,8 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param string $registrationToken
-     *
-     * @return User
      */
-    public function setRegistrationToken($registrationToken)
+    public function setRegistrationToken($registrationToken): static
     {
         $this->registrationToken = $registrationToken;
 
@@ -689,36 +532,10 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param \DateTime $tokenDate
-     *
-     * @return User
      */
-    public function setTokenDate($tokenDate)
+    public function setTokenDate($tokenDate): static
     {
         $this->tokenDate = $tokenDate;
-
-        return $this;
-    }
-
-    /**
-     * @return string $gaTrackingId
-     */
-    public function getGaTrackingId()
-    {
-        if (empty($this->gaTrackingId)) {
-            $this->gaTrackingId = md5(strval($this->id));
-        }
-
-        return $this->gaTrackingId;
-    }
-
-    /**
-     * @param string $gaTrackingId
-     *
-     * @return User
-     */
-    public function setGaTrackingId($gaTrackingId)
-    {
-        $this->gaTrackingId = $gaTrackingId;
 
         return $this;
     }
@@ -734,7 +551,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     /**
      * @param bool $isCoDeputy
      */
-    public function setIsCoDeputy($isCoDeputy): self
+    public function setIsCoDeputy($isCoDeputy): static
     {
         $this->isCoDeputy = $isCoDeputy;
 
@@ -752,7 +569,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     /**
      * @param bool $isCoDeputyClientConfirmed
      */
-    public function setCoDeputyClientConfirmed($isCoDeputyClientConfirmed): self
+    public function setCoDeputyClientConfirmed($isCoDeputyClientConfirmed): static
     {
         $this->coDeputyClientConfirmed = $isCoDeputyClientConfirmed;
 
@@ -763,17 +580,17 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     {
     }
 
-    public function isAccountNonExpired()
+    public function isAccountNonExpired(): bool
     {
         return true;
     }
 
-    public function isAccountNonLocked()
+    public function isAccountNonLocked(): bool
     {
         return true;
     }
 
-    public function isCredentialsNonExpired()
+    public function isCredentialsNonExpired(): bool
     {
         return true;
     }
@@ -793,14 +610,12 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param int $hoursExpires e.g 48 if the token expires after 48h
-     *
-     * @return bool
      */
-    public function isTokenSentInTheLastHours($hoursExpires)
+    public function isTokenSentInTheLastHours($hoursExpires): bool
     {
         $expiresSeconds = $hoursExpires * 3600;
 
-        $timeStampNow = (new \DateTime())->getTimestamp();
+        $timeStampNow = new \DateTime()->getTimestamp();
         $timestampToken = $this->getTokenDate()->getTimestamp();
 
         $diffSeconds = $timeStampNow - $timestampToken;
@@ -818,7 +633,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return self::$allowedRoles[$this->roleName] ?? '';
     }
 
-    public function setRoleName($roleName)
+    public function setRoleName($roleName): static
     {
         $this->roleName = $roleName;
 
@@ -865,49 +680,49 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->phoneAlternative;
     }
 
-    public function setAddress1($address1)
+    public function setAddress1($address1): static
     {
         $this->address1 = $address1;
 
         return $this;
     }
 
-    public function setAddress2($address2)
+    public function setAddress2($address2): static
     {
         $this->address2 = $address2;
 
         return $this;
     }
 
-    public function setAddress3($address3)
+    public function setAddress3($address3): static
     {
         $this->address3 = $address3;
 
         return $this;
     }
 
-    public function setAddressPostcode($addressPostcode)
+    public function setAddressPostcode($addressPostcode): static
     {
         $this->addressPostcode = $addressPostcode;
 
         return $this;
     }
 
-    public function setAddressCountry($addressCountry)
+    public function setAddressCountry($addressCountry): static
     {
         $this->addressCountry = $addressCountry;
 
         return $this;
     }
 
-    public function setPhoneMain($phoneMain)
+    public function setPhoneMain($phoneMain): static
     {
         $this->phoneMain = $phoneMain;
 
         return $this;
     }
 
-    public function setPhoneAlternative($phoneAlternative)
+    public function setPhoneAlternative($phoneAlternative): static
     {
         $this->phoneAlternative = $phoneAlternative;
 
@@ -922,9 +737,11 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->lastLoggedIn;
     }
 
-    public function setLastLoggedIn(?\DateTime $lastLoggedIn = null)
+    public function setLastLoggedIn(?\DateTime $lastLoggedIn = null): static
     {
         $this->lastLoggedIn = $lastLoggedIn;
+
+        return $this;
     }
 
     public function getDeputyUid(): ?int
@@ -932,7 +749,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->deputyUid;
     }
 
-    public function setDeputyUid(?int $deputyUid): User
+    public function setDeputyUid(?int $deputyUid): static
     {
         $this->deputyUid = $deputyUid;
 
@@ -953,7 +770,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     /**
      * @return bool
      */
-    public function hasClients()
+    public function hasClients(): bool
     {
         if (!empty($this->clients)) {
             return true;
@@ -962,9 +779,9 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return false;
     }
 
-    public function hasReports()
+    public function hasReports(): bool
     {
-        if (0 === count($this->clients)) {
+        if (count($this->clients) === 0) {
             return false;
         }
 
@@ -978,38 +795,6 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     }
 
     /**
-     * @return bool
-     */
-    public function isNdrEnabled()
-    {
-        return $this->ndrEnabled;
-    }
-
-    /**
-     * @param bool $ndrEnabled
-     */
-    public function setNdrEnabled($ndrEnabled)
-    {
-        $this->ndrEnabled = $ndrEnabled;
-    }
-
-    /**
-     * @return bool
-     */
-    public function isAdManaged()
-    {
-        return $this->adManaged;
-    }
-
-    /**
-     * @param bool $adManaged
-     */
-    public function setAdManaged($adManaged)
-    {
-        $this->adManaged = $adManaged;
-    }
-
-    /**
      * @return string
      */
     public function getJobTitle()
@@ -1019,10 +804,8 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param string $jobTitle
-     *
-     * @return User
      */
-    public function setJobTitle($jobTitle)
+    public function setJobTitle($jobTitle): static
     {
         $this->jobTitle = $jobTitle;
 
@@ -1039,42 +822,25 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * @param bool $agreeTermsUse
-     *
-     * @return User
      */
-    public function setAgreeTermsUse($agreeTermsUse)
+    public function setAgreeTermsUse($agreeTermsUse): static
     {
         $this->agreeTermsUse = $agreeTermsUse;
 
         return $this;
     }
 
-    /**
-     * Is user a Team Member?
-     *
-     * @return bool
-     */
-    public function isPaTeamMember()
+    public function isPaTeamMember(): bool
     {
-        return self::ROLE_PA_TEAM_MEMBER === $this->roleName;
+        return $this->roleName === self::ROLE_PA_TEAM_MEMBER;
     }
 
-    /**
-     * Is user a Professional Team Member?
-     *
-     * @return bool
-     */
-    public function isProfTeamMember()
+    public function isProfTeamMember(): bool
     {
-        return self::ROLE_PROF_TEAM_MEMBER === $this->roleName;
+        return $this->roleName === self::ROLE_PROF_TEAM_MEMBER;
     }
 
-    /**
-     * Is user an organisation Team Member?
-     *
-     * @return bool
-     */
-    public function isOrgTeamMember()
+    public function isOrgTeamMember(): bool
     {
         return in_array($this->roleName, [
             self::ROLE_PA_TEAM_MEMBER,
@@ -1082,12 +848,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         ]);
     }
 
-    /**
-     * Is user a PA Depu ty?
-     *
-     * @return bool
-     */
-    public function isDeputyPa()
+    public function isDeputyPa(): bool
     {
         return in_array($this->roleName, [
             self::ROLE_PA,
@@ -1097,12 +858,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         ]);
     }
 
-    /**
-     * Is user a PA Deputy?
-     *
-     * @return bool
-     */
-    public function isDeputyProf()
+    public function isDeputyProf(): bool
     {
         return in_array($this->roleName, [
             self::ROLE_PROF,
@@ -1112,100 +868,52 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         ]);
     }
 
-    /**
-     * Is user a PA Administrator?
-     *
-     * @return bool
-     */
-    public function isPaAdministrator()
+    public function isPaAdministrator(): bool
     {
         return in_array($this->roleName, [self::ROLE_PA_ADMIN]);
     }
 
-    /**
-     * Is user a PROF Administrator?
-     *
-     * @return bool
-     */
-    public function isProfAdministrator()
+    public function isProfAdministrator(): bool
     {
         return in_array($this->roleName, [self::ROLE_PROF_ADMIN]);
     }
 
-    /**
-     * Is user a Organisation Administrator?
-     *
-     * @return bool
-     */
-    public function isOrgAdministrator()
+    public function isOrgAdministrator(): bool
     {
         return in_array($this->roleName, [self::ROLE_PA_ADMIN, self::ROLE_PROF_ADMIN]);
     }
 
-    /**
-     * Is Organisation Named deputy?
-     *
-     * @return bool
-     */
-    public function isOrgNamedDeputy()
+    public function isOrgNamedDeputy(): bool
     {
         return in_array($this->roleName, [self::ROLE_PA_NAMED, self::ROLE_PROF_NAMED]);
     }
 
-    /**
-     * Is user a PA Named Deputy?
-     *
-     * @return bool
-     */
-    public function isPaNamedDeputy()
+    public function isPaNamedDeputy(): bool
     {
         return in_array($this->roleName, [self::ROLE_PA_NAMED]);
     }
 
-    /**
-     * Is user a Prof Named Deputy?
-     *
-     * @return bool
-     */
-    public function isProfNamedDeputy()
+    public function isProfNamedDeputy(): bool
     {
         return in_array($this->roleName, [self::ROLE_PROF_NAMED]);
     }
 
-    /**
-     * Is user a Prof Named or Admin Deputy?
-     *
-     * @return bool
-     */
-    public function isProfNamedOrAdmin()
+    public function isProfNamedOrAdmin(): bool
     {
         return in_array($this->roleName, [self::ROLE_PROF_NAMED, self::ROLE_PROF_ADMIN]);
     }
 
-    /**
-     * @return bool true if user role is LAY
-     */
-    public function isLayDeputy()
+    public function isLayDeputy(): bool
     {
-        return self::ROLE_LAY_DEPUTY === $this->roleName;
+        return $this->roleName === self::ROLE_LAY_DEPUTY;
     }
 
-    /**
-     * Is User a Deputy Either PA or Lay?
-     *
-     * @return bool true if user role is LAY or PA
-     */
-    public function isDeputy()
+    public function isDeputy(): bool
     {
         return $this->isLayDeputy() || $this->isDeputyOrg();
     }
 
-    /**
-     * Is user a PA or Prof Deputy?
-     *
-     * @return bool
-     */
-    public function isDeputyOrg()
+    public function isDeputyOrg(): bool
     {
         return in_array($this->roleName, [
             self::ROLE_PA_NAMED,
@@ -1217,55 +925,39 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         ]);
     }
 
-    /**
-     * Is user a PA named or a Prof named ?
-     *
-     * @return bool
-     */
-    public function hasRoleOrgNamed()
+    public function hasRoleOrgNamed(): bool
     {
         return in_array($this->roleName, [User::ROLE_PA_NAMED, User::ROLE_PROF_NAMED]);
     }
 
-    /**
-     * Is user a PA admin or a Prof admin ?
-     *
-     * @return bool
-     */
-    public function hasRoleOrgAdmin()
+    public function hasRoleOrgAdmin(): bool
     {
         return in_array($this->roleName, [User::ROLE_PA_ADMIN, User::ROLE_PROF_ADMIN]);
     }
 
-    /**
-     * @return bool
-     */
-    public function isPaTopRole()
+    public function isPaTopRole(): bool
     {
-        return self::ROLE_PA === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_PA;
     }
 
-    /**
-     * @return bool
-     */
-    public function isProfTopRole()
+    public function isProfTopRole(): bool
     {
-        return self::ROLE_PROF === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_PROF;
     }
 
     public function isAdmin(): bool
     {
-        return self::ROLE_ADMIN === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_ADMIN;
     }
 
     public function isSuperAdmin(): bool
     {
-        return self::ROLE_SUPER_ADMIN === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_SUPER_ADMIN;
     }
 
     public function isAdminManager(): bool
     {
-        return self::ROLE_ADMIN_MANAGER === $this->getRoleName();
+        return $this->getRoleName() === self::ROLE_ADMIN_MANAGER;
     }
 
     public function hasAdminRole(): bool
@@ -1275,10 +967,8 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 
     /**
      * Get a generic role output to append to translation keys (ie transkey-PROF).
-     *
-     * @return string
      */
-    public function getRoleForTrans()
+    public function getRoleForTrans(): string
     {
         if ($this->isDeputyProf()) {
             return '-PROF';
@@ -1290,9 +980,9 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     }
 
     /**
-     * @return array
+     * @return String[]
      */
-    public function getAddressNotEmptyParts()
+    public function getAddressNotEmptyParts(): array
     {
         return array_filter([
             $this->address1,
@@ -1304,17 +994,17 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     }
 
     /**
-     * @return ArrayCollection
+     * @return array<Organisation>
      */
-    public function getOrganisations()
+    public function getOrganisations(): array
     {
         return $this->organisations;
     }
 
     /**
-     * @param ArrayCollection $organisations
+     * @param array<Organisation> $organisations
      */
-    public function setOrganisations($organisations): self
+    public function setOrganisations(array $organisations): static
     {
         $this->organisations = $organisations;
 
@@ -1346,10 +1036,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->numberOfSubmittedReports;
     }
 
-    /**
-     * @return User
-     */
-    public function setNumberOfSubmittedReports(int $numberOfSubmittedReports)
+    public function setNumberOfSubmittedReports(int $numberOfSubmittedReports): static
     {
         $this->numberOfSubmittedReports = $numberOfSubmittedReports;
 
@@ -1361,7 +1048,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
      */
     public function regBeforeToday(User $user): bool
     {
-        return $user->getRegistrationDate() < (new \DateTime())->setTime(00, 00, 00);
+        return $user->getRegistrationDate() < new \DateTime()->setTime(00, 00, 00);
     }
 
     public function getAddress4()
@@ -1369,7 +1056,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->address4;
     }
 
-    public function setAddress4($address4): User
+    public function setAddress4($address4): static
     {
         $this->address4 = $address4;
 
@@ -1381,7 +1068,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->address5;
     }
 
-    public function setAddress5($address5): User
+    public function setAddress5($address5): static
     {
         $this->address5 = $address5;
 
@@ -1393,7 +1080,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->createdBy;
     }
 
-    public function setCreatedBy(?User $createdBy): User
+    public function setCreatedBy(?User $createdBy): static
     {
         $this->createdBy = $createdBy;
 
@@ -1405,7 +1092,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->isCaseManager;
     }
 
-    public function setIsCaseManager(bool $isCaseManager): User
+    public function setIsCaseManager(bool $isCaseManager): static
     {
         $this->isCaseManager = $isCaseManager;
 
@@ -1417,7 +1104,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->createdByCaseManager;
     }
 
-    public function setCreatedByCaseManager(bool $createdByCaseManager): User
+    public function setCreatedByCaseManager(bool $createdByCaseManager): static
     {
         $this->createdByCaseManager = $createdByCaseManager;
 
@@ -1434,7 +1121,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->authToken;
     }
 
-    public function setAuthToken(?string $authToken): User
+    public function setAuthToken(?string $authToken): static
     {
         $this->authToken = $authToken;
 
@@ -1456,10 +1143,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $standardsLink;
     }
 
-    /**
-     * @return User
-     */
-    public function setPreRegisterValidatedDate(?\DateTime $preRegisterValidatedDate = null)
+    public function setPreRegisterValidatedDate(?\DateTime $preRegisterValidatedDate = null): static
     {
         $this->preRegisterValidatedDate = $preRegisterValidatedDate;
 
@@ -1482,25 +1166,10 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     /**
      * @param string $registrationRoute
      */
-    public function setRegistrationRoute($registrationRoute): User
+    public function setRegistrationRoute($registrationRoute): static
     {
         $this->registrationRoute = $registrationRoute;
 
         return $this;
-    }
-
-    /**
-     * @return User
-     */
-    public function setIsPrimary(bool $primary = false): static
-    {
-        $this->isPrimary = $primary;
-
-        return $this;
-    }
-
-    public function getIsPrimary(): bool
-    {
-        return $this->isPrimary;
     }
 }

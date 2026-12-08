@@ -5,7 +5,7 @@ import getpass
 from io import BytesIO
 from botocore.response import StreamingBody
 
-import requests
+from urllib import request
 import boto3
 
 
@@ -87,20 +87,30 @@ def get_lambda_client(environment):
 
 class LocalLambdaClient:
     def __init__(
-        self, base_url="http://localhost:9070/2015-03-31/functions/function/invocations"
+        self,
+        base_url="http://localhost:9070/2015-03-31/functions/function/invocations",
     ):
         self.base_url = base_url
 
     def invoke(self, FunctionName, Payload):
-        response = requests.post(self.base_url, data=Payload)
-        realistic_response = {}
-        encoded_message = json.dumps(response.json()).encode("utf-8")
-        payload_stream = BytesIO(encoded_message)
-        realistic_response["Payload"] = StreamingBody(
-            payload_stream, len(encoded_message)
+        req = request.Request(
+            self.base_url,
+            data=Payload.encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
         )
 
-        return realistic_response
+        with request.urlopen(req) as response:
+            parsed_response = json.loads(response.read().decode("utf-8"))
+
+        encoded_message = json.dumps(parsed_response).encode("utf-8")
+
+        return {
+            "Payload": StreamingBody(
+                BytesIO(encoded_message),
+                len(encoded_message),
+            )
+        }
 
 
 def run_insert(
@@ -252,20 +262,38 @@ def get_current_user():
 def get_db_endpoint(environment):
     if environment == "local":
         return "http://postgres"
-    else:
-        instance_environment = (
-            environment if environment != "production" else "production02"
-        )
-        instance_id = f"api-{instance_environment}-0"
-        session = assume_custom_sql_role(environment)
-        rds = session.client("rds", region_name="eu-west-1")
-        try:
-            response = rds.describe_db_instances(DBInstanceIdentifier=instance_id)
-            db_instance = response["DBInstances"][0]
-            endpoint = db_instance["Endpoint"]["Address"]
-            return endpoint
-        except Exception as e:
-            raise Exception(f"Failed to retrieve RDS instance info: {str(e)}")
+
+    session = assume_custom_sql_role(environment)
+    rds = session.client("rds", region_name="eu-west-1")
+
+    cluster_id = f"digideps-{environment}"
+
+    try:
+        # Get cluster info
+        cluster = rds.describe_db_clusters(DBClusterIdentifier=cluster_id)[
+            "DBClusters"
+        ][0]
+
+        # Find the writer instance
+        writer_instance_id = None
+        for member in cluster["DBClusterMembers"]:
+            if member["IsClusterWriter"]:
+                writer_instance_id = member["DBInstanceIdentifier"]
+                break
+
+        if writer_instance_id is None:
+            raise Exception("No writer instance found in cluster")
+
+        # Now look up the actual instance endpoint
+        instance = rds.describe_db_instances(DBInstanceIdentifier=writer_instance_id)[
+            "DBInstances"
+        ][0]
+        endpoint = instance["Endpoint"]["Address"]
+
+        return endpoint
+
+    except Exception as e:
+        raise Exception(f"Failed to retrieve writer endpoint: {str(e)}")
 
 
 def main(
@@ -284,10 +312,11 @@ def main(
     lambda_client = get_lambda_client(environment)
     db_endpoint = get_db_endpoint(environment)
 
-    workspace = environment if environment != "production" else "production02"
+    # NEW_NETWORK_SWITCH
+    workspace = environment
     account_name = get_account_name(environment)
     function_name = (
-        "function" if environment == "local" else f"custom-sql-query-{account_name}"
+        "function" if environment == "local" else f"custom-sql-tool-{account_name}"
     )
     if action == "insert":
         response = run_insert(

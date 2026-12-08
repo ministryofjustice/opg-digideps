@@ -1,133 +1,130 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:base",
-    "schedule:earlyMondays",
-    "helpers:pinGitHubActionDigests"
-  ],
-  "branchPrefix": "renovate-",
-  "commitMessageAction": "Renovate Update",
-  "labels": ["Dependencies", "Renovate"],
+
+  "enabled": true,
+  "timezone": "Europe/London",
+
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+
+  "branchPrefix": "renovate/",
+  "labels": ["dependencies", "renovate"],
+  "rebaseWhen": "conflicted",
+  "dependencyDashboard": true,
   "branchConcurrentLimit": 5,
-  "regexManagers": [
-    {
-      "fileMatch": ["^Dockerfile.*$"],
-      "matchStrings": ["FROM node:(?<currentValue>.*?)-alpine.*\\n"],
-      "depNameTemplate": "node",
-      "datasourceTemplate": "node",
-      "versioningTemplate": "node"
-    }
-  ],
+  "prHourlyLimit": 2,
+
+  "minimumReleaseAge": "7 days",
+
   "packageRules": [
     {
-      "groupName": "Minor and Patch Updates PHP",
-      "groupSlug": "all-patch-updates-php",
-      "labels": ["Dependencies", "Renovate", "PHP"],
-      "matchPackagePatterns": ["*"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "prPriority": 0,
-      "schedule": ["after 6am and before 9am on Monday"],
-      "stabilityDays": 3,
-      "prCreation": "immediate",
-      "excludePackageNames": ["php"],
-      "matchLanguages": ["php"]
-    },
-    {
-      "groupName": "Minor and Patch Updates Node",
-      "groupSlug": "all-patch-updates-node",
-      "labels": ["Dependencies", "Renovate", "Node"],
-      "matchPackagePatterns": ["*"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "prPriority": 0,
-      "schedule": ["after 6am and before 9am on Monday"],
-      "stabilityDays": 3,
-      "prCreation": "immediate",
-      "matchLanguages": ["node"]
-    },
-    {
-      "groupName": "Minor and Patch Updates Docker",
-      "groupSlug": "all-patch-updates-docker",
-      "labels": ["Dependencies", "Renovate", "Docker"],
-      "matchPackagePatterns": ["*"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "prPriority": 0,
-      "schedule": ["after 6am and before 9am on Monday"],
-      "stabilityDays": 3,
-      "prCreation": "immediate",
-      "matchLanguages": ["docker"]
-    },
-    {
-      "groupName": "Minor and Patch Updates Python",
-      "groupSlug": "all-patch-updates-python",
-      "labels": ["Dependencies", "Renovate", "Python"],
-      "matchPackagePatterns": ["*"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "prPriority": 0,
-      "schedule": ["after 6am and before 9am on Monday"],
-      "stabilityDays": 3,
-      "prCreation": "immediate",
-      "matchLanguages": ["python"]
-    },
-    {
-      "groupName": "Minor and Patch Updates Golang",
-      "groupSlug": "all-patch-updates-golang",
-      "labels": ["Dependencies", "Renovate", "Golang"],
-      "matchPackagePatterns": ["*"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "prPriority": 0,
-      "schedule": ["after 6am and before 9am on Monday"],
-      "stabilityDays": 3,
-      "prCreation": "immediate",
-      "matchLanguages": ["golang"]
-    },
-    {
-      "groupName": "GitHub Actions",
-      "matchPackagePatterns": ["actions/*"],
-      "automerge": true,
+      "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true,
-      "prPriority": 0,
-      "labels": ["Dependencies", "Renovate", "Actions"],
-      "prBody": "Updates the following GitHub Actions dependencies:\n\n{{#each dependencies}}- {{this.name}}\n{{/each}}",
-      "schedule": ["after 6am and before 9am on Monday"],
-      "stabilityDays": 3,
-      "prCreation": "immediate"
+      "labels": ["dependencies", "renovate", "major"],
+      "minimumReleaseAge": "7 days"
     },
     {
-      "groupName": "Disable node updates for dockerfiles",
-      "matchPackageNames": ["node"],
-      "matchManagers": ["dockerfile"],
+      "isVulnerabilityAlert": true,
+      "labels": ["dependencies", "renovate", "security"],
+      "prPriority": 10,
+      "prCreation": "immediate",
+      "matchPackageNames": ["*"]
+    },
+    {
+      "groupName": "Terraform dependency updates",
+      "matchManagers": ["terraform"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "labels": ["dependencies", "terraform"],
+      "schedule": ["before 9am on Tuesday"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": ["Docker Minor Dependency Exclusions - PHP"],
+      "matchUpdateTypes": ["minor"],
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["php"],
       "enabled": false
     },
     {
-      "groupName": "Minor Updates",
-      "groupSlug": "all-minor-updates",
-      "labels": ["Dependencies", "Renovate", "All-Minor"],
-      "matchPackagePatterns": ["*"],
+      "description": ["Disable Docker digest-only updates"],
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchUpdateTypes": ["digest"],
+      "enabled": false
+    },
+    {
+      "groupName": "Docker image updates",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "labels": ["dependencies", "docker"],
+      "schedule": ["before 9am on Wednesday"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "groupName": "GitHub Actions",
+      "matchManagers": ["github-actions"],
+      "labels": ["dependencies", "github-actions"],
+      "automerge": true,
+      "schedule": ["before 9am on Monday"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "groupName": "Node.js dependency updates",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "labels": ["dependencies", "node"],
+      "schedule": ["before 9am on Monday"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "groupName": "PHP dependency updates",
+      "matchManagers": ["composer"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "labels": ["dependencies", "php"],
+      "matchDepTypes": ["dependencies", "require"],
+      "schedule": ["before 9am on Monday"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "groupName": "PHP dev dependency updates",
+      "matchManagers": ["composer"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "labels": ["dev-dependencies", "php"],
+      "matchDepTypes": ["require-dev"],
+      "schedule": ["before 9am on Monday"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "groupName": "Python dependency updates",
+      "matchManagers": ["pep621", "pip_requirements", "pip-compile"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "labels": ["dependencies", "python"],
+      "schedule": ["before 9am on Monday"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "matchManagers": ["pep621", "pip_requirements", "pip-compile"],
+      "rangeStrategy": "bump"
+    },
+    {
+      "groupName": "Golang dependency updates",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "labels": ["dependencies", "golang"],
+      "schedule": ["before 9am on Monday"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["php"],
       "matchUpdateTypes": ["minor"],
-      "prPriority": -1,
-      "schedule": ["after 6am and before 9am on Monday"],
-      "stabilityDays": 3,
-      "prCreation": "immediate",
-      "excludePackageNames": ["php"]
+      "enabled": false
+    },
+    {
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["python"],
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
     }
-  ],
-  "major": {
-    "labels": ["Dependencies", "Renovate", "Major"],
-    "prCreation": "status-success",
-    "rangeStrategy": "pin",
-    "prPriority": 1,
-    "schedule": ["after 6am and before 9am on Monday"]
-  },
-  "vulnerabilityAlerts": {
-    "groupName": "Security Alerts",
-    "labels": ["Dependencies", "Renovate", "Vulnerability"],
-    "schedule": ["after 6am and before 9am every weekday"],
-    "dependencyDashboardApproval": false,
-    "stabilityDays": 0,
-    "rangeStrategy": "pin",
-    "commitMessagePrefix": "[SECURITY]",
-    "branchTopic": "{{{datasource}}}-{{{depName}}}-vulnerability",
-    "prCreation": "immediate",
-    "prPriority": 5
-  }
+  ]
 }

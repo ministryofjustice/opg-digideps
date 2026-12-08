@@ -16,20 +16,8 @@ module "environment_secrets" {
     "smoke-test-variables",
     "custom-sql-db-password",
     "custom-sql-users",
-    "application-db-password"
-  ]
-  kms_key = module.secret_kms.eu_west_1_target_key_arn
-  tags    = var.default_tags
-}
-
-module "development_environment_secrets" {
-  count = var.account.name == "development" ? 1 : 0
-
-  source      = "./modules/environment_secrets"
-  environment = var.account.name
-  secrets = [
-    "browserstack-username",
-    "browserstack-access-key"
+    "application-db-password",
+    "validation-key-pepper"
   ]
   kms_key = module.secret_kms.eu_west_1_target_key_arn
   tags    = var.default_tags
@@ -46,6 +34,7 @@ resource "aws_secretsmanager_secret" "slack_webhook_url" {
 }
 
 resource "aws_secretsmanager_secret" "preproduction_anonymise_default_pw" {
+  count       = var.account.name == "preproduction" ? 1 : 0
   name        = "anonymisation-default-user-pw"
   description = "Default password for anonymisation users"
   kms_key_id  = module.secret_kms.eu_west_1_target_key_arn

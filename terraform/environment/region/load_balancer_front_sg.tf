@@ -3,7 +3,7 @@ module "front_elb_security_group" {
   source      = "./modules/security_group"
   rules       = local.front_elb_sg_rules
   tags        = var.default_tags
-  vpc_id      = data.aws_vpc.vpc.id
+  vpc_id      = data.aws_vpc.main.id
   description = "Front Elastic Load Balancer"
   environment = local.environment
 }
@@ -11,7 +11,7 @@ module "front_elb_security_group" {
 locals {
   front_elb_sg_rules = {
     front_service_http = {
-      port        = 80
+      port        = 8080
       type        = "egress"
       protocol    = "tcp"
       target_type = "security_group_id"
@@ -47,7 +47,7 @@ module "front_elb_security_group_route53_hc" {
   source      = "./modules/security_group"
   rules       = local.front_elb_sg_rules
   tags        = var.default_tags
-  vpc_id      = data.aws_vpc.vpc.id
+  vpc_id      = data.aws_vpc.main.id
   environment = local.environment
   description = "Front Elastic Load Balancer Healthcheck"
 }

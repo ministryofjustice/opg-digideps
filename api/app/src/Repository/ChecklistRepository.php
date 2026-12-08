@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\Report\Checklist;
+use OPG\Digideps\Backend\Entity\Report\Checklist;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
@@ -17,7 +17,10 @@ class ChecklistRepository extends ServiceEntityRepository
         parent::__construct($registry, Checklist::class);
     }
 
-    public function getResubmittableErrorChecklistsAndSetToQueued(string $limit)
+    /**
+     * @return mixed[]
+     */
+    public function getResubmittableErrorChecklistsAndSetToQueued(string $limit): array
     {
         $resubmittableErrorChecklistsQuery = "
 SELECT id as checklist_id

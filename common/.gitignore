@@ -1,0 +1,8 @@
+vendor/
+var/
+.idea/
+
+*.cache
+*.local
+
+/composer.lock

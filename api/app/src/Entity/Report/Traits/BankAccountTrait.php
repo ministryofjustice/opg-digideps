@@ -1,71 +1,56 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\BankAccountInterface;
-use App\Entity\Report\BankAccount;
-use App\Entity\Report\Report;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Report\BankAccount;
 
 trait BankAccountTrait
 {
     /**
-     * @var Collection<int, BankAccountInterface>|BankAccountInterface[]
-     *
-     * @JMS\Groups({"account"})
-     *
-     * @JMS\Type("ArrayCollection<App\Entity\Report\BankAccount>")
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\BankAccount", mappedBy="report", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"id" = "ASC"})
+     * @var Collection<int, BankAccount>
      */
-    private Collection|array $bankAccounts;
+    #[JMS\Groups(['account'])]
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\BankAccount>')]
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: BankAccount::class, cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $bankAccounts;
 
-    /**
-     * Add accounts.
-     *
-     * @return Report
-     */
-    public function addAccount(BankAccount $accounts)
+    public function addAccount(BankAccount $accounts): static
     {
         $this->bankAccounts[] = $accounts;
 
         return $this;
     }
 
-    /**
-     * Remove accounts.
-     */
-    public function removeAccount(BankAccount $accounts)
+    public function removeAccount(BankAccount $accounts): void
     {
         $this->bankAccounts->removeElement($accounts);
     }
 
     /**
-     * @return Collection<int, BankAccountInterface>|BankAccountInterface[]
+     * @return Collection<int, BankAccount>
      */
-    public function getBankAccounts(): Collection|array
+    public function getBankAccounts(): Collection
     {
         return $this->bankAccounts;
     }
 
     /**
-     * @return Collection<int, BankAccountInterface>|BankAccountInterface[]
+     * @return Collection<int, BankAccount>
      */
-    public function getBankAccountsIncomplete(): Collection|array
+    public function getBankAccountsIncomplete(): Collection
     {
-        return $this->getBankAccounts()->filter(function ($b) {
-            return null == $b->getClosingBalance();
+        return $this->bankAccounts->filter(function ($b): bool {
+            return $b->getClosingBalance() === null;
         });
     }
 
-    /**
-     ** @return bool
-     */
-    public function hasAccounts()
+    public function hasAccounts(): bool
     {
         return count($this->getBankAccounts()) > 0;
     }

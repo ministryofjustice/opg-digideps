@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Reporting\Sections;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Reporting\Sections;
 
 trait VisitsCareSectionTrait
 {
     /**
      * @Given I view the visits and care report section
      */
-    public function iViewVisitsCareSection()
+    public function iViewVisitsCareSection(): void
     {
         $activeReportId = $this->loggedInUserDetails->getCurrentReportId();
         $reportSectionUrl = sprintf(self::REPORT_SECTION_ENDPOINT, $this->reportUrlPrefix, $activeReportId, 'visits-care');
@@ -19,10 +19,10 @@ trait VisitsCareSectionTrait
     /**
      * @Given I view and start the visits and care report section
      */
-    public function iViewAndStartVisitsCareSection()
+    public function iViewAndStartVisitsCareSection(): void
     {
         $driver = $this->getSession()->getDriver();
-        if ('Behat\Mink\Driver\Selenium2Driver' == get_class($driver)) {
+        if (get_class($driver) == 'Behat\Mink\Driver\Selenium2Driver') {
             $this->getSession()->maximizeWindow();
         }
         $this->iViewVisitsCareSection();
@@ -33,7 +33,7 @@ trait VisitsCareSectionTrait
     /**
      * @Given I confirm I live with the client
      */
-    public function iChooseYesOnLiveWithTheClientSection()
+    public function iChooseYesOnLiveWithTheClientSection(): void
     {
         $this->chooseOption('visits_care[doYouLiveWithClient]', 'yes', 'LiveWithClient');
         $this->pressButton('Save and continue');
@@ -43,18 +43,12 @@ trait VisitsCareSectionTrait
     /**
      * @Given I confirm I do not live with the client
      */
-    public function iChooseNoOnLiveWithTheClientSection()
+    public function iChooseNoOnLiveWithTheClientSection(): void
     {
         $info = 'Information on how often there is contact with the client';
 
-        $driver = $this->getSession()->getDriver();
-        if ('Behat\Mink\Driver\Selenium2Driver' == get_class($driver)) {
-            $this->iFillFieldForCrossBrowser('visits_care_doYouLiveWithClient_1', 'no');
-            $this->iFillFieldForCrossBrowser('visits_care_howOftenDoYouContactClient', $info);
-        } else {
-            $this->chooseOption('visits_care[doYouLiveWithClient]', 'no', 'LiveWithClient');
-            $this->fillInField('visits_care[howOftenDoYouContactClient]', $info, 'LiveWithClient');
-        }
+        $this->chooseOption('visits_care[doYouLiveWithClient]', 'no', 'LiveWithClient');
+        $this->fillInField('visits_care[howOftenDoYouContactClient]', $info, 'LiveWithClient');
 
         $this->pressButton('Save and continue');
         $this->iAmOnVisitsCarePage2();
@@ -63,7 +57,7 @@ trait VisitsCareSectionTrait
     /**
      * @Given I confirm the client does not receive paid care
      */
-    public function iChooseNoOnReceivePaidCareSection()
+    public function iChooseNoOnReceivePaidCareSection(): void
     {
         $this->chooseOption('visits_care[doesClientReceivePaidCare]', 'no', 'DoesClientReceiveCare');
 
@@ -74,7 +68,7 @@ trait VisitsCareSectionTrait
     /**
      * @Given I confirm the client receives paid care which is funded by themselves
      */
-    public function iChooseYesOnReceivePaidCareSection()
+    public function iChooseYesOnReceivePaidCareSection(): void
     {
         $fromSummaryPage = false;
 
@@ -92,13 +86,13 @@ trait VisitsCareSectionTrait
 
         $this->pressButton('Save and continue');
 
-        true === $fromSummaryPage ? $this->iAmOnVisitsCareSummaryPage() : $this->iAmOnVisitsCarePage3();
+        $fromSummaryPage === true ? $this->iAmOnVisitsCareSummaryPage() : $this->iAmOnVisitsCarePage3();
     }
 
     /**
      * @Given I confirm the client receives paid care which is partially funded by someone else
      */
-    public function iChooseYesAndOptionTwoOnReceivePaidCareSection()
+    public function iChooseYesAndOptionTwoOnReceivePaidCareSection(): void
     {
         $this->chooseOption('visits_care[doesClientReceivePaidCare]', 'yes', 'DoesClientReceiveCare');
         $this->chooseOption(
@@ -115,7 +109,7 @@ trait VisitsCareSectionTrait
     /**
      * @Given I confirm the client receives paid care which is fully funded by someone else
      */
-    public function iChooseYesAndOptionThreeOnReceivePaidCareSection()
+    public function iChooseYesAndOptionThreeOnReceivePaidCareSection(): void
     {
         $this->chooseOption('visits_care[doesClientReceivePaidCare]', 'yes', 'DoesClientReceiveCare');
         $this->chooseOption(
@@ -132,9 +126,10 @@ trait VisitsCareSectionTrait
     /**
      * @Given I provide details on who is doing the caring
      */
-    public function iFillOutWhoIsDoingCaringSection()
+    public function iFillOutWhoIsDoingCaringSection(): void
     {
-        $this->fillInField('visits_care[whoIsDoingTheCaring]',
+        $this->fillInField(
+            'visits_care[whoIsDoingTheCaring]',
             'Information on who is doing the caring',
             'WhoIsGivingCare'
         );
@@ -147,22 +142,18 @@ trait VisitsCareSectionTrait
     /**
      * @Given I confirm the client does not have a care plan
      */
-    public function iChooseNoOnHasCarePlanSection()
+    public function iChooseNoOnHasCarePlanSection(): void
     {
         $this->chooseOption('visits_care[doesClientHaveACarePlan]', 'no', 'HasCarePlan');
         $this->pressButton('Save and continue');
 
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->iAmOnVisitsCarePage5();
-        } else {
-            $this->iAmOnVisitsCareSummaryPage();
-        }
+        $this->iAmOnVisitsCareSummaryPage();
     }
 
     /**
      * @Given I confirm the client has a care plan
      */
-    public function iChooseYesOnHasCarePlanSection()
+    public function iChooseYesOnHasCarePlanSection(): void
     {
         $this->chooseOption('visits_care[doesClientHaveACarePlan]', 'yes', 'HasCarePlan');
         $this->fillInDateFields(
@@ -175,17 +166,13 @@ trait VisitsCareSectionTrait
 
         $this->pressButton('Save and continue');
 
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->iAmOnVisitsCarePage5();
-        } else {
-            $this->iAmOnVisitsCareSummaryPage();
-        }
+        $this->iAmOnVisitsCareSummaryPage();
     }
 
     /**
      * @Given I confirm there are no plans to move the client to a new residence
      */
-    public function iChooseNoOnPlansToMoveClient()
+    public function iChooseNoOnPlansToMoveClient(): void
     {
         $this->chooseOption('visits_care[planMoveNewResidence]', 'no', 'MoveResidence');
         $this->pressButton('Save and continue');
@@ -196,10 +183,11 @@ trait VisitsCareSectionTrait
     /**
      * @Given I confirm there are plans to to move the client to a new residence
      */
-    public function iChooseYesOnPlansToMoveClient()
+    public function iChooseYesOnPlansToMoveClient(): void
     {
         $this->chooseOption('visits_care[planMoveNewResidence]', 'yes', 'MoveResidence');
-        $this->fillInField('visits_care[planMoveNewResidenceDetails]',
+        $this->fillInField(
+            'visits_care[planMoveNewResidenceDetails]',
             'Information on plans to move the client',
             'MoveResidence'
         );
@@ -212,7 +200,7 @@ trait VisitsCareSectionTrait
     /**
      * @Then I should see the expected visits and care report section responses
      */
-    public function iSeeExpectedVisitCareSectionResponses()
+    public function iSeeExpectedVisitCareSectionResponses(): void
     {
         $this->iAmOnVisitsCareSummaryPage();
 
@@ -229,7 +217,7 @@ trait VisitsCareSectionTrait
     /**
      * @Then I follow edit link for does client receive paid care page
      */
-    public function iFollowEditLinkClientReceivePaidCarePage()
+    public function iFollowEditLinkClientReceivePaidCarePage(): void
     {
         // Click on the edit button for the client receive paid care page
         $urlRegex = sprintf('/%s\/.*\/visits-care\/step\/2\?from\=summary$/', $this->reportUrlPrefix);

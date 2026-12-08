@@ -2,98 +2,51 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Mailer;
+namespace OPG\Digideps\Frontend\Service\Mailer;
 
-use App\Entity as EntityDir;
-use App\Entity\Client;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\Model\Email;
-use App\Service\IntlService;
+use OPG\Digideps\Common\Account\Email;
+use OPG\Digideps\Common\Mail\NotifyMail;
+use OPG\Digideps\Common\Mail\EmailTemplate;
+use OPG\Digideps\Common\Validating\ValidatingArray;
+use OPG\Digideps\Common\Validating\ValidationException;
+use OPG\Digideps\Common\Account\AccountResponse;
+use OPG\Digideps\Common\Account\Area;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Frontend\Entity\Client;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Service\IntlService;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class MailFactory
 {
-    public const AREA_DEPUTY = 'deputy';
-    public const AREA_ADMIN = 'admin';
-
-    // Maintained in GOVUK Notify
-    public const ACTIVATION_TEMPLATE_ID = '07e7fdb3-ad81-4105-b6b6-c3854e0c6caa';
-    public const REPORT_SUBMITTED_CONFIRMATION_TEMPLATE_ID = '2f8fff09-5a71-446a-a220-d8a3dc78fa42';
-    public const NDR_SUBMITTED_CONFIRMATION_TEMPLATE_ID = '96fcb7e1-d80f-4e0e-80c8-2c1237af8b10';
-    public const CLIENT_DETAILS_CHANGE_TEMPLATE_ID = '258aaf2d-076b-4b5c-a386-f3551c5f3945';
-    public const DEPUTY_DETAILS_CHANGE_TEMPLATE_ID = '6469b39b-6ace-4f93-9e80-6152627e0d36';
-    public const INVITATION_LAY_TEMPLATE_ID = 'b8afb0d0-c8e5-4191-bce7-74ba91c74cad';
-    public const INVITATION_ORG_TEMPLATE_ID = 'd410fce7-ce00-46eb-824d-82f998a437a4';
-    public const RESET_PASSWORD_TEMPLATE_ID = '827555cc-498a-43ef-957a-63fa387065e3';
-    public const PROCESS_ORG_CSV_TEMPLATE_ID = 'ce20ca97-a954-4d34-8a21-8b4f156188a8';
-    public const PROCESS_LAY_CSV_TEMPLATE_ID = '1e6fddc4-999d-4c44-8038-1853ea0e8511';
-
-    public const NOTIFY_FROM_EMAIL_ID = 'db930cb2-2153-4e2a-b3d0-06f7c7f92f37';
-
-    public const DATE_FORMAT = 'j F Y';
-
-    /**
-     * @var TranslatorInterface
-     */
-    protected $translator;
-
-    /**
-     * @var RouterInterface
-     */
-    protected $router;
-
-    /**
-     * @var EngineInterface
-     */
-    private $templating;
-
-    /**
-     * @var array
-     */
-    private $emailParams;
-
-    /**
-     * @var array
-     */
-    private $baseURLs;
-
-    /**
-     * @var IntlService
-     */
-    private $intlService;
+    public const string DATE_FORMAT = 'j F Y';
 
     public function __construct(
-        TranslatorInterface $translator,
-        RouterInterface $router,
-        IntlService $intlService,
-        array $emailParams,
-        array $baseURLs,
+        protected TranslatorInterface $translator,
+        protected RouterInterface $router,
+        private readonly IntlService $intlService,
+        /**
+         * @var array<string> $emailParams
+         */
+        private readonly array $emailParams,
+        private readonly array $baseURLs,
     ) {
-        $this->translator = $translator;
-        $this->router = $router;
-        $this->emailParams = $emailParams;
-        $this->baseURLs = $baseURLs;
-        $this->intlService = $intlService;
     }
 
     /**
-     * @param string $area      deputy|admin
      * @param string $routeName must be in YML config under email.routes
      *
      * @return string calculated route
+     * @throws \Exception
      */
-    private function generateAbsoluteLink(string $area, string $routeName, array $params = [])
+    private function generateAbsoluteLink(Area $area, string $routeName, array $params = []): string
     {
-        switch ($area) {
-            case self::AREA_DEPUTY:
-                return $this->baseURLs['front'].$this->router->generate($routeName, $params);
-            case self::AREA_ADMIN:
-                return $this->baseURLs['admin'].$this->router->generate($routeName, $params);
-            default:
-                throw new \Exception("area $area not found");
-        }
+        return match ($area) {
+            Area::Deputy => $this->baseURLs['front'] . $this->router->generate($routeName, $params),
+            Area::Admin => $this->baseURLs['admin'] . $this->router->generate($routeName, $params),
+        };
     }
 
     private function getContactParameters(User $user): array
@@ -115,12 +68,15 @@ class MailFactory
     }
 
     /**
-     * @return Email
+     * @throws \Exception
      */
-    public function createActivationEmail(User $user)
+    public function createActivationEmail(User $user): NotifyMail
     {
         $area = $this->getUserArea($user);
 
+        /**
+         * @var array<string, string> $parameters
+         */
         $parameters = array_merge($this->getContactParameters($user), [
             'activationLink' => $this->generateAbsoluteLink($area, 'user_activate', [
                 'action' => 'activate',
@@ -128,23 +84,23 @@ class MailFactory
             ]),
         ]);
 
-        $email = (new Email())
-            ->setFromEmailNotifyID(self::NOTIFY_FROM_EMAIL_ID)
-            ->setFromName($this->translate('activation.fromName'))
-            ->setToEmail($user->getEmail())
-            ->setTemplate(self::ACTIVATION_TEMPLATE_ID)
-            ->setParameters($parameters);
-
-        return $email;
+        return new NotifyMail(
+            new Email($user->getEmail()),
+            EmailTemplate::Activation,
+            $parameters
+        );
     }
 
     /**
-     * @return Email
+     * @throws \Exception
      */
-    public function createInvitationEmail(User $user, ?string $deputyName = null)
+    public function createInvitationEmail(User $user, ?string $deputyName = null): NotifyMail
     {
         $area = $this->getUserArea($user);
 
+        /**
+         * @var array<string, string> $parameters
+         */
         $parameters = array_merge($this->getContactParameters($user), [
             'link' => $this->generateAbsoluteLink($area, 'user_activate', [
                 'action' => 'activate',
@@ -156,14 +112,11 @@ class MailFactory
             $parameters['deputyName'] = $deputyName;
         }
 
-        $email = (new Email())
-            ->setFromEmailNotifyID(self::NOTIFY_FROM_EMAIL_ID)
-            ->setFromName($this->translate('activation.fromName'))
-            ->setToEmail($user->getEmail())
-            ->setTemplate($user->isLayDeputy() ? self::INVITATION_LAY_TEMPLATE_ID : self::INVITATION_ORG_TEMPLATE_ID)
-            ->setParameters($parameters);
-
-        return $email;
+        return new NotifyMail(
+            new Email($user->getEmail()),
+            $user->isLayDeputy() ? EmailTemplate::InvitationLay : EmailTemplate::InvitationOrg,
+            $parameters
+        );
     }
 
     /**
@@ -171,29 +124,26 @@ class MailFactory
      * This maps to the translation file.
      *
      * Called from BehatController to allow email-viewer to function
-     *
-     * @return string
      */
-    public static function getRecipientRole(User $user)
+    public static function getRecipientRole(User $user): string
     {
-        switch ($user->getRoleName()) {
-            case User::ROLE_PA_NAMED:
-            case User::ROLE_PA_ADMIN:
-            case User::ROLE_PA_TEAM_MEMBER:
-            case User::ROLE_PROF_NAMED:
-            case User::ROLE_PROF_ADMIN:
-            case User::ROLE_PROF_TEAM_MEMBER:
-                return $user->getRoleName();
-
-            default:
-                return 'default';
-        }
+        return match ($user->getRoleName()) {
+            User::ROLE_PA_NAMED, User::ROLE_PA_ADMIN, User::ROLE_PA_TEAM_MEMBER, User::ROLE_PROF_NAMED, User::ROLE_PROF_ADMIN, User::ROLE_PROF_TEAM_MEMBER => $user->getRoleName(),
+            default => 'default',
+        };
     }
 
-    public function createResetPasswordEmail(User $user): Email
+    /**
+     * @throws \Exception
+     * @deprecated
+     */
+    public function createResetPasswordEmailOld(User $user): NotifyMail
     {
         $area = $this->getUserArea($user);
 
+        /**
+         * @var array<string, string> $notifyParams
+         */
         $notifyParams = array_merge($this->getContactParameters($user), [
             'resetLink' => $this->generateAbsoluteLink($area, 'user_activate', [
                 'action' => 'password-reset',
@@ -202,35 +152,31 @@ class MailFactory
             'recreateLink' => $this->generateAbsoluteLink($area, 'password_forgotten'),
         ]);
 
-        return (new Email())
-            ->setFromEmailNotifyID(self::NOTIFY_FROM_EMAIL_ID)
-            ->setFromName($this->translate('resetPassword.fromName'))
-            ->setToEmail($user->getEmail())
-            ->setTemplate(self::RESET_PASSWORD_TEMPLATE_ID)
-            ->setParameters($notifyParams);
+        return new NotifyMail(
+            new Email($user->getEmail()),
+            EmailTemplate::LegacyResetPassword,
+            $notifyParams
+        );
     }
 
     /**
      * Get user area depending on the role.
-     *
-     * @return string
      */
-    private function getUserArea(User $user)
+    private function getUserArea(User $user): Area
     {
-        return $user->isDeputy() ? self::AREA_DEPUTY : self::AREA_ADMIN;
+        return $user->isDeputy() ? Area::Deputy : Area::Admin;
     }
 
-    public function createUpdateClientDetailsEmail(Client $client): Email
+    /**
+     * @throws ValidationException
+     */
+    public function createUpdateClientDetailsEmail(Client $client): NotifyMail
     {
-        $email = (new Email())
-          ->setFromEmailNotifyID(self::NOTIFY_FROM_EMAIL_ID)
-          ->setFromName($this->translator->trans('client.fromName', [], 'email'))
-          ->setSubject($this->translator->trans('client.subject', [], 'email'))
-          ->setToEmail($this->emailParams['update_send_to_address'])
-          ->setTemplate(self::CLIENT_DETAILS_CHANGE_TEMPLATE_ID);
-
         $countryName = $this->intlService->getCountryNameByCountryCode($client->getCountry());
 
+        /**
+         * @var array<string, string> $notifyParams
+         */
         $notifyParams = [
             'caseNumber' => $client->getCaseNumber(),
             'fullName' => $client->getFullName(),
@@ -242,77 +188,71 @@ class MailFactory
             'phone' => $client->getPhone(),
         ];
 
-        $email->setParameters($notifyParams);
-
-        return $email;
+        return new NotifyMail(
+            new Email($this->getDestinationEmailAddress($client)),
+            EmailTemplate::ClientDetailsChange,
+            $notifyParams
+        );
     }
 
-    public function createUpdateDeputyDetailsEmail(User $deputy): Email
+    public function createUpdateDeputyDetailsEmail(User $deputy): NotifyMail
     {
-        $email = (new Email())
-            ->setFromEmailNotifyID(self::NOTIFY_FROM_EMAIL_ID)
-            ->setFromName($this->translator->trans('client.fromName', [], 'email'))
-            ->setSubject($this->translator->trans('client.subject', [], 'email'))
-            ->setToEmail($this->emailParams['update_send_to_address'])
-            ->setTemplate(self::DEPUTY_DETAILS_CHANGE_TEMPLATE_ID);
+        $countryName = $this->intlService->getCountryNameByCountryCode($deputy->getAddressCountry());
 
-        $countryName =
-            $this->intlService->getCountryNameByCountryCode($deputy->getAddressCountry());
-
+        /**
+         * @var array<string, string> $notifyParams
+         */
         $notifyParams = [
             'caseNumber' => $deputy->getFirstClient()->getCaseNumber(),
             'fullName' => $deputy->getFullName(),
             'address' => $deputy->getAddress1(),
-            'address2' => null !== $deputy->getAddress2() ? $deputy->getAddress2() : 'Not provided',
-            'address3' => null !== $deputy->getAddress3() ? $deputy->getAddress3() : 'Not provided',
+            'address2' => $deputy->getAddress2() !== null ? $deputy->getAddress2() : 'Not provided',
+            'address3' => $deputy->getAddress3() !== null ? $deputy->getAddress3() : 'Not provided',
             'postcode' => $deputy->getAddressPostcode(),
             'countryName' => $countryName,
             'phone' => $deputy->getPhoneMain(),
-            'altPhoneNumber' => null !== $deputy->getPhoneAlternative() ? $deputy->getPhoneAlternative() : 'Not provided',
+            'altPhoneNumber' => $deputy->getPhoneAlternative() !== null ? $deputy->getPhoneAlternative() : 'Not provided',
             'email' => $deputy->getEmail(),
         ];
 
-        $email->setParameters($notifyParams);
-
-        return $email;
+        return new NotifyMail(
+            new Email($this->emailParams[MailerEmailAddress::UPDATE_ADDRESS_PFA_LAY->value]),
+            EmailTemplate::DeputyDetailsChange,
+            $notifyParams
+        );
     }
 
     /**
-     * @return Email
-     *
      * @throws \Exception
      */
-    public function createReportSubmissionConfirmationEmail(User $user, EntityDir\ReportInterface $submittedReport, Report $newReport)
+    public function createReportSubmissionConfirmationEmail(User $user, Report $submittedReport, Report $newReport): NotifyMail
     {
-        /** @var Email $email */
-        $email = (new Email())
-            ->setFromEmailNotifyID(self::NOTIFY_FROM_EMAIL_ID)
-            ->setFromName($this->translator->trans('reportSubmissionConfirmation.fromName', [], 'email'))
-            ->setToEmail($user->getEmail())
-            ->setTemplate(self::REPORT_SUBMITTED_CONFIRMATION_TEMPLATE_ID);
-
         /** @var \DateTime $dateSubmittableFrom */
         $dateSubmittableFrom = clone $newReport->getEndDate();
         $dateSubmittableFrom->add(new \DateInterval('P1D'));
 
-        /** @var array $notifyParams */
+        /**
+         * @var array<string, string> $notifyParams
+         */
         $notifyParams = [
             'clientFullname' => $submittedReport->getClient()->getFullname(),
             'deputyFullname' => $user->getFullName(),
-            'orgIntro' => 'default' == self::getRecipientRole($user) ? '' : $this->buildOrgIntroText($submittedReport->getClient()),
-            'startDate' => $submittedReport->getStartDate()->format(self::DATE_FORMAT),
+            'orgIntro' => self::getRecipientRole($user) == 'default' ? '' : $this->buildOrgIntroText($submittedReport->getClient()),
+            'startDate' => $submittedReport->getStartDate()?->format(self::DATE_FORMAT),
             'endDate' => $submittedReport->getEndDate()->format(self::DATE_FORMAT),
-            'homepageURL' => $this->generateAbsoluteLink(self::AREA_DEPUTY, 'homepage'),
-            'newStartDate' => $newReport->getStartDate()->format(self::DATE_FORMAT),
-            'newEndDate' => $newReport->getEndDate()->format(self::DATE_FORMAT),
+            'homepageURL' => $this->generateAbsoluteLink(Area::Deputy, 'homepage'),
+            'newStartDate' => $newReport->getStartDate()?->format(self::DATE_FORMAT),
+            'newEndDate' => $newReport->getEndDate()?->format(self::DATE_FORMAT),
             'EndDatePlus1' => $dateSubmittableFrom->format(self::DATE_FORMAT),
-            'PFA' => '104' === substr($submittedReport->getType(), 0, 3) ? 'no' : 'yes',
+            'PFA' => str_starts_with($submittedReport->getType(), '104') ? 'no' : 'yes',
             'lay' => $user->isLayDeputy() ? 'yes' : 'no',
         ];
 
-        $email->setParameters($notifyParams);
-
-        return $email;
+        return new NotifyMail(
+            new Email($user->getEmail()),
+            EmailTemplate::ReportSubmittedConfirmation,
+            $notifyParams
+        );
     }
 
     private function buildOrgIntroText(Client $client): string
@@ -324,50 +264,13 @@ class MailFactory
         );
     }
 
-    /**
-     * @return Email
-     *
-     * @throws \Exception
-     */
-    public function createNdrSubmissionConfirmationEmail(User $user, EntityDir\Ndr\Ndr $ndr, Report $report)
+    public function createProcessOrgCSVEmail(string $adminEmail, array $output): NotifyMail
     {
-        /** @var Email $email */
-        $email = (new Email())
-            ->setFromEmailNotifyID(self::NOTIFY_FROM_EMAIL_ID)
-            ->setFromName($this->translator->trans('ndrSubmissionConfirmation.fromName', [], 'email'))
-            ->setToEmail($user->getEmail())
-            ->setTemplate(self::NDR_SUBMITTED_CONFIRMATION_TEMPLATE_ID);
-
-        /** @var \DateTime $dateSubmittableFrom */
-        $dateSubmittableFrom = clone $report->getEndDate();
-        $dateSubmittableFrom->add(new \DateInterval('P1D'));
-
-        /** @var array $notifyParams */
-        $notifyParams = [
-            'clientFullname' => $ndr->getClient()->getFullname(),
-            'deputyFullname' => $user->getFullName(),
-            'homepageURL' => $this->generateAbsoluteLink(self::AREA_DEPUTY, 'homepage'),
-            'startDate' => $report->getStartDate()->format(self::DATE_FORMAT),
-            'endDate' => $report->getEndDate()->format(self::DATE_FORMAT),
-            'EndDatePlus1' => $dateSubmittableFrom->format(self::DATE_FORMAT),
-            'PFA' => 'yes',
-        ];
-
-        $email->setParameters($notifyParams);
-
-        return $email;
-    }
-
-    public function createProcessOrgCSVEmail(string $adminEmail, array $output): Email
-    {
-        $email = (new Email())
-            ->setFromEmailNotifyID(self::NOTIFY_FROM_EMAIL_ID)
-            ->setFromName($this->translator->trans('processOrgCSV.fromName', [], 'email'))
-            ->setToEmail($adminEmail)
-            ->setTemplate(self::PROCESS_ORG_CSV_TEMPLATE_ID);
-
         $isError = $output['errors']['count'] > 0 ? 'yes' : 'no';
 
+        /**
+         * @var array<string, string> $notifyParams
+         */
         $notifyParams = [
             'addedClients' => $output['added']['clients'],
             'addedDeputies' => $output['added']['deputies'],
@@ -381,42 +284,108 @@ class MailFactory
             'isError' => $isError,
         ];
 
-        $email->setParameters($notifyParams);
-
-        return $email;
+        return new NotifyMail(
+            new Email($adminEmail),
+            EmailTemplate::ProcessOrgCsv,
+            $notifyParams
+        );
     }
 
-    public function createProcessLayCSVEmail(string $adminEmail, array $output): Email
+    public function createProcessLayCSVEmail(string $adminEmail, array $output): NotifyMail
     {
-        $email = (new Email())
-            ->setFromEmailNotifyID(self::NOTIFY_FROM_EMAIL_ID)
-            ->setFromName($this->translator->trans('processLayCSV.fromName', [], 'email'))
-            ->setToEmail($adminEmail)
-            ->setTemplate(self::PROCESS_LAY_CSV_TEMPLATE_ID);
-
         $errorCount = count($output['errors']);
         $isError = $errorCount > 0 ? 'yes' : 'no';
 
-        $notifyParams = [
+        /**
+         * @var array<string, string> $parameters
+         */
+        $parameters = [
             'added' => $output['added'],
             'errors' => $errorCount,
             'skipped' => $output['skipped'],
             'isError' => $isError,
         ];
 
-        $email->setParameters($notifyParams);
+        return new NotifyMail(
+            new Email($adminEmail),
+            EmailTemplate::ProcessLayCsv,
+            $parameters
+        );
+    }
 
-        return $email;
+    public function createSetPasswordEmail(AccountResponse $response): NotifyMail
+    {
+        return new NotifyMail(
+            $response->email,
+            EmailTemplate::SetPassword,
+            [
+                ...$this->supportContacts($response->area, $response->deputyType),
+                'tokenLink' => $this->generateAbsoluteLink(
+                    $response->area,
+                    'account_activate',
+                    [
+                        'token' => "{$response->token}",
+                        'key' => "{$response->validationKey}"
+                    ]
+                ),
+                'recreateLink' => $this->generateAbsoluteLink($response->area, 'account_request'),
+            ],
+        );
+    }
+
+    public function createResetPasswordEmail(AccountResponse $response): NotifyMail
+    {
+        return new NotifyMail(
+            $response->email,
+            EmailTemplate::ResetPassword,
+            [
+                ...$this->supportContacts($response->area, $response->deputyType),
+                'tokenLink' => $this->generateAbsoluteLink(
+                    $response->area,
+                    'account_reset',
+                    [
+                        'token' => "{$response->token}",
+                        'key' => "{$response->validationKey}",
+                    ],
+                ),
+                'recreateLink' => $this->generateAbsoluteLink($response->area, 'account_forgotten'),
+            ],
+        );
     }
 
     /**
-     * @param string $key
-     * @param array  $params
-     *
-     * @return string
+     * @return array<string, string>
      */
-    private function translate($key, $params = [])
+    private function supportContacts(Area $area, DeputyType $deputyType): array
     {
-        return $this->translator->trans($key, $params, 'email');
+        return [
+            'supportEmail' => $this->translator->trans(match ($area) {
+                Area::Deputy => match ($deputyType) {
+                    DeputyType::LAY => 'layDeputySupportEmail',
+                    DeputyType::PA => 'paSupportEmail',
+                    DeputyType::PRO => 'profSupportEmail',
+                },
+                Area::Admin => 'generalSupportEmail',
+            }, [], 'common'),
+            'supportPhone' => $this->translator->trans('helpline', [], 'common'),
+        ];
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function getDestinationEmailAddress(Client $client): string
+    {
+        $emailAddressKey = MailerEmailAddress::UPDATE_ADDRESS_PFA_LAY;
+        if ($client->hasHwCourtOrder()) {
+            $emailAddressKey = MailerEmailAddress::UPDATE_ADDRESS_HW;
+        } elseif ($client->hasProDeputy()) {
+            $emailAddressKey = MailerEmailAddress::UPDATE_ADDRESS_PFA_PRO;
+        } elseif ($client->hasPaDeputy()) {
+            $emailAddressKey = MailerEmailAddress::UPDATE_ADDRESS_PFA_PA;
+        }
+
+        $validatingArray = new ValidatingArray($this->emailParams);
+        return $validatingArray->getStringOrThrow($emailAddressKey->value);
     }
 }

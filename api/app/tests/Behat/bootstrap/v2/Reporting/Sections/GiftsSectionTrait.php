@@ -2,64 +2,59 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Reporting\Sections;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Reporting\Sections;
+
+use Behat\Step\Then;
+use Behat\Step\When;
 
 trait GiftsSectionTrait
 {
     private int $giftId = 0;
 
-    /**
-     * @When I view the gifts report section
-     */
-    public function iViewGiftsSection()
+
+    #[When('I view the gifts report section')]
+    public function iViewGiftsSection(): void
     {
         $activeReportId = $this->loggedInUserDetails->getCurrentReportId();
         $reportSectionUrl = sprintf(self::REPORT_SECTION_ENDPOINT, $this->reportUrlPrefix, $activeReportId, 'gifts');
         $this->visitPath($reportSectionUrl);
     }
 
-    /**
-     * @When I view and start the gifts report section
-     */
-    public function iViewAndStartGiftsSection()
+
+    #[When('I view and start the gifts report section')]
+    public function iViewAndStartGiftsSection(): void
     {
         $this->iViewGiftsSection();
         $this->clickLink('Start gifts');
     }
 
-    /**
-     * @When I choose no and save on gifts exist section
-     */
-    public function iChooseNoOnGiftsExistSection()
+    #[When('I choose no and save on gifts exist section')]
+    public function iChooseNoOnGiftsExistSection(): void
     {
         $this->chooseOption('yes_no[giftsExist]', 'no', 'gifts');
         $this->pressButton('Save and continue');
     }
 
-    /**
-     * @When I choose yes and save on gifts exist section
-     */
-    public function iChooseYesOnGiftsExistSection()
+    #[When('I choose yes and save on gifts exist section')]
+    public function iChooseYesOnGiftsExistSection(): void
     {
         $this->chooseOption('yes_no[giftsExist]', 'yes', 'gifts');
         $this->pressButton('Save and continue');
     }
 
-    /**
-     * @When I fill in gift description and amount
-     */
-    public function iFillGiftDescriptionAndAmount()
+    #[When('I fill in gift description and amount')]
+    public function iFillGiftDescriptionAndAmount(bool $addAnother): void
     {
         ++$this->giftId;
 
         $this->fillInField('gifts_single[explanation]', 'random-gift-' . $this->giftId, 'gifts' . $this->giftId);
         $this->fillInFieldTrackTotal('gifts_single[amount]', $this->giftId + 100, 'gifts' . $this->giftId);
+
+        $this->selectOption('gifts_single[addAnother]', $addAnother ? 'yes' : 'no');
     }
 
-    /**
-     * @When I edit first gift description and amount
-     */
-    public function iEditGiftDescriptionAndAmount()
+    #[When('I edit first gift description and amount')]
+    public function iEditGiftDescriptionAndAmount(): void
     {
         $locator = "//td[normalize-space()='random-gift-1']/..";
         $giftRow = $this->getSession()->getPage()->find('xpath', $locator);
@@ -68,27 +63,21 @@ trait GiftsSectionTrait
         $this->editFieldAnswerInSection($giftRow, 'gifts_single[explanation]', $this->faker->sentence(4), 'gifts1', false);
     }
 
-    /**
-     * @When I follow edit link for gifts section
-     */
-    public function iFollowEditLinkForGifts()
+    #[When('I follow edit link for gifts section')]
+    public function iFollowEditLinkForGifts(): void
     {
         $this->iClickBasedOnAttributeTypeAndValue('a', 'id', 'edit-gifts');
     }
 
-    /**
-     * @When I follow the edit link for whether gifts exist
-     */
-    public function iFollowEditExistsLink()
+    #[When('I follow the edit link for whether gifts exist')]
+    public function iFollowEditExistsLink(): void
     {
         $urlRegex = '/report\/.*\/gifts\/exist\?from\=summary$/';
         $this->iClickOnNthElementBasedOnRegex($urlRegex, 0);
     }
 
-    /**
-     * @When I have not given any gifts
-     */
-    public function iHaveNotGivenAnyGifts()
+    #[When('I have not given any gifts')]
+    public function iHaveNotGivenAnyGifts(): void
     {
         $this->iAmOnGiftsExistPage();
         $this->iChooseNoOnGiftsExistSection();
@@ -96,31 +85,27 @@ trait GiftsSectionTrait
         $this->iAmOnGiftsSummaryPage();
     }
 
-    /**
-     * @When I have given multiple gifts
-     */
-    public function iHaveGivenMultipleGifts()
+    #[When('I have given multiple gifts')]
+    public function iHaveGivenMultipleGifts(): void
     {
         $this->iAmOnGiftsExistPage();
         $this->iChooseYesOnGiftsExistSection();
 
         // Fill in details for first gift
         $this->iAmOnGiftsAddPage();
-        $this->iFillGiftDescriptionAndAmount();
-        $this->iChooseToSaveAndAddAnother();
+        $this->iFillGiftDescriptionAndAmount(true);
+        $this->iChooseToSaveAndContinue();
 
         // Fill in details for second gift
         $this->iAmOnGiftsAddPage();
-        $this->iFillGiftDescriptionAndAmount();
+        $this->iFillGiftDescriptionAndAmount(false);
         $this->iChooseToSaveAndContinue();
 
         $this->iAmOnGiftsSummaryPage();
     }
 
-    /**
-     * @When I change my mind and declare a gift
-     */
-    public function iChangeMyMindAndDeclareGift()
+    #[When('I change my mind and declare a gift')]
+    public function iChangeMyMindAndDeclareGift(): void
     {
         $this->iViewGiftsSection();
         $this->iAmOnGiftsSummaryPage();
@@ -131,21 +116,19 @@ trait GiftsSectionTrait
         $this->iChooseYesOnGiftsExistSection();
         $this->iAmOnGiftsAddPage();
 
-        $this->iFillGiftDescriptionAndAmount();
+        $this->iFillGiftDescriptionAndAmount(false);
         $this->iChooseToSaveAndContinue();
         $this->iAmOnGiftsSummaryPage();
     }
 
-    /**
-     * @When I edit an existing gift
-     */
-    public function iEditAnExistingGift()
+    #[When('I edit an existing gift')]
+    public function iEditAnExistingGift(): void
     {
         // add a gift
         $this->iViewGiftsSection();
         $this->iFollowEditExistsLink();
         $this->iChooseYesOnGiftsExistSection();
-        $this->iFillGiftDescriptionAndAmount();
+        $this->iFillGiftDescriptionAndAmount(false);
         $this->iChooseToSaveAndContinue();
 
         // edit the gift
@@ -155,30 +138,24 @@ trait GiftsSectionTrait
         $this->iEditGiftDescriptionAndAmount();
     }
 
-    /**
-     * @When I remove the second gift
-     */
-    public function iRemoveTheSecondGift()
+    #[When('I remove the second gift')]
+    public function iRemoveTheSecondGift(): void
     {
         $this->removeAnswerFromSection('gifts_single[amount]', 'gifts2', true, 'Yes, remove gift');
 
         $this->iAmOnGiftsSummaryPage();
     }
 
-    /**
-     * @When I remove the first gift
-     */
-    public function iRemoveTheFirstGift()
+    #[When('I remove the first gift')]
+    public function iRemoveTheFirstGift(): void
     {
         $this->removeAnswerFromSection('gifts_single[amount]', 'gifts1', true, 'Yes, remove gift');
 
         $this->iAmOnGiftsStartPage();
     }
 
-    /**
-     * @Then I should see the expected gifts report section responses
-     */
-    public function iSeeExpectedGiftsSectionResponses()
+    #[Then('I should see the expected gifts report section responses')]
+    public function iSeeExpectedGiftsSectionResponses(): void
     {
         $this->expectedResultsDisplayedSimplified(null, false, true, false);
     }

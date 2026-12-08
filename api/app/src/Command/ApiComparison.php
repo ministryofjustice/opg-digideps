@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Command;
+namespace OPG\Digideps\Backend\Command;
 
-use App\Entity\User;
-use App\Service\ResponseComparison\ResponseComparer;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Service\ResponseComparison\ResponseComparer;
 use Doctrine\ORM\EntityManagerInterface;
 use GuzzleHttp\ClientInterface;
 use Predis\Client;
@@ -73,7 +73,6 @@ class ApiComparison extends Command
             $result = $conn->executeQuery($sqlStatement);
             $arrayAssociative = $result->fetchAllAssociative();
 
-            assert(is_array($arrayAssociative), 'Expected an array from fetchAllAssociative()');
             assert(count($arrayAssociative) > 0, 'Expected at least one row from the SQL query');
 
             foreach ($arrayAssociative as $row) {
@@ -93,7 +92,7 @@ class ApiComparison extends Command
     {
         $user = $this->entityManager->getRepository(User::class)->find($user_id);
 
-        assert(null !== $user, "User with ID {$user_id} not found");
+        assert($user !== null, "User with ID {$user_id} not found");
         assert($user instanceof User, "Expected instance of User for {$user_id}");
 
         try {
@@ -115,7 +114,7 @@ class ApiComparison extends Command
     protected function getUrls(string $baseUrl, string $legacyRoute, string $newRoute, array $ids): array
     {
         assert(
-            1 === preg_match('#^https?://#', $baseUrl),
+            preg_match('#^https?://#', $baseUrl) === 1,
             sprintf('Base URL "%s" must start with http:// or https://', $baseUrl)
         );
 
@@ -152,7 +151,7 @@ class ApiComparison extends Command
             )
         );
 
-        $result = preg_replace_callback('/\{[^}]+\}/', function () use (&$ids) {
+        $result = preg_replace_callback('/\{[^}]+\}/', function () use (&$ids): string {
             return (string) array_shift($ids);
         }, $route);
 
@@ -164,7 +163,7 @@ class ApiComparison extends Command
     private function extractNonUserIds(array $row): array
     {
         try {
-            $extracted_ids = array_values(array_filter($row, fn ($key) => 'user_id' !== $key, ARRAY_FILTER_USE_KEY));
+            $extracted_ids = array_values(array_filter($row, fn ($key): bool => $key !== 'user_id', ARRAY_FILTER_USE_KEY));
         } catch (\Throwable $e) {
             throw new \RuntimeException('Error extracting ids from row: ' . $e->getMessage(), 0, $e);
         }
@@ -231,7 +230,7 @@ class ApiComparison extends Command
                     $resultLegacy,
                     $resultNew,
                     $this->baseurl,
-                    fn(string $url) => $this->getApiResponse($authToken, $url)
+                    fn (string $url) => $this->getApiResponse($authToken, $url)
                 );
 
                 if (!$compareResult['matching']) {

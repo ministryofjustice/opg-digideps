@@ -1,47 +1,44 @@
 <?php
 
-namespace App\v2\Assembler;
+namespace OPG\Digideps\Backend\v2\Assembler;
 
-use App\Entity\Client;
-use App\v2\Assembler\Report\ReportAssemblerInterface;
-use App\v2\DTO\ClientDto;
-use App\v2\DTO\DtoPropertySetterTrait;
-use App\v2\DTO\OrganisationDto;
-use App\v2\DTO\UserDto;
-use App\v2\Registration\DTO\LayDeputyshipDto;
-use App\v2\Registration\DTO\OrgDeputyshipDto;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Organisation;
+use OPG\Digideps\Backend\v2\Assembler\Report\ReportSummaryAssembler;
+use OPG\Digideps\Backend\v2\DTO\ClientDto;
+use OPG\Digideps\Backend\v2\DTO\DtoPropertySetterTrait;
+use OPG\Digideps\Backend\v2\DTO\OrganisationDto;
+use OPG\Digideps\Backend\v2\DTO\UserDto;
+use OPG\Digideps\Backend\v2\Registration\DTO\LayDeputyshipDto;
+use OPG\Digideps\Backend\v2\Registration\DTO\OrgDeputyshipDto;
 
 class ClientAssembler
 {
     use DtoPropertySetterTrait;
 
-    /**
-     * ClientAssembler constructor.
-     */
     public function __construct(
-        private readonly ReportAssemblerInterface $reportDtoAssembler,
-        private readonly NdrAssembler $ndrDtoAssembler,
+        private readonly ReportSummaryAssembler $reportDtoAssembler,
         private readonly DeputyAssembler $deputyAssembler
     ) {
     }
 
-    /**
-     * @return ClientDto
-     */
-    public function assembleFromArray(array $data, ?OrganisationDto $orgDto = null)
-    {
+    public function assembleFromArray(
+        array $data,
+        Organisation|OrganisationDto|array|null $orgDto = null,
+    ): ClientDto {
         $dto = new ClientDto();
 
-        $exclude = ['ndr', 'reports', 'deputy'];
-        $this->setPropertiesFromData($dto, $data, $exclude);
-
-        if (isset($data['ndr']) && is_array($data['ndr'])) {
-            $dto->setNdr($this->assembleClientNdr($data['ndr']));
-        }
+        // exclude reports and deputies as these will be assembled separately
+        $this->setPropertiesFromData($dto, $data, ['reports', 'deputy']);
 
         if (isset($data['reports']) && is_array($data['reports'])) {
-            $dto->setReports($this->assembleClientReports($data['reports']));
-            $dto->setReportCount(count($data['reports']));
+            $dtos = [];
+            /** @var array $report */
+            foreach ($data['reports'] as $report) {
+                $dtos[] = $this->reportDtoAssembler->assembleFromArray($report);
+            }
+            $dto->setReports($dtos);
+            $dto->setReportCount(count($dtos));
         }
 
         if (isset($data['organisation']) && is_array($data['organisation'])) {
@@ -49,7 +46,7 @@ class ClientAssembler
         }
 
         if (isset($data['deputy']) && is_array($data['deputy'])) {
-            $dto->setDeputy($this->assembleClientDeputy($data['deputy']));
+            $dto->setDeputy($this->deputyAssembler->assembleFromArray($data['deputy']));
         }
 
         if (isset($data['users']) && is_array($data['users'])) {
@@ -59,10 +56,7 @@ class ClientAssembler
         return $dto;
     }
 
-    /**
-     * @return ClientDto
-     */
-    public function assembleFromEntity(Client $client)
+    public function assembleFromEntity(Client $client): ClientDto
     {
         $dto = new ClientDto();
 
@@ -75,33 +69,9 @@ class ClientAssembler
         return $dto;
     }
 
-    /**
-     * @return array
-     */
-    private function assembleClientReports(array $reports)
+    public function assembleFromOrgDeputyshipDto(OrgDeputyshipDto $dto): Client
     {
-        $dtos = [];
-
-        foreach ($reports as $report) {
-            $dtos[] = $this->reportDtoAssembler->assembleFromArray($report);
-        }
-
-        return $dtos;
-    }
-
-    private function assembleClientNdr(array $ndr)
-    {
-        return $this->ndrDtoAssembler->assembleFromArray($ndr);
-    }
-
-    private function assembleClientDeputy(array $deputy)
-    {
-        return $this->deputyAssembler->assembleFromArray($deputy);
-    }
-
-    public function assembleFromOrgDeputyshipDto(OrgDeputyshipDto $dto)
-    {
-        $client = (new Client())
+        $client = new Client()
             ->setCaseNumber($dto->getCaseNumber())
             ->setFirstname($dto->getClientFirstname())
             ->setLastname($dto->getClientLastname())
@@ -120,10 +90,10 @@ class ClientAssembler
 
         return $client;
     }
-    
-    public function assembleFromLayDeputyshipDto(LayDeputyshipDto $dto)
+
+    public function assembleFromLayDeputyshipDto(LayDeputyshipDto $dto): Client
     {
-        $client = (new Client())
+        $client = new Client()
             ->setCaseNumber($dto->getCaseNumber())
             ->setFirstname($dto->getClientFirstname() ?: null)
             ->setLastname($dto->getClientSurname())
@@ -133,7 +103,7 @@ class ClientAssembler
             ->setAddress4($dto->getClientAddress4() ?: null)
             ->setAddress5($dto->getClientAddress5() ?: null)
             ->setPostcode($dto->getClientPostcode() ?: null)
-            ->setCourtDate($dto->getOrderDate() ?: null);
+            ->setCourtDate($dto->getOrderDate());
 
         if (!empty($dto->getClientPostCode())) {
             $client->setPostcode($dto->getClientPostCode());
@@ -143,7 +113,10 @@ class ClientAssembler
         return $client;
     }
 
-    private function assembleClientDeputies(array $deputies)
+    /**
+     * @return array<UserDto>
+     */
+    private function assembleClientDeputies(array $deputies): array
     {
         $dtos = [];
 

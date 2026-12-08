@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Service\DataImporter;
+namespace OPG\Digideps\Backend\Service\DataImporter;
 
 use League\Csv\Exception;
 use League\Csv\Reader;
@@ -14,7 +14,7 @@ class CsvToArray
     ) {
     }
 
-    private function keepExpectedAndOptionalColumns(array $record)
+    private function keepExpectedAndOptionalColumns(array $record): array
     {
         $trimmedRecord = [];
 
@@ -34,8 +34,21 @@ class CsvToArray
      */
     public function create(string $filename): array
     {
+        return iterator_to_array($this->createAsIterator($filename));
+    }
+
+    /**
+     * See the create method for further documentation.
+     *
+     * @return \Iterator<int, array>
+     */
+    public function createAsIterator(string $filename): \Iterator
+    {
         try {
-            $reader = Reader::createFromPath($filename);
+            /**
+             * @var Reader<array> $reader
+             */
+            $reader = Reader::from($filename);
             $reader->setHeaderOffset(0);
         } catch (UnavailableStream) {
             throw new \RuntimeException("file {$filename} not found");
@@ -52,7 +65,9 @@ class CsvToArray
             throw new \RuntimeException('Malformed row within file or invalid CSV');
         }
 
-        // only keep expected and optional columns
-        return array_map([$this, 'keepExpectedAndOptionalColumns'], iterator_to_array($records));
+        foreach ($records as $record) {
+            // only keep expected and optional columns
+            yield $this->keepExpectedAndOptionalColumns($record);
+        }
     }
 }

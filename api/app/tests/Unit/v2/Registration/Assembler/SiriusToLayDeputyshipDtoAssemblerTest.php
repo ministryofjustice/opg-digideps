@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\v2\Registration\Assembler;
+namespace Tests\OPG\Digideps\Backend\Unit\v2\Registration\Assembler;
 
+use OPG\Digideps\Backend\v2\Registration\Assembler\SiriusToLayDeputyshipDtoAssembler;
+use OPG\Digideps\Backend\v2\Registration\DTO\LayDeputyshipDto;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use InvalidArgumentException;
-use App\v2\Registration\Assembler\SiriusToLayDeputyshipDtoAssembler;
-use App\v2\Registration\DTO\LayDeputyshipDto;
 use PHPUnit\Framework\TestCase;
 
 final class SiriusToLayDeputyshipDtoAssemblerTest extends TestCase
@@ -22,30 +21,34 @@ final class SiriusToLayDeputyshipDtoAssemblerTest extends TestCase
 
     #[DataProvider('getMissingDataVariations')]
     #[Test]
-    public function assembleFromArrayThrowsExceptionIfGivenIncompleteData(string $itemToRemove): void
+    public function assembleFromArrayThrowsExceptionIfGivenIncompleteData(string $itemToRemove, string $errorType): void
     {
         $input = $this->getInput();
         unset($input[$itemToRemove]);
 
-        $this->expectException(InvalidArgumentException::class);
+        /** @var class-string<\Throwable> $errorType */
+        $this->expectException($errorType);
 
         $this->sut->assembleFromArray($input);
     }
 
+    /**
+     * @return array{string, class-string<\Throwable>}[]
+     */
     public static function getMissingDataVariations(): array
     {
         return [
-            ['Case'],
-            ['ClientSurname'],
-            ['DeputyUid'],
-            ['DeputyFirstname'],
-            ['DeputySurname'],
-            ['DeputyPostcode'],
-            ['ReportType'],
-            ['MadeDate'],
-            ['OrderType'],
-            ['CoDeputy'],
-            ['Hybrid'],
+            ['Case', \TypeError::class],
+            ['ClientSurname', \InvalidArgumentException::class],
+            ['DeputyUid', \TypeError::class],
+            ['DeputyFirstname', \TypeError::class],
+            ['DeputySurname', \TypeError::class],
+            ['DeputyPostcode', \TypeError::class],
+            ['ReportType', \InvalidArgumentException::class],
+            ['MadeDate', \InvalidArgumentException::class],
+            ['OrderType', \InvalidArgumentException::class],
+            ['CoDeputy', \InvalidArgumentException::class],
+            ['Hybrid', \InvalidArgumentException::class],
         ];
     }
 
@@ -55,7 +58,7 @@ final class SiriusToLayDeputyshipDtoAssemblerTest extends TestCase
         $input = $this->getInput();
         $input['ReportType'] = 'invalidReportType';
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->sut->assembleFromArray($input);
     }
 
@@ -89,7 +92,6 @@ final class SiriusToLayDeputyshipDtoAssemblerTest extends TestCase
         $this->assertEquals('depaddress5', $result->getDeputyAddress5());
         $this->assertEquals($reportType, $result->getTypeOfReport());
         $this->assertEquals('pfa', $result->getOrderType());
-        $this->assertEquals(false, $result->isNdrEnabled());
         $this->assertEquals('2011-06-14', $result->getOrderDate()->format('Y-m-d'));
         $this->assertEquals(true, $result->getIsCoDeputy());
     }

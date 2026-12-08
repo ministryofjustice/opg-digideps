@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Admin;
+namespace OPG\Digideps\Frontend\Controller\Admin;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\Form\Admin\Fixture\LayCourtOrderFixtureType;
-use App\Form\Admin\Fixture\OrgCourtOrderFixtureType;
-use App\Form\Admin\Fixture\PreRegistrationFixtureType;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\Internal\UserApi;
-use App\Service\Client\RestClient;
-use App\TestHelpers\ClientHelpers;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Form\Admin\Fixture\LayCourtOrderFixtureType;
+use OPG\Digideps\Frontend\Form\Admin\Fixture\OrgCourtOrderFixtureType;
+use OPG\Digideps\Frontend\Form\Admin\Fixture\PreRegistrationFixtureType;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\Internal\UserApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\TestHelpers\ClientHelpers;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\FormInterface;
@@ -88,7 +88,7 @@ class FixtureController extends AbstractController
             $deputiesData = $this->restClient->get('/user/get-all', 'array', [], $query);
             $sanitizedDeputyData = $this->removeNullValues($deputiesData);
 
-            $deputies = $this->serializer->deserialize(json_encode($sanitizedDeputyData), 'App\Entity\User[]', 'json');
+            $deputies = $this->serializer->deserialize(json_encode($sanitizedDeputyData), 'OPG\Digideps\Frontend\Entity\User[]', 'json');
             $caseNumber = $response['multiClientCaseNumbers'] ?? [$formAndRequestData['caseNumber']];
 
             $deputyEmails = [];
@@ -150,26 +150,70 @@ class FixtureController extends AbstractController
             $formAndRequestData = $this->retrieveFormData($form, $request);
             $submittedFormData = $formAndRequestData['submitted'];
 
-            $response = $this->restClient->post('v2/fixture/court-order', json_encode([
-                'deputyType' => $submittedFormData['deputyType'],
-                'deputyEmail' => $formAndRequestData['deputyEmail'],
-                'caseNumber' => $formAndRequestData['caseNumber'],
-                'reportType' => $submittedFormData['reportType'],
-                'reportStatus' => $submittedFormData['reportStatus'],
-                'courtDate' => $formAndRequestData['courtDate']->format('Y-m-d'),
-                'activated' => $submittedFormData['activated'],
-                'orgSizeClients' => $submittedFormData['orgSizeClients'],
-                'orgSizeUsers' => $submittedFormData['orgSizeUsers'],
-                'deputyUid' => $formAndRequestData['deputyUid'],
-            ]));
+            // Do not move this loop to below the other loop as there is a dependency on the court order being created before creating additional clients
+            $batchSize = 25;
+            /** @var int $remainingUsersToCreate */
+            $remainingUsersToCreate = $submittedFormData['orgSizeUsers'];
+            $response = [];
+            while ($remainingUsersToCreate > 0) {
+                /** @var array $response */
+                $response = $this->restClient->post(
+                    'v2/fixture/court-order',
+                    json_encode([
+                        'deputyType' => $submittedFormData['deputyType'],
+                        'deputyEmail' => $formAndRequestData['deputyEmail'],
+                        'caseNumber' => $formAndRequestData['caseNumber'],
+                        'reportType' => $submittedFormData['reportType'],
+                        'reportStatus' => $submittedFormData['reportStatus'],
+                        'courtDate' => $formAndRequestData['courtDate']->format('Y-m-d'),
+                        'activated' => $submittedFormData['activated'],
+                        'orgSizeUsers' => min($remainingUsersToCreate, $batchSize),
+                        'deputyUid' => $formAndRequestData['deputyUid'],
+                    ]),
+                    options: ['timeout' => 1000]
+                );
 
-            $query = ['query' => ['filter_by_ids' => implode(',', $response['deputyIds'])]];
-            $deputiesData = $this->restClient->get('/user/get-all', 'array', [], $query);
-            $sanitizedDeputyData = $this->removeNullValues($deputiesData);
+                $remainingUsersToCreate -= $batchSize;
+            }
 
-            $deputies = $this->serializer->deserialize(json_encode($sanitizedDeputyData), 'App\Entity\User[]', 'json');
+            if ($submittedFormData['orgSizeClients'] > 1) {
+                $batchSize = 100;
+                /** @var int $orgSizeClients */
+                $orgSizeClients = $submittedFormData['orgSizeClients'];
+                $remainingAdditionalClientsToCreate = $orgSizeClients - 1; // minus 1 to account for client created with court order
+                while ($remainingAdditionalClientsToCreate > 0) {
+                    $this->restClient->post(
+                        'v2/fixture/create-additional-clients',
+                        json_encode([
+                            'deputyType' => $submittedFormData['deputyType'],
+                            'deputyEmail' => $formAndRequestData['deputyEmail'],
+                            'reportType' => $submittedFormData['reportType'],
+                            'reportStatus' => $submittedFormData['reportStatus'],
+                            'orgSizeClients' => min($remainingAdditionalClientsToCreate, $batchSize),
+                        ]),
+                        options: ['timeout' => 1000]
+                    );
 
-            $this->addFlash('courtOrderFixture', ['deputies' => array_reverse($deputies), 'caseNumber' => [$formAndRequestData['caseNumber']]]);
+                    $remainingAdditionalClientsToCreate -= $batchSize;
+                }
+            }
+
+            if (array_key_exists('deputyIds', $response)) {
+                $query = ['query' => ['filter_by_ids' => implode(',', $response['deputyIds'])]];
+                $deputiesData = $this->restClient->get('/user/get-all', 'array', [], $query);
+                $sanitizedDeputyData = $this->removeNullValues($deputiesData);
+
+                $deputies = $this->serializer->deserialize(
+                    json_encode($sanitizedDeputyData),
+                    'OPG\Digideps\Frontend\Entity\User[]',
+                    'json'
+                );
+
+                $this->addFlash(
+                    'courtOrderFixture',
+                    ['deputies' => array_reverse($deputies), 'caseNumber' => [$formAndRequestData['caseNumber']]]
+                );
+            }
         }
 
         return ['form' => $form->createView()];
@@ -225,7 +269,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/complete-sections/{reportType}/{reportId}', name: 'fixtures_complete_report_sections', requirements: ['id' => '\d+'], methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function completeReportSectionsAction(Request $request, string $reportType, int $reportId): JsonResponse
     {
         if (!$this->fixturesEnabled) {
@@ -242,7 +286,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/createAdmin', name: 'fixtures_create_admin', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_ADMIN')"))]
     public function createAdmin(Request $request): Response
     {
         if (!$this->fixturesEnabled) {
@@ -263,7 +307,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/getUserIDByEmail/{email}', name: 'fixtures_get_user_id_by_email', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_ADMIN')"))]
     public function getUserIDByEmail(string $email): Response
     {
         if (!$this->fixturesEnabled) {
@@ -283,7 +327,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/createUser', name: 'fixtures_create_user', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN', 'ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function createUser(Request $request): Response
     {
         if (!$this->fixturesEnabled) {
@@ -293,7 +337,6 @@ class FixtureController extends AbstractController
         $this
             ->restClient
             ->post('v2/fixture/createUser', json_encode([
-                'ndr' => $request->query->get('ndr'),
                 'deputyType' => $request->query->get('deputyType'),
                 'deputyEmail' => $request->query->get('email'),
                 'firstName' => $request->query->get('firstName'),
@@ -326,7 +369,7 @@ class FixtureController extends AbstractController
      * @throws \Throwable
      */
     #[Route(path: '/createClientAttachDeputy', name: 'fixtures_create_client_attach_deputy', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN', 'ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function createClientAndAttachToDeputy(Request $request): Response
     {
         if (!$this->fixturesEnabled) {
@@ -359,7 +402,7 @@ class FixtureController extends AbstractController
      * @throws \Throwable
      */
     #[Route(path: '/createClientAttachOrgs', name: 'fixtures_create_client_attach_org', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN', 'ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function createClientAndAttachToOrg(Request $request): Response
     {
         if (!$this->fixturesEnabled) {
@@ -390,7 +433,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/user-registration-token', name: 'fixtures_get_user_registration_token', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN', 'ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function getUserRegistrationToken(Request $request): Response
     {
         if (!$this->fixturesEnabled) {

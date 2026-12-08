@@ -1,15 +1,13 @@
 <?php
 
-namespace App\Tests\Behat\CourtOrderManagement;
-
-use Exception;
+namespace Tests\OPG\Digideps\Backend\Behat\CourtOrderManagement;
 
 trait CourtOrderManagementTrait
 {
     /**
      * @When a super admin discharges the deputy from :caseNumber
      */
-    public function aSuperAdminDischargesDeputyFromClient($caseNumber)
+    public function aSuperAdminDischargesDeputyFromClient($caseNumber): void
     {
         $this->iAmLoggedInToAdminAsWithPassword('super-admin@publicguardian.gov.uk', 'DigidepsPass1234');
         $this->visitAdminPath("/admin/client/case-number/$caseNumber/details");
@@ -22,7 +20,7 @@ trait CourtOrderManagementTrait
     /**
      * @Then a court order should exist between :deputy and :caseNumber
      */
-    public function aCourtOrderShouldExistBetweenAnd($deputy, $caseNumber)
+    public function aCourtOrderShouldExistBetweenAnd($deputy, $caseNumber): void
     {
         $result = null;
 
@@ -38,7 +36,7 @@ AND co.case_number = '$caseNumber'
 
         // The actual COUNT is found at 3rd element in $result.
         if ($result[2] < 1) {
-            throw new Exception('Expected court order to exist but it does not');
+            throw new \Exception('Expected court order to exist but it does not');
         }
     }
 }

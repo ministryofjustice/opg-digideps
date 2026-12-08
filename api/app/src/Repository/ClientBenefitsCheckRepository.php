@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\Report\ClientBenefitsCheck;
+use OPG\Digideps\Backend\Entity\Report\ClientBenefitsCheck;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -15,9 +15,9 @@ class ClientBenefitsCheckRepository extends ServiceEntityRepository
         parent::__construct($registry, ClientBenefitsCheck::class);
     }
 
-    public function persistAndFlush(ClientBenefitsCheck $clientBenefitsCheck)
+    public function persistAndFlush(ClientBenefitsCheck $clientBenefitsCheck): void
     {
-        $this->_em->persist($clientBenefitsCheck);
-        $this->_em->flush();
+        $this->getEntityManager()->persist($clientBenefitsCheck);
+        $this->getEntityManager()->flush();
     }
 }

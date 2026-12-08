@@ -1,22 +1,46 @@
 <?php
 
-namespace App\v2\Assembler\Report;
+namespace OPG\Digideps\Backend\v2\Assembler\Report;
 
-use App\v2\DTO\DtoPropertySetterTrait;
-use App\v2\DTO\ReportDto;
+use OPG\Digideps\Backend\v2\DTO\DtoPropertySetterTrait;
+use OPG\Digideps\Backend\v2\DTO\ReportDto;
+use OPG\Digideps\Common\CourtOrder\CourtOrderDto;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use OPG\Digideps\Common\Validating\ValidatingArray;
 
-class ReportSummaryAssembler implements ReportAssemblerInterface
+class ReportSummaryAssembler
 {
     use DtoPropertySetterTrait;
 
-    /**
-     * @return ReportDto
-     */
-    public function assembleFromArray(array $data)
+    public function assembleFromArray(array $data): ReportDto
     {
         $dto = new ReportDto();
 
-        $this->setPropertiesFromData($dto, $data);
+        // exclude court orders, as we will process these separately
+        $this->setPropertiesFromData($dto, $data, ['courtOrders']);
+
+        $courtOrders = [];
+
+        /** @var array $courtOrderData */
+        foreach ([$data['pfaCourtOrder'] ?? null, $data['hwCourtOrder'] ?? null] as $courtOrderData) {
+            if ($courtOrderData === null) {
+                continue;
+            }
+
+            $courtOrderDataValidated = new ValidatingArray($courtOrderData);
+
+            $courtOrders[] = new CourtOrderDto(
+                $courtOrderDataValidated->getIntegerOrThrow('id'),
+                $courtOrderDataValidated->getStringOrThrow('courtOrderUid'),
+                CourtOrderType::tryFrom($courtOrderDataValidated->getStringOrThrow('orderType')),
+                CourtOrderReportType::tryFrom($courtOrderDataValidated->getStringOrThrow('orderReportType')),
+                $courtOrderDataValidated->getStringOrThrow('status'),
+                $courtOrderDataValidated->getObjectOrThrow('orderMadeDate', \DateTime::class)
+            );
+        }
+
+        $dto->setCourtOrders($courtOrders);
 
         return $dto;
     }

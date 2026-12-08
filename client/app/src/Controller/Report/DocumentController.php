@@ -2,26 +2,25 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Frontend\Controller\Report;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\Document;
-use App\Entity\Report\Report;
-use App\Entity\Report\Status;
-use App\Entity\User;
-use App\Exception\MimeTypeAndFileExtensionDoNotMatchException;
-use App\Form\Report\DocumentType;
-use App\Form\Report\UploadType;
-use App\Security\DocumentVoter;
-use App\Service\Client\Internal\ClientApi;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\RestClient;
-use App\Service\DocumentService;
-use App\Service\File\S3FileUploader;
-use App\Service\File\Storage\FileUploadFailedException;
-use App\Service\File\Storage\S3Storage;
-use App\Service\File\Verifier\MultiFileFormUploadVerifier;
-use App\Service\StepRedirector;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\Document;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\Status;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Exception\MimeTypeAndFileExtensionDoNotMatchException;
+use OPG\Digideps\Frontend\Form\Report\DocumentType;
+use OPG\Digideps\Frontend\Form\Report\UploadType;
+use OPG\Digideps\Frontend\Service\Client\Internal\ClientApi;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\DocumentService;
+use OPG\Digideps\Frontend\Service\File\S3FileUploader;
+use OPG\Digideps\Frontend\Service\File\Storage\FileUploadFailedException;
+use OPG\Digideps\Frontend\Service\File\Storage\S3Storage;
+use OPG\Digideps\Frontend\Service\File\Verifier\MultiFileFormUploadVerifier;
+use OPG\Digideps\Frontend\Service\StepRedirector;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\Form\FormError;
@@ -60,7 +59,7 @@ class DocumentController extends AbstractController
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
 
-        if (Status::STATE_NOT_STARTED !== $report->getStatus()->getDocumentsState()['state']) {
+        if ($report->getStatus()->getDocumentsState()['state'] !== Status::STATE_NOT_STARTED) {
             $referer = $request->headers->get('referer');
 
             if (is_string($referer) && str_contains($referer, '/step/1')) {
@@ -85,6 +84,7 @@ class DocumentController extends AbstractController
         $step = 1;
         $totalSteps = 3;
 
+        /** @var string $fromPage */
         $fromPage = $request->get('from');
 
         $stepRedirector = $this->stepRedirector
@@ -104,7 +104,7 @@ class DocumentController extends AbstractController
             /* @var Report $data */
             $data = $form->getData();
 
-            if ('no' === $data->getWishToProvideDocumentation()) {
+            if ($data->getWishToProvideDocumentation() === 'no') {
                 if (count($data->getDeputyDocuments()) > 0) {
                     $translatedMessage = $this->translator->trans('summaryPage.setNoAttemptWithDocuments', [], 'report-documents');
 
@@ -114,7 +114,7 @@ class DocumentController extends AbstractController
                 }
             }
 
-            $redirectUrl = 'yes' == $data->getWishToProvideDocumentation()
+            $redirectUrl = $data->getWishToProvideDocumentation() == 'yes'
                 ? $this->generateUrl('report_documents', ['reportId' => $report->getId()])
                 : $this->generateUrl('report_documents_summary', ['reportId' => $report->getId()]);
 
@@ -147,7 +147,7 @@ class DocumentController extends AbstractController
             'action' => $formAction, 'report_submitted' => $report->isSubmitted(),
         ]);
 
-        if ('tooBig' == $request->get('error')) {
+        if ($request->get('error') == 'tooBig') {
             $message = $this->translator->trans('document.file.errors.maxSizeMessage', [], 'validators');
             $form->get('files')->addError(new FormError($message));
         }
@@ -223,7 +223,7 @@ class DocumentController extends AbstractController
         // submit the report to generate the submission entry only
         $this->restClient->put('report/' . $reportId . '/submit-documents', $report, ['submit']);
 
-        if ('true' === $request->get('successUploaded')) {
+        if ($request->get('successUploaded') === 'true') {
             $this->addFlash('fileUploadSuccess', 'Your uploaded files are now attached to this report.');
         }
 
@@ -252,7 +252,7 @@ class DocumentController extends AbstractController
         $formAction = $this->generateUrl('report_documents_reupload', ['reportId' => $reportId]);
         $form = $this->createForm(UploadType::class, null, ['action' => $formAction, 'report_submitted' => $report->isSubmitted()]);
 
-        if ('tooBig' == $request->get('error')) {
+        if ($request->get('error') == 'tooBig') {
             $message = $this->translator->trans('document.file.errors.maxSizeMessage', [], 'validators');
             $form->get('files')->addError(new FormError($message));
         }
@@ -353,7 +353,7 @@ class DocumentController extends AbstractController
             /** @var User $user */
             $user = $this->getUser();
 
-            if ('true' === $successfulUpload) {
+            if ($successfulUpload === 'true') {
                 $nextLink = $this->generateUrl('report_documents_submit_more_redirect', ['reportId' => $report->getId(), 'successUploaded' => $successfulUpload]);
             } else {
                 $nextLink = $this->generateUrl('report_documents_submit_more_redirect', ['reportId' => $report->getId()]);
@@ -374,14 +374,14 @@ class DocumentController extends AbstractController
     public function summaryAction(Request $request, int $reportId): RedirectResponse|array
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        if (Status::STATE_NOT_STARTED == $report->getStatus()->getDocumentsState()['state']) {
+        if ($report->getStatus()->getDocumentsState()['state'] == Status::STATE_NOT_STARTED) {
             return $this->redirectToRoute('documents', ['reportId' => $report->getId()]);
         }
 
         $fromPage = $request->get('from');
 
         return [
-            'comingFromLastStep' => 'skip-step' == $fromPage || 'last-step' == $fromPage,
+            'comingFromLastStep' => $fromPage == 'skip-step' || $fromPage == 'last-step',
             'report' => $report,
             'backLink' => $this->generateUrl('report_documents', ['reportId' => $report->getId()]),
             'status' => $report->getStatus(),
@@ -421,7 +421,6 @@ class DocumentController extends AbstractController
         $document = $this->getDocument($documentId);
 
         $report = $document->getReport();
-        $this->denyAccessUnlessGranted(DocumentVoter::DELETE_DOCUMENT, $document, 'Access denied');
 
         // If document needs to be re-uploaded because it's missing from S3 bucket then delete Document object
         $documentNotInS3 = $request->get('notInS3');
@@ -451,10 +450,10 @@ class DocumentController extends AbstractController
         } else {
             $reportDocumentStatus = $report->getStatus()->getDocumentsState();
 
-            if ('reUploadPage' == $request->get('from')) {
+            if ($request->get('from') == 'reUploadPage') {
                 $returnUrl = $this->generateUrl('report_documents_reupload', ['reportId' => $document->getReportId()]);
             } elseif (array_key_exists('nOfRecords', $reportDocumentStatus) && is_numeric($reportDocumentStatus['nOfRecords']) && $reportDocumentStatus['nOfRecords'] > 1) {
-                $returnUrl = 'summaryPage' == $request->get('from')
+                $returnUrl = $request->get('from') == 'summaryPage'
                     ? $this->generateUrl('report_documents_summary', ['reportId' => $document->getReportId()])
                     : $this->generateUrl('report_documents', ['reportId' => $document->getReportId()]);
             } else {

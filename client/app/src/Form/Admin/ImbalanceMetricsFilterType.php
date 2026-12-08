@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Form\Admin;
+namespace OPG\Digideps\Frontend\Form\Admin;
 
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
@@ -41,7 +41,8 @@ class ImbalanceMetricsFilterType extends AbstractType
                 FormTypes\SubmitType::class
             )
             ->addEventListener(
-                FormEvents::POST_SUBMIT, [$this, 'onPostSubmit']
+                FormEvents::POST_SUBMIT,
+                [$this, 'onPostSubmit']
             );
     }
 

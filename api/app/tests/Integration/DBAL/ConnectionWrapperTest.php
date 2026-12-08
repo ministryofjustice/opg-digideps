@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Tests\Integration\DBAL;
+namespace Tests\OPG\Digideps\Backend\Integration\DBAL;
 
-use Exception;
-use App\DBAL\ConnectionWrapper;
+use OPG\Digideps\Backend\DBAL\ConnectionWrapper;
 use Aws\SecretsManager\SecretsManagerClient;
 use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\DriverManager;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\TestCase;
 
 class ConnectionWrapperTest extends TestCase
@@ -40,6 +40,7 @@ class ConnectionWrapperTest extends TestCase
         $this->assertTrue($this->connection->isConnected());
     }
 
+    #[RequiresOperatingSystemFamily('Linux')]
     public function testChangePasswordAndConnect()
     {
         // Connect to a real (not mocked) DB, Redis and Secret Manager after changing the DB password
@@ -57,7 +58,7 @@ class ConnectionWrapperTest extends TestCase
         $this->assertTrue($this->connection->isConnected());
     }
 
-    private function updateLocalstackSecret(string $secretName, string $newPassword)
+    private function updateLocalstackSecret(string $secretName, string $newPassword): void
     {
         // Use the Secrets Manager client to update the secret value in localstack
         $secretClient = new SecretsManagerClient([
@@ -72,7 +73,7 @@ class ConnectionWrapperTest extends TestCase
         ]);
     }
 
-    private function updatePostgresMasterPassword(string $oldPassword, string $newPassword)
+    private function updatePostgresMasterPassword(string $oldPassword, string $newPassword): void
     {
         // Update the PostgreSQL master password
         $dbParams = [
@@ -101,7 +102,7 @@ class ConnectionWrapperTest extends TestCase
             $newPassword = 'changedpw';
             $this->updateLocalstackSecret($secretName, $oldPassword);
             $this->updatePostgresMasterPassword($newPassword, $oldPassword);
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             // Do nothing: this is expected to fail if previous test has failed
         }
     }

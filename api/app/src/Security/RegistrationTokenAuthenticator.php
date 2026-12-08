@@ -2,28 +2,27 @@
 
 declare(strict_types=1);
 
-namespace App\Security;
+namespace OPG\Digideps\Backend\Security;
 
-use App\Entity\User;
-use App\Exception\InvalidRegistrationTokenException;
-use App\Exception\UnauthorisedException;
-use App\Exception\UserWrongCredentialsManyAttempts;
-use App\Repository\UserRepository;
-use App\Service\Auth\AuthService;
-use App\Service\BruteForce\AttemptsIncrementalWaitingChecker;
-use App\Service\BruteForce\AttemptsInTimeChecker;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Exception\InvalidRegistrationTokenException;
+use OPG\Digideps\Backend\Exception\UnauthorisedException;
+use OPG\Digideps\Backend\Exception\UserWrongCredentialsManyAttempts;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\Service\Auth\AuthService;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsIncrementalWaitingChecker;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsInTimeChecker;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
-use Psr\Log\LoggerInterface;
 
 class RegistrationTokenAuthenticator extends AbstractAuthenticator
 {
@@ -62,11 +61,9 @@ class RegistrationTokenAuthenticator extends AbstractAuthenticator
         // exception if reached delay-check
         if ($this->incrementalWaitingTimeChecker->isFrozen($this->bruteForceKey)) {
             $nextAttemptAt = $this->incrementalWaitingTimeChecker->getUnfrozenAt($this->bruteForceKey);
+            $nextAttemptAt = is_numeric($nextAttemptAt) ? (float)$nextAttemptAt : null;
             $nextAttemptIn = ceil(($nextAttemptAt - time()) / 60);
-            $exception = new UnauthorisedException("Attack detected. Please try again in $nextAttemptIn minutes", 423);
-            $exception->setData($nextAttemptAt);
-
-            throw $exception;
+            throw new UnauthorisedException("Attack detected. Please try again in $nextAttemptIn minutes", 423, data: $nextAttemptAt);
         }
 
         $user = $this->userRepository->findOneBy(['registrationToken' => $token]);
@@ -107,12 +104,12 @@ class RegistrationTokenAuthenticator extends AbstractAuthenticator
             throw new UserWrongCredentialsManyAttempts();
         }
 
-        throw new InvalidRegistrationTokenException($exception->getMessage(), $exception->getCode());
+        throw new InvalidRegistrationTokenException();
     }
 
     private function isLoginRouteWithRequiredData(Request $request): bool
     {
-        return '/auth/login' === $request->getPathInfo()
+        return $request->getPathInfo() === '/auth/login'
         && $request->isMethod('POST')
         && $this->requestHasToken($request);
     }
@@ -156,7 +153,7 @@ class RegistrationTokenAuthenticator extends AbstractAuthenticator
         return isset($body['token']);
     }
 
-    public function setBruteForceKey(string $bruteForceKey)
+    public function setBruteForceKey(string $bruteForceKey): void
     {
         $this->bruteForceKey = $bruteForceKey;
     }

@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Frontend\Service;
 
-use App\Event\CSVUploadedEvent;
-use App\Event\DeputyChangedOrgEvent;
-use App\Event\OrgCreatedEvent;
-use App\EventDispatcher\ObservableEventDispatcher;
-use App\Service\Audit\AuditEvents;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Event\CSVUploadedEvent;
+use OPG\Digideps\Frontend\Event\DeputyChangedOrgEvent;
+use OPG\Digideps\Frontend\Event\OrgCreatedEvent;
+use OPG\Digideps\Frontend\EventDispatcher\ObservableEventDispatcher;
+use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -40,7 +41,7 @@ class OrgService
         'skipped' => 0,
     ];
 
-    public const CHUNK_SIZE = 50;
+    public const int CHUNK_SIZE = 50;
 
     public function __construct(
         private RestClient $restClient,
@@ -89,7 +90,7 @@ class OrgService
     protected function log(string $output)
     {
         if ($this->outputLogging) {
-            echo $output."\n";
+            echo $output . "\n";
         } else {
             echo ' ';
         }
@@ -255,6 +256,8 @@ class OrgService
     private function dispatchOrgCreatedEvent(array $organisation)
     {
         $trigger = AuditEvents::TRIGGER_CSV_UPLOAD;
+
+        /** @var User $currentUser */
         $currentUser = $this->tokenStorage->getToken()->getUser();
 
         $orgCreatedEvent = new OrgCreatedEvent(

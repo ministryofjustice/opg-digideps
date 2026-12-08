@@ -1,18 +1,18 @@
 # INFO - Redis is shared across environments within an account with one api and one front redis per account
 
 # see comments for ticket ddpb-3661 for extra details on in transit encryption decisions
-resource "aws_elasticache_replication_group" "redis_cache_api" {
+resource "aws_elasticache_replication_group" "elasticache_api" {
   automatic_failover_enabled = true
   engine                     = "redis"
   engine_version             = "7.1"
   parameter_group_name       = "api-cache-params7x"
-  replication_group_id       = "api-cache-${var.account.name}"
+  replication_group_id       = "api-redis-${var.account.name}"
   description                = "Replication Group for Account Wide API Cache"
   node_type                  = "cache.t4g.micro"
   num_cache_clusters         = 2
   port                       = 6379
-  subnet_group_name          = var.account.ec_subnet_group
-  security_group_ids         = [aws_security_group.redis_cache_api_sg.id]
+  subnet_group_name          = aws_elasticache_subnet_group.application.name
+  security_group_ids         = [aws_security_group.elasticache_api_sg.id]
   snapshot_retention_limit   = 1
   apply_immediately          = var.account.apply_immediately
   snapshot_window            = "02:00-03:50"
@@ -26,31 +26,31 @@ resource "aws_elasticache_replication_group" "redis_cache_api" {
   }, var.default_tags)
 }
 
-resource "aws_security_group" "redis_cache_api_sg" {
-  name        = "${var.account.name}-account-cache-api"
+resource "aws_security_group" "elasticache_api_sg" {
+  name        = "${var.account.name}-account-redis-api"
   description = "API Cache"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = module.network.vpc.id
 
-  tags = merge(var.default_tags, { Name = "cache-api" })
+  tags = merge(var.default_tags, { Name = "redis-api" })
 
   lifecycle {
     create_before_destroy = true
   }
 }
-#
+
 ## see comments for ticket ddpb-3661 for extra details on in transit encryption decisions
-resource "aws_elasticache_replication_group" "redis_cache_front" {
+resource "aws_elasticache_replication_group" "elasticache_front" {
   automatic_failover_enabled = true
   engine                     = "redis"
   engine_version             = "7.1"
   parameter_group_name       = "api-cache-params7x"
-  replication_group_id       = "frontend-cache-${var.account.name}"
+  replication_group_id       = "frontend-redis-${var.account.name}"
   description                = "Replication Group for Account Wide Front and Admin Cache"
   node_type                  = "cache.t4g.micro"
   num_cache_clusters         = 2
   port                       = 6379
-  subnet_group_name          = var.account.ec_subnet_group
-  security_group_ids         = [aws_security_group.redis_cache_front_sg.id]
+  subnet_group_name          = aws_elasticache_subnet_group.application.name
+  security_group_ids         = [aws_security_group.elasticache_front_sg.id]
   snapshot_retention_limit   = 1
   apply_immediately          = var.account.apply_immediately
   snapshot_window            = "02:00-03:50"
@@ -64,11 +64,11 @@ resource "aws_elasticache_replication_group" "redis_cache_front" {
   }, var.default_tags)
 }
 
-resource "aws_security_group" "redis_cache_front_sg" {
-  name        = "${var.account.name}-account-cache-front"
-  vpc_id      = aws_vpc.main.id
+resource "aws_security_group" "elasticache_front_sg" {
+  name        = "${var.account.name}-account-redis-front"
+  vpc_id      = module.network.vpc.id
   description = "Frontend Account Cache"
-  tags        = merge(var.default_tags, { Name = "cache-front" })
+  tags        = merge(var.default_tags, { Name = "redis-front" })
 
   lifecycle {
     create_before_destroy = true

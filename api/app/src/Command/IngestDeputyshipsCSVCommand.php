@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Command;
+namespace OPG\Digideps\Backend\Command;
 
-use App\Service\File\Storage\S3Storage;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipsCSVIngester;
+use OPG\Digideps\Backend\Service\File\Storage\S3Storage;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCSVIngester;
 use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3Client;
 use Psr\Log\LoggerInterface;
@@ -19,8 +19,9 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 class IngestDeputyshipsCSVCommand extends Command
 {
+    /** @var string|null $defaultName */
     public static $defaultName = 'digideps:api:ingest-deputyships-csv';
-    private const JOB_NAME = 'deputyships_csv_processing';
+    private const string JOB_NAME = 'deputyships_csv_processing';
 
     public function __construct(
         private readonly S3Client $s3,
@@ -55,7 +56,7 @@ class IngestDeputyshipsCSVCommand extends Command
         /** @var string $deputyshipsCSVFile */
         $deputyshipsCSVFile = $input->getArgument('csv-filename');
 
-        $dryRun = ('true' === $input->getOption('dry-run'));
+        $dryRun = ($input->getOption('dry-run') === 'true');
         if ($dryRun) {
             $output->writeln('*** deputyships-ingest running in DRY RUN mode: court order data will not be saved ***');
         }

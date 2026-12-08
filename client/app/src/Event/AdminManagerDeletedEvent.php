@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Frontend\Event;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class AdminManagerDeletedEvent extends Event
 {
-    public const NAME = 'admin.manager.deleted';
+    public const string NAME = 'admin.manager.deleted';
 
     private User $deletedAdminManager;
     private User $currentUser;

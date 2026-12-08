@@ -7,37 +7,30 @@ defaults:
 on:
   workflow_call:
 
+permissions: {}
+
 jobs:
   build-web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
-      - name: create nvmrc file
-        run: grep "FROM node:" Dockerfile | awk -F' ' '{print $2}' | sed 's/^node:\(.*\)-.*/\1/' > .nvmrc
-        working-directory: client/docker/resources
-      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          node-version-file: "client/docker/resources/.nvmrc"
+          persist-credentials: false
+
       - name: cache node modules
         id: cache-npm
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         env:
           cache-name: cache-node-modules
         with:
           path: client/resources/public
           key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json', '**/webpack.config.js') }}
-      - name: Build assets
-        run: |
-          # Install NPM dependencies
-          npm ci
-          npm run lint
-          npm audit --production
 
-          # Build assets
-          NODE_ENV=production npm run build
-        working-directory: client/resources
+      - name: Build assets
+        run: make build-js
+
       - name: archive dist
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: web-distribution
           path: client/resources/public

@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Entity\Traits;
+namespace OPG\Digideps\Frontend\Entity\Traits;
 
-use App\Entity\User;
+use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Frontend\Entity\User;
 
 /**
  * ModifyAudit Trait, usable with PHP >= 5.4.
@@ -11,36 +12,29 @@ trait ModifyAudit
 {
     /**
      * Last modified by.
-     *
-     * @JMS\Groups({"last-modified"})
-     * @JMS\Type("App\Entity\User")
-     *
-     * @var \App\Entity\User
+     * @var User
      */
+    #[JMS\Groups(['last-modified'])]
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\User')]
     protected $lastModifiedBy;
 
     /**
      * Last modified on.
-     *
-     * @JMS\Groups({"last-modified"})
-     * @JMS\Type("DateTime")
-     *
      * @var \DateTime
      */
+    #[JMS\Groups(['last-modified'])]
+    #[JMS\Type('DateTime')]
     protected $lastModifiedOn;
 
     /**
-     * @return \App\Entity\User
+     * @return User
      */
     public function getLastModifiedBy()
     {
         return $this->lastModifiedBy;
     }
 
-    /**
-     * @return $this
-     */
-    public function setLastModifiedBy(User $lastModifiedBy)
+    public function setLastModifiedBy(User $lastModifiedBy): static
     {
         $this->lastModifiedBy = $lastModifiedBy;
 
@@ -55,10 +49,7 @@ trait ModifyAudit
         return $this->lastModifiedOn;
     }
 
-    /**
-     * @return $this
-     */
-    public function setLastModifiedOn(\DateTime $lastModifiedOn)
+    public function setLastModifiedOn(\DateTime $lastModifiedOn): static
     {
         $this->lastModifiedOn = $lastModifiedOn;
 

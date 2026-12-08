@@ -1,63 +1,23 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Frontend\Service;
 
-use App\Entity\Report\Report;
-use App\Entity\Report\ReportSubmission;
-use App\Entity\ReportInterface;
-use App\Exception\ReportSubmissionDocumentsNotDownloadableException;
-use App\Service\Client\RestClient;
-use App\Service\Csv\TransactionsCsvGenerator;
-use App\Service\File\S3FileUploader;
-use App\Service\Mailer\MailFactory;
-use App\Service\Mailer\MailSenderInterface;
+use OPG\Digideps\Frontend\Components\OPG\Review\Section;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\ReportSubmission;
+use OPG\Digideps\Frontend\Exception\ReportSubmissionDocumentsNotDownloadableException;
+use OPG\Digideps\Frontend\Report\ReportSectionService;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\Csv\TransactionsCsvGenerator;
+use OPG\Digideps\Frontend\Service\File\S3FileUploader;
 use Psr\Log\LoggerInterface;
 use Twig\Environment;
+use Twig\Error\Error;
 
 class ReportSubmissionService
 {
-    public const MSG_NOT_DOWNLOADABLE = 'This report is not downloadable';
-    public const MSG_NO_DOCUMENTS = 'No documents found for downloading';
-
-    /**
-     * @var S3FileUploader
-     */
-    private $fileUploader;
-
-    /**
-     * @var RestClient
-     */
-    private $restClient;
-
-    /**
-     * @var Templating container
-     */
-    private $templating;
-
-    /**
-     * @var HtmlToPdfGenerator
-     */
-    private $htmltopdf;
-
-    /**
-     * @var MailSenderInterface
-     */
-    private $mailSender;
-
-    /**
-     * @var MailFactory
-     */
-    private $mailFactory;
-
-    /**
-     * @var TransactionsCsvGenerator
-     */
-    private $csvGenerator;
-
-    /**
-     * @var LoggerInterface
-     */
-    private $logger;
+    public const string MSG_NOT_DOWNLOADABLE = 'This report is not downloadable';
+    public const string MSG_NO_DOCUMENTS = 'No documents found for downloading';
 
     /**
      * ReportSubmissionService constructor.
@@ -65,36 +25,30 @@ class ReportSubmissionService
      * @throws \Exception
      */
     public function __construct(
-        TransactionsCsvGenerator $csvGenerator,
-        Environment $templating,
-        S3FileUploader $fileUploader,
-        RestClient $restClient,
-        LoggerInterface $logger,
-        MailFactory $mailFactory,
-        MailSenderInterface $mailSender,
-        HtmlToPdfGenerator $htmltopdf
+        private readonly TransactionsCsvGenerator $csvGenerator,
+        private readonly Environment $templating,
+        private readonly S3FileUploader $fileUploader,
+        private readonly RestClient $restClient,
+        private readonly LoggerInterface $logger,
+        private readonly HtmlToPdfGenerator $htmltopdf,
+        private readonly ReportSectionService $reportSectionService,
     ) {
-        $this->fileUploader = $fileUploader;
-        $this->restClient = $restClient;
-        $this->mailSender = $mailSender;
-        $this->mailFactory = $mailFactory;
-        $this->templating = $templating;
-        $this->htmltopdf = $htmltopdf;
-        $this->logger = $logger;
-        $this->csvGenerator = $csvGenerator;
     }
 
     /**
      * Wrapper method for all documents generated for a report submission.
-     *
-     * @param Report $report
      */
-    public function generateReportDocuments(ReportInterface $report)
+    public function generateReportDocuments(Report $report): void
     {
         $this->generateReportPdf($report);
+
         if (in_array($report->getType(), Report::HIGH_ASSETS_REPORT_TYPES)) {
-            if (!empty($report->getGifts()) || !empty($report->getExpenses()) || !empty($report->getMoneyTransactionsIn())
-                || !empty($report->getMoneyTransactionsOut())) {
+            if (
+                !empty($report->getGifts()) ||
+                !empty($report->getExpenses()) ||
+                !empty($report->getMoneyTransactionsIn()) ||
+                !empty($report->getMoneyTransactionsOut())
+            ) {
                 $csvContent = $this->csvGenerator->generateTransactionsCsv($report);
                 $this->fileUploader->uploadFileAndPersistDocument(
                     $report,
@@ -108,37 +62,61 @@ class ReportSubmissionService
 
     /**
      * Generates the PDF of the report.
-     *
-     * @param Report $report
      */
-    public function generateReportPdf(ReportInterface $report, bool $overwrite = false): void
+    public function generateReportPdf(Report $report, bool $overwrite = false): void
     {
-        // store PDF (with summary info) as a document
-        $this->fileUploader->uploadFileAndPersistDocument(
-            $report,
-            $this->getPdfBinaryContent($report, true),
-            $report->createAttachmentName('DigiRep-%s_%s_%s.pdf'),
-            true,
-            $overwrite
-        );
+        $pdf = $this->getPdfBinaryContent($report, true);
+
+        if ($pdf !== false) {
+            // store PDF (with summary info) as a document
+            $this->fileUploader->uploadFileAndPersistDocument(
+                $report,
+                $pdf,
+                $report->createAttachmentName('DigiRep-%s_%s_%s.pdf'),
+                true,
+                $overwrite
+            );
+        } else {
+            $this->logger->error('Unable to generate PDF for report with ID ' . $report->getId());
+        }
+    }
+
+    /**
+     * Generate the HTML of the report
+     */
+    public function getPdfHtml(Report $report): string|false
+    {
+        $sections = [];
+        foreach ($this->reportSectionService->getReportMetadata($report)->sections->getIterator() as $section) {
+            $sections[] = new Section($report, $section);
+        }
+
+        return $this->templating->render('@App/Report/Rendered/standalone.html.twig', [
+            'report' => $report,
+            'sections' => $sections,
+            'showSummary' => true,
+        ]);
     }
 
     /**
      * Generate the HTML of the report and convert to PDF.
-     *
-     * @param Report $report
-     * @param bool   $showSummary
-     *
-     * @return string binary PDF content
      */
-    public function getPdfBinaryContent(ReportInterface $report, $showSummary = false)
+    public function getPdfBinaryContent(Report $report, bool $showSummary = false): string|false
     {
-        $html = $this->templating->render('@App/Report/Formatted/formatted_standalone.html.twig', [
+        $sections = [];
+        foreach ($this->reportSectionService->getReportMetadata($report)->sections->getIterator() as $section) {
+            $sections[] = new Section($report, $section);
+        }
+
+        $html = $this->templating->render('@App/Report/Rendered/standalone.html.twig', [
             'report' => $report,
+            'sections' => $sections,
             'showSummary' => $showSummary,
         ]);
 
-        if (false === ($pdf = $this->htmltopdf->getPdfFromHtml($html))) {
+        $pdf = $this->htmltopdf->getPdfFromHtml($html, reportId: $report->getId());
+
+        if (!$pdf) {
             $this->logger->error(sprintf('html_to_pdf_generation - failure - Error with pdf generation on report id: %d', $report->getId()));
         }
 
@@ -149,16 +127,16 @@ class ReportSubmissionService
      * @to-do move this into a checklist or pdf service
      * Generate the HTML of the report and convert to PDF
      *
-     * @param Report $report
+     * @return string|false binary PDF content or false if PDF content is not available
      *
-     * @return string binary PDF content
+     * @throws Error
      */
-    public function getChecklistPdfBinaryContent(ReportInterface $report)
+    public function getChecklistPdfBinaryContent(Report $report): string|false
     {
-        $reviewChecklist = $this->restClient->get('report/'.$report->getId().'/checklist', 'Report\\ReviewChecklist');
+        $reviewChecklist = $this->restClient->get('report/' . $report->getId() . '/checklist', 'Report\\ReviewChecklist');
 
         // A null id indicates a reviewChecklist has not yet been submitted.
-        if (null === $reviewChecklist->getId()) {
+        if ($reviewChecklist->getId() === null) {
             $reviewChecklist = null;
         }
 
@@ -173,13 +151,10 @@ class ReportSubmissionService
 
     public function getReportSubmissionById(string $id)
     {
-        return $this->restClient->get("report-submission/{$id}", 'Report\\ReportSubmission');
+        return $this->restClient->get("report-submission/$id", ReportSubmission::class);
     }
 
-    /**
-     * @return array
-     */
-    public function getReportSubmissionsByIds(array $ids)
+    public function getReportSubmissionsByIds(array $ids): array
     {
         $reportSubmissions = [];
 
@@ -193,11 +168,11 @@ class ReportSubmissionService
     }
 
     /**
-     * @throws ReportSubmissionDocumentsNotDownloadableExceptionAlias
+     * @throws ReportSubmissionDocumentsNotDownloadableException
      */
-    public function assertReportSubmissionIsDownloadable(ReportSubmission $reportSubmission)
+    public function assertReportSubmissionIsDownloadable(ReportSubmission $reportSubmission): void
     {
-        if (true !== $reportSubmission->isDownloadable()) {
+        if ($reportSubmission->isDownloadable() !== true) {
             throw new ReportSubmissionDocumentsNotDownloadableException(self::MSG_NOT_DOWNLOADABLE);
         }
 

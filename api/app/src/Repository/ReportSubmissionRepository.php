@@ -1,20 +1,25 @@
 <?php
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\Client;
-use App\Entity\Report\Document;
-use App\Entity\Report\ReportSubmission;
-use App\Entity\User;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Report\Document;
+use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
+use OPG\Digideps\Backend\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Gedmo\SoftDeleteable\Filter\SoftDeleteableFilter;
 
 class ReportSubmissionRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(private ManagerRegistry $registry)
     {
-        parent::__construct($registry, ReportSubmission::class);
+        parent::__construct($this->registry, ReportSubmission::class);
+    }
+
+    public function clear(): void
+    {
+        $this->registry->getManager()->clear();
     }
 
     /**
@@ -32,54 +37,48 @@ class ReportSubmissionRepository extends ServiceEntityRepository
         $status,
         $q,
         $createdByRole,
-        $offset,
-        $limit,
-        $orderBy = 'createdOn',
+        int $offset,
+        int $limit,
+        string $orderBy = 'createdOn',
         $order = 'ASC'
-    ) {
+    ): array {
         $statusFilters = [
-            'new' => 'rs.archived = false AND NOT EXISTS (SELECT 1 FROM App:Report\Document d WHERE d.reportSubmission = rs AND d.synchronisationStatus IS NOT NULL)',
-            'pending' => 'rs.archived = false AND EXISTS (SELECT 1 FROM App:Report\Document d WHERE d.reportSubmission = rs AND d.synchronisationStatus IS NOT NULL)',
+            'new' => 'rs.archived = false AND NOT EXISTS (SELECT 1 FROM OPG\Digideps\Backend\Entity\Report\Document d WHERE d.reportSubmission = rs AND d.synchronisationStatus IS NOT NULL)',
+            'pending' => 'rs.archived = false AND EXISTS (SELECT 1 FROM OPG\Digideps\Backend\Entity\Report\Document d WHERE d.reportSubmission = rs AND d.synchronisationStatus IS NOT NULL)',
             'archived' => 'rs.archived = true',
         ];
 
         // BASE QUERY BUILDER with filters (for both count and results)
         $qb = $this->createQueryBuilder('rs');
-        $qb
-            ->leftJoin('rs.report', 'r')
-            ->leftJoin('rs.ndr', 'ndr')
+        $qb->leftJoin('rs.report', 'r')
             ->leftJoin('rs.archivedBy', 'ab')
             ->leftJoin('rs.createdBy', 'cb')
-            ->leftJoin('r.client', 'c')
-            ->leftJoin('ndr.client', 'nc')
-        ;
+            ->leftJoin('r.client', 'c');
 
         // search filter
-        if ($q) {
+        $q = is_string($q) ? strtolower(trim($q)) : '';
+        if ($q !== '') {
             $qb->andWhere(implode(' OR ', [
-                // user
-                'lower(cb.firstname) LIKE :qLike',
-                'lower(cb.lastname) LIKE :qLike',
-                // client names and case number (exact match)
-                'lower(c.firstname) LIKE :qLike',
-                'lower(c.lastname) LIKE :qLike',
-                // separate clause to check ndrs
-                'lower(nc.firstname) LIKE :qLike',
-                'lower(nc.lastname) LIKE :qLike',
-                // case number
-                'LOWER(c.caseNumber) = LOWER(:q)',
-                // separate clause to check ndrs
-                'LOWER(nc.caseNumber) = LOWER(:q)',
+                // user names
+                'LOWER(cb.firstname) LIKE :qLike',
+                'LOWER(cb.lastname) LIKE :qLike',
+                "LOWER(CONCAT(cb.firstname, ' ', cb.lastname)) LIKE :qLike",
+                // client names
+                'LOWER(c.firstname) LIKE :qLike',
+                'LOWER(c.lastname) LIKE :qLike',
+                "LOWER(CONCAT(c.firstname, ' ', c.lastname)) LIKE :qLike",
+                // case number (exact match)
+                'LOWER(c.caseNumber) = :q',
             ]));
 
-            $qb->setParameter('qLike', '%'.strtolower($q).'%');
-            $qb->setParameter('q', strtolower($q));
+            $qb->setParameter('qLike', "%{$q}%");
+            $qb->setParameter('q', $q);
         }
 
         // role filter
         if ($createdByRole) {
             $qb->andWhere('cb.roleName LIKE :roleNameLikePrefix');
-            $qb->setParameter('roleNameLikePrefix', strtoupper($createdByRole).'%');
+            $qb->setParameter('roleNameLikePrefix', strtoupper($createdByRole) . '%');
         }
 
         // get results (base query + ordered + pagination + status filter)
@@ -89,13 +88,13 @@ class ReportSubmissionRepository extends ServiceEntityRepository
             $qbSelect->andWhere($statusFilters[$status]);
         }
         $qbSelect
-            ->orderBy('rs.'.$orderBy, $order)
+            ->orderBy('rs.' . $orderBy, $order)
             ->setFirstResult($offset)
             ->setMaxResults($limit);
-        $this->_em->getFilters()->getFilter('softdeleteable')->disableForEntity(User::class); // disable softdelete for createdBy, needed from admin area
-        $this->_em->getFilters()->getFilter('softdeleteable')->disableForEntity(Client::class); // disable softdelete for createdBy, needed from admin area
+        $this->getEntityManager()->getFilters()->getFilter('softdeleteable')->disableForEntity(User::class); // disable softdelete for createdBy, needed from admin area
+        $this->getEntityManager()->getFilters()->getFilter('softdeleteable')->disableForEntity(Client::class); // disable softdelete for createdBy, needed from admin area
         $records = $qbSelect->getQuery()->getResult(); /* @var $records ReportSubmission[] */
-        $this->_em->getFilters()->enable('softdeleteable');
+        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         // run counts on the base query for each status (new/archived)
         $counts = [];
@@ -112,11 +111,9 @@ class ReportSubmissionRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param int $limit
-     *
      * @return ReportSubmission[]
      */
-    public function findDownloadableOlderThan(\DateTime $olderThan, $limit)
+    public function findDownloadableOlderThan(\DateTime $olderThan, int $limit): array
     {
         $qb = $this->createQueryBuilder('rs');
         $qb
@@ -138,40 +135,40 @@ class ReportSubmissionRepository extends ServiceEntityRepository
         ?\DateTime $toDate = null
     ): array {
         $now = new \DateTime();
-        $fromDateStrFormatted = ($fromDate ?? $now)->format('Ymd').' 000000';
-        $toDateStrFormatted = ($toDate ?? $now)->format('Ymd').' 235959';
+        $fromDateStrFormatted = ($fromDate ?? $now)->format('Ymd') . ' 000000';
+        $toDateStrFormatted = ($toDate ?? $now)->format('Ymd') . ' 235959';
 
-        $submittedReportsQuery = "
-SELECT
-    r0_.id AS report_submission_id,
-    COALESCE(c3_.case_number, c5_.case_number) AS case_number,
-    r0_.created_on AS created_on,
-    now() AS scan_date,
-    d1_.id AS user_id,
-    CASE
-        WHEN d6_.is_report_pdf = true AND d6_.filename LIKE '%.pdf'
-        THEN d6_.filename
-        ELSE NULL
-    END AS filename
-FROM report_submission r0_
-LEFT JOIN dd_user d1_ ON r0_.created_by = d1_.id
-LEFT JOIN report r2_ ON r0_.report_id = r2_.id
-LEFT JOIN client c3_ ON r2_.client_id = c3_.id
-LEFT JOIN odr o4_ ON r0_.ndr_id = o4_.id
-LEFT JOIN client c5_ ON o4_.client_id = c5_.id
-LEFT JOIN document d6_ ON r0_.id = d6_.report_submission_id
-WHERE r0_.created_on >= '$fromDateStrFormatted' AND r0_.created_on <= '$toDateStrFormatted'
-  AND (r0_.created_on >= r2_.submit_date OR r0_.created_on >= o4_.submit_date)
-  AND (r2_.submitted = true OR o4_.submitted = true)
-  AND (r2_.submit_date IS NOT NULL OR o4_.submit_date IS NOT NULL)
-ORDER BY d6_.is_report_pdf ASC, r0_.id DESC;";
+        $submittedReportsQuery = <<<SQL
+        SELECT
+            r0_.id AS report_submission_id,
+            c3_.case_number AS case_number,
+            r0_.created_on AS created_on,
+            now() AS scan_date,
+            d1_.id AS user_id,
+            CASE
+                WHEN d6_.is_report_pdf = true AND d6_.filename LIKE '%.pdf'
+                THEN d6_.filename
+                ELSE NULL
+            END AS filename
+        FROM report_submission r0_
+        LEFT JOIN dd_user d1_ ON r0_.created_by = d1_.id
+        LEFT JOIN report r2_ ON r0_.report_id = r2_.id
+        LEFT JOIN client c3_ ON r2_.client_id = c3_.id
+        LEFT JOIN document d6_ ON r0_.id = d6_.report_submission_id
+        WHERE r0_.created_on >= '$fromDateStrFormatted'
+            AND r0_.created_on <= '$toDateStrFormatted'
+            AND r0_.created_on >= r2_.submit_date
+            AND r2_.submitted = true
+            AND r2_.submit_date IS NOT NULL
+        ORDER BY d6_.is_report_pdf, r0_.id DESC;
+        SQL;
 
         $conn = $this->getEntityManager()->getConnection();
 
         $docStmt = $conn->prepare($submittedReportsQuery);
         $result = $docStmt->executeQuery();
 
-        return array_filter($this->transformReportSubmissionsRawSql($result->fetchAllAssociative()));
+        return $this->transformReportSubmissionsRawSql($result->fetchAllAssociative());
     }
 
     /**
@@ -198,91 +195,86 @@ ORDER BY d6_.is_report_pdf ASC, r0_.id DESC;";
     }
 
     /**
-     * @param string $orderBy default createdOn
-     * @param string $order   default ASC
-     *
-     * @return array
+     * @return array<ReportSubmission>
      */
     public function findAllReportSubmissions(
         ?\DateTime $fromDate = null,
         ?\DateTime $toDate = null,
         string $orderBy = 'createdOn',
         string $order = 'ASC'
-    ) {
+    ): array {
         /** @var SoftDeleteableFilter $filter */
-        $filter = $this->_em->getFilters()->getFilter('softdeleteable');
+        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
         $filter->disableForEntity(Client::class);
 
         $qb = $this->createQueryBuilder('rs');
-        $qb
-            ->leftJoin('rs.createdBy', 'cb')
+        $qb->leftJoin('rs.createdBy', 'cb')
             ->leftJoin('rs.report', 'r')
             ->leftJoin('r.client', 'c')
-            ->leftJoin('rs.ndr', 'ndr')
-            ->leftJoin('ndr.client', 'ndrClient')
             ->leftJoin('rs.documents', 'documents');
 
         $qbSelect = clone $qb;
         $qbSelect
-            ->select('rs,r,ndr,cb,c,ndrClient')
+            ->select('rs,r,cb,c')
             ->andWhere('rs.createdOn >= :fromDate')
             ->andWhere('rs.createdOn <= :toDate')
-            ->andWhere('rs.createdOn >= r.submitDate OR rs.createdOn >= ndr.submitDate')
-            ->andWhere('r.submitted = true OR ndr.submitted = true')
-            ->andWhere('r.submitDate IS NOT NULL OR ndr.submitDate IS NOT NULL')
+            ->andWhere('rs.createdOn >= r.submitDate')
+            ->andWhere('r.submitted = true')
+            ->andWhere('r.submitDate IS NOT NULL')
             ->setParameter(':fromDate', $this->determineCreatedFromDate($fromDate))
             ->setParameter(':toDate', $this->determineCreatedToDate($toDate))
-            ->orderBy('rs.'.$orderBy, $order);
+            ->orderBy('rs.' . $orderBy, $order);
 
-        $this->_em->getFilters()->enable('softdeleteable');
+        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
-        return $qbSelect->getQuery()->getResult();
+        /**
+         * @var array<ReportSubmission> $result;
+         */
+        $result =  $qbSelect->getQuery()->getResult();
+        return $result;
     }
 
     /**
      * Calculate FromDate for ReportSubmissions. Used for CSV generation to include weekends reports on Monday.
-     *
-     * @return \DateTime
      */
-    private function determineCreatedFromDate(?\DateTime $date = null)
+    private function determineCreatedFromDate(?\DateTime $date = null): \DateTime
     {
-        $dateFormat = (1 == date('N')) ? 'last Friday midnight' : 'yesterday midnight';
+        $dateFormat = (date('N') == 1) ? 'last Friday midnight' : 'yesterday midnight';
 
         return ($date instanceof \DateTime) ? $date : new \DateTime($dateFormat);
     }
 
-    /**
-     * @return \DateTime
-     */
-    private function determineCreatedToDate(?\DateTime $date = null)
+    private function determineCreatedToDate(?\DateTime $date = null): \DateTime
     {
         return ($date instanceof \DateTime) ? $date : new \DateTime();
     }
 
-    public function findOneByIdUnfiltered($id)
+    public function findOneByIdUnfiltered($id): ?ReportSubmission
     {
-        $this->_em->getFilters()->getFilter('softdeleteable')->disableForEntity(Client::class); // disable softdelete for createdBy, needed from admin area
+        $this->getEntityManager()->getFilters()->getFilter('softdeleteable')->disableForEntity(Client::class); // disable softdelete for createdBy, needed from admin area
+        /**
+         * @var null|ReportSubmission $reportSubmission
+         */
         $reportSubmission = $this->find($id);
-        $this->_em->getFilters()->enable('softdeleteable');
-
+        $this->getEntityManager()->getFilters()->enable('softdeleteable');
         return $reportSubmission;
     }
 
     public function updateArchivedStatus(ReportSubmission $reportSubmission): void
     {
-        if ($reportSubmission->getDocuments() && !$reportSubmission->getArchived()) {
+        if (!$reportSubmission->getDocuments()->isEmpty() && !$reportSubmission->getArchived()) {
             $allSynced = true;
 
             foreach ($reportSubmission->getDocuments() as $document) {
-                if (Document::SYNC_STATUS_SUCCESS !== $document->getSynchronisationStatus()) {
+                if ($document->getSynchronisationStatus() !== Document::SYNC_STATUS_SUCCESS) {
                     $allSynced = false;
                 }
             }
 
             if ($allSynced) {
                 $reportSubmission->setArchived(true);
-                $this->_em->persist($reportSubmission);
-                $this->_em->flush();
+                $this->getEntityManager()->persist($reportSubmission);
+                $this->getEntityManager()->flush();
             }
         }
     }

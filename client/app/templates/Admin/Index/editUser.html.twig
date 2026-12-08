@@ -29,10 +29,6 @@
 
     {{ form_input(form.addressPostcode,'addUserForm.addressPostcode', {inputClass: 'govuk-!-width-one-third'}) }}
 
-    {% if 'ROLE_LAY_DEPUTY' == user.roleName %}
-        {{ form_hidden(form.ndrEnabled) }}
-    {% endif %}
-
     {% if 'ROLE_LAY_DEPUTY' == user.roleName and reportsCount > 0 %}
         <p class="govuk-body">{{ 'editUserForm.reportsExist' | trans }}</p>
     {% endif %}
@@ -57,7 +53,7 @@
                 {% include '@App/Components/Link/_link-button.html.twig' with {
                     transDomain: 'admin',
                     linkButtonLabel: 'Delete user',
-                    linkClass: 'button-warning push--top',
+                    linkClass: 'govuk-button--warning push--top',
                     linkHref: path('admin_delete_confirm', { id: id })
                 } %}
             {% endif %}

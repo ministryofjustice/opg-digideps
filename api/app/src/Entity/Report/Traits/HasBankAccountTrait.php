@@ -1,39 +1,28 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\BankAccount;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
+use Doctrine\ORM\Mapping as ORM;
+use OPG\Digideps\Backend\Entity\Report\BankAccount;
 use JMS\Serializer\Annotation as JMS;
 
 trait HasBankAccountTrait
 {
-    /**
-     * @var BankAccount
-     *
-     * @JMS\Groups({"account"})
-     *
-     * @JMS\SerializedName("bankAccount")
-     *
-     * @JMS\Type("App\Entity\Report\BankAccount")
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Report\BankAccount")
-     *
-     * @ORM\JoinColumn(name="bank_account_id", referencedColumnName="id", nullable=true, onDelete="SET NULL")
-     */
-    private $bankAccount;
+    #[JMS\Groups(['account'])]
+    #[JMS\SerializedName('bankAccount')]
+    #[ORM\JoinColumn(name: 'bank_account_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\BankAccount')]
+    #[ORM\ManyToOne(targetEntity: BankAccount::class)]
+    private ?BankAccount $bankAccount = null;
 
-    /**
-     * @return mixed
-     */
-    public function getBankAccount()
+    public function getBankAccount(): ?BankAccount
     {
         return $this->bankAccount;
     }
 
-    /**
-     * @return $this Report
-     */
-    public function setBankAccount($bankAccount)
+    public function setBankAccount(?BankAccount $bankAccount): static
     {
         $this->bankAccount = $bankAccount;
 

@@ -1,7 +1,8 @@
 resource "aws_iam_role" "sirius_files_sync" {
-  assume_role_policy = data.aws_iam_policy_document.sirius_files_task_role_assume_policy.json
-  name               = "sirius-files-sync.${local.environment}"
-  tags               = var.default_tags
+  assume_role_policy   = data.aws_iam_policy_document.sirius_files_task_role_assume_policy.json
+  name                 = "sirius-files-sync.${local.environment}"
+  permissions_boundary = data.aws_iam_policy.default_boundary.arn
+  tags                 = var.default_tags
 }
 
 # ===== assume role policy (not the standard role one we use for most roles)
@@ -22,7 +23,7 @@ data "aws_iam_policy_document" "sirius_files_task_role_assume_policy" {
     principals {
       type = "AWS"
       identifiers = [
-        "arn:aws:iam::${var.account.sirius_api_account}:role/integrations-ci"
+        "arn:aws:iam::${var.account.sirius.account}:role/integrations-ci"
       ]
     }
     actions = ["sts:AssumeRole"]
@@ -51,7 +52,7 @@ data "aws_iam_policy_document" "sirius_files_sync_invoke_api_gateway" {
       "execute-api:Invoke",
       "execute-api:ManageConnections"
     ]
-    resources = ["arn:aws:execute-api:eu-west-1:${var.account.sirius_api_account}:*"]
+    resources = ["arn:aws:execute-api:eu-west-1:${var.account.sirius.account}:*"]
   }
 }
 

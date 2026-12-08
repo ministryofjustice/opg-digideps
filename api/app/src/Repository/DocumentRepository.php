@@ -2,98 +2,93 @@
 
 declare(strict_types=1);
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\Report\Document;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\Result;
 use Doctrine\Persistence\ManagerRegistry;
+use OPG\Digideps\Backend\Entity\Report\Document;
 
 class DocumentRepository extends ServiceEntityRepository
 {
+    private const string DOCUMENTS_SQL = "
+        SELECT docs.*, court_orders.court_order_uids FROM (
+            SELECT d.id as document_id,
+            d.created_on as document_created_on,
+            d.report_submission_id as report_submission_id,
+            d.is_report_pdf as is_report_pdf,
+            d.filename as filename,
+            d.storage_reference as storage_reference,
+            d.report_id,
+            d.sync_attempts as document_sync_attempts,
+            r.start_date as report_start_date,
+            r.end_date as report_end_date,
+            r.submit_date as report_submit_date,
+            r.type as report_type,
+            rs.opg_uuid as opg_uuid,
+            rs.created_on as report_submission_created_on,
+            c1.case_number AS case_number
+            FROM document as d
+            LEFT JOIN report as r on d.report_id = r.id
+            LEFT JOIN report_submission as rs on d.report_submission_id  = rs.id
+            LEFT JOIN client as c1 on r.client_id = c1.id
+            %s
+        ) docs
+        LEFT JOIN (
+            SELECT r.id AS report_id, STRING_AGG(co.court_order_uid, ',') AS court_order_uids
+            FROM report r
+            INNER JOIN court_order co
+                ON co.id = r.pfa_court_order_id AND co.order_type = 'pfa'
+                OR co.id = r.hw_court_order_id AND co.order_type = 'hw'
+            GROUP BY r.id
+        ) court_orders
+        ON docs.report_id = court_orders.report_id
+        ORDER BY docs.is_report_pdf DESC, docs.report_submission_id ASC
+        LIMIT %d;
+        ";
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Document::class);
     }
 
-    public function getQueuedDocumentsAndSetToInProgress(string $limit)
+    /**
+     * @return mixed[]
+     */
+    public function getQueuedDocumentsAndSetToInProgress(int $limit): array
     {
-        $queuedDocumentsQuery = "
-        SELECT d.id as document_id,
-        d.created_on as document_created_on,
-        d.report_submission_id as report_submission_id,
-        d.is_report_pdf as is_report_pdf,
-        d.filename as filename,
-        d.storage_reference as storage_reference,
-        d.report_id as report_id,
-        d.ndr_id as ndr_id,
-        d.sync_attempts as document_sync_attempts,
-        r.start_date as report_start_date,
-        r.end_date as report_end_date,
-        r.submit_date as report_submit_date,
-        r.type as report_type,
-        rs.opg_uuid as opg_uuid,
-        rs.created_on as report_submission_created_on,
-        o.start_date as ndr_start_date,
-        o.submit_date as ndr_submit_date,
-        coalesce(c1.case_number, c2.case_number) AS case_number
-        FROM document as d
-        LEFT JOIN report as r on d.report_id = r.id
-        LEFT JOIN odr as o on d.ndr_id = o.id
-        LEFT JOIN report_submission as rs on d.report_submission_id  = rs.id
-        LEFT JOIN client as c1 on r.client_id = c1.id
-        LEFT JOIN client as c2 on o.client_id = c2.id
+        $whereClause = "
         WHERE synchronisation_status='QUEUED'
-        ORDER BY is_report_pdf DESC, report_submission_id ASC
-        LIMIT $limit;";
+        ";
+
+        $queuedDocumentsQuery = sprintf(self::DOCUMENTS_SQL, $whereClause, $limit);
 
         $conn = $this->getEntityManager()->getConnection();
 
         $docStmt = $conn->prepare($queuedDocumentsQuery);
         $result = $docStmt->executeQuery();
 
-        $documents = [];
+        $documents = $this->convertDbResult($result);
+
         $reportIds = [];
-        $ndrIds = [];
+        foreach ($documents as $document) {
+            /** @var ?int $reportId */
+            $reportId = $document['report_id'] ?? null;
 
-        // Get all queued documents
-        $results = $result->fetchAllAssociative();
-        foreach ($results as $row) {
-            $documents[$row['document_id']] = [
-                'document_id' => $row['document_id'],
-                'document_created_on' => $row['document_created_on'],
-                'report_submission_id' => $row['report_submission_id'],
-                'ndr_id' => $row['ndr_id'],
-                'report_id' => $row['report_id'],
-                'report_start_date' => isset($row['report_start_date']) ? $row['report_start_date'] : (new \DateTime($row['ndr_start_date']))->format('Y-m-d'),
-                'report_end_date' => $row['report_end_date'],
-                'report_submit_date' => isset($row['report_submit_date']) ? $row['report_submit_date'] : $row['ndr_submit_date'],
-                'report_type' => $row['report_type'],
-                'is_report_pdf' => $row['is_report_pdf'],
-                'filename' => $row['filename'],
-                'storage_reference' => $row['storage_reference'],
-                'report_submission_uuid' => $row['opg_uuid'],
-                'case_number' => $row['case_number'],
-                'document_sync_attempts' => $row['document_sync_attempts'],
-            ];
-
-            if (!empty($row['report_id'])) {
-                $reportIds[] = $row['report_id'];
-            }
-
-            if (!empty($row['ndr_id'])) {
-                $ndrIds[] = $row['ndr_id'];
+            if ($reportId !== null) {
+                $reportIds[] = (string) $reportId;
             }
         }
 
         if (count($documents) > 0) {
-            $getReportSubmissionsQuery = $this->buildReportSubmissionsQuery(
-                array_values(array_filter(array_unique($reportIds))),
-                array_values(array_filter(array_unique($ndrIds)))
-            );
+            $reportIdsFilter = array_unique($reportIds);
+            $reportIdsString = implode(",", $reportIdsFilter);
 
-            $submissionStmt = $conn->prepare($getReportSubmissionsQuery);
+            $sql = "SELECT * FROM report_submission WHERE report_id IN ($reportIdsString) ORDER BY created_on";
+
+            $submissionStmt = $conn->prepare($sql);
             $result = $submissionStmt->executeQuery();
             $submissions = $result->fetchAllAssociative();
 
@@ -110,81 +105,41 @@ class DocumentRepository extends ServiceEntityRepository
         return [];
     }
 
-    public function getResubmittableErrorDocumentsAndSetToQueued(string $limit)
+    /**
+     * @return mixed[]
+     */
+    public function getResubmittableErrorDocumentsAndSetToQueued(string $limit): array
     {
-        $resubmittableErrorDocumentsQuery = "
-SELECT d.id AS document_id,
-d.created_on AS document_created_on,
-d.report_submission_id AS report_submission_id,
-d.is_report_pdf AS is_report_pdf,
-d.filename AS filename,
-d.storage_reference AS storage_reference,
-d.report_id AS report_id,
-d.ndr_id AS ndr_id,
-d.sync_attempts AS document_sync_attempts,
-r.start_date AS report_start_date,
-r.end_date AS report_end_date,
-r.submit_date AS report_submit_date,
-r.type AS report_type,
-rs.opg_uuid AS opg_uuid,
-rs.created_on AS report_submission_created_on,
-o.start_date AS ndr_start_date,
-o.submit_date AS ndr_submit_date,
-COALESCE(c1.case_number, c2.case_number) AS case_number
-FROM document AS d
-LEFT JOIN report AS r on d.report_id = r.id
-LEFT JOIN odr AS o on d.ndr_id = o.id
-LEFT JOIN report_submission AS rs on d.report_submission_id  = rs.id
-LEFT JOIN client AS c1 on r.client_id = c1.id
-LEFT JOIN client AS c2 on o.client_id = c2.id
-WHERE
-    (
-        d.synchronisation_status='PERMANENT_ERROR'
-        AND
+        $whereClause = "
+        WHERE
             (
-                d.synchronisation_error LIKE 'Report PDF failed to sync%'
-                OR
-                d.synchronisation_error LIKE 'Document failed to sync after%'
-                OR
-                d.synchronisation_error LIKE '%OPGDATA-API-FORBIDDEN%'
+                d.synchronisation_status='PERMANENT_ERROR'
+                AND
+                    (
+                        d.synchronisation_error LIKE 'Report PDF failed to sync%'
+                        OR
+                        d.synchronisation_error LIKE 'Document failed to sync after%'
+                        OR
+                        d.synchronisation_error LIKE '%OPGDATA-API-FORBIDDEN%'
+                        OR
+                        rs.created_on > (CURRENT_DATE - INTERVAL '3 days')
+                    )
+            ) OR
+            (
+                d.synchronisation_status='IN_PROGRESS'
+                AND
+                rs.created_on < (CURRENT_DATE - 1)
             )
-    ) OR
-    (
-        d.synchronisation_status='IN_PROGRESS'
-        AND
-        rs.created_on < (CURRENT_DATE - 1)
-    )
-ORDER BY is_report_pdf DESC, report_submission_id ASC
-LIMIT $limit;";
+        ";
+
+        $resubmittableErrorDocumentsQuery = sprintf(self::DOCUMENTS_SQL, $whereClause, $limit);
 
         $conn = $this->getEntityManager()->getConnection();
 
         $docStmt = $conn->prepare($resubmittableErrorDocumentsQuery);
         $result = $docStmt->executeQuery();
 
-        $documents = [];
-
-        // Get all queued documents
-        $results = $result->fetchAllAssociative();
-        foreach ($results as $row) {
-            $documents[$row['document_id']] = [
-                'document_id' => $row['document_id'],
-                'document_created_on' => $row['document_created_on'],
-                'report_submission_id' => $row['report_submission_id'],
-                'ndr_id' => $row['ndr_id'],
-                'report_id' => $row['report_id'],
-                'report_start_date' => isset($row['report_start_date']) ? $row['report_start_date'] : (new \DateTime($row['ndr_start_date']))->format('Y-m-d'),
-                'report_end_date' => $row['report_end_date'],
-                'report_submit_date' => isset($row['report_submit_date']) ? $row['report_submit_date'] : $row['ndr_submit_date'],
-                'report_type' => $row['report_type'],
-                'is_report_pdf' => $row['is_report_pdf'],
-                'filename' => $row['filename'],
-                'storage_reference' => $row['storage_reference'],
-                'report_submission_uuid' => $row['opg_uuid'],
-                'case_number' => $row['case_number'],
-                'document_sync_attempts' => $row['document_sync_attempts'],
-            ];
-        }
+        $documents = $this->convertDbResult($result);
 
         if (count($documents) > 0) {
             $this->setErrorDocumentsToQueued($documents, $conn);
@@ -195,7 +150,10 @@ LIMIT $limit;";
         return [];
     }
 
-    public function logFailedDocuments()
+    /**
+     * @return mixed[]
+     */
+    public function logFailedDocuments(): array
     {
         $queuedStatus = Document::SYNC_STATUS_QUEUED;
         $inProgressStatus = Document::SYNC_STATUS_IN_PROGRESS;
@@ -203,16 +161,16 @@ LIMIT $limit;";
         $permanentErrorStatus = Document::SYNC_STATUS_PERMANENT_ERROR;
 
         $queuedDocumentsQuery = "
-SELECT
-  COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$queuedStatus}' AND rs.created_on < (NOW() AT TIME ZONE 'Europe/London') - INTERVAL '1 HOUR' THEN 1 ELSE 0 END), 0) AS queued_over_1_hour,
-  COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$inProgressStatus}' AND rs.created_on < (NOW() AT TIME ZONE 'Europe/London') - INTERVAL '1 HOUR' THEN 1 ELSE 0 END), 0) AS in_progress_over_1_hour,
-  COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$temporaryErrorStatus}' THEN 1 ELSE 0 END), 0) AS temporary_error_count,
-  COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$permanentErrorStatus}' THEN 1 ELSE 0 END), 0) AS permanent_error_count
-FROM document d
-INNER JOIN report_submission rs ON d.report_submission_id = rs.id
-WHERE rs.archived is false
-AND d.synchronisation_status IN ('{$queuedStatus}', '{$permanentErrorStatus}', '{$temporaryErrorStatus}', '{$inProgressStatus}')
-";
+            SELECT
+              COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$queuedStatus}' AND rs.created_on < (NOW() AT TIME ZONE 'Europe/London') - INTERVAL '1 HOUR' THEN 1 ELSE 0 END), 0) AS queued_over_1_hour,
+              COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$inProgressStatus}' AND rs.created_on < (NOW() AT TIME ZONE 'Europe/London') - INTERVAL '1 HOUR' THEN 1 ELSE 0 END), 0) AS in_progress_over_1_hour,
+              COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$temporaryErrorStatus}' THEN 1 ELSE 0 END), 0) AS temporary_error_count,
+              COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$permanentErrorStatus}' THEN 1 ELSE 0 END), 0) AS permanent_error_count
+            FROM document d
+            INNER JOIN report_submission rs ON d.report_submission_id = rs.id
+            WHERE rs.archived is false
+            AND d.synchronisation_status IN ('{$queuedStatus}', '{$permanentErrorStatus}', '{$temporaryErrorStatus}', '{$inProgressStatus}')
+        ";
         $conn = $this->getEntityManager()->getConnection();
 
         $failedDocumentStmt = $conn->prepare($queuedDocumentsQuery);
@@ -231,33 +189,34 @@ AND d.synchronisation_status IN ('{$queuedStatus}', '{$permanentErrorStatus}', '
             ];
             ++$i;
         }
-        if (1 != count($failedCounts)) {
+        if (count($failedCounts) != 1) {
             return [];
         }
 
         return $failedCounts[0];
     }
 
-    public function updateSupportingDocumentStatusByReportSubmissionIds(array $reportSubmissionIds, ?string $syncErrorMessage = null)
+    public function updateSupportingDocumentStatusByReportSubmissionIds(array $reportSubmissionIds, ?string $syncErrorMessage = null): int
     {
         $idsString = implode(',', $reportSubmissionIds);
         $status = Document::SYNC_STATUS_PERMANENT_ERROR;
 
         $updateStatusQuery = "
-UPDATE document
-SET synchronisation_status = '$status', synchronisation_error = '$syncErrorMessage'
-WHERE report_submission_id IN ($idsString)
-AND is_report_pdf=false";
+            UPDATE document
+            SET synchronisation_status = '$status', synchronisation_error = '$syncErrorMessage'
+            WHERE report_submission_id IN ($idsString)
+            AND is_report_pdf=false
+        ";
 
         $conn = $this->getEntityManager()->getConnection();
         $stmt = $conn->prepare($updateStatusQuery);
 
         return $stmt->executeStatement();
     }
-
-    private function flagSubmissionsContainingReportPdfs(array $reportSubmissions, Connection $connection)
+    /** @param Mixed[] $reportSubmissions */
+    private function flagSubmissionsContainingReportPdfs(array $reportSubmissions, Connection $connection): array
     {
-        $submissionIds = array_map(function ($submission) {
+        $submissionIds = array_map(function (array $submission) {
             return $submission['id'];
         }, $reportSubmissions);
 
@@ -281,9 +240,9 @@ AND is_report_pdf=false";
         return $reportSubmissions;
     }
 
-    private function groupSubmissionsByReportId(array $reportSubmissions)
+    private function groupSubmissionsByReportId(array $reportSubmissions): array
     {
-        $groupedReportSubmissions = ['reports' => [], 'ndrs' => []];
+        $groupedReportSubmissions = ['reports' => []];
 
         foreach ($reportSubmissions as $row) {
             if (!is_null($row['report_id'])) {
@@ -292,18 +251,6 @@ AND is_report_pdf=false";
                     'opg_uuid' => $row['opg_uuid'],
                     'created_on' => $row['created_on'],
                     'report_id' => $row['report_id'],
-                    'ndr_id' => $row['ndr_id'],
-                    'contains_report_pdf' => $row['contains_report_pdf'],
-                ];
-            }
-
-            if (!is_null($row['ndr_id'])) {
-                $groupedReportSubmissions['ndrs'][$row['ndr_id']][] = [
-                    'id' => $row['id'],
-                    'opg_uuid' => $row['opg_uuid'],
-                    'created_on' => $row['created_on'],
-                    'report_id' => $row['report_id'],
-                    'ndr_id' => $row['ndr_id'],
                     'contains_report_pdf' => $row['contains_report_pdf'],
                 ];
             }
@@ -334,7 +281,7 @@ AND is_report_pdf=false";
         foreach ($reportSubmissions['reports'] as $reportId => $groupedSubmissions) {
             foreach ($groupedSubmissions as $key => $reportSubmission) {
                 // We only want to pass on UUIDs associated with a submission containing a report PDF to create correct folders in Sirius
-                if (!is_null($reportSubmission['opg_uuid']) && true === $reportSubmission['contains_report_pdf']) {
+                if (!is_null($reportSubmission['opg_uuid']) && $reportSubmission['contains_report_pdf'] === true) {
                     $lastUuid = $reportSubmission['opg_uuid'];
                     $lastReportId = $reportSubmission['report_id'];
                     continue;
@@ -354,7 +301,7 @@ AND is_report_pdf=false";
         // Extract the uuids from the submissions and assign to the queued documents data array
         foreach ($documents as $docIndex => $document) {
             if (is_null($document['report_submission_uuid'])) {
-                foreach ($reportSubmissions['reports'] as $reportId => $groupedSubmissions) {
+                foreach ($reportSubmissions['reports'] as $groupedSubmissions) {
                     foreach ($groupedSubmissions as $submission) {
                         if ($document['report_submission_id'] === $submission['id']) {
                             $documents[$docIndex]['report_submission_uuid'] = $submission['opg_uuid'];
@@ -366,24 +313,6 @@ AND is_report_pdf=false";
         }
 
         return $documents;
-    }
-
-    private function buildReportSubmissionsQuery(array $reportIds, array $ndrIds)
-    {
-        $reportIdsString = implode(',', $reportIds);
-        $ndrIdsString = implode(',', $ndrIds);
-
-        if (count($reportIds) > 0 && count($ndrIds) < 1) {
-            return "SELECT * FROM report_submission WHERE (report_id IN ($reportIdsString)) ORDER BY created_on ASC;";
-        }
-
-        if (count($ndrIds) > 0 && count($reportIds) < 1) {
-            return "SELECT * FROM report_submission WHERE (ndr_id IN ($ndrIdsString)) ORDER BY created_on ASC;";
-        }
-
-        if (count($reportIds) > 0 && count($ndrIds) > 0) {
-            return "SELECT * FROM report_submission WHERE (report_id IN ($reportIdsString)) OR (ndr_id IN ($ndrIdsString)) ORDER BY created_on ASC;";
-        }
     }
 
     /**
@@ -421,12 +350,50 @@ AND is_report_pdf=false";
             $idsString = implode(',', $ids);
 
             $updateStatusQuery = "
-UPDATE document
-SET synchronisation_status = 'QUEUED', synchronisation_error = ''
-WHERE id IN ($idsString)";
+                UPDATE document
+                SET synchronisation_status = 'QUEUED', synchronisation_error = ''
+                WHERE id IN ($idsString)
+            ";
+
             $stmt = $connection->prepare($updateStatusQuery);
 
             $stmt->executeQuery();
         }
+    }
+
+    /**
+     * @return array<array<string, mixed>>
+     */
+    private function convertDbResult(Result $result): array
+    {
+        $results = $result->fetchAllAssociative();
+
+        $documents = [];
+
+        foreach ($results as $row) {
+            /** @var string $courtOrderUids */
+            $courtOrderUids = $row['court_order_uids'] ?? '';
+            $courtOrderUidsArray = explode(',', $courtOrderUids);
+
+            $documents[$row['document_id']] = [
+                'document_id' => $row['document_id'],
+                'document_created_on' => $row['document_created_on'],
+                'report_submission_id' => $row['report_submission_id'],
+                'report_id' => $row['report_id'],
+                'report_start_date' => $row['report_start_date'],
+                'report_end_date' => $row['report_end_date'],
+                'report_submit_date' => $row['report_submit_date'],
+                'report_type' => $row['report_type'],
+                'is_report_pdf' => $row['is_report_pdf'],
+                'filename' => $row['filename'],
+                'storage_reference' => $row['storage_reference'],
+                'report_submission_uuid' => $row['opg_uuid'],
+                'case_number' => $row['case_number'],
+                'document_sync_attempts' => $row['document_sync_attempts'],
+                'court_order_uids' => $courtOrderUidsArray,
+            ];
+        }
+
+        return $documents;
     }
 }

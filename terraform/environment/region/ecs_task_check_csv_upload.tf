@@ -7,18 +7,11 @@ locals {
     ecr_api = local.common_sg_rules.ecr_api
     secrets = local.common_sg_rules.secrets
     api = {
-      port        = 80
+      port        = 8080
       type        = "egress"
       protocol    = "tcp"
       target_type = "security_group_id"
       target      = module.api_service_security_group.id
-    }
-    gov_uk_bank_holidays_api = {
-      port        = 443
-      type        = "egress"
-      protocol    = "tcp"
-      target_type = "cidr_block"
-      target      = "0.0.0.0/0"
     }
   }
 
@@ -32,7 +25,7 @@ module "check_csv_uploaded_service_security_group" {
   rules       = local.check_csv_uploaded_sg_rules
   name        = "check-csv-uploaded-service"
   tags        = var.default_tags
-  vpc_id      = data.aws_vpc.vpc.id
+  vpc_id      = data.aws_vpc.main.id
   environment = local.environment
 }
 
@@ -57,7 +50,7 @@ resource "aws_cloudwatch_event_rule" "check_csv_uploaded_cron_rule" {
   description         = "Check daily which CSVs have been uploaded in ${terraform.workspace}"
   schedule_expression = local.check_csv_uploaded_interval
   tags                = var.default_tags
-  state               = local.environment == "production02" ? "ENABLED" : "DISABLED"
+  state               = local.environment == "production" ? "ENABLED" : "DISABLED"
 }
 
 resource "aws_cloudwatch_event_target" "check_csv_uploaded_scheduled_task" {
@@ -72,7 +65,7 @@ resource "aws_cloudwatch_event_target" "check_csv_uploaded_scheduled_task" {
     launch_type         = "FARGATE"
     platform_version    = "1.4.0"
     network_configuration {
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
       security_groups  = [module.check_csv_uploaded_service_security_group.id]
     }
@@ -114,11 +107,11 @@ locals {
         },
         {
           name  = "API_URL",
-          value = "http://api"
+          value = local.api_url
         },
         {
           name  = "APP_ENV",
-          value = var.account.app_env
+          value = var.account.environment.app_env
         },
         {
           name  = "AUDIT_LOG_GROUP_NAME",
@@ -126,7 +119,7 @@ locals {
         },
         {
           name  = "EMAIL_SEND_INTERNAL",
-          value = var.account.is_production == 1 ? "true" : "false"
+          value = var.account.environment.is_production == 1 ? "true" : "false"
         },
         {
           name  = "ENVIRONMENT",
@@ -143,14 +136,6 @@ locals {
         {
           name  = "FILESCANNER_URL",
           value = "http://scan:8080"
-        },
-        {
-          name  = "GA_DEFAULT",
-          value = var.account.ga_default
-        },
-        {
-          name  = "GA_GDS",
-          value = var.account.ga_gds
         },
         {
           name  = "HTMLTOPDF_ADDRESS",
@@ -196,7 +181,7 @@ locals {
           name  = "WORKSPACE",
           value = local.environment
         },
-        { name = "FIXTURES_ENABLED", value = tostring(var.account.fixtures_enabled) }
+        { name = "FIXTURES_ENABLED", value = tostring(var.account.environment.fixtures_enabled) }
       ]
     }
   )

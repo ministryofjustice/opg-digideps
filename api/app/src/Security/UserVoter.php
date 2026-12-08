@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Security;
+namespace OPG\Digideps\Backend\Security;
 
-use App\Entity\User;
+use OPG\Digideps\Backend\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -13,27 +13,16 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  */
 class UserVoter extends Voter
 {
-    public const DELETE_USER = 'delete-user';
-    public const EDIT_USER = 'edit-user';
-    public const ADD_USER = 'add-user';
+    public const string DELETE_USER = 'delete-user';
+    public const string EDIT_USER = 'edit-user';
+    public const string ADD_USER = 'add-user';
 
     /**
      * Does this voter support the attribute?
      */
     protected function supports(string $attribute, mixed $subject): bool
     {
-        if (!$subject instanceof User) {
-            return false;
-        }
-
-        switch ($attribute) {
-            case self::DELETE_USER:
-            case self::EDIT_USER:
-            case self::ADD_USER:
-                return true;
-        }
-
-        return false;
+        return $subject instanceof User && in_array($attribute, [self::DELETE_USER, self::EDIT_USER, self::ADD_USER]);
     }
 
     /**
@@ -47,56 +36,48 @@ class UserVoter extends Voter
             return false;
         }
 
-        switch ($attribute) {
-            case self::ADD_USER:
-            case self::EDIT_USER:
-                return $this->determineAddEditPermission($loggedInUser, $subject);
-            case self::DELETE_USER:
-                return $this->determineDeletePermission($loggedInUser, $subject);
-        }
+        return match ($attribute) {
+            self::ADD_USER, self::EDIT_USER => $this->determineAddEditPermission($loggedInUser, $subject),
+            self::DELETE_USER => $this->determineDeletePermission($loggedInUser, $subject),
+            default => false,
+        };
 
-        return false;
     }
 
     /**
      * Determine whether logged in user can delete a subject user.
      *
      * Ensure any changes are mirrored in API/Client version of this class.
-     *
-     * @return bool
      */
-    private function determineDeletePermission(User $deletor, User $deletee)
+    private function determineDeletePermission(User $deletor, User $deletee): bool
     {
         if ($deletor->getId() === $deletee->getId()) {
             return false;
         }
 
-        switch ($deletor->getRoleName()) {
-            case User::ROLE_PA_NAMED:
-            case User::ROLE_PA_ADMIN:
-            case User::ROLE_PROF_NAMED:
-            case User::ROLE_PROF_ADMIN:
-                return $this->paProfNamedAdminDeletePermissions($deletee);
-            case User::ROLE_ADMIN_MANAGER:
-                return $this->adminManagerDeletePermissions($deletee);
-            case User::ROLE_SUPER_ADMIN:
-                return true;
-        }
-
-        return false;
+        return match ($deletor->getRoleName()) {
+            User::ROLE_PA_NAMED, User::ROLE_PA_ADMIN => $this->paNamedAdminDeletePermissions($deletee),
+            User::ROLE_PROF_NAMED, User::ROLE_PROF_ADMIN => $this->profNamedAdminDeletePermissions($deletee),
+            User::ROLE_ADMIN_MANAGER => $this->adminManagerDeletePermissions($deletee),
+            User::ROLE_SUPER_ADMIN => true,
+            default => false,
+        };
     }
 
-    private function paProfNamedAdminDeletePermissions(User $deletee): bool
+    private function paNamedAdminDeletePermissions(User $deletee): bool
     {
-        switch ($deletee->getRoleName()) {
-            case User::ROLE_LAY_DEPUTY:
-            case User::ROLE_ADMIN:
-            case User::ROLE_ADMIN_MANAGER:
-            case User::ROLE_SUPER_ADMIN:
-                return false;
-        }
+        return match ($deletee->getRoleName()) {
+            User::ROLE_PA_TEAM_MEMBER, User::ROLE_PA_ADMIN, User::ROLE_PA_NAMED => true,
+            default => false,
+        };
+    }
 
-        return true;
+    private function profNamedAdminDeletePermissions(User $deletee): bool
+    {
+        return match ($deletee->getRoleName()) {
+            User::ROLE_PROF_TEAM_MEMBER, User::ROLE_PROF_ADMIN, User::ROLE_PROF_NAMED => true,
+            default => false,
+        };
     }
 
     private function adminManagerDeletePermissions(User $deletee): bool
@@ -112,10 +93,8 @@ class UserVoter extends Voter
      * Determine whether logged in user can edit a subject user.
      *
      * Ensure any changes are mirrored in API/Client version of this class.
-     *
-     * @return bool
      */
-    private function determineAddEditPermission(User $editor, User $editee)
+    private function determineAddEditPermission(User $editor, User $editee): bool
     {
         if ($editor->getId() === $editee->getId()) {
             return true;
@@ -125,7 +104,6 @@ class UserVoter extends Voter
             case User::ROLE_SUPER_ADMIN:
                 return true;
             case User::ROLE_ADMIN:
-            case User::ROLE_AD:
             case User::ROLE_ADMIN_MANAGER:
                 if ($editee->isSuperAdmin() || $editee->isAdminManager()) {
                     return false;

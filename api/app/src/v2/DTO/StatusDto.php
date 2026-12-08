@@ -1,29 +1,22 @@
 <?php
 
-namespace App\v2\DTO;
+namespace OPG\Digideps\Backend\v2\DTO;
 
-class StatusDto
+class StatusDto implements \JsonSerializable
 {
-    /** @var string */
-    private $status;
+    private string $status;
 
-    /**
-     * @return string
-     */
-    public function getStatus()
-    {
-        return $this->status;
-    }
-
-    /**
-     * @param string $status
-     *
-     * @return StatusDto
-     */
-    public function setStatus($status)
+    public function setStatus(string $status): static
     {
         $this->status = $status;
 
         return $this;
+    }
+
+    public function jsonSerialize(): array
+    {
+        return [
+            'status' => $this->status,
+        ];
     }
 }

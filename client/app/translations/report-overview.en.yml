@@ -102,11 +102,6 @@ pa_fee_expense:
   subSectionDescription: "Any fees or expenses you have charged in line with the practice direction"
   label:
     done: "Finished"
-prof_current_fees:
-  subSectionTitle: "Current fees and expenses"
-  subSectionDescription: "Any fees or expenses you have charged in line with the practice direction"
-  label:
-    done: "Finished"
 prof_deputy_costs:
   subSectionTitle: "Deputy costs"
   label:
@@ -220,3 +215,6 @@ announcement: |
 overdueHelpTextHeader: Why might this report incorrectly show as overdue?
 overdueHelpTextParagraph1: This report may have already been submitted on paper or by email, and will therefore be incorrectly marked as overdue.
 overdueHelpTextParagraph2: You can stop this report from showing as overdue by clicking 'Edit' and changing the reporting period dates to the dates of your current reporting period.
+
+breadcrumbs:
+  dashboard: Dashboard

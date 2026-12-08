@@ -1,145 +1,104 @@
 <?php
 
-namespace App\Entity\Report;
+declare(strict_types=1);
 
-use App\Entity\Report\Traits\HasBankAccountTrait;
+namespace OPG\Digideps\Backend\Entity\Report;
+
+use Doctrine\ORM\Event\PreRemoveEventArgs;
+use OPG\Digideps\Backend\Entity\Report\Traits\HasBankAccountTrait;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
 
-/**
- * @ORM\Entity()
- *
- * @ORM\Table(name="gift")
- */
+#[ORM\Table(name: 'gift')]
+#[ORM\Entity, ORM\HasLifecycleCallbacks]
 class Gift
 {
     use HasBankAccountTrait;
 
-    /**
-     * @var int
-     *
-     * @JMS\Groups({"gifts"})
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="gift_id_seq", allocationSize=1, initialValue=1)
-     */
-    private $id;
+    #[JMS\Groups(['gifts'])]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'gift_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"gifts"})
-     *
-     * @ORM\Column(name="explanation", type="text", nullable=false)
-     */
-    private $explanation;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['gifts'])]
+    #[ORM\Column(name: 'explanation', type: 'text', nullable: false)]
+    private string $explanation;
 
-    /**
-     * @var float
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"gifts"})
-     *
-     * @ORM\Column(name="amount", type="decimal", precision=14, scale=2, nullable=true)
-     *
-     * @var string
-     */
-    private $amount;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['gifts'])]
+    #[ORM\Column(name: 'amount', type: 'decimal', precision: 14, scale: 2, nullable: true)]
+    private ?string $amount = null;
 
-    /**
-     * @var Report
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Report\Report", inversedBy="gifts")
-     *
-     * @ORM\JoinColumn(name="report_id", referencedColumnName="id", onDelete="CASCADE")
-     */
-    private $report;
+    #[ORM\JoinColumn(name: 'report_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\ManyToOne(targetEntity: Report::class, inversedBy: 'gifts')]
+    private Report $report;
 
-    /**
-     * Gift constructor.
-     */
-    public function __construct(Report $report)
+    public function __construct(Report $report, string $explanation)
     {
         $this->report = $report;
+        $this->explanation = $explanation;
     }
 
-    /**
-     * @return int
-     */
-    public function getId()
+    public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    /**
-     * @param int $id
-     */
-    public function setId($id)
+    public function setId(int $id): static
     {
-        $this->id = $id;
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
+
+        return $this;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getExplanation()
+    public function getExplanation(): string
     {
         return $this->explanation;
     }
 
-    /**
-     * @param mixed $explanation
-     *
-     * @return Gift
-     */
-    public function setExplanation($explanation)
+    public function setExplanation(string $explanation): static
     {
         $this->explanation = $explanation;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getAmount()
+    public function getAmount(): ?string
     {
         return $this->amount;
     }
 
-    /**
-     * @param string $amount
-     *
-     * @return Gift
-     */
-    public function setAmount($amount)
+    public function setAmount(null|float|int|string $amount): static
     {
-        $this->amount = $amount;
+        $this->amount = $amount !== null ? (string)$amount : null;
 
         return $this;
     }
 
-    /**
-     * @return Report
-     */
-    public function getReport()
+    public function getReport(): Report
     {
         return $this->report;
     }
 
-    /**
-     * @param Report $report
-     */
-    public function setReport($report)
+    public function setReport(Report $report): void
     {
         $this->report = $report;
+    }
+
+    #[ORM\PreRemove]
+    public function onPreRemove(PreRemoveEventArgs $_): void
+    {
+        if ($this->getReport()->getGifts()->count() === 1) {
+            $this->getReport()->setGiftsExist(null);
+        }
     }
 }

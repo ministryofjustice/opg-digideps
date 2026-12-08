@@ -1,10 +1,7 @@
 <?php
 
-namespace App\Tests\Behat\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\Common;
 
-use RuntimeException;
-use Exception;
-use Throwable;
 use Behat\Gherkin\Node\TableNode;
 
 trait ReportTrait
@@ -13,31 +10,13 @@ trait ReportTrait
     private static $currentReportCache = [];
     protected $sections103 = ['Deputy expenses', 'Decisions', 'Contacts', 'Visits and care', 'Accounts', 'Gifts', 'Money in', 'Money out', 'Assets', 'Debts', 'Actions', 'Other information', 'Documents'];
 
-    private function gotoOverview()
-    {
-        $this->clickOnBehatLink('breadcrumbs-report-overview');
-    }
-
-    /**
-     * @When I save the report as :reportId
-     */
-    public function iSaveTheReportAs($reportId)
-    {
-        $url = $this->getSession()->getCurrentUrl();
-        preg_match('/\/(ndr|report)\/(\d+)\//', $url, $match);
-        self::$reportsCache[$reportId] = [
-            'type' => $match[1],
-            'id' => $match[2],
-        ];
-    }
-
     /**
      * @When I go to the report URL :url for :reportId
      */
-    public function iGoToTheReportUrl($url, $reportId)
+    public function iGoToTheReportUrl($url, $reportId): void
     {
         $report = self::$reportsCache[$reportId];
-        $fullUrl = '/'.$report['type'].'/'.$report['id'].'/'.$url;
+        $fullUrl = '/' . $report['type'] . '/' . $report['id'] . '/' . $url;
 
         $this->visitPath($fullUrl);
     }
@@ -45,17 +24,17 @@ trait ReportTrait
     /**
      * @Then the following :reportId report pages should return the following status:
      */
-    public function theFollowingReportPagesShouldReturnTheFollowingStatus($reportId, TableNode $table)
+    public function theFollowingReportPagesShouldReturnTheFollowingStatus(int $reportId, TableNode $table): void
     {
         $report = self::$reportsCache[$reportId];
 
         foreach ($table->getRowsHash() as $url => $expectedReturnCode) {
-            $fullUrl = '/'.$report['type'].'/'.$report['id'].'/'.$url;
+            $fullUrl = '/' . $report['type'] . '/' . $report['id'] . '/' . $url;
             $this->visitPath($fullUrl);
 
             $actual = $this->getSession()->getStatusCode();
-            if (intval($expectedReturnCode) !== intval($actual)) {
-                throw new RuntimeException("$fullUrl: Current response status code is $actual, but $expectedReturnCode expected.");
+            if (intval($expectedReturnCode) !== $actual) {
+                throw new \RuntimeException("$fullUrl: Current response status code is $actual, but $expectedReturnCode expected.");
             }
         }
     }
@@ -63,11 +42,11 @@ trait ReportTrait
     /**
      * @Given the :usertype report should not be submittable
      */
-    public function theReportShouldNotBeSubmittable($usertype = 'lay')
+    public function theReportShouldNotBeSubmittable($usertype = 'lay'): void
     {
         $usertype = strtolower(trim($usertype));
         $this->assertUrlRegExp('#/overview#');
-        if ('lay' == $usertype) {
+        if ($usertype == 'lay') {
             // Lay report
             $this->assertSession()->elementExists('css', '#edit-report-preview');
             $this->assertSession()->elementNotExists('css', '#edit-report-review');
@@ -75,18 +54,18 @@ trait ReportTrait
             // PA
             $this->assertSession()->elementNotExists('css', '#edit-report_submit');
         } else {
-            throw new RuntimeException('usertype not specified. Usage: the PA|Lay report should not be submittable');
+            throw new \RuntimeException('usertype not specified. Usage: the PA|Lay report should not be submittable');
         }
     }
 
     /**
      * @Given the :usertype report should be submittable
      */
-    public function theReportShouldBeSubmittable($usertype = 'lay')
+    public function theReportShouldBeSubmittable($usertype = 'lay'): void
     {
         $usertype = strtolower(trim($usertype));
         $this->assertUrlRegExp('#/overview#');
-        if ('lay' == $usertype) {
+        if ($usertype == 'lay') {
             // Lay report
             $this->assertSession()->elementExists('css', '#edit-report-review');
             $this->assertSession()->elementNotExists('css', '#edit-report-preview');
@@ -94,51 +73,14 @@ trait ReportTrait
             // PA
             $this->assertSession()->elementExists('css', '#edit-report_submit');
         } else {
-            throw new RuntimeException('usertype not specified. Usage: the PA|Lay report should be submittable');
+            throw new \RuntimeException('usertype not specified. Usage: the PA|Lay report should be submittable');
         }
-    }
-
-    /**
-     * @Given I have the :startDate to :endDate report between :deputy and :client
-     */
-    public function iHaveTheReportBetweenDeputyAndClient($startDate, $endDate, $deputy, $client)
-    {
-        $this->iAmLoggedInAsWithPassword($deputy.'@behat-test.com', 'DigidepsPass1234');
-        $this->enterReport($client, $startDate, $endDate);
-        preg_match('/\/(ndr|report)\/(\d+)\//', $this->getSession()->getCurrentUrl(), $match);
-
-        self::$currentReportCache = [
-            'deputy' => $deputy,
-            'client' => $client,
-            'reportId' => $match[2],
-            'startDate' => $startDate,
-            'endDate' => $endDate,
-            'reportType' => $match[1],
-        ];
-    }
-
-    /**
-     * @Given I am viewing the :startDate to :endDate report for :client
-     */
-    public function iAmViewingTheToReport($startDate, $endDate, $client)
-    {
-        $this->enterReport($client, $startDate, $endDate);
-
-        preg_match('/\/(ndr|report)\/(\d+)\//', $this->getSession()->getCurrentUrl(), $match);
-
-        self::$currentReportCache = [
-            'client' => $client,
-            'reportId' => $match[2],
-            'startDate' => $startDate,
-            'endDate' => $endDate,
-            'reportType' => $match[1],
-        ];
     }
 
     /**
      * @Given the :section section on the report has been completed
      */
-    public function theSectionOnTheReportHasBeenCompleted($section)
+    public function theSectionOnTheReportHasBeenCompleted($section): void
     {
         $this->logInAndEnterReport();
         $this->completeSections($section);
@@ -147,7 +89,7 @@ trait ReportTrait
     /**
      * @Then the report should have the :type sections
      */
-    public function theReportShouldHaveTheSections($type)
+    public function theReportShouldHaveTheSections($type): void
     {
         $this->logInAndEnterReport();
 
@@ -180,16 +122,16 @@ trait ReportTrait
     /**
      * @Then the :section section on the report should be completed
      */
-    public function theSectionOnTheReportShouldBeCompleted($section)
+    public function theSectionOnTheReportShouldBeCompleted($section): void
     {
         $this->logInAndEnterReport();
-        $this->iShouldSeeTheBehatElement($section.'-state-done', 'region');
+        $this->iShouldSeeTheBehatElement($section . '-state-done', 'region');
     }
 
     /**
      * @Given /^the report has been unsubmitted/
      */
-    public function theReportHasBeenUnsubmitted()
+    public function theReportHasBeenUnsubmitted(): void
     {
         $this->iAmLoggedInToAdminAsWithPassword('admin@publicguardian.gov.uk', 'DigidepsPass1234');
 
@@ -200,7 +142,7 @@ trait ReportTrait
     /**
      * @Then the report should be unsubmitted
      */
-    public function theReportShouldBeUnsubmitted()
+    public function theReportShouldBeUnsubmitted(): void
     {
         $this->iAmLoggedInToAdminAsWithPassword('casemanager@publicguardian.gov.uk', 'DigidepsPass1234');
 
@@ -215,10 +157,10 @@ trait ReportTrait
     /**
      * @Then the report URL ":url" for ":reportId" should not be accessible
      */
-    public function theReportUrlForShouldNotBeAccessible($url, $reportId)
+    public function theReportUrlForShouldNotBeAccessible($url, $reportId): void
     {
         $report = self::$reportsCache[$reportId];
-        $fullUrl = '/'.$report['type'].'/'.$report['id'].'/'.$url;
+        $fullUrl = '/' . $report['type'] . '/' . $report['id'] . '/' . $url;
 
         $previousUrl = $this->getSession()->getCurrentUrl();
         $this->visit($fullUrl);
@@ -229,19 +171,19 @@ trait ReportTrait
     /**
      * Check the response status was one of the provided codes.
      */
-    private function assertResponseStatusIn($codes)
+    private function assertResponseStatusIn($codes): void
     {
         $actualCode = $this->getSession()->getStatusCode();
 
         if (!in_array($actualCode, $codes)) {
-            throw new RuntimeException("Invalid status code: $actualCode");
+            throw new \RuntimeException("Invalid status code: $actualCode");
         }
     }
 
     /**
      * @Given the report has been submitted
      */
-    public function theReportHasBeenSubmitted()
+    public function theReportHasBeenSubmitted(): void
     {
         $this->theReportHasBeenCompleted();
 
@@ -256,21 +198,17 @@ trait ReportTrait
     /**
      * @Given /^the report has been completed$/
      */
-    public function theReportHasBeenCompleted()
+    public function theReportHasBeenCompleted(): void
     {
         $reportType = self::$currentReportCache['reportType'];
 
-        if ('ndr' === $reportType) {
-            $this->completeNdr();
-        } else {
-            $this->completeReport($reportType);
-        }
+        $this->completeReport($reportType);
     }
 
     /**
      * @When I attached a supporting document :imageName to the completed report
      */
-    public function iAttachedASupportingDocumentToTheCompletedReport(string $imageName)
+    public function iAttachedASupportingDocumentToTheCompletedReport(string $imageName): void
     {
         $reportType = self::$currentReportCache['reportType'];
         $reportId = self::$currentReportCache['reportId'];
@@ -285,7 +223,7 @@ trait ReportTrait
         $this->attachDocument($imageName);
     }
 
-    private function attachDocument(string $imageName)
+    private function attachDocument(string $imageName): void
     {
         $this->attachFileToField('report_document_upload_files', $imageName);
         $this->pressButton('Upload');
@@ -296,25 +234,23 @@ trait ReportTrait
      */
     public function iSubmitTheReport(): void
     {
-        $reportType = self::$currentReportCache['reportType'];
         $reportId = self::$currentReportCache['reportId'];
 
-        $this->visit("$reportType/$reportId/overview");
+        $this->visit("report/$reportId/overview");
 
         try {
             $this->clickLink('Preview and check report');
-        } catch (Exception $e) {
-            $link = 'ndr' === $reportType ? 'edit-report-review' : 'edit-report_submit';
-            $this->clickOnBehatLink($link);
+        } catch (\Exception $e) {
+            $this->clickOnBehatLink('edit-report_submit');
         }
 
-        $this->clickOnBehatLink('report' === $reportType ? 'declaration-page' : 'ndr-declaration-page');
-        $this->checkOption(sprintf('%s_declaration[agree]', $reportType));
-        $this->selectOption(sprintf('%s_declaration[agreedBehalfDeputy]', $reportType), 'only_deputy');
-        $this->pressButton(sprintf('%s_declaration[save]', $reportType));
+        $this->clickOnBehatLink('declaration-page');
+        $this->checkOption('report_declaration[agree]');
+        $this->selectOption('report_declaration[agreedBehalfDeputy]', 'only_deputy');
+        $this->pressButton('report_declaration[save]');
     }
 
-    private function completeSections(string $sections, string $reportType = 'report')
+    private function completeSections(string $sections, string $reportType = 'report'): void
     {
         $this->iAmLoggedInToAdminAsWithPassword('admin@publicguardian.gov.uk', 'DigidepsPass1234');
 
@@ -327,30 +263,30 @@ trait ReportTrait
     {
         if ($this->getSession()->getPage()->hasContent('Start now')) {
             $this->clickLink('Start now');
-        } elseif ($this->getSession()->getPage()->hasContent($startDate.' to '.$endDate.' report')) {
-            $this->clickLink($startDate.' to '.$endDate.' report');
+        } elseif ($this->getSession()->getPage()->hasContent($startDate . ' to ' . $endDate . ' report')) {
+            $this->clickLink($startDate . ' to ' . $endDate . ' report');
         } elseif ($this->getSession()->getPage()->hasContent('Submitted reports')) {
             $this->clickLink('View');
         } else {
             try {
-                $this->clickLink($client.'-Client, John');
-            } catch (Throwable $e) {
+                $this->clickLink($client . '-Client, John');
+            } catch (\Throwable $e) {
                 $this->fillField('search', $client);
                 $this->pressButton('search_submit');
-                $this->clickLink($client.'-Client, John');
+                $this->clickLink($client . '-Client, John');
             }
         }
     }
 
     private function logInAndEnterReport(): void
     {
-        $this->iAmLoggedInAsWithPassword(self::$currentReportCache['deputy'].'@behat-test.com', 'DigidepsPass1234');
+        $this->iAmLoggedInAsWithPassword(self::$currentReportCache['deputy'] . '@behat-test.com', 'DigidepsPass1234');
         $reportId = self::$currentReportCache['reportId'];
         $reportType = self::$currentReportCache['reportType'];
         $this->visit("$reportType/$reportId/overview");
     }
 
-    private function completeReport(string $reportType)
+    private function completeReport(string $reportType): void
     {
         $this->logInAndEnterReport();
 
@@ -358,7 +294,7 @@ trait ReportTrait
         $sectionNames = [];
         foreach ($sections as $section) {
             $sectionId = $section->getAttribute('id');
-            $sectionNames[] = substr($sectionId, strpos($sectionId, '-') + 1);
+            $sectionNames[] = substr($sectionId, strpos($sectionId ?? '', '-') + 1);
         }
 
         if ($matches = array_keys($sectionNames, 'report-preview')) {
@@ -368,12 +304,5 @@ trait ReportTrait
         }
 
         $this->completeSections(implode(',', $sectionNames), $reportType);
-    }
-
-    private function completeNdr()
-    {
-        $this->logInAndEnterReport();
-
-        $this->completeSections(implode(',', ['visits_care', 'expenses', 'income_benefits', 'bank_accounts', 'assets', 'debts', 'actions', 'other_info']), 'ndr');
     }
 }

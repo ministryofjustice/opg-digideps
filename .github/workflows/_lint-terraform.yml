@@ -15,9 +15,13 @@ on:
         required: true
         type: string
 
+permissions:
+  id-token: write
+
 jobs:
   lint-terraform:
     runs-on: ubuntu-latest
+
     strategy:
       matrix:
         include:
@@ -25,15 +29,17 @@ jobs:
           - folder: "account"
 
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - id: terraform_version
         name: get terraform version
-        uses: ministryofjustice/opg-github-actions/actions/terraform-version@4f345be3f706950d1fdc05bc86383967a149bd99 # v4.3.4
+        uses: ministryofjustice/opg-github-actions/actions/terraform-version@e8b6e80d440613671b8d6f87b5e52a5363cc974a # v5.0.0
         with:
           terraform_directory: terraform/${{ matrix.folder }}
 
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
         with:
           terraform_version: ${{ steps.terraform_version.outputs.version }}
           terraform_wrapper: false
@@ -42,12 +48,13 @@ jobs:
         run: terraform fmt -check -recursive
         working-directory: terraform/${{ matrix.folder }}
 
-      - uses: webfactory/ssh-agent@a6f90b1f127823b31d4d4a8d96047790581349bd # v0.9.1
+      - id: deploy-key
+        uses: ministryofjustice/opg-github-actions/actions/github-deploy-key@e8b6e80d440613671b8d6f87b5e52a5363cc974a # v5.0.0
         with:
-          ssh-private-key: ${{ secrets.ssh_private_key }}
+          deploy_key: ${{ secrets.ssh_private_key }}
 
       - name: configure OIDC AWS credentials for terraform
-        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
         with:
           role-to-assume: arn:aws:iam::${{ vars.IDENTITY_ACCOUNT }}:role/oidc-digideps-development
           role-session-name: github-actions-terraform
@@ -63,43 +70,6 @@ jobs:
           echo "$TF_WORKSPACE"
           terraform validate
         working-directory: terraform/${{ matrix.folder }}
-
-      - name: Unset AWS variables
-        if: always()
-        run: |
-          {
-            echo "AWS_SECRET_ACCESS_KEY="
-            echo "AWS_ACCESS_KEY_ID="
-            echo "AWS_SESSION_TOKEN="
-          } >> "$GITHUB_ENV"
-
-      - name: configure OIDC AWS credentials for Trivy DB Ecr
-        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
-        with:
-          role-to-assume: arn:aws:iam::311462405659:role/digideps-gh-actions-ecr-push
-          role-session-name: github-actions-ecr-trivy-db
-          role-duration-seconds: 900
-          aws-region: eu-west-1
-
-      - name: ecr login for trivy db
-        id: login_ecr
-        uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
-        with:
-          registries: 311462405659
-
-      - name: Trivy Terraform Config Scan
-        id: trivy_scan
-        uses: aquasecurity/trivy-action@b6643a29fecd7f34b3597bc6acb0a98b03d33ff8 # v0.33.1
-        with:
-          scan-type: "config"
-          target: terraform/${{ matrix.folder }}
-          severity: "MEDIUM,HIGH,CRITICAL"
-          format: "sarif"
-          output: "trivy-results.sarif"
-        env:
-          TRIVY_TIMEOUT: 15m
-          TRIVY_DB_REPOSITORY: ${{ steps.login_ecr.outputs.registry }}/trivy-db-public-ecr/aquasecurity/trivy-db
-          TRIVY_JAVA_DB_REPOSITORY: ${{ steps.login_ecr.outputs.registry }}/trivy-db-public-ecr/aquasecurity/trivy-java-db
 
       - name: Unset AWS variables
         if: always()

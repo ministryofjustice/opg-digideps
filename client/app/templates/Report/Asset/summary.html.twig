@@ -28,13 +28,17 @@
             <h2 class="govuk-heading-s">{{ 'weHaveListed' | trans(transOptions, 'common') }}</h2>
             <p class="govuk-body">{{ 'checkCorrect' | trans(transOptions, 'common') }}</p>
         </div>
-        <div class="column-third">
+        <div class="govuk-grid-column-one-third">
             {{ macros.relatedSections(report, 'assets') }}
         </div>
     </div>
 
     {# Items list #}
-    {% include '@App/Report/Asset/_list.html.twig' %}
+    {% include '@App/Report/Asset/_list.html.twig' with {
+        'report': report,
+        'hasAssets': hasAssets,
+        'assetsGroupedByTitle': assetsGroupedByTitle
+    } %}
 
     {# Pagination #}
     {% include '@App/Report/_nextprevious.html.twig' with {

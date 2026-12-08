@@ -1,9 +1,12 @@
 <?php
 
-namespace App\Service;
+declare(strict_types=1);
 
-use App\Entity\Report\ClientBenefitsCheck;
-use App\Entity\Report\Report;
+namespace OPG\Digideps\Backend\Service;
+
+use OPG\Digideps\Backend\Entity\Report\ClientBenefitsCheck;
+use OPG\Digideps\Backend\Entity\Report\Contact;
+use OPG\Digideps\Backend\Entity\Report\Report;
 use JMS\Serializer\Annotation as JMS;
 
 /**
@@ -13,48 +16,36 @@ use JMS\Serializer\Annotation as JMS;
  */
 class ReportStatusService
 {
-    public const STATE_NOT_STARTED = 'not-started';
-    public const STATE_INCOMPLETE = 'incomplete';
-    public const STATE_DONE = 'done';
-    public const STATE_LOW_ASSETS_DONE = 'low-assets-done'; // only used for PFA Low Assets report
-    public const STATE_NOT_MATCHING = 'not-matching'; // only used for balance section
-    public const STATE_EXPLAINED = 'explained'; // only used for balance section
-    public const ENABLE_STATUS_CACHE = true;
+    public const string STATE_NOT_STARTED = 'not-started';
+    public const string STATE_INCOMPLETE = 'incomplete';
+    public const string STATE_DONE = 'done';
+    public const string STATE_LOW_ASSETS_DONE = 'low-assets-done'; // only used for PFA Low Assets report
+    public const string STATE_NOT_MATCHING = 'not-matching'; // only used for balance section
+    public const string STATE_EXPLAINED = 'explained'; // only used for balance section
+    public const bool ENABLE_STATUS_CACHE = true;
 
     /**
-     * @var bool set to true to use the report status cached
+     * Set to true to use the report status cached
      */
-    private $useStatusCache = false;
+    private bool $useStatusCache = false;
 
     public function __construct(
-        /**
-         * @JMS\Exclude
-         */
+        #[JMS\Exclude]
         private readonly Report $report
-    )
-    {
+    ) {
     }
 
-    /**
-     * @return $this
-     */
-    public function setUseStatusCache($useStatusCache)
+    public function setUseStatusCache($useStatusCache): static
     {
         $this->useStatusCache = $useStatusCache;
 
         return $this;
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "decision-status"})
-     *
-     * @return array
-     */
-    public function getDecisionsState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'decision-status'])]
+    public function getDecisionsState(): array
     {
         $hasDecisions = count($this->report->getDecisions()) > 0;
 
@@ -75,67 +66,50 @@ class ReportStatusService
         return ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "contact-status"})
-     *
-     * @return array
-     */
-    public function getContactsState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'contact-status'])]
+    public function getContactsState(): array
     {
         $hasContacts = count($this->report->getContacts()) > 0;
         if (!$hasContacts && empty($this->report->getReasonForNoContacts())) {
             return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
         } else {
-            return ['state' => self::STATE_DONE, 'nOfRecords' => count($this->report->getContacts())];
+            return ['state' => $this->report->getContacts()->exists(fn (int $_, Contact $contact) => empty($contact->getExplanation())) ? self::STATE_INCOMPLETE : self::STATE_DONE, 'nOfRecords' => count($this->report->getContacts())];
         }
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "visits-care-state"})
-     *
-     * @return array
-     */
-    public function getVisitsCareState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'visits-care-state'])]
+    public function getVisitsCareState(): array
     {
         $visitsCare = $this->report->getVisitsCare();
-        $answers = $visitsCare ? [
-            $visitsCare->getDoYouLiveWithClient(),
-            $visitsCare->getDoesClientReceivePaidCare(),
-            $visitsCare->getWhoIsDoingTheCaring(),
-            $visitsCare->getDoesClientHaveACarePlan(),
-        ] : [];
 
-        switch (count(array_filter($answers))) {
-            case 0:
-                return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
-            case count($answers):
-                return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
-            default:
-                return ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0];
-        }
+        $answers = [
+            $visitsCare?->getDoYouLiveWithClient(),
+            $visitsCare?->getDoesClientReceivePaidCare(),
+            $visitsCare?->getWhoIsDoingTheCaring(),
+            $visitsCare?->getDoesClientHaveACarePlan(),
+        ];
+
+        $numberOfQuestionsToAnswer = count($answers);
+        $numberOfAnsweredQuestions = count(array_filter($answers, fn ($a) => $a !== null));
+
+        return match ($numberOfAnsweredQuestions) {
+            0 => ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0],
+            $numberOfQuestionsToAnswer => ['state' => self::STATE_DONE, 'nOfRecords' => 0],
+            default => ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0],
+        };
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "account-state"})
-     *
-     * @return array
-     */
-    public function getBankAccountsState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'account-state'])]
+    public function getBankAccountsState(): array
     {
         $bankAccounts = $this->report->getBankAccounts();
-        if (0 === count($bankAccounts)) {
+        if (count($bankAccounts) === 0) {
             return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
         }
 
@@ -146,16 +120,10 @@ class ReportStatusService
         return ['state' => self::STATE_DONE, 'nOfRecords' => count($bankAccounts)];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "money-transfer-state"})
-     *
-     * @return array
-     */
-    public function getMoneyTransferState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'money-transfer-state'])]
+    public function getMoneyTransferState(): array
     {
         $hasAtLeastOneTransfer = count($this->report->getMoneyTransfers()) >= 1;
         $valid = $hasAtLeastOneTransfer || $this->report->getNoTransfersToAdd();
@@ -167,16 +135,10 @@ class ReportStatusService
         return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "money-in-state"})
-     *
-     * @return array
-     */
-    public function getMoneyInState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'money-in-state'])]
+    public function getMoneyInState(): array
     {
         if ($this->report->hasMoneyIn()) {
             return ['state' => self::STATE_DONE, 'nOfRecords' => count($this->report->getMoneyTransactionsIn())];
@@ -189,16 +151,10 @@ class ReportStatusService
         return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "money-out-state"})
-     *
-     * @return array
-     */
-    public function getMoneyOutState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'money-out-state'])]
+    public function getMoneyOutState(): array
     {
         if ($this->report->hasMoneyOut()) {
             return ['state' => self::STATE_DONE, 'nOfRecords' => count($this->report->getMoneyTransactionsOut())];
@@ -211,26 +167,20 @@ class ReportStatusService
         return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "money-in-short-state"})
-     *
-     * @return array
-     */
-    public function getMoneyInShortState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'money-in-short-state'])]
+    public function getMoneyInShortState(): array
     {
         $categoriesCount = count($this->report->getMoneyShortCategoriesInPresent());
         $transactionsExist = $this->report->getMoneyTransactionsShortInExist();
-        $noCategoriesChosen = ('Yes' === $this->report->getMoneyInExists() && 0 == $categoriesCount);
-        $moneyInNo1kItems = ($categoriesCount > 0 && 'no' == $transactionsExist);
-        $isCompleted = ('yes' == $transactionsExist && count($this->report->getMoneyTransactionsShortIn()) > 0);
+        $noCategoriesChosen = ($this->report->getMoneyInExists() === 'Yes' && $categoriesCount == 0);
+        $moneyInNo1kItems = ($categoriesCount > 0 && $transactionsExist == 'no');
+        $isCompleted = ($transactionsExist == 'yes' && count($this->report->getMoneyTransactionsShortIn()) > 0);
 
-        if ('No' === $this->report->getMoneyInExists() && $this->report->getReasonForNoMoneyIn()) {
+        if ($this->report->getMoneyInExists() === 'No' && $this->report->getReasonForNoMoneyIn()) {
             return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
-        } elseif ('No' === $this->report->getMoneyInExists()) {
+        } elseif ($this->report->getMoneyInExists() === 'No') {
             return ['state' => self::STATE_INCOMPLETE];
         }
 
@@ -249,26 +199,20 @@ class ReportStatusService
         return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "money-out-short-state"})
-     *
-     * @return array
-     */
-    public function getMoneyOutShortState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'money-out-short-state'])]
+    public function getMoneyOutShortState(): array
     {
         $categoriesCount = count($this->report->getMoneyShortCategoriesOutPresent());
         $transactionsExist = $this->report->getMoneyTransactionsShortOutExist();
-        $noCategoriesChosen = ('Yes' === $this->report->getMoneyOutExists() && 0 == $categoriesCount);
-        $moneyOutNo1kItems = ($categoriesCount > 0 && 'no' == $transactionsExist);
-        $isCompleted = ('yes' == $transactionsExist && count($this->report->getMoneyTransactionsShortOut()) > 0);
+        $noCategoriesChosen = ($this->report->getMoneyOutExists() === 'Yes' && $categoriesCount == 0);
+        $moneyOutNo1kItems = ($categoriesCount > 0 && $transactionsExist == 'no');
+        $isCompleted = ($transactionsExist == 'yes' && count($this->report->getMoneyTransactionsShortOut()) > 0);
 
-        if ('No' === $this->report->getMoneyOutExists() && $this->report->getReasonForNoMoneyOut()) {
+        if ($this->report->getMoneyOutExists() === 'No' && $this->report->getReasonForNoMoneyOut()) {
             return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
-        } elseif ('No' === $this->report->getMoneyOutExists()) {
+        } elseif ($this->report->getMoneyOutExists() === 'No') {
             return ['state' => self::STATE_INCOMPLETE];
         }
 
@@ -287,18 +231,10 @@ class ReportStatusService
         return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "balance-state"})
-     *
-     * see https://opgtransform.atlassian.net/wiki/spaces/DEPDS/pages/152502291
-     *
-     * @return array
-     */
-    public function getBalanceState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'balance-state'])] // see https://opgtransform.atlassian.net/wiki/spaces/DEPDS/pages/152502291
+    public function getBalanceState(): array
     {
         // if the section does not exist, "done" is returned. Although in that case this method shouldn't be called/needed
         if (!$this->report->hasSection(Report::SECTION_BALANCE)) {
@@ -307,11 +243,11 @@ class ReportStatusService
 
         if (
             $this->report->isMissingMoneyOrAccountsOrClosingBalance()
-            || self::STATE_DONE != $this->getMoneyInState()['state']
-            || self::STATE_DONE != $this->getMoneyOutState()['state']
-            || self::STATE_DONE != $this->getGiftsState()['state']
-            || self::STATE_DONE != $this->getExpensesState()['state'] // won't be true if the section is not in the report type
-            || self::STATE_DONE != $this->getPaFeesExpensesState()['state'] // won't be true if the section is not in the report type
+            || $this->getMoneyInState()['state'] != self::STATE_DONE
+            || $this->getMoneyOutState()['state'] != self::STATE_DONE
+            || $this->getGiftsState()['state'] != self::STATE_DONE
+            || $this->getExpensesState()['state'] != self::STATE_DONE // won't be true if the section is not in the report type
+            || $this->getPaFeesExpensesState()['state'] != self::STATE_DONE // won't be true if the section is not in the report type
         ) {
             return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
         }
@@ -327,30 +263,18 @@ class ReportStatusService
         return ['state' => self::STATE_NOT_MATCHING, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"status"})
-     *
-     * @return bool
-     */
-    public function isReadyToSubmit()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['status'])]
+    public function isReadyToSubmit(): bool
     {
-        return 0 === count($this->getRemainingSections());
+        return count($this->getRemainingSections()) === 0;
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "asset-state"})
-     *
-     * @return array
-     */
-    public function getAssetsState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'asset-state'])]
+    public function getAssetsState(): array
     {
         $hasAtLeastOneAsset = count($this->report->getAssets()) > 0;
         $noAssetsToAdd = $this->report->getNoAssetToAdd();
@@ -366,23 +290,17 @@ class ReportStatusService
         return ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "debt-state"})
-     *
-     * @return array
-     */
-    public function getDebtsState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'debt-state'])]
+    public function getDebtsState(): array
     {
         $hasDebts = $this->report->getHasDebts();
         if (empty($hasDebts)) {
             return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
         } elseif (
-            'no' == $hasDebts
-            || ('yes' == $hasDebts
+            $hasDebts == 'no'
+            || ($hasDebts == 'yes'
                 && count($this->report->getDebtsWithValidAmount()) > 0)
                 && !empty($this->report->getDebtManagement())
         ) {
@@ -392,16 +310,10 @@ class ReportStatusService
         }
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "fee-state"})
-     *
-     * @return array
-     */
-    public function getPaFeesExpensesState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'fee-state'])]
+    public function getPaFeesExpensesState(): array
     {
         // if the section is not relevant for the report, then it's done
         if (!$this->report->hasSection(Report::SECTION_PA_DEPUTY_EXPENSES)) {
@@ -419,42 +331,10 @@ class ReportStatusService
         return ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "fee-state"})
-     *
-     * @return array
-     */
-    public function getProfCurrentFeesState()
-    {
-        if (!$this->report->hasSection(Report::SECTION_PROF_CURRENT_FEES)) {
-            return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
-        }
-
-        if (empty($this->report->getCurrentProfPaymentsReceived())) {
-            return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
-        }
-
-        if ($this->report->profCurrentFeesSectionCompleted()) {
-            return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
-        }
-
-        return ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0];
-    }
-
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "prof-deputy-costs-state"})
-     *
-     * @return array
-     */
-    public function getProfDeputyCostsState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'prof-deputy-costs-state'])]
+    public function getProfDeputyCostsState(): array
     {
         if (!$this->report->hasSection(Report::SECTION_PROF_DEPUTY_COSTS)) {
             return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
@@ -467,21 +347,21 @@ class ReportStatusService
         }
 
         // remaining costs are valid if answer is "no" or ("Yes" + at least one record)
-        $isRemainingValid = 'no' === $this->report->getProfDeputyCostsHasPrevious()
-            || ('yes' === $this->report->getProfDeputyCostsHasPrevious() && count($this->report->getProfDeputyPreviousCosts()));
+        $isRemainingValid = $this->report->getProfDeputyCostsHasPrevious() === 'no'
+            || ($this->report->getProfDeputyCostsHasPrevious() === 'yes' && count($this->report->getProfDeputyPreviousCosts()));
 
         $hasInterim = $this->report->getProfDeputyCostsHasInterim();
         // interim costs are valid if answer is "no" or ("Yes" + at least one record)
         $isInterimValid = $onlyFixedTicked
-            || 'no' === $hasInterim
-            || ('yes' === $hasInterim && count($this->report->getProfDeputyInterimCosts()));
+            || $hasInterim === 'no'
+            || ($hasInterim === 'yes' && count($this->report->getProfDeputyInterimCosts()));
 
         // skipped if "fixed" is not the only ticked
-        $isFixedRequired = $onlyFixedTicked || 'no' === $hasInterim;
+        $isFixedRequired = $onlyFixedTicked || $hasInterim === 'no';
         $isFixedValid = !$isFixedRequired || $this->report->getProfDeputyFixedCost();
 
         // If costs are only fixed, SCCO question is not required (DDPB-2506)
-        $isSccoValid = $onlyFixedTicked || $this->report->getProfDeputyCostsAmountToScco();
+        $isSccoValid = $onlyFixedTicked || (float)$this->report->getProfDeputyCostsAmountToScco();
 
         $hasSubmittedOtherCostsForm = $this->report->hasProfDeputyOtherCosts();
 
@@ -492,95 +372,75 @@ class ReportStatusService
         return ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "prof-deputy-costs-state"})
-     *
-     * @return array
-     */
-    public function getProfDeputyCostsEstimateState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'prof-deputy-costs-state'])]
+    public function getProfDeputyCostsEstimateState(): array
     {
         if (!$this->report->hasSection(Report::SECTION_PROF_DEPUTY_COSTS_ESTIMATE)) {
             return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
         }
 
-        if (null == $this->report->getProfDeputyCostsEstimateHowCharged()) {
+        if ($this->report->getProfDeputyCostsEstimateHowCharged() == null) {
             return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
         }
 
-        if (Report::PROF_DEPUTY_COSTS_TYPE_FIXED === $this->report->getProfDeputyCostsEstimateHowCharged()) {
+        if ($this->report->getProfDeputyCostsEstimateHowCharged() === Report::PROF_DEPUTY_COSTS_TYPE_FIXED) {
             return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
         }
 
-        return (null == $this->report->getProfDeputyCostsEstimateHasMoreInfo()) ?
+        return ($this->report->getProfDeputyCostsEstimateHasMoreInfo() == null) ?
             ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0] :
             ['state' => self::STATE_DONE, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "action-state"})
-     *
-     * @return array
-     */
-    public function getActionsState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'action-state'])]
+    public function getActionsState(): array
     {
         $action = $this->report->getAction();
-        $answers = $action ? [
-            $action->getDoYouHaveConcerns(),
-            $action->getDoYouExpectFinancialDecisions(),
-        ] : [];
 
-        switch (count(array_filter($answers))) {
-            case 0:
-                return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
-            case count($answers):
-                return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
-            default:
-                return ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0];
+        $numberOfQuestionsToAnswer = 2;
+        $questionsAnswered = 0;
+
+        if ($action?->getDoYouHaveConcerns() !== null) {
+            $questionsAnswered += 1;
         }
+
+        if ($action?->getDoYouExpectFinancialDecisions() !== null) {
+            $questionsAnswered += 1;
+        }
+
+        return match ($questionsAnswered) {
+            0 => ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0],
+            $numberOfQuestionsToAnswer => ['state' => self::STATE_DONE, 'nOfRecords' => 0],
+            default => ['state' => self::STATE_INCOMPLETE, 'nOfRecords' => 0],
+        };
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "more-info-state"})
-     *
-     * @return array
-     */
-    public function getOtherInfoState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'more-info-state'])]
+    public function getOtherInfoState(): array
     {
-        if (null === $this->report->getActionMoreInfo()) {
+        if ($this->report->getActionMoreInfo() === null) {
             return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
         }
 
         return ['state' => self::STATE_DONE, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "documents-state"})
-     *
-     * @return array
-     */
-    public function getDocumentsState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'documents-state'])]
+    public function getDocumentsState(): array
     {
         $numRecords = count($this->report->getDeputyDocuments());
 
-        if (null === $this->report->getWishToProvideDocumentation()) {
+        if ($this->report->getWishToProvideDocumentation() === null) {
             $status = ['state' => self::STATE_NOT_STARTED];
-        } elseif ('yes' === $this->report->getWishToProvideDocumentation() && 0 == $numRecords) {
+        } elseif ($this->report->getWishToProvideDocumentation() === 'yes' && $numRecords == 0) {
             $status = ['state' => self::STATE_INCOMPLETE];
         } else {
             $status = ['state' => self::STATE_DONE];
@@ -589,16 +449,10 @@ class ReportStatusService
         return array_merge($status, ['nOfRecords' => $numRecords]);
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "expenses-state"})
-     *
-     * @return array
-     */
-    public function getExpensesState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'expenses-state'])]
+    public function getExpensesState(): array
     {
         // if the section is not relevant for the report, then it's "done"
         if (!$this->report->hasSection(Report::SECTION_DEPUTY_EXPENSES)) {
@@ -612,16 +466,10 @@ class ReportStatusService
         return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "gifts-state"})
-     *
-     * @return array
-     */
-    public function getGiftsState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'gifts-state'])]
+    public function getGiftsState(): array
     {
         if ($this->report->giftsSectionCompleted()) {
             return ['state' => self::STATE_DONE, 'nOfRecords' => count($this->report->getGifts())];
@@ -630,105 +478,64 @@ class ReportStatusService
         return ['state' => self::STATE_NOT_STARTED, 'nOfRecords' => 0];
     }
 
-    /**
-     * @JMS\Exclude
-     *
-     * @param bool
-     *
-     * @return array
-     */
-    public function getRemainingSections()
+    #[JMS\Exclude]
+    public function getRemainingSections(): array
     {
-        return array_filter($this->getSectionStatus(), function ($e) {
-            return (self::STATE_DONE != $e) && (self::STATE_EXPLAINED != $e) && (self::STATE_LOW_ASSETS_DONE != $e);
-        }) ?: [];
+        $doneStatuses = [self::STATE_DONE, self::STATE_EXPLAINED, self::STATE_LOW_ASSETS_DONE];
+
+        return array_filter($this->getSectionStatus(), function ($sectionStatus) use ($doneStatuses): bool {
+            return !in_array($sectionStatus, $doneStatuses);
+        });
     }
 
     /**
-     * @JMS\Exclude
-     *
-     * @param $section SECTION_*
-     *
+     * @param string $section SECTION_*
      * @return array [ state=>STATE_NOT_STARTED/DONE/INCOMPLETE, nOfRecords=> ]
      */
-    public function getSectionStateNotCached($section)
+    #[JMS\Exclude]
+    public function getSectionStateNotCached(string $section): array
     {
-        switch ($section) {
-            case Report::SECTION_DECISIONS:
-                return $this->getDecisionsState();
-            case Report::SECTION_CONTACTS:
-                return $this->getContactsState();
-            case Report::SECTION_VISITS_CARE:
-                return $this->getVisitsCareState();
-            case Report::SECTION_LIFESTYLE:
-                return $this->getLifestyleState();
-                // money
-            case Report::SECTION_CLIENT_BENEFITS_CHECK:
-                return $this->getClientBenefitsCheckState();
-            case Report::SECTION_BALANCE:
-                return $this->getBalanceState();
-            case Report::SECTION_BANK_ACCOUNTS:
-                return $this->getBankAccountsState();
-            case Report::SECTION_MONEY_TRANSFERS:
-                return $this->getMoneyTransferState();
-            case Report::SECTION_MONEY_IN:
-                return $this->getMoneyInState();
-            case Report::SECTION_MONEY_OUT:
-                return $this->getMoneyOutState();
-            case Report::SECTION_MONEY_IN_SHORT:
-                return $this->getMoneyInShortState();
-            case Report::SECTION_MONEY_OUT_SHORT:
-                return $this->getMoneyOutShortState();
-            case Report::SECTION_ASSETS:
-                return $this->getAssetsState();
-            case Report::SECTION_DEBTS:
-                return $this->getDebtsState();
-            case Report::SECTION_GIFTS:
-                return $this->getGiftsState();
-                // end money
-            case Report::SECTION_ACTIONS:
-                return $this->getActionsState();
-            case Report::SECTION_OTHER_INFO:
-                return $this->getOtherInfoState();
-            case Report::SECTION_DEPUTY_EXPENSES:
-                return $this->getExpensesState();
-                // pa
-            case Report::SECTION_PA_DEPUTY_EXPENSES:
-                return $this->getPaFeesExpensesState();
-                // prof
-            case Report::SECTION_PROF_CURRENT_FEES:
-                return $this->getProfCurrentFeesState();
-            case Report::SECTION_PROF_DEPUTY_COSTS:
-                return $this->getProfDeputyCostsState();
-            case Report::SECTION_PROF_DEPUTY_COSTS_ESTIMATE:
-                return $this->getProfDeputyCostsEstimateState();
-                // documents
-            case Report::SECTION_DOCUMENTS:
-                return $this->getDocumentsState();
-            default:
-                throw new \InvalidArgumentException(__METHOD__." $section section not defined");
-        }
+        return match ($section) {
+            Report::SECTION_DECISIONS => $this->getDecisionsState(),
+            Report::SECTION_CONTACTS => $this->getContactsState(),
+            Report::SECTION_VISITS_CARE => $this->getVisitsCareState(),
+            Report::SECTION_LIFESTYLE => $this->getLifestyleState(),
+            Report::SECTION_CLIENT_BENEFITS_CHECK => $this->getClientBenefitsCheckState(),
+            Report::SECTION_BALANCE => $this->getBalanceState(),
+            Report::SECTION_BANK_ACCOUNTS => $this->getBankAccountsState(),
+            Report::SECTION_MONEY_TRANSFERS => $this->getMoneyTransferState(),
+            Report::SECTION_MONEY_IN => $this->getMoneyInState(),
+            Report::SECTION_MONEY_OUT => $this->getMoneyOutState(),
+            Report::SECTION_MONEY_IN_SHORT => $this->getMoneyInShortState(),
+            Report::SECTION_MONEY_OUT_SHORT => $this->getMoneyOutShortState(),
+            Report::SECTION_ASSETS => $this->getAssetsState(),
+            Report::SECTION_DEBTS => $this->getDebtsState(),
+            Report::SECTION_GIFTS => $this->getGiftsState(),
+            Report::SECTION_ACTIONS => $this->getActionsState(),
+            Report::SECTION_OTHER_INFO => $this->getOtherInfoState(),
+            Report::SECTION_DEPUTY_EXPENSES => $this->getExpensesState(),
+            Report::SECTION_PA_DEPUTY_EXPENSES => $this->getPaFeesExpensesState(),
+            Report::SECTION_PROF_DEPUTY_COSTS => $this->getProfDeputyCostsState(),
+            Report::SECTION_PROF_DEPUTY_COSTS_ESTIMATE => $this->getProfDeputyCostsEstimateState(),
+            Report::SECTION_DOCUMENTS => $this->getDocumentsState(),
+            default => throw new \InvalidArgumentException(__METHOD__ . " $section section not defined"),
+        };
     }
 
     /**
      * Get section for the specific report type, along with the status.
      *
-     * @JMS\Exclude
-     *
-     * @param bool
-     *
-     * @return array of section=>state e.g. [ decisions => notStarted ]
+     * @return array of section=>state e.g. ['decisions' => 'notStarted']
      */
-    public function getSectionStatus()
+    #[JMS\Exclude]
+    public function getSectionStatus(): array
     {
         $statusCached = $this->report->getSectionStatusesCached();
 
         $ret = [];
         foreach ($this->report->getAvailableSections() as $sectionId) {
             if (self::ENABLE_STATUS_CACHE && $this->useStatusCache) { // get cached value if exists
-                $ret[$sectionId] = isset($statusCached[$sectionId]['state'])
-                    ? $statusCached[$sectionId]['state']
-                    : self::STATE_NOT_STARTED; // should never happen, unless cron didn't update when this feature was firstly introduced
+                $ret[$sectionId] = $statusCached[$sectionId]['state'] ?? self::STATE_NOT_STARTED; // should never happen, unless cron didn't update when this feature was firstly introduced
             } else {
                 $ret[$sectionId] = $this->getSectionStateNotCached($sectionId)['state'];
             }
@@ -738,15 +545,12 @@ class ReportStatusService
     }
 
     /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "lifestyle-state"})
-     *
      * @return array
      */
-    public function getLifestyleState()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'lifestyle-state'])]
+    public function getLifestyleState(): array
     {
         $lifestyle = $this->report->getLifestyle();
         $answers = $lifestyle ? [
@@ -764,13 +568,9 @@ class ReportStatusService
         }
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"status", "client-benefits-check-state"})
-     */
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['status', 'client-benefits-check-state'])]
     public function getClientBenefitsCheckState(): array
     {
         $benefitsCheck = $this->report->getClientBenefitsCheck();
@@ -798,12 +598,8 @@ class ReportStatusService
         }
     }
 
-    /**
-     * @JMS\Exclude
-     *
-     * @return array
-     */
-    public function getSubmitState()
+    #[JMS\Exclude]
+    public function getSubmitState(): array
     {
         return [
             'state' => $this->isReadyToSubmit() && $this->report->isDue()
@@ -813,10 +609,7 @@ class ReportStatusService
         ];
     }
 
-    /**
-     * @return bool
-     */
-    public function hasStarted()
+    public function hasStarted(): bool
     {
         $sectionStatus = $this->getSectionStatus();
         // exclude balance, and money transfers, that depend on other section therefore not required
@@ -824,8 +617,8 @@ class ReportStatusService
         unset($sectionStatus['balance']);
         unset($sectionStatus['moneyTransfers']);
 
-        return count(array_filter($sectionStatus, function ($e) {
-            return self::STATE_NOT_STARTED != $e;
+        return count(array_filter($sectionStatus, function ($e): bool {
+            return $e != self::STATE_NOT_STARTED;
         })) > 0;
     }
 
@@ -838,15 +631,12 @@ class ReportStatusService
      * Also, it makes more sense to decouple the date from the report status that could be renamed into
      * e.g. "filled"
      *
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"status", "report-status"})
-     *
      * @return string notStarted|readyToSubmit|notFinished
      */
-    public function getStatus()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('string')]
+    #[JMS\Groups(['status', 'report-status'])]
+    public function getStatus(): string
     {
         if (!$this->hasStarted()) {
             return Report::STATUS_NOT_STARTED;
@@ -857,11 +647,11 @@ class ReportStatusService
 
     /**
      * Used to fill report.reportStatusCached
-     * Ignored the due date. Returns readyTosubmit if sections are completed, even if not due.
+     * Ignored the due date. Returns readyToSubmit if sections are completed, even if not due.
      *
      * @return string notStarted|readyToSubmit|notFinished
      */
-    public function getStatusIgnoringDueDate()
+    public function getStatusIgnoringDueDate(): string
     {
         if (!$this->hasStarted()) {
             return Report::STATUS_NOT_STARTED;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Csv;
+namespace OPG\Digideps\Frontend\Service\Csv;
 
 class ReportImbalanceCsvGenerator
 {
-    public const CSV_HEADERS = [
+    public const array CSV_HEADERS = [
         'Deputy Type',
         'No Imbalance Reported',
         'Imbalance Reported',

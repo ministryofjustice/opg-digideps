@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Service\Auth;
+namespace OPG\Digideps\Backend\Service\Auth;
 
-use App\Entity\User;
-use App\Repository\UserRepository;
-use App\Service\JWT\JWTService;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\UserRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -12,16 +11,14 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 
 class AuthService
 {
-    public const HEADER_CLIENT_SECRET = 'ClientSecret';
-    public const HEADER_JWT = 'JWT';
+    public const string HEADER_CLIENT_SECRET = 'ClientSecret';
     private array $clientSecrets = [];
 
     public function __construct(
         private readonly LoggerInterface $logger,
         private readonly UserRepository $userRepository,
         private readonly RoleHierarchyInterface $roleHierarchy,
-        private array $clientPermissions,
-        private readonly JWTService $JWTService,
+        private readonly array $clientPermissions,
         private readonly UserPasswordHasherInterface $passwordHasher
     ) {
         if (empty($clientPermissions)) {
@@ -97,28 +94,10 @@ class AuthService
 
         $clientSource = array_search($clientSecretFromRequest, $this->clientSecrets);
 
-        $permittedRoles = isset($this->clientPermissions[$clientSource]) ?
-            $this->clientPermissions[$clientSource] : [];
+        $permittedRoles = $this->clientPermissions[$clientSource] ?? [];
 
         // Get all roles available to this user
         $availableRoles = $this->roleHierarchy->getReachableRoleNames([$roleName]);
-        foreach ($availableRoles as $role) {
-            if (in_array($role, $permittedRoles)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public function JWTIsValid(Request $request): bool
-    {
-        $jwt = $request->headers->get(self::HEADER_JWT);
-
-        if (!is_null($jwt)) {
-            return $this->JWTService->verify($jwt);
-        }
-
-        return false;
+        return array_any($availableRoles, fn ($role) => in_array($role, $permittedRoles));
     }
 }

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Csv;
+namespace OPG\Digideps\Frontend\Service\Csv;
 
-use App\Entity\Report\Expense;
-use App\Entity\Report\Gift;
-use App\Entity\Report\MoneyTransaction;
-use App\Entity\ReportInterface;
+use OPG\Digideps\Frontend\Entity\Report\Expense;
+use OPG\Digideps\Frontend\Entity\Report\Gift;
+use OPG\Digideps\Frontend\Entity\Report\MoneyTransaction;
+use OPG\Digideps\Frontend\Entity\Report\Report;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class TransactionsCsvGenerator
@@ -25,7 +25,7 @@ class TransactionsCsvGenerator
     /**
      * @return string
      */
-    public function generateTransactionsCsv(ReportInterface $report)
+    public function generateTransactionsCsv(Report $report)
     {
         $headers = ['Type', 'Category', 'Amount', 'Bank name', 'Account details', 'Description'];
         $this->generateTransactionsCsvLines($report);
@@ -36,7 +36,7 @@ class TransactionsCsvGenerator
     /**
      * Generates the lines of the CSV.
      */
-    private function generateTransactionsCsvLines(ReportInterface $report)
+    private function generateTransactionsCsvLines(Report $report)
     {
         $this->generateTransactionRows($report->getGifts(), 'gift');
         $this->generateTransactionRows($report->getExpenses(), 'expense');
@@ -104,23 +104,13 @@ class TransactionsCsvGenerator
         return '';
     }
 
-    /**
-     * @param Gift|Expense|MoneyTransaction $transaction
-     *
-     * @return string
-     */
-    private function generateBankName($transaction)
+    private function generateBankName(Gift|Expense|MoneyTransaction $transaction): string
     {
-        return !empty($transaction->getBankAccount()) ? $transaction->getBankAccount()->getBank() : '';
+        return $transaction->getBankAccount()?->getBank() ?? '';
     }
 
-    /**
-     * @param Gift|Expense|MoneyTransaction $transaction
-     *
-     * @return string
-     */
-    private function generateBankAccountDetails($transaction)
+    private function generateBankAccountDetails(Gift|Expense|MoneyTransaction $transaction): string
     {
-        return !empty($transaction->getBankAccount()) ? $transaction->getBankAccount()->getDisplayName() : '';
+        return $transaction->getBankAccount()?->getDisplayName() ?? '';
     }
 }

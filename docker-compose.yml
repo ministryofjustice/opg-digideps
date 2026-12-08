@@ -1,7 +1,7 @@
 ## Define all volumes in docker-compose.override.yml so this file can be used in CI
 services:
   resources:
-    image: opg-digideps-resources
+    container_name: opg-digideps-resources
     build:
       context: .
       dockerfile: ./client/docker/resources/Dockerfile
@@ -28,7 +28,7 @@ services:
         APP_HOST: frontend-app
         APP_PORT: 9000
     ports:
-      - 8070:80
+      - 8070:8080
     depends_on:
       - frontend-app
     healthcheck:
@@ -56,7 +56,6 @@ services:
       - htmltopdf
       - localstack
       - mock-notify-api
-      - pact-mock
       - file-scanner-rest
     environment:
       APP_ENV: ${APP_ENV:-local}
@@ -74,7 +73,7 @@ services:
         APP_HOST: admin-app
         APP_PORT: 9000
     ports:
-      - 8071:80
+      - 8071:8080
     depends_on:
       - admin-app
     healthcheck:
@@ -119,7 +118,7 @@ services:
         APP_HOST: api-app
         APP_PORT: 9000
     ports:
-      - 8072:80
+      - 8072:8080
     depends_on:
       - api-app
     restart: always
@@ -138,6 +137,8 @@ services:
       - postgres
       - redis-api
       - localstack
+      - mock-sirius-integration
+      - mock-notify-api
     environment:
       APP_ENV: ${APP_ENV:-local}
       APP_DEBUG: ${APP_DEBUG:-0}
@@ -151,15 +152,13 @@ services:
     build:
       context: .
       dockerfile: ./htmltopdf/Dockerfile
-    depends_on:
-      - resources
     ports:
-      - 8090:8080
+      - 8073:8080
     restart: always
 
   postgres:
     container_name: opg-digideps-postgres
-    image: postgres:14.18
+    image: postgres:16.15-alpine3.24@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
     ports:
       - 5432:5432
     env_file:
@@ -167,11 +166,11 @@ services:
     restart: always
 
   redis-frontend:
-    image: redis:6.2.12
+    image: redis:6.2.23@sha256:a873de27e877d8ea401f530a4c7571bae34882a7178a0a0f3df12263bfba14a5
     restart: always
 
   redis-api:
-    image: redis:6.2.12
+    image: redis:6.2.23@sha256:a873de27e877d8ea401f530a4c7571bae34882a7178a0a0f3df12263bfba14a5
     restart: always
 
   file-scanner-rest:
@@ -190,7 +189,7 @@ services:
       - orchestration/orchestration.env
 
   aws:
-    image: infrastructureascode/aws-cli
+    image: infrastructureascode/aws-cli@sha256:891db48126b0f044f06263521acbd611dfa31aa9e549fed23b0b3ef890082b36
     environment:
       - AWS_ACCESS_KEY_ID=foo
       - AWS_SECRET_ACCESS_KEY=bar
@@ -216,59 +215,32 @@ services:
       timeout: 30s
       retries: 50
 
-  wait-for-it:
-    build: ./wait-for-it
-
-  #    pa11y:
-  #        build:
-  #            context: ./pa11y
-  #        depends_on:
-  #            - frontend
-
-  pact-mock:
-    image: pactfoundation/pact-cli:0.56.0.6
-    ports:
-      - 1234:80
-    command:
-      - mock-service
-      - -p
-      - "80"
-      - --host
-      - "0.0.0.0"
-      - --pact-dir
-      - /tmp/pacts
-      - --consumer
-      - Complete the deputy report
-      - --provider
-      - OPG Data
-    healthcheck:
-      test: "wget -O /dev/null --header='Content-Type: application/json' --header='X-Pact-Mock-Service: true' -S 'http://0.0.0.0:80/' 2>&1 | grep 'HTTP/1.1 200 OK' || exit 1"
-      interval: 5s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-
   mock-sirius-integration:
-    image: muonsoft/openapi-mock:0.3.9
+    build:
+      context: .
+      dockerfile: ./mock-sirius/Dockerfile
     ports:
       - 6060:8080
     environment:
-      - OPENAPI_MOCK_SPECIFICATION_URL=https://raw.githubusercontent.com/ministryofjustice/opg-data-deputy-reporting/master/lambda_functions/v2/openapi/deputy-reporting-openapi.yml
+      - OPENAPI_MOCK_SPECIFICATION_URL=/app/deputy-reporting-openapi.yml
 
   mock-notify-api:
-    image: stoplight/prism:5.12.1
+    image: stoplight/prism:5.15.10@sha256:586d1f0f94f8d0eaf20b26b8b41f985f2a2d494bea297bd3988c3de3eb87094e
     ports:
       - 4010:4010
     command:
-      - mock
-      - /tmp/govuk-notifications.yaml
-      - -h
-      - 0.0.0.0
-      - --dynamic
+      [
+        "mock",
+        "-m",
+        "false",
+        "-h",
+        "0.0.0.0",
+        "--dynamic",
+        "/tmp/govuk-notifications.yaml",
+      ]
 
   composer:
-    image: composer:2.8.12
-    command: ["install"]
+    image: composer:2.2.30@sha256:db5a72680c556826fdf498dc16e67b55c10da56928de06929cbc431b81271efb
 
   custom-sql-query:
     image: custom-sql-query:latest
@@ -301,9 +273,6 @@ services:
       args:
         REQUIRE_XDEBUG: ${REQUIRE_XDEBUG_CLIENT} # set REQUIRE_XDEBUG_CLIENT=1 in .env to install Xdebug
         LOCAL_RESOURCES: true
-    depends_on:
-      pact-mock:
-        condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-local}
       APP_DEBUG: ${APP_DEBUG:-0}
@@ -313,7 +282,7 @@ services:
     env_file:
       - ./client/app/frontend.env
     volumes:
-      - ./client/app/tests/phpunit/coverage:/var/www/tests/phpunit/coverage
+      - ./client/app/tests/Unit/coverage:/var/www/tests/Unit/coverage
       - ./build/coverage-client:/var/www/build/coverage-client
     command: sleep infinity
 
@@ -389,6 +358,8 @@ services:
         condition: service_healthy
       mock-sirius-integration:
         condition: service_started
+      mock-notify-api:
+        condition: service_started
     environment:
       AWS_ACCESS_KEY_ID: aFakeSecretAccessKeyId
       AWS_SECRET_ACCESS_KEY: aFakeSecretAccessKey
@@ -407,3 +378,25 @@ services:
     working_dir: /app
     environment:
       NODE_ENV: production
+
+  composer-common-phpunit:
+    build:
+      context: ./common
+    command: tests:unit
+
+  composer-common-phpstan:
+    build:
+      context: ./common
+    command: lint:phpstan
+
+  playwright-tests:
+    build:
+      context: ./playwright
+    environment:
+      FRONT_URL: http://frontend-webserver:8080
+      ADMIN_URL: http://admin-webserver:8080
+      API_URL: http://api-webserver:8080
+      ADMIN_API_CLIENT_SECRET: "api-admin-key"
+    image: playwright-check
+    container_name: playwright-report
+    restart: "no"

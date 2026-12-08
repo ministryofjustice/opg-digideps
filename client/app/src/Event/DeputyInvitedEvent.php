@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Frontend\Event;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class DeputyInvitedEvent extends Event
 {
-    public const NAME = 'deputy.invited';
+    public const string NAME = 'deputy.invited';
 
     public function __construct(private readonly User $invitedDeputy)
     {

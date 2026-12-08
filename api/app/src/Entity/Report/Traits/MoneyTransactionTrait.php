@@ -1,120 +1,104 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\MoneyTransaction;
-use App\Entity\Report\MoneyTransactionInterface;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransaction;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransactionInterface;
 
 trait MoneyTransactionTrait
 {
     /**
-     * @var MoneyTransaction[]
-     *
-     * @JMS\Groups({"transaction"})
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\MoneyTransaction", mappedBy="report", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"id" = "ASC"})
+     * @var Collection<int, MoneyTransaction>
      */
-    private $moneyTransactions;
+    #[JMS\Groups(['transaction'])]
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: MoneyTransaction::class, cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $moneyTransactions;
 
     /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\SerializedName("money_transactions_in")
-     *
-     * @JMS\Groups({"transactionsIn"})
-     *
-     * @return MoneyTransaction[]
+     * @return Collection<int, MoneyTransaction>
      */
-    public function getMoneyTransactionsIn()
+    #[JMS\VirtualProperty]
+    #[JMS\SerializedName('money_transactions_in')]
+    #[JMS\Groups(['transactionsIn'])]
+    public function getMoneyTransactionsIn(): Collection
     {
-        return $this->moneyTransactions->filter(function ($t) {
-            return 'in' == $t->getType();
+        return $this->moneyTransactions->filter(function ($t): bool {
+            return $t->getType() == 'in';
         });
     }
 
     /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\SerializedName("money_transactions_out")
-     *
-     * @JMS\Groups({"transactionsOut"})
-     *
-     * @return MoneyTransaction[]
+     * @return Collection<int, MoneyTransaction>
      */
-    public function getMoneyTransactionsOut()
+    #[JMS\VirtualProperty]
+    #[JMS\SerializedName('money_transactions_out')]
+    #[JMS\Groups(['transactionsOut'])]
+    public function getMoneyTransactionsOut(): Collection
     {
-        return $this->moneyTransactions->filter(function ($t) {
-            return 'out' == $t->getType();
+        return $this->moneyTransactions->filter(function ($t): bool {
+            return $t->getType() == 'out';
         });
     }
 
     /**
-     * @return MoneyTransaction[]
+     * @return Collection<int, MoneyTransaction>
      */
-    public function getMoneyTransactions()
+    public function getMoneyTransactions(): Collection
     {
         return $this->moneyTransactions;
     }
 
     /**
-     * @param mixed $moneyTransactions
+     * @param Collection<int, MoneyTransaction> $moneyTransactions
      */
-    public function setMoneyTransactions($moneyTransactions)
+    public function setMoneyTransactions(Collection $moneyTransactions): void
     {
         $this->moneyTransactions = $moneyTransactions;
     }
 
-    public function addMoneyTransaction(MoneyTransaction $t)
+    public function addMoneyTransaction(MoneyTransaction $t): void
     {
         if (!$this->moneyTransactions->contains($t)) {
             $this->moneyTransactions->add($t);
         }
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Groups({"transactionsIn"})
-     *
-     * @JMS\Type("double")
-     *
-     * @JMS\SerializedName("money_in_total")
-     */
-    public function getMoneyInTotal()
+    #[JMS\VirtualProperty]
+    #[JMS\Groups(['transactionsIn'])]
+    #[JMS\Type('double')]
+    #[JMS\SerializedName('money_in_total')]
+    public function getMoneyInTotal(): float
     {
         return $this->getMoneyTransactionsTotal('in');
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Groups({"transactionsOut"})
-     *
-     * @JMS\Type("double")
-     *
-     * @JMS\SerializedName("money_out_total")
-     */
-    public function getMoneyOutTotal()
+    #[JMS\VirtualProperty]
+    #[JMS\Groups(['transactionsOut'])]
+    #[JMS\Type('double')]
+    #[JMS\SerializedName('money_out_total')]
+    public function getMoneyOutTotal(): float
     {
         return $this->getMoneyTransactionsTotal('out');
     }
 
     /**
-     * @param string $type in|put
-     *
-     * @return float
+     * in|out
      */
-    private function getMoneyTransactionsTotal($type)
+    private function getMoneyTransactionsTotal(string $type): float
     {
         if (!in_array($type, ['in', 'out'])) {
-            throw new \InvalidArgumentException('invalid type');
+            throw new \InvalidArgumentException('Invalid type');
         }
 
-        $ret = 0;
+        $ret = 0.0;
 
-        if (self::LAY_PFA_LOW_ASSETS_TYPE === $this->type) {
+        if ($this->type === self::LAY_PFA_LOW_ASSETS_TYPE) {
             $transactions = $this->getMoneyTransactionsShort();
         } else {
             $transactions = $this->getMoneyTransactions();
@@ -122,47 +106,20 @@ trait MoneyTransactionTrait
 
         foreach ($transactions as $t) {
             if ($t instanceof MoneyTransactionInterface && $t->getType() === $type) {
-                $ret += $t->getAmount();
+                $ret += (float)$t->getAmount();
             }
         }
 
         return $ret;
     }
 
-    /**
-     * @param Transaction[] $transactions
-     *
-     * @return array array of [category=>[entries=>[[id=>,type=>]], amountTotal[]]]
-     */
-    public function groupByCategory($transactions)
+    public function hasMoneyIn(): bool
     {
-        $ret = [];
-
-        foreach ($transactions as $id => $t) {
-            $cat = $t->getCategoryString();
-            if (!isset($ret[$cat])) {
-                $ret[$cat] = ['entries' => [], 'amountTotal' => 0];
-            }
-            $ret[$cat]['entries'][$id] = $t; // needed to find the corresponding transaction in the form
-            $ret[$cat]['amountTotal'] += $t->getAmountsTotal();
-        }
-
-        return $ret;
+        return !$this->getMoneyTransactionsIn()->isEmpty();
     }
 
-    /**
-     ** @return bool
-     */
-    public function hasMoneyIn()
+    public function hasMoneyOut(): bool
     {
-        return count($this->getMoneyTransactionsIn()) > 0;
-    }
-
-    /**
-     ** @return bool
-     */
-    public function hasMoneyOut()
-    {
-        return count($this->getMoneyTransactionsOut()) > 0;
+        return !$this->getMoneyTransactionsOut()->isEmpty();
     }
 }

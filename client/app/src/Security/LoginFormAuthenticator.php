@@ -2,15 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Security;
+namespace OPG\Digideps\Frontend\Security;
 
-use App\Service\Client\RestClient;
-use App\Service\Client\TokenStorage\RedisStorage;
-use App\Service\Redirector;
-use App\Validator\RouteValidator;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\Client\TokenStorage\RedisStorage;
+use OPG\Digideps\Frontend\Service\Redirector;
+use OPG\Digideps\Frontend\Validator\RouteValidator;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
@@ -30,13 +33,14 @@ class LoginFormAuthenticator extends AbstractAuthenticator
         private RestClient $restClient,
         private Redirector $redirector,
         private RedisStorage $tokenStorage,
-        private RouterInterface $router
+        private RouterInterface $router,
+        private readonly LoggerInterface $verboseLogger,
     ) {
     }
 
     public function supports(Request $request): ?bool
     {
-        return '/login' === $request->getPathInfo() && $request->isMethod('POST');
+        return $request->getPathInfo() === '/login' && $request->isMethod('POST');
     }
 
     public function authenticate(Request $request): Passport
@@ -47,7 +51,7 @@ class LoginFormAuthenticator extends AbstractAuthenticator
         $password = $data['password'];
         $csrfToken = $data['_token'];
 
-        if ('' === $email || null === $email || '' === $password || null === $password) {
+        if ($email === '' || $email === null || $password === '' || $password === null) {
             throw new BadCredentialsException('Missing username or password');
         }
 
@@ -87,12 +91,29 @@ class LoginFormAuthenticator extends AbstractAuthenticator
         // Add it to the session as we will use this for adding to logs (no real need to add to redis)
         $session->set('session_safe_id', $sessionSafeId);
 
-        $redirectUrl = $this->redirector->getFirstPageAfterLogin($session);
+        /** @var User|null $user */
+        $user = $token->getUser();
+        $userId = $user?->getId();
 
+        if ($userId !== null) {
+            $userAgent = $request->headers->get('User-Agent', 'unknown');
+            $this->verboseLogger->notice("Session correlation IDs - session_safe_id: $sessionSafeId, user_id: $userId, user_agent: $userAgent");
+        }
+
+        $redirectUrl = $this->redirector->getFirstPageAfterLogin($session);
         if ($request->query->has('lastPage')) {
-            $decodedURL = urldecode($request->query->get('lastPage'));
-            if (RouteValidator::validateRoute($this->router, $decodedURL)) {
-                $redirectUrl = $decodedURL;
+            /** @var string $lastPage */
+            $lastPage = $request->query->get('lastPage');
+
+            // as we're getting a page to redirect to, set the context's method to GET;
+            // otherwise whatever method was used for the request is used
+            // to validate the path (which might be a POST)
+            $context = new RequestContext();
+            $context->fromRequest($request);
+            $context->setMethod(Request::METHOD_GET);
+
+            if (RouteValidator::validateRoute($this->router, $lastPage, $context)) {
+                $redirectUrl = urldecode($lastPage);
             }
         }
 

@@ -1,13 +1,12 @@
 <?php
 
-namespace App\Entity\Report;
+namespace OPG\Digideps\Frontend\Entity\Report;
 
-use App\Entity\Report\Traits\HasReportTrait;
-use App\Entity\ReportInterface;
-use App\Entity\Traits\ModifyAudit;
-use App\Entity\User;
-use App\Model\FullReviewChecklist;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Frontend\Entity\Report\Traits\HasReportTrait;
+use OPG\Digideps\Frontend\Entity\Traits\ModifyAudit;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Model\FullReviewChecklist;
 use Symfony\Component\Validator\Constraints as Assert;
 
 class ReviewChecklist
@@ -15,143 +14,84 @@ class ReviewChecklist
     use HasReportTrait;
     use ModifyAudit;
 
-    /**
-     * @var int
-     *
-     * @JMS\Type("integer")
-     */
-    private $id;
+    #[JMS\Type('integer')]
+    private ?int $id = null;
 
-    /**
-     * @var App\Model\FullReviewChecklist
-     *
-     * @JMS\Type("App\Model\FullReviewChecklist")\
-     * @Assert\Valid
-     */
-    private $answers;
+    #[Assert\Valid]
+    #[JMS\Type('OPG\Digideps\Frontend\Model\FullReviewChecklist')]
+    private ?FullReviewChecklist $answers = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     * @Assert\NotBlank(message="checklist.finalDecision.notBlank")
-     */
-    private $decision;
+    #[JMS\Type('string')]
+    private ?string $decision = null;
 
-    /**
-     * @var \App\Entity\User
-     *
-     * @JMS\Type("App\Entity\User")
-     */
-    protected $submittedBy;
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\User')]
+    protected ?User $submittedBy = null;
 
-    /**
-     * @var \DateTime
-     *
-     * @JMS\Type("DateTime")
-     */
-    protected $submittedOn;
+    #[JMS\Type('DateTime')]
+    protected ?\DateTime $submittedOn = null;
 
-    /**
-     * @var bool
-     *
-     * @JMS\Type("boolean")
-     */
-    protected $isSubmitted = false;
+    #[JMS\Type('boolean')]
+    protected bool $isSubmitted = false;
 
-    /**
-     * Checklist constructor.
-     */
-    public function __construct(ReportInterface $report)
+    public function __construct(Report $report)
     {
         $this->setReport($report);
     }
 
-    /**
-     * @return int
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @param int $id
-     *
-     * @return $this
-     */
-    public function setId($id)
+    public function setId(?int $id): static
     {
         $this->id = $id;
 
         return $this;
     }
 
-    public function getReport(): ReportInterface
+    public function getReport(): Report
     {
         return $this->report;
     }
 
-    /**
-     * @return $this
-     */
-    public function setReport(ReportInterface $report)
+    public function setReport(Report $report): static
     {
         $this->report = $report;
 
         return $this;
     }
 
-    /**
-     * @return FullReviewChecklist
-     */
     public function getAnswers(): ?FullReviewChecklist
     {
         return $this->answers ?: new FullReviewChecklist();
     }
 
-    /**
-     * @param array $answers
-     *
-     * @return $this
-     */
-    public function setAnswers(FullReviewChecklist $answers)
+    public function setAnswers(FullReviewChecklist $answers): static
     {
         $this->answers = $answers;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getDecision(): ?string
     {
         return $this->decision;
     }
 
-    /**
-     * @return $this
-     */
-    public function setDecision(string $decision)
+    public function setDecision(?string $decision): static
     {
         $this->decision = $decision;
 
         return $this;
     }
 
-    /**
-     * @return \App\Entity\User
-     */
     public function getSubmittedBy(): ?User
     {
         return $this->submittedBy;
     }
 
-    /**
-     * @return $this
-     */
-    public function setSubmittedBy(User $submittedBy)
+    public function setSubmittedBy(User $submittedBy): static
     {
         $this->submittedBy = $submittedBy;
         $this->isSubmitted = true;
@@ -159,18 +99,12 @@ class ReviewChecklist
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getSubmittedOn(): ?\DateTime
     {
         return $this->submittedOn;
     }
 
-    /**
-     * @return $this
-     */
-    public function setSubmittedOn(\DateTime $submittedOn)
+    public function setSubmittedOn(\DateTime $submittedOn): static
     {
         $this->submittedOn = $submittedOn;
         $this->isSubmitted = true;
@@ -178,18 +112,12 @@ class ReviewChecklist
         return $this;
     }
 
-    /**
-     * @return bool
-     */
-    public function getIsSubmitted()
+    public function getIsSubmitted(): bool
     {
         return $this->isSubmitted;
     }
 
-    /**
-     * @return $this
-     */
-    public function setIsSubmitted(bool $isSubmitted)
+    public function setIsSubmitted(bool $isSubmitted): static
     {
         $this->isSubmitted = $isSubmitted;
 

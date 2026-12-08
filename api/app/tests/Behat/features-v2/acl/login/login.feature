@@ -24,41 +24,6 @@ Feature: Users logging into the service
         Given a super admin user tries to login with an invalid password
         Then I should see "You've tried to sign in with the wrong password too many times. Please check your password, wait for 30 minutes, and try again."
 
-    @lay-pfa-high-not-started-legacy-password-hash
-    Scenario: A user logins to the service and their password hash is upgraded, and updated their password
-        Given a Lay Deputy exists with a legacy password hash
-        When the user I'm interacting with logs in to the frontend of the app
-        Then their password hash should automatically be upgraded
-        Given I view the lay deputy change password page
-        When I fill in the following:
-            | change_password_current_password | DigidepsPass1234 |
-            | change_password_password_first | DigidepsPass12345 |
-            | change_password_password_second | DigidepsPass12345 |
-        And I press "change_password_save"
-        Then the form should be valid
-
-    @lay-pfa-high-not-started-multi-client-deputy
-    Scenario: A user tries to login to the service with their non primary account
-        Given a Lay Deputy tries to login with their "non-primary" email address
-        Then they get redirected back to the log in page
-        And a flash message should be displayed to the user with their primary email address
-        When the user tries to access their clients report overview page
-        Then they get redirected back to the log in page
-
-    @lay-pfa-high-not-started-multi-client-deputy
-    Scenario: A user tries to login to the service with their non primary account but primary account has no deputy UID (DDLS-671)
-        Given a Lay Deputy with no deputy UID tries to login with their non-primary email address
-        Then they get redirected back to the log in page
-        And a flash message should be displayed to the user which tells them to use their primary account as no email can be retrieved
-        When the user tries to access their clients report overview page
-        Then they get redirected back to the log in page
-
-    @lay-pfa-high-not-started-multi-client-deputy
-    Scenario: A user logs in with their primary account and uses breadcrumbs to navigate to Your details page
-        And a Lay Deputy tries to login with their "primary" email address
-        When the Lay deputy navigates to your details page
-        And the Lay deputy navigates to the Choose a client page
-
     @lay-pfa-high-not-started-multi-client-deputy @login-breadcrumbs-client-details
     Scenario: A user logs in with their primary account and uses breadcrumbs to navigate to Client details page
         Given a Lay Deputy tries to login with their "primary" email address
@@ -67,10 +32,12 @@ Feature: Users logging into the service
         And they choose their "primary" Client
         Then they should be on the "primary" Client's dashboard
 
-    @lay-pfa-high-not-started-multi-client-deputy-secondary-client-discharged-one-active-client @login-secondary
-    Scenario: A user tries to login to the service with their secondary account that has no active clients attached to it
-        Given a Lay Deputy tries to login with their "non-primary" email address
-        Then they get redirected back to the log in page
-        And a flash message should be displayed to the user with their primary email address
-        When the user tries to access their clients report overview page
-        Then they get redirected back to the log in page
+    @lay-pfa-low-completed @login-redirect
+    Scenario: A user accesses a protected page, is redirected to login, then is sent back to their original page (DDLS-1188)
+        Given a Lay Deputy has completed a Pfa Low Assets report
+        And I am associated with '1' 'pfa' court order(s)
+        And I log out
+        And I visit the page of a court order that 'I am' associated with
+        Then I should be on client login page
+        When I log in
+        Then I should be on the court order page

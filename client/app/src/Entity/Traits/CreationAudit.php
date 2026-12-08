@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Entity\Traits;
+namespace OPG\Digideps\Frontend\Entity\Traits;
 
-use App\Entity\User;
+use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Frontend\Entity\User;
 
 /**
  * CreationAudit Trait, usable with PHP >= 5.4.
@@ -11,34 +12,27 @@ trait CreationAudit
 {
     /**
      * Created by.
-     *
-     * @JMS\Type("App\Entity\User")
-     *
-     * @var \App\Entity\User
+     * @var User
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\User')]
     protected $createdBy;
 
     /**
      * Created on.
-     *
-     * @JMS\Type("DateTime")
-     *
      * @var \DateTime
      */
+    #[JMS\Type('DateTime')]
     protected $createdOn;
 
     /**
-     * @return \App\Entity\User
+     * @return User
      */
     public function getCreatedBy()
     {
         return $this->createdBy;
     }
 
-    /**
-     * @return $this
-     */
-    public function setCreatedBy(User $createdBy)
+    public function setCreatedBy(User $createdBy): static
     {
         $this->createdBy = $createdBy;
 
@@ -53,10 +47,7 @@ trait CreationAudit
         return $this->createdOn;
     }
 
-    /**
-     * @return $this
-     */
-    public function setCreatedOn(\DateTime $createdOn)
+    public function setCreatedOn(\DateTime $createdOn): static
     {
         $this->createdOn = $createdOn;
 

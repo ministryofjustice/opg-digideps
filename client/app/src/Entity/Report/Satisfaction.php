@@ -2,65 +2,36 @@
 
 declare(strict_types=1);
 
-namespace App\Entity\Report;
+namespace OPG\Digideps\Frontend\Entity\Report;
 
-use App\Entity\Ndr\Ndr;
-use DateTime;
 use JMS\Serializer\Annotation as JMS;
 
 class Satisfaction
 {
-    /**
-     * @JMS\Type("integer")
-     */
-    private $id;
+    #[JMS\Type('integer')]
+    private ?int $id = null;
 
-    /**
-     * @JMS\Type("integer")
-     */
-    private $score;
+    #[JMS\Type('integer')]
+    private int $score;
 
-    /**
-     * @JMS\Type("string")
-     */
-    private $comments;
+    #[JMS\Type('DateTime')]
+    private \DateTime $created;
 
-    /**
-     * @JMS\Type("string")
-     */
-    private $deputyrole;
+    #[JMS\Type('string')]
+    private ?string $comments = null;
 
-    /**
-     * @JMS\Type("string")
-     */
-    private $reporttype;
+    #[JMS\Type('string')]
+    private ?string $deputyRole = null;
 
-    /**
-     * @JMS\Type("DateTime")
-     */
-    private $created;
+    #[JMS\Type('string')]
+    private ?string $reportType = null;
 
-    /**
-     * @JMS\Type("App\Entity\UserResearch\UserResearchResponse")
-     */
-    private UserResearchResponse $userResearchResponse;
-
-    /**
-     * @JMS\Type("App\Entity\Report\Report")
-     */
-    private ?Report $report = null;
-
-    /**
-     * @JMS\Type("App\Entity\Ndr\Ndr")
-     */
-    private ?Ndr $ndr = null;
-
-    public function getId(): int
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    public function setId(int $id): Satisfaction
+    public function setId(?int $id): static
     {
         $this->id = $id;
 
@@ -72,111 +43,57 @@ class Satisfaction
         return $this->score;
     }
 
-    public function setScore(int $score): Satisfaction
+    public function setScore(int $score): static
     {
         $this->score = $score;
 
         return $this;
     }
 
-    public function getComments(): string
-    {
-        return $this->comments;
-    }
-
-    public function setComments(string $comments): Satisfaction
-    {
-        $this->comments = $comments;
-
-        return $this;
-    }
-
-    /**
-     * @return string
-     */
-    public function getDeputyrole()
-    {
-        return $this->deputyrole;
-    }
-
-    /**
-     * @param string $deputyrole
-     */
-    public function setDeputyrole($deputyrole): Satisfaction
-    {
-        $this->deputyrole = $deputyrole;
-
-        return $this;
-    }
-
-    /**
-     * @return string
-     */
-    public function getReporttype()
-    {
-        return $this->reporttype;
-    }
-
-    /**
-     * @param string $reporttype
-     */
-    public function setReporttype($reporttype): Satisfaction
-    {
-        $this->reporttype = $reporttype;
-
-        return $this;
-    }
-
-    /**
-     * @return DateTime
-     */
-    public function getCreated()
+    public function getCreated(): \DateTime
     {
         return $this->created;
     }
 
-    /**
-     * @param DateTime $created
-     */
-    public function setCreated($created): Satisfaction
+    public function setCreated(\DateTime $created): static
     {
         $this->created = $created;
 
         return $this;
     }
 
-    public function getUserResearchResponse(): UserResearchResponse
+    public function getComments(): ?string
     {
-        return $this->userResearchResponse;
+        return $this->comments;
     }
 
-    public function setUserResearchResponse(UserResearchResponse $userResearchResponse): Satisfaction
+    public function setComments(?string $comments): static
     {
-        $this->userResearchResponse = $userResearchResponse;
+        $this->comments = $comments;
 
         return $this;
     }
 
-    public function getReport(): ?Report
+    public function getDeputyRole(): ?string
     {
-        return $this->report;
+        return $this->deputyRole;
     }
 
-    public function setReport(?Report $report): Satisfaction
+    public function setDeputyRole(?string $deputyRole): static
     {
-        $this->report = $report;
+        $this->deputyRole = $deputyRole;
 
         return $this;
     }
 
-    public function getNdr(): ?Ndr
+    public function getReportType(): ?string
     {
-        return $this->ndr;
+        return $this->reportType;
     }
 
-    public function setNdr(?Ndr $ndr): Satisfaction
+    public function setReportType(?string $reportType): static
     {
-        $this->ndr = $ndr;
+        $this->reportType = $reportType;
 
         return $this;
     }

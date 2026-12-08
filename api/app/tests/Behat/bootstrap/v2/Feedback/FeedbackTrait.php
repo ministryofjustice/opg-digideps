@@ -2,21 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Feedback;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Feedback;
 
-use Throwable;
-use App\Tests\Behat\BehatException;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait FeedbackTrait
 {
     /**
      * @When I provide some post-submission feedback
      */
-    public function iProvidePostSubmissionFeedback()
+    public function iProvidePostSubmissionFeedback(): void
     {
         try {
             $this->iAmOnReportSubmittedPage();
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $loggedInUserPreviousReportId = $this->loggedInUserDetails->getPreviousReportId();
             $reportSubmittedUrl = $this->getReportSubmittedUrl($loggedInUserPreviousReportId);
             $this->visitFrontendPath($reportSubmittedUrl);
@@ -35,11 +34,11 @@ trait FeedbackTrait
     /**
      * @When I provide valid user research responses
      */
-    public function iProvideValidUserResearchResponses()
+    public function iProvideValidUserResearchResponses(): void
     {
         try {
             $this->iAmOnPostSubmissionUserResearchPage();
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $submittedReportId = $this->loggedInUserDetails->getPreviousReportId();
             $postSubmissionURUrl = $this->getPostSubmissionUserResearchUrl($submittedReportId);
             $this->visitFrontendPath($postSubmissionURUrl);
@@ -54,6 +53,9 @@ trait FeedbackTrait
         $this->checkOption('user_research_response_agreedResearchTypes_0');
         $this->checkOption('user_research_response_agreedResearchTypes_1');
         $this->checkOption('user_research_response_agreedResearchTypes_2');
+
+        $this->checkOption('user_research_response_electronicDeviceTypes_0');
+        $this->checkOption('user_research_response_electronicDeviceTypes_1');
 
         $this->fillField('user_research_response[hasAccessToVideoCallDevice]', 'yes');
 

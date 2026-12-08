@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\Client;
-use App\Entity\User;
-use App\Service\Search\ClientSearchFilter;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Exception;
 use Doctrine\Persistence\ManagerRegistry;
@@ -25,13 +25,11 @@ class ClientRepository extends ServiceEntityRepository
      * @param string $sortOrder order of field order ASC|DESC
      * @param int    $limit     number of results to return
      * @param int    $offset
-     *
-     * @return Client[]|array
      */
-    public function searchClients($query = '', $orderBy = 'lastname', $sortOrder = 'ASC', $limit = 100, $offset = 0)
+    public function searchClients(string $query = '', string $orderBy = 'lastname', string $sortOrder = 'ASC', int $limit = 100, int $offset = 0): array
     {
         /** @var SoftDeleteableFilter $filter */
-        $filter = $this->_em->getFilters()->getFilter('softdeleteable');
+        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
         $filter->disableForEntity(Client::class);
 
         $alias = 'c';
@@ -46,15 +44,15 @@ class ClientRepository extends ServiceEntityRepository
         $qb->setFirstResult((int) $offset);
         $qb->orderBy($alias . '.' . $orderBy, $sortOrder);
 
-        $this->_em->getFilters()->enable('softdeleteable');
+        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         return $qb->getQuery()->getResult();
     }
 
     /**
-     * @throws \Doctrine\DBAL\Exception
+     * @throws Exception
      */
-    public function saveUserToClient(User $user, int $clientId)
+    public function saveUserToClient(User $user, int $clientId): void
     {
         $conn = $this->getEntityManager()->getConnection();
 
@@ -70,40 +68,56 @@ class ClientRepository extends ServiceEntityRepository
     public function getArrayById($id)
     {
         /** @var SoftDeleteableFilter $filter */
-        $filter = $this->_em->getFilters()->getFilter('softdeleteable');
+        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
         $filter->disableForEntity(Client::class);
+
+        $table = Client::class;
+        $dql = <<<DQL
+        SELECT c, r, o, nd, u, hwCo, pfaCo
+        FROM {$table} c
+        LEFT JOIN c.reports r
+        LEFT JOIN c.deputy nd
+        LEFT JOIN c.organisation o
+        LEFT JOIN c.users u
+        LEFT JOIN r.hwCourtOrder hwCo
+        LEFT JOIN r.pfaCourtOrder pfaCo
+        WHERE c.id = ?1
+        DQL;
 
         $query = $this
             ->getEntityManager()
-            ->createQuery('SELECT c, r, ndr, o, nd, u FROM App\Entity\Client c LEFT JOIN c.reports r LEFT JOIN c.ndr ndr LEFT JOIN c.deputy nd LEFT JOIN c.organisation o LEFT JOIN c.users u WHERE c.id = ?1')
+            ->createQuery($dql)
             ->setParameter(1, $id);
 
         $result = $query->getArrayResult();
-        $this->_em->getFilters()->enable('softdeleteable');
 
-        return 0 === count($result) ? null : $result[0];
+        $this->getEntityManager()->getFilters()->enable('softdeleteable');
+
+        return count($result) === 0 ? null : $result[0];
     }
 
     /**
      * @return array<mixed>|null
      */
-    public function getArrayByCaseNumber($caseNumber)
+    public function getArrayByCaseNumber($caseNumber): ?array
     {
+        $table = Client::class;
         $query = $this
             ->getEntityManager()
-            ->createQuery('SELECT c FROM App\Entity\Client c WHERE LOWER(c.caseNumber) = LOWER(?1)')
+            ->createQuery("SELECT c FROM {$table} c WHERE LOWER(c.caseNumber) = LOWER(?1)")
             ->setParameter(1, $caseNumber);
 
         $result = $query->getArrayResult();
 
-        return 0 === count($result) ? null : $result[0];
+        return count($result) === 0 ? null : $result[0];
     }
 
     public function findByCaseNumber(string $caseNumber): ?Client
     {
+        $table = Client::class;
         return $this
             ->getEntityManager()
-            ->createQuery('SELECT c FROM App\Entity\Client c WHERE LOWER(c.caseNumber) = LOWER(:caseNumber)')
+            ->createQuery("SELECT c FROM {$table} c WHERE LOWER(c.caseNumber) = LOWER(:caseNumber)")
             ->setParameter('caseNumber', $caseNumber)
             ->getOneOrNullResult();
     }
@@ -127,21 +141,22 @@ class ClientRepository extends ServiceEntityRepository
 
         $result = $query->fetchAssociative();
 
-        return false === $result ? null : $result;
+        return $result === false ? null : $result;
     }
 
     public function findByCaseNumberIncludingDischarged(string $caseNumber): mixed
     {
-        $filter = $this->_em->getFilters()->getFilter('softdeleteable');
+        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
         $filter->disableForEntity(Client::class);
 
+        $table = Client::class;
         $clients = $this
             ->getEntityManager()
-            ->createQuery('SELECT c FROM App\Entity\Client c WHERE LOWER(c.caseNumber) = LOWER(:caseNumber)')
+            ->createQuery("SELECT c FROM {$table} c WHERE LOWER(c.caseNumber) = LOWER(:caseNumber)")
             ->setParameter('caseNumber', $caseNumber)
             ->getResult();
 
-        $this->_em->getFilters()->enable('softdeleteable');
+        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         return $clients;
     }
@@ -149,22 +164,22 @@ class ClientRepository extends ServiceEntityRepository
     public function findByIdIncludingDischarged(int $id): ?Client
     {
         /** @var SoftDeleteableFilter $filter */
-        $filter = $this->_em->getFilters()->getFilter('softdeleteable');
+        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
         $filter->disableForEntity(Client::class);
 
         $client = $this->find($id);
 
-        $this->_em->getFilters()->enable('softdeleteable');
+        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         return $client;
     }
 
     public function findByFiltersWithCounts(
         $q,
-        $offset,
-        $limit,
+        int $offset,
+        int $limit,
         $id,
-    ) {
+    ): array {
         // BASE QUERY BUILDER with filters (for both count and results)
         $qb = $this->createQueryBuilder('c');
         $qb->andWhere('c.organisation = :id');
@@ -189,9 +204,9 @@ class ClientRepository extends ServiceEntityRepository
             ->addOrderBy('c.firstname', 'ASC')
             ->setFirstResult($offset)
             ->setMaxResults($limit);
-        $this->_em->getFilters()->getFilter('softdeleteable')->disableForEntity(Client::class); // disable softdelete for createdBy, needed from admin area
+        $this->getEntityManager()->getFilters()->getFilter('softdeleteable')->disableForEntity(Client::class); // disable softdelete for createdBy, needed from admin area
         $records = $qbSelect->getQuery()->getResult(); /* @var $records User[] */
-        $this->_em->getFilters()->enable('softdeleteable');
+        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         // run counts on the base query for each status (new/archived)
         $qbCount = clone $qb;
@@ -211,7 +226,7 @@ class ClientRepository extends ServiceEntityRepository
      * @return mixed|null
      * @throws Exception
      */
-    public function findExistingDeputyCases(string $caseNumber, string $deputyUid, ?string $excludeEmail = null)
+    public function findExistingDeputyCases(string $caseNumber, string $deputyUid, ?string $excludeEmail = null): mixed
     {
         $deputyCaseQuery = '
                 SELECT dc.client_id, dc.user_id
@@ -233,14 +248,15 @@ class ClientRepository extends ServiceEntityRepository
         $result = $statsStmt->executeQuery($params);
         $deputyCaseResults = $result->fetchAllAssociative();
 
-        return 0 === count($deputyCaseResults) ? null : $deputyCaseResults[0];
+        return count($deputyCaseResults) === 0 ? null : $deputyCaseResults[0];
     }
 
     public function getAllClientsAndReportsByDeputyUid(int $deputyUid)
     {
+        $table = Client::class;
         $query = $this
             ->getEntityManager()
-            ->createQuery("SELECT c FROM App\Entity\Client c LEFT JOIN c.users u where u.deputyUid = ?1 ORDER BY c.id")
+            ->createQuery("SELECT c FROM {$table} c LEFT JOIN c.users u where u.deputyUid = ?1 ORDER BY c.id")
             ->setParameter(1, $deputyUid);
 
         return $query->getResult();
@@ -281,7 +297,7 @@ class ClientRepository extends ServiceEntityRepository
     public function findClientsWithoutAReport(): array
     {
         /** @var Client[] $clientsWithoutAReport */
-        $clientsWithoutAReport = $this->_em->createQueryBuilder()
+        $clientsWithoutAReport = $this->getEntityManager()->createQueryBuilder()
             ->select('c')
             ->from(Client::class, 'c')
             ->where('c.archivedAt IS NULL')

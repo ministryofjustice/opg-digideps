@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Frontend\Controller\Report;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\Status;
-use App\Entity\Report\VisitsCare;
-use App\Form\Report\VisitsCareType;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\RestClient;
-use App\Service\StepRedirector;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\Status;
+use OPG\Digideps\Frontend\Entity\Report\VisitsCare;
+use OPG\Digideps\Frontend\Form\Report\VisitsCareType;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\StepRedirector;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,7 +36,7 @@ class VisitsCareController extends AbstractController
     public function startAction(Request $request, int $reportId): RedirectResponse|array
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        if (Status::STATE_NOT_STARTED != $report->getStatus()->getVisitsCareState()['state']) {
+        if ($report->getStatus()->getVisitsCareState()['state'] != Status::STATE_NOT_STARTED) {
             return $this->redirectToRoute('visits_care_summary', ['reportId' => $reportId]);
         }
 
@@ -55,6 +55,8 @@ class VisitsCareController extends AbstractController
         }
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
         $visitsCare = $report->getVisitsCare() ?: new VisitsCare();
+
+        /** @var string $fromPage */
         $fromPage = $request->get('from');
 
         $stepRedirector = $this->stepRedirector
@@ -83,13 +85,13 @@ class VisitsCareController extends AbstractController
                 ->setReport($report)
                 ->keepOnlyRelevantVisitsCareData();
 
-            if (null == $visitsCare->getId()) {
+            if ($visitsCare->getId() == null) {
                 $this->restClient->post('report/visits-care', $data, ['visits-care', 'report-id']);
             } else {
                 $this->restClient->put('report/visits-care/' . $visitsCare->getId(), $data, self::$jmsGroups);
             }
 
-            if ('summary' == $fromPage) {
+            if ($fromPage == 'summary') {
                 $request->getSession()->getFlashBag()->add(
                     'notice',
                     'Answer edited'
@@ -113,9 +115,11 @@ class VisitsCareController extends AbstractController
     #[Template('@App/Report/VisitsCare/summary.html.twig')]
     public function summaryAction(Request $request, int $reportId): RedirectResponse|array
     {
+        /** @var string $fromPage */
         $fromPage = $request->get('from');
+
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        if (Status::STATE_NOT_STARTED == $report->getStatus()->getVisitsCareState()['state'] && 'skip-step' != $fromPage) {
+        if ($report->getStatus()->getVisitsCareState()['state'] == Status::STATE_NOT_STARTED && $fromPage != 'skip-step') {
             return $this->redirectToRoute('visits_care', ['reportId' => $reportId]);
         }
 
@@ -124,7 +128,7 @@ class VisitsCareController extends AbstractController
         }
 
         return [
-            'comingFromLastStep' => 'skip-step' == $fromPage || 'last-step' == $fromPage,
+            'comingFromLastStep' => $fromPage == 'skip-step' || $fromPage == 'last-step',
             'report' => $report,
             'status' => $report->getStatus(),
         ];

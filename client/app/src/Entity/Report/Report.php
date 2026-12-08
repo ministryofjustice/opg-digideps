@@ -1,32 +1,29 @@
 <?php
 
-namespace App\Entity\Report;
+namespace OPG\Digideps\Frontend\Entity\Report;
 
-use App\Entity\Client;
-use App\Entity\Report\Traits as ReportTraits;
-use App\Entity\ReportInterface;
-use App\Entity\User;
-use App\Validator\Constraints as AppAssert;
-use App\Validator\Constraints\StartEndDateComparableInterface;
-use DateTime;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Frontend\Entity\Client;
+use OPG\Digideps\Frontend\Entity\CourtOrder;
+use OPG\Digideps\Frontend\Entity\Deputy;
+use OPG\Digideps\Frontend\Entity\Report\Traits as ReportTraits;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Validator\Constraints\EndDateNotBeforeStartDate;
+use OPG\Digideps\Frontend\Validator\Constraints\EndDateNotGreaterThanFifteenMonths;
+use OPG\Digideps\Frontend\Validator\Constraints\ProfDeputyCostsEstimate\CostBreakdownNotGreaterThanTotal;
+use OPG\Digideps\Frontend\Validator\Constraints\StartEndDateComparableInterface;
+use OPG\Digideps\Frontend\Validator\Constraints\YearMustBeFourDigitsAndValid;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @AppAssert\EndDateNotGreaterThanFifteenMonths(groups={"start-end-dates"})
- *
- * @AppAssert\EndDateNotBeforeStartDate(groups={"start-end-dates"})
- *
- * @AppAssert\YearMustBeFourDigitsAndValid(groups={"start-end-dates"})
- *
- * @AppAssert\ProfDeputyCostsEstimate\CostBreakdownNotGreaterThanTotal(groups={"prof-deputy-estimate-costs"})
- *
- * @Assert\Callback(callback="debtsValid", groups={"debts"})
- * @Assert\Callback(callback="feesValid", groups={"fees"})
- * @Assert\Callback(callback="profCostsInterimAtLeastOne", groups={"prof-deputy-interim-costs"})
- * @Assert\Callback(callback="unsubmittedSectionAtLeastOnce", groups={"unsubmitted_sections"})
- */
-class Report implements ReportInterface, StartEndDateComparableInterface
+#[Assert\Callback(callback: 'debtsValid', groups: ['debts'])]
+#[Assert\Callback(callback: 'feesValid', groups: ['fees'])]
+#[Assert\Callback(callback: 'profCostsInterimAtLeastOne', groups: ['prof-deputy-interim-costs'])]
+#[Assert\Callback(callback: 'unsubmittedSectionAtLeastOnce', groups: ['unsubmitted_sections'])]
+#[EndDateNotGreaterThanFifteenMonths(groups: ['start-end-dates'])]
+#[EndDateNotBeforeStartDate(groups: ['start-end-dates'])]
+#[YearMustBeFourDigitsAndValid(groups: ['start-end-dates'])]
+#[CostBreakdownNotGreaterThanTotal(groups: ['prof-deputy-estimate-costs'])]
+class Report implements StartEndDateComparableInterface
 {
     use ReportTraits\ReportAssetTrait;
     use ReportTraits\ReportBalanceTrait;
@@ -39,434 +36,354 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     use ReportTraits\ReportMoneyTransactionTrait;
     use ReportTraits\ReportMoreInfoTrait;
     use ReportTraits\ReportPaFeeExpensesTrait;
-    use ReportTraits\ReportProfServiceFeesTrait;
     use ReportTraits\ReportProfDeputyCostsTrait;
     use ReportTraits\ReportProfDeputyCostsEstimateTrait;
     use ReportTraits\ReportUnsubmittedSections;
 
+    // https://opgtransform.atlassian.net/wiki/spaces/DEPDS/pages/135266255/Report+variations
+    public const string LAY_PFA_LOW_ASSETS_TYPE = '103';
+    public const string LAY_PFA_HIGH_ASSETS_TYPE = '102';
+    public const string LAY_HW_TYPE = '104';
+    public const string LAY_COMBINED_LOW_ASSETS_TYPE = '103-4';
+    public const string LAY_COMBINED_HIGH_ASSETS_TYPE = '102-4';
+
+    // PA
+    public const string PA_PFA_LOW_ASSETS_TYPE = '103-6';
+    public const string PA_PFA_HIGH_ASSETS_TYPE = '102-6';
+    public const string PA_HW_TYPE = '104-6';
+    public const string PA_COMBINED_LOW_ASSETS_TYPE = '103-4-6';
+    public const string PA_COMBINED_HIGH_ASSETS_TYPE = '102-4-6';
+
+    // PROF
+    public const string PROF_PFA_LOW_ASSETS_TYPE = '103-5';
+    public const string PROF_PFA_HIGH_ASSETS_TYPE = '102-5';
+    public const string PROF_HW_TYPE = '104-5';
+    public const string PROF_COMBINED_LOW_ASSETS_TYPE = '103-4-5';
+    public const string PROF_COMBINED_HIGH_ASSETS_TYPE = '102-4-5';
+
     // Applies to both costs and estimate costs
-    public const PROF_DEPUTY_COSTS_TYPE_FIXED = 'fixed';
-    public const PROF_DEPUTY_COSTS_TYPE_ASSESSED = 'assessed';
-    public const PROF_DEPUTY_COSTS_TYPE_BOTH = 'both';
+    public const string PROF_DEPUTY_COSTS_TYPE_FIXED = 'fixed';
+    public const string PROF_DEPUTY_COSTS_TYPE_ASSESSED = 'assessed';
+    public const string PROF_DEPUTY_COSTS_TYPE_BOTH = 'both';
 
-    public const STATUS_NOT_STARTED = 'notStarted';
-    public const STATUS_READY_TO_SUBMIT = 'readyToSubmit';
-    public const STATUS_NOT_FINISHED = 'notFinished';
+    public const string STATUS_NOT_STARTED = 'notStarted';
+    public const string STATUS_READY_TO_SUBMIT = 'readyToSubmit';
+    public const string STATUS_NOT_FINISHED = 'notFinished';
 
-    public const TYPE_HEALTH_WELFARE = '104';
-    public const TYPE_PROPERTY_AND_AFFAIRS_HIGH_ASSETS = '102';
-    public const TYPE_PROPERTY_AND_AFFAIRS_LOW_ASSETS = '103';
-    public const TYPE_COMBINED_HIGH_ASSETS = '102-4';
-    public const TYPE_COMBINED_LOW_ASSETS = '103-4';
+    public const string TYPE_HEALTH_WELFARE = '104';
+    public const string TYPE_PROPERTY_AND_AFFAIRS_HIGH_ASSETS = '102';
+    public const string TYPE_PROPERTY_AND_AFFAIRS_LOW_ASSETS = '103';
+    public const string TYPE_COMBINED_HIGH_ASSETS = '102-4';
+    public const string TYPE_COMBINED_LOW_ASSETS = '103-4';
 
-    public const TYPE_ABBREVIATION_HW = 'HW';
-    public const TYPE_ABBREVIATION_PF = 'PF';
-    public const TYPE_ABBREVIATION_COMBINED = 'COMBINED';
+    public const string TYPE_ABBREVIATION_HW = 'HW';
+    public const string TYPE_ABBREVIATION_PF = 'PF';
+    public const string TYPE_ABBREVIATION_COMBINED = 'COMBINED';
 
-    public const HIGH_ASSETS_REPORT_TYPES = [
+    public const array HIGH_ASSETS_REPORT_TYPES = [
         self::TYPE_PROPERTY_AND_AFFAIRS_HIGH_ASSETS,
         self::TYPE_COMBINED_HIGH_ASSETS,
     ];
 
-    public const HEALTH_AND_WELFARE_REPORT = 'Health and Welfare Report';
-    public const PROPERTY_AND_AFFAIRS_REPORT = 'Property & Affairs Report';
-    public const PROPERTY_AND_AFFAIRS_WITH_HEALTH_AND_WELFARE_REPORT = 'Property & Affairs with Health & Welfare Report';
+    public const string HEALTH_AND_WELFARE_REPORT = 'Health and Welfare Report';
+    public const string PROPERTY_AND_AFFAIRS_REPORT = 'Property & Affairs Report';
+    public const string PROPERTY_AND_AFFAIRS_WITH_HEALTH_AND_WELFARE_REPORT = 'Property & Affairs with Health & Welfare Report';
 
     // Decisions
-    public const SIGNIFICANT_DECISION_MADE = 'Yes';
-    public const SIGNIFICANT_DECISION_NOT_MADE = 'No';
+    public const string SIGNIFICANT_DECISION_MADE = 'Yes';
+    public const string SIGNIFICANT_DECISION_NOT_MADE = 'No';
 
     // Money in and out exists
-    public const YES_MONEY_EXISTS = 'Yes';
-    public const NO_MONEY_EXISTS = 'No';
+    public const string YES_MONEY_EXISTS = 'Yes';
+    public const string NO_MONEY_EXISTS = 'No';
+
+    #[JMS\Type('integer')]
+    #[JMS\Groups(['report-id', 'report'])]
+    private int $id;
 
     /**
-     * @JMS\Type("integer")
-     *
-     * @JMS\Groups({"visits-care", "report-id"})
-     *
-     * @var int
-     */
-    private $id;
-
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report_type"})
-     *
      * see TYPE_* constant
      *
      * @var string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report_type'])]
     private $type;
 
     /**
-     * @JMS\Type("boolean")
-     *
-     * @var bool
-     */
-    private $has106flag;
-
-    /**
-     * @JMS\Type("DateTime<'Y-m-d'>")
-     *
-     * @JMS\Groups({"startEndDates"})
-     *
-     * @Assert\NotBlank( message="report.startDate.notBlank", groups={"start-end-dates"} )
-     *
-     * @Assert\Type(type="DateTimeInterface", message="report.startDate.invalidMessage", groups={"start-end-dates"} )
-     *
      * @var \DateTime|null
      */
+    #[JMS\Type("DateTime<'Y-m-d'>")]
+    #[JMS\Groups(['startEndDates'])]
+    #[Assert\NotBlank(message: 'report.startDate.notBlank', groups: ['start-end-dates'])]
+    #[Assert\Type(type: 'DateTimeInterface', message: 'report.startDate.invalidMessage', groups: ['start-end-dates'])]
     private $startDate;
 
     /**
-     * @JMS\Type("DateTime<'Y-m-d'>")
-     *
-     * @JMS\Groups({"startEndDates"})
-     *
-     * @Assert\NotBlank( message="report.endDate.notBlank", groups={"start-end-dates"} )
-     *
-     * @Assert\Type(type="DateTimeInterface", message="report.endDate.invalidMessage", groups={"start-end-dates"} )
-     *
      * @var \DateTime|null
      */
+    #[JMS\Type("DateTime<'Y-m-d'>")]
+    #[JMS\Groups(['startEndDates'])]
+    #[Assert\NotBlank(message: 'report.endDate.notBlank', groups: ['start-end-dates'])]
+    #[Assert\Type(type: 'DateTimeInterface', message: 'report.endDate.invalidMessage', groups: ['start-end-dates'])]
     private $endDate;
 
     /**
      * @var bool
-     *
-     * @JMS\Type("boolean")
      */
+    #[JMS\Type('boolean')]
     private $isDue;
 
     /**
-     * @JMS\Type("DateTime<'Y-m-d'>")
-     *
-     * @JMS\Groups({"report_due_date"})
-     *
      * @var \DateTime|null
      */
+    #[JMS\Type("DateTime<'Y-m-d'>")]
+    #[JMS\Groups(['report_due_date'])]
     private $dueDate;
 
-    /**
-     * @var \DateTime|null
-     *
-     * @JMS\Type("DateTime")
-     *
-     * @JMS\Groups({"submit"})
-     */
-    private $submitDate;
+    #[JMS\Type('DateTime')]
+    #[JMS\Groups(['submit'])]
+    private ?\DateTimeInterface $submitDate = null;
 
     /**
      * @var \DateTime|null
-     *
-     * @JMS\Type("DateTime<'Y-m-d'>")
-     *
-     * @JMS\Groups({"unsubmit_date"})
      */
+    #[JMS\Type("DateTime<'Y-m-d'>")]
+    #[JMS\Groups(['unsubmit_date'])]
     private $unSubmitDate;
 
     /**
-     * @JMS\Type("App\Entity\User")
-     *
      * @var User
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\User')]
+    #[JMS\Groups(['report-submitted-by'])]
     private $submittedBy;
 
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Deputy')]
+    #[JMS\Groups(['deputy'])]
+    private ?Deputy $primaryDeputy = null;
+
     /**
-     * @JMS\Type("array<App\Entity\Report\ReportSubmission>")
-     *
      * @var ReportSubmission[]
      */
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Report\ReportSubmission>')]
     private $reportSubmissions;
 
     /**
-     * @JMS\Type("App\Entity\Client")
-     *
      * @var Client
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Client')]
     private $client;
 
     /**
-     * @JMS\Exclude
-     *
      * @var string
      */
+    #[JMS\Exclude]
     private $period;
 
     /**
-     * @JMS\Type("array<App\Entity\Report\Contact>")
-     *
      * @var Contact[]
      */
-    private $contacts = [];
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Report\Contact>')]
+    private array $contacts = [];
 
     /**
-     * @JMS\Type("array<App\Entity\Report\Decision>")
-     *
      * @var Decision[]
      */
-    private $decisions = [];
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Report\Decision>')]
+    private array $decisions = [];
 
     /**
-     * @JMS\Type("App\Entity\Report\VisitsCare")
-     *
      * @var VisitsCare|null
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Report\VisitsCare')]
     private $visitsCare;
 
     /**
-     * @JMS\Type("App\Entity\Report\Lifestyle")
-     *
      * @var Lifestyle|null
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Report\Lifestyle')]
     private $lifestyle;
 
     /**
-     * @JMS\Type("App\Entity\Report\Action")
-     *
      * @var Action|null
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Report\Action')]
     private $action;
 
     /**
-     * @JMS\Type("App\Entity\Report\MentalCapacity")
-     *
      * @var MentalCapacity
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Report\MentalCapacity')]
     private $mentalCapacity;
 
     /**
-     * @JMS\Type("App\Entity\Report\ClientBenefitsCheck")
-     *
-     * @Assert\Valid(groups={"client-benefits-check"})
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
      * @var ClientBenefitsCheck
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Report\ClientBenefitsCheck')]
+    #[Assert\Valid(groups: ['client-benefits-check'])]
+    #[JMS\Groups(['client-benefits-check'])]
     private $clientBenefitsCheck;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"reasonForNoContacts"})
-     *
-     * @Assert\NotBlank( message="contact.reasonForNoContacts.notBlank", groups={"reasonForNoContacts"})
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['reasonForNoContacts'])]
+    #[Assert\NotBlank(message: 'contact.reasonForNoContacts.notBlank', groups: ['reasonForNoContacts'])]
     private $reasonForNoContacts;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report","significantDecisionsMade"})
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report', 'significantDecisionsMade'])]
     private $significantDecisionsMade;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"reasonForNoDecisions"})
-     *
-     * @Assert\NotBlank( message="decision.reasonForNoDecisions.notBlank", groups={"reason-no-decisions"})
-     *
      * @var string|null
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['reasonForNoDecisions'])]
+    #[Assert\NotBlank(message: 'decision.reasonForNoDecisions.notBlank', groups: ['reason-no-decisions'])]
     private $reasonForNoDecisions;
 
     /**
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"noAssetsToAdd"})
-     *
      * @var bool
      */
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['noAssetsToAdd'])]
     private $noAssetToAdd;
 
     /**
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"submit", "submitted"})
-     *
      * @var bool
      */
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['submit', 'submitted'])]
     private $submitted;
 
     /**
-     * @JMS\Type("boolean")
-     *
      * @var bool
      */
-    private $reportSeen;
-
-    /**
-     * @var bool
-     *
-     * @JMS\Type("boolean")
-     *
-     * @Assert\IsTrue(message="report.agree", groups={"declare"} )
-     */
+    #[JMS\Type('boolean')]
+    #[Assert\IsTrue(message: 'report.agree', groups: ['declare'])]
     private $agree;
 
     /**
      * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report","submit", "submit_agreed"})
-     *
-     * @Assert\NotBlank(message="report.agreedBehalfDeputy.notBlank", groups={"declare"} )
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report', 'submit', 'submit_agreed'])]
+    #[Assert\NotBlank(message: 'report.agreedBehalfDeputy.notBlank', groups: ['declare'])]
     private $agreedBehalfDeputy;
 
     /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report","submit", "submit_agreed"})
-     *
-     * @Assert\NotBlank(message="report.agreedBehalfDeputyExplanation.notBlank", groups={"declare-explanation"} )
+     * @var ?string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report', 'submit', 'submit_agreed'])]
+    #[Assert\NotBlank(message: 'report.agreedBehalfDeputyExplanation.notBlank', groups: ['declare-explanation'])]
     private $agreedBehalfDeputyExplanation;
 
     /**
      * @var Document[]
-     *
-     * @JMS\Groups({"report-documents"})
-     *
-     * @JMS\Type("array<App\Entity\Report\Document>")
      */
-    private $documents = [];
+    #[JMS\Groups(['report-documents'])]
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Report\Document>')]
+    private array $documents = [];
 
     /**
-     * @JMS\Type("array<App\Entity\Report\Document>")
-     *
-     * @JMS\Groups({"report-documents"})
-     *
      * @var Document[]
      */
-    private $submittedDocuments = [];
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Report\Document>')]
+    #[JMS\Groups(['report-documents'])]
+    private array $submittedDocuments = [];
 
     /**
-     * @JMS\Type("array<App\Entity\Report\Document>")
-     *
-     * @JMS\Groups({"report-documents"})
-     *
      * @var Document[]
      */
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Report\Document>')]
+    #[JMS\Groups(['report-documents'])]
     private $unsubmittedDocuments = [];
 
     /**
-     * @JMS\Type("App\Entity\Report\Status")
-     *
      * @var Status
      */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Report\Status')]
     private $status;
 
     /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report", "wish-to-provide-documentation", "report-documents"})
-     *
-     * @Assert\NotBlank(message="document.wishToProvideDocumentation.notBlank", groups={"wish-to-provide-documentation"})
+     * @var ?string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report', 'wish-to-provide-documentation', 'report-documents'])]
+    #[Assert\NotBlank(message: 'document.wishToProvideDocumentation.notBlank', groups: ['wish-to-provide-documentation'])]
     private $wishToProvideDocumentation;
 
     /**
      * @var array
-     *
-     * @JMS\Type("array")
      */
-    private $availableSections = [];
+    #[JMS\Type('array')]
+    private array $availableSections = [];
 
     /**
      * @var Checklist
-     *
-     * @JMS\Type("App\Entity\Report\Checklist")
      **/
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Report\Checklist')]
     private $checklist;
 
     /**
      * @var ReviewChecklist
-     *
-     * @JMS\Type("App\Entity\Report\ReviewChecklist")
      **/
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Report\ReviewChecklist')]
     private $reviewChecklist;
 
     /**
      * @var array
-     *
-     * @JMS\Type("array")
      **/
-    private $previousReportData = [];
+    #[JMS\Type('array')]
+    private array $previousReportData = [];
 
     /**
-     * @JMS\Type("string")
-     *
      * @var string
      */
+    #[JMS\Type('string')]
     private $reportTitle;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report", "doesMoneyInExist"})
-     *
-     * @Assert\NotBlank( message="moneyIn.moneyInChoice.notBlank", groups={"doesMoneyInExist"})
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report', 'doesMoneyInExist'])]
+    #[Assert\NotBlank(message: 'moneyIn.moneyInChoice.notBlank', groups: ['doesMoneyInExist'])]
     private $moneyInExists;
 
     /**
-     * @var string captures reason for no money in. Required if no money has gone in
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report", "reasonForNoMoneyIn"})
-     *
-     * @Assert\NotBlank( message="moneyIn.reasonForNoMoneyIn.notBlank", groups={"reasonForNoMoneyIn"})
-     *
-     * @var string|null
+     * @var string|null captures reason for no money in. Required if no money has gone in
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report', 'reasonForNoMoneyIn'])]
+    #[Assert\NotBlank(message: 'moneyIn.reasonForNoMoneyIn.notBlank', groups: ['reasonForNoMoneyIn'])]
     private $reasonForNoMoneyIn;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report", "doesMoneyOutExist"})
-     *
-     * @Assert\NotBlank( message="moneyOut.moneyOutChoice.notBlank", groups={"doesMoneyOutExist"})
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report', 'doesMoneyOutExist'])]
+    #[Assert\NotBlank(message: 'moneyOut.moneyOutChoice.notBlank', groups: ['doesMoneyOutExist'])]
     private $moneyOutExists;
 
     /**
      * @var string captures reason for no money out. Required if no money has gone out
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report", "reasonForNoMoneyOut"})
-     *
-     * @Assert\NotBlank( message="moneyOut.reasonForNoMoneyOut.notBlank", groups={"reasonForNoMoneyOut"})
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report', 'reasonForNoMoneyOut'])]
+    #[Assert\NotBlank(message: 'moneyOut.reasonForNoMoneyOut.notBlank', groups: ['reasonForNoMoneyOut'])]
     private $reasonForNoMoneyOut;
 
-    /**
-     * @return int $id
-     */
-    public function getId()
+    /** @var array<CourtOrder> */
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\CourtOrder>')]
+    #[JMS\Groups(['report', 'report-with-court-orders'])]
+    private array $courtOrders = [];
+
+    public function getId(): int
     {
         return $this->id;
     }
 
-    /**
-     * @param int $id
-     *
-     * @return Report
-     */
-    public function setId($id)
+    public function setId(int $id): static
     {
         $this->id = $id;
 
@@ -483,30 +400,12 @@ class Report implements ReportInterface, StartEndDateComparableInterface
 
     /**
      * @param string $type
-     *
-     * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
 
         return $this;
-    }
-
-    /**
-     * @return bool
-     */
-    public function getHas106flag()
-    {
-        return $this->has106flag;
-    }
-
-    /**
-     * @param bool $has106flag
-     */
-    public function setHas106flag($has106flag)
-    {
-        $this->has106flag = $has106flag;
     }
 
     /**
@@ -517,9 +416,6 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->startDate;
     }
 
-    /**
-     * @return Report
-     */
     public function setStartDate(?\DateTime $startDate = null)
     {
         if ($startDate instanceof \DateTime) {
@@ -538,7 +434,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->endDate;
     }
 
-    public function setDueDate(?\DateTime $dueDate = null): self
+    public function setDueDate(?\DateTime $dueDate = null): static
     {
         $this->dueDate = $dueDate;
 
@@ -586,18 +482,13 @@ class Report implements ReportInterface, StartEndDateComparableInterface
 
     /**
      * Get submitDate.
-     *
-     * @return \DateTime|null
      */
-    public function getSubmitDate()
+    public function getSubmitDate(): ?\DateTimeInterface
     {
         return $this->submitDate;
     }
 
-    /**
-     * @return Report
-     */
-    public function setSubmitDate(?\DateTime $submitDate = null)
+    public function setSubmitDate(?\DateTimeInterface $submitDate = null): static
     {
         $this->submitDate = $submitDate;
 
@@ -612,10 +503,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->unSubmitDate;
     }
 
-    /**
-     * @return Report
-     */
-    public function setUnSubmitDate(?\DateTime $unSubmitDate)
+    public function setUnSubmitDate(?\DateTime $unSubmitDate): static
     {
         $this->unSubmitDate = $unSubmitDate;
 
@@ -630,17 +518,14 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->submittedBy;
     }
 
-    public function setSubmittedBy(?User $submittedBy): self
+    public function setSubmittedBy(?User $submittedBy): static
     {
         $this->submittedBy = $submittedBy;
 
         return $this;
     }
 
-    /**
-     * @return Report
-     */
-    public function setEndDate(?\DateTime $endDate = null)
+    public function setEndDate(?\DateTime $endDate = null): static
     {
         if ($endDate instanceof \DateTime) {
             $endDate->setTime(23, 59, 59);
@@ -664,7 +549,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         $reportingPeriodInDays = $this->calculateReportingPeriod('%a');
         if (!empty($reportingPeriodInDays)) {
             $nextStart = clone $this->getStartDate();
-            $nextStart = $nextStart->modify('+ '.(intval($reportingPeriodInDays) + 1).' days');
+            $nextStart = $nextStart->modify('+ ' . (intval($reportingPeriodInDays) + 1) . ' days');
             $nextStart->setTime(0, 0, 0);
 
             return $nextStart;
@@ -688,7 +573,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         $reportingPeriodInDays = $this->calculateReportingPeriod('%a');
         if (!empty($reportingPeriodInDays)) {
             $nextEnd = clone $this->getEndDate();
-            $nextEnd = $nextEnd->modify('+ '.(intval($reportingPeriodInDays) + 1).' days');
+            $nextEnd = $nextEnd->modify('+ ' . (intval($reportingPeriodInDays) + 1) . ' days');
 
             $nextEnd->setTime(0, 0, 0);
 
@@ -735,7 +620,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         $endDateStr = $this->endDate->format('Y');
 
         if ($startDateStr != $endDateStr) {
-            $this->period = $startDateStr.' to '.$endDateStr;
+            $this->period = $startDateStr . ' to ' . $endDateStr;
 
             return $this->period;
         }
@@ -752,10 +637,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->client;
     }
 
-    /**
-     * @return Report
-     */
-    public function setClient(Client $client)
+    public function setClient(Client $client): static
     {
         $this->client = $client;
 
@@ -763,19 +645,22 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     }
 
     /**
-     * @return array $contacts
+     * Get contacts for the report sorted in ascending createdAt order.
+     * Does not change the ordering of $this->contacts.
+     *
+     * @return Contact[]
      */
-    public function getContacts()
+    public function getContacts(): array
     {
-        return $this->contacts;
+        $contacts = [...$this->contacts];
+        uasort($contacts, fn ($con1, $con2) => $con1->getCreatedAt() <=> $con2->getCreatedAt());
+        return $contacts;
     }
 
     /**
      * @param array $contacts
-     *
-     * @return $this
      */
-    public function setContacts($contacts)
+    public function setContacts(array $contacts): static
     {
         $this->contacts = $contacts;
 
@@ -783,19 +668,21 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     }
 
     /**
-     * @var array
+     * Ordered by createdAt. Does not change the order of $this->decisions.
+     *
+     * @return Decision[]
      */
-    public function getDecisions()
+    public function getDecisions(): array
     {
-        return $this->decisions;
+        $decisions = [...$this->decisions];
+        uasort($decisions, fn ($dec1, $dec2) => $dec1->getCreatedAt() <=> $dec2->getCreatedAt());
+        return $decisions;
     }
 
     /**
      * @param Decision[] $decisions
-     *
-     * @return Report
      */
-    public function setDecisions($decisions)
+    public function setDecisions(array $decisions): static
     {
         $this->decisions = $decisions;
 
@@ -812,7 +699,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
 
     public function hasContacts()
     {
-        if (empty($this->getContacts()) && null === $this->getReasonForNoContacts()) {
+        if (empty($this->getContacts()) && $this->getReasonForNoContacts() === null) {
             return null;
         }
 
@@ -894,7 +781,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @param VisitsCare $visitsCare
      */
-    public function setVisitsCare($visitsCare)
+    public function setVisitsCare($visitsCare): void
     {
         $this->visitsCare = $visitsCare;
     }
@@ -910,12 +797,12 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @param Lifestyle $lifestyle
      */
-    public function setLifestyle($lifestyle)
+    public function setLifestyle($lifestyle): void
     {
         $this->lifestyle = $lifestyle;
     }
 
-    public function getAction()
+    public function getAction(): Action
     {
         return $this->action ?: new Action();
     }
@@ -965,42 +852,19 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this;
     }
 
-    /**
-     * @return bool $submitted
-     */
-    public function getSubmitted()
+    public function getSubmitted(): ?bool
     {
         return $this->submitted;
     }
 
     /**
      * @param bool $submitted
-     *
-     * @return Report
      */
-    public function setSubmitted($submitted)
+    public function setSubmitted($submitted): static
     {
         $this->submitted = $submitted;
 
         return $this;
-    }
-
-    /**
-     * @param bool $reportSeen
-     *
-     * @return Report
-     */
-    public function setReportSeen($reportSeen)
-    {
-        $this->reportSeen = $reportSeen;
-    }
-
-    /**
-     * @return bool
-     */
-    public function getReportSeen()
-    {
-        return $this->reportSeen;
     }
 
     /**
@@ -1014,15 +878,12 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @param bool $agree
      */
-    public function setAgree($agree)
+    public function setAgree($agree): void
     {
         $this->agree = $agree;
     }
 
-    /**
-     * @return string
-     */
-    public function getAgreedBehalfDeputy()
+    public function getAgreedBehalfDeputy(): ?string
     {
         return $this->agreedBehalfDeputy;
     }
@@ -1038,7 +899,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     }
 
     /**
-     * @return string
+     * @return ?string
      */
     public function getAgreedBehalfDeputyExplanation()
     {
@@ -1058,7 +919,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @return Document[]
      */
-    public function getDocuments()
+    public function getDocuments(): array
     {
         return $this->documents;
     }
@@ -1066,7 +927,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @return Document[]
      */
-    public function getSubmittedDocuments()
+    public function getSubmittedDocuments(): array
     {
         return $this->submittedDocuments;
     }
@@ -1074,7 +935,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @param Document[] $submittedDocuments
      */
-    public function setSubmittedDocuments(array $submittedDocuments): self
+    public function setSubmittedDocuments(array $submittedDocuments): static
     {
         $this->submittedDocuments = $submittedDocuments;
 
@@ -1084,7 +945,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @return Document[]
      */
-    public function getUnsubmittedDocuments()
+    public function getUnsubmittedDocuments(): array
     {
         return $this->unsubmittedDocuments;
     }
@@ -1095,10 +956,10 @@ class Report implements ReportInterface, StartEndDateComparableInterface
      *
      * @return Document[]
      */
-    public function getDeputyDocuments()
+    public function getDeputyDocuments(): array
     {
-        if (is_array($this->documents)) {
-            return array_filter($this->documents, function ($document) {
+        if (count($this->documents) > 0) {
+            return array_filter($this->documents, function (Document $document): bool {
                 /* @var $document Document */
                 return !($document->isAdminDocument() || $document->isReportPdf());
             });
@@ -1110,7 +971,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @param Document[] $documents
      */
-    public function setDocuments($documents)
+    public function setDocuments(array $documents): static
     {
         $this->documents = $documents;
 
@@ -1120,7 +981,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @return Status
      */
-    public function getStatus()
+    public function getStatus(): Status
     {
         return $this->status;
     }
@@ -1128,11 +989,14 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @param Status $status $statusrvice
      */
-    public function setStatus($status)
+    public function setStatus($status): void
     {
         $this->status = $status;
     }
 
+    /**
+     * @return ?string
+     */
     public function getWishToProvideDocumentation()
     {
         return $this->wishToProvideDocumentation;
@@ -1174,20 +1038,15 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $attachmentName;
     }
 
-    /**
-     * @return array
-     */
-    public function getAvailableSections()
+    public function getAvailableSections(): array
     {
         return $this->availableSections;
     }
 
     /**
      * @param array $availableSections
-     *
-     * @return Report
      */
-    public function setAvailableSections($availableSections)
+    public function setAvailableSections(array $availableSections): static
     {
         $this->availableSections = $availableSections;
 
@@ -1199,7 +1058,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
      *
      * @return bool
      */
-    public function hasSection($section)
+    public function hasSection($section): bool
     {
         return in_array($section, $this->getAvailableSections());
     }
@@ -1209,24 +1068,24 @@ class Report implements ReportInterface, StartEndDateComparableInterface
      *
      * @return bool
      */
-    public function isSubmitted()
+    public function isSubmitted(): bool
     {
         return (bool) $this->getSubmitted();
     }
 
     /**
-     * Generates the translation suffic to use depending on report type,.
+     * Generates the translation suffix to use depending on report type.
      *
      * 10x followed by "-104" for HW, "-4" for hybrid report and nothing for PF report
      *
      * @return string
      */
-    public function get104TransSuffix()
+    public function get104TransSuffix(): string
     {
         return (strpos($this->getType(), '-4') > 0) ?
             '-4' :
             (
-                '104' === $this->getType() || '104-6' === $this->getType() ?
+                $this->getType() === '104' || $this->getType() === '104-6' ?
                 '-104' : ''
             );
     }
@@ -1241,10 +1100,8 @@ class Report implements ReportInterface, StartEndDateComparableInterface
 
     /**
      * @param Checklist $checklist
-     *
-     * @return $this
      */
-    public function setChecklist($checklist)
+    public function setChecklist($checklist): static
     {
         $this->checklist = $checklist;
 
@@ -1262,25 +1119,22 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @param ReviewChecklist $reviewChecklist
      */
-    public function setReviewChecklist($reviewChecklist)
+    public function setReviewChecklist($reviewChecklist): static
     {
         $this->reviewChecklist = $reviewChecklist;
+
+        return $this;
     }
 
-    /**
-     * @return array
-     */
-    public function getPreviousReportData()
+    public function getPreviousReportData(): array
     {
         return $this->previousReportData;
     }
 
     /**
      * @param array $previousReportData
-     *
-     * @return $this
      */
-    public function setPreviousReportData($previousReportData)
+    public function setPreviousReportData($previousReportData): static
     {
         $this->previousReportData = $previousReportData;
 
@@ -1305,20 +1159,15 @@ class Report implements ReportInterface, StartEndDateComparableInterface
 
     /**
      * @param string $reportTitle
-     *
-     * @return $this
      */
-    public function setReportTitle($reportTitle)
+    public function setReportTitle($reportTitle): static
     {
         $this->reportTitle = $reportTitle;
 
         return $this;
     }
 
-    /**
-     * @return bool
-     */
-    public function canLinkToBankAccounts()
+    public function canLinkToBankAccounts(): bool
     {
         return in_array(
             $this->getType(),
@@ -1359,14 +1208,14 @@ class Report implements ReportInterface, StartEndDateComparableInterface
     /**
      * @param ReportSubmission[] $reportSubmissions
      */
-    public function setReportSubmissions(array $reportSubmissions): self
+    public function setReportSubmissions(array $reportSubmissions): static
     {
         $this->reportSubmissions = $reportSubmissions;
 
         return $this;
     }
 
-    public function determineReportType()
+    public function determineReportType(): string
     {
         // Remove report type suffix if there is one.
         if (str_ends_with($this->getType(), '-5') || str_ends_with($this->getType(), '-6')) {
@@ -1400,7 +1249,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->clientBenefitsCheck;
     }
 
-    public function setClientBenefitsCheck(?ClientBenefitsCheck $clientBenefitsCheck): Report
+    public function setClientBenefitsCheck(?ClientBenefitsCheck $clientBenefitsCheck): static
     {
         $this->clientBenefitsCheck = $clientBenefitsCheck;
 
@@ -1412,7 +1261,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->moneyInExists;
     }
 
-    public function setMoneyInExists(?string $moneyInExists): self
+    public function setMoneyInExists(?string $moneyInExists): static
     {
         $this->moneyInExists = $moneyInExists;
 
@@ -1424,7 +1273,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->reasonForNoMoneyIn;
     }
 
-    public function setReasonForNoMoneyIn(?string $reasonForNoMoneyIn): self
+    public function setReasonForNoMoneyIn(?string $reasonForNoMoneyIn): static
     {
         $this->reasonForNoMoneyIn = $reasonForNoMoneyIn;
 
@@ -1436,7 +1285,7 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->moneyOutExists;
     }
 
-    public function setMoneyOutExists(?string $moneyOutExists): self
+    public function setMoneyOutExists(?string $moneyOutExists): static
     {
         $this->moneyOutExists = $moneyOutExists;
 
@@ -1448,10 +1297,50 @@ class Report implements ReportInterface, StartEndDateComparableInterface
         return $this->reasonForNoMoneyOut;
     }
 
-    public function setReasonForNoMoneyOut(?string $reasonForNoMoneyOut): self
+    public function setReasonForNoMoneyOut(?string $reasonForNoMoneyOut): static
     {
         $this->reasonForNoMoneyOut = $reasonForNoMoneyOut;
 
         return $this;
+    }
+
+    public function getPrimaryDeputy(): ?Deputy
+    {
+        return $this->primaryDeputy;
+    }
+
+    /**
+     * @return array<CourtOrder>
+     */
+    public function getCourtOrders(): array
+    {
+        return $this->courtOrders;
+    }
+
+    /**
+     * @param array<CourtOrder> $courtOrders
+     */
+    public function setCourtOrders(array $courtOrders): static
+    {
+        $this->courtOrders = $courtOrders;
+
+        return $this;
+    }
+
+    public function hasActiveCourtOrder(): bool
+    {
+        return array_any($this->courtOrders, fn (CourtOrder $courtOrder) => $courtOrder->isActive());
+    }
+
+    // true if the report PDF can be downloaded
+    public function isDownloadable(): bool
+    {
+        return $this->submitted || $this->submitDate !== null;
+    }
+
+    // true if checklist exists for this report
+    public function isCheckable(): bool
+    {
+        return ($this->submitted || $this->submitDate !== null);
     }
 }

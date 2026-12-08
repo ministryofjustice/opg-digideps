@@ -1,10 +1,11 @@
 <?php
 
-namespace App\v2\Assembler;
+namespace OPG\Digideps\Backend\v2\Assembler;
 
-use App\Entity\User;
-use App\v2\DTO\DtoPropertySetterTrait;
-use App\v2\DTO\UserDto;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\v2\DTO\ClientDto;
+use OPG\Digideps\Backend\v2\DTO\DtoPropertySetterTrait;
+use OPG\Digideps\Backend\v2\DTO\UserDto;
 
 class UserAssembler
 {
@@ -14,10 +15,7 @@ class UserAssembler
     {
     }
 
-    /**
-     * @return UserDto
-     */
-    public function assembleFromArray(array $data)
+    public function assembleFromArray(array $data): UserDto
     {
         $dto = new UserDto();
 
@@ -30,10 +28,7 @@ class UserAssembler
         return $dto;
     }
 
-    /**
-     * @return UserDto
-     */
-    public function assembleFromEntity(User $user)
+    public function assembleFromEntity(User $user): UserDto
     {
         $dto = new UserDto();
 
@@ -43,8 +38,7 @@ class UserAssembler
         $dto->setEmail($user->getEmail());
         $dto->setRoleName($user->getRoleName());
         $dto->setAddressPostcode($user->getAddressPostcode());
-        $dto->setNdrEnabled($user->getNdrEnabled());
-        $dto->setActive((bool) $user->getActive());
+        $dto->setActive($user->getActive());
         $dto->setJobTitle($user->getJobTitle());
         $dto->setPhoneMain($user->getPhoneMain());
 
@@ -52,9 +46,9 @@ class UserAssembler
     }
 
     /**
-     * @return array
+     * @return array<ClientDto>
      */
-    private function assembleUserClients(array $clients)
+    private function assembleUserClients(array $clients): array
     {
         $dtos = [];
 

@@ -1,150 +1,122 @@
 <?php
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
-use App\Entity\Satisfaction;
-use App\TestHelpers\ClientTestHelper;
-use App\TestHelpers\ReportTestHelper;
+use PHPUnit\Framework\Attributes\DataProvider;
+use OPG\Digideps\Backend\Entity\Satisfaction;
+use OPG\Digideps\Backend\Fixture\CourtOrderDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputyDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputySet;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use OPG\Digideps\Common\Deputy\DeputyType;
 
 class UserResearchControllerTest extends AbstractTestController
 {
-    private static $tokenAdmin;
-    private static $tokenSuperAdmin;
-    private static $tokenDeputy;
-    private static $tokenProf;
-    private static $tokenPa;
-
-    public function setUp(): void
+    public function testUserResearchHasSuitablePermissionsNotAllowedAdmin(): void
     {
-        parent::setUp();
-
-        if (null === self::$tokenAdmin) {
-            self::$tokenAdmin = $this->loginAsAdmin();
-            self::$tokenSuperAdmin = $this->loginAsSuperAdmin();
-            self::$tokenDeputy = $this->loginAsDeputy();
-            self::$tokenProf = $this->loginAsProf();
-            self::$tokenPa = $this->loginAsPa();
-        }
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        parent::tearDownAfterClass();
-
-        self::fixtures()->clear();
-    }
-
-    /** @test */
-    public function userResearchHasSuitablePermissionsNotAllowedAdmin()
-    {
-        $satisfaction = $this->prepareSatisfaction();
+        [$satisfaction] = $this->prepareSatisfaction(DeputyType::LAY);
         $url = '/user-research';
         $validData = [
             'deputyshipLength' => 'underOne',
             'agreedResearchTypes' => ['surveys', 'videoCall', 'phone'],
+            'electronicDeviceTypes' => ['desktop', 'laptop', 'mobile', 'tablet'],
             'hasAccessToVideoCallDevice' => 'yes',
             'satisfaction' => $satisfaction->getId(),
         ];
 
-        $this->assertEndpointNotAllowedFor('POST', $url, self::$tokenAdmin, $validData);
+        $this->assertEndpointNotAllowedFor('POST', $url, $this->loginAsAdmin(), $validData);
     }
 
-    /** @test */
-    public function userResearchHasSuitablePermissionsNotAllowedSuperAdmin()
+    public function testUserResearchHasSuitablePermissionsNotAllowedSuperAdmin(): void
     {
-        $satisfaction = $this->prepareSatisfaction();
+        [$satisfaction] = $this->prepareSatisfaction(DeputyType::LAY);
         $url = '/user-research';
         $validData = [
             'deputyshipLength' => 'underOne',
             'agreedResearchTypes' => ['surveys', 'videoCall', 'phone'],
+            'electronicDeviceTypes' => ['desktop', 'laptop', 'mobile', 'tablet'],
             'hasAccessToVideoCallDevice' => 'yes',
             'satisfaction' => $satisfaction->getId(),
         ];
 
-        $this->assertEndpointNotAllowedFor('POST', $url, self::$tokenSuperAdmin, $validData);
+        $this->assertEndpointNotAllowedFor('POST', $url, $this->loginAsSuperAdmin(), $validData);
     }
 
-    /** @test */
-    public function userResearchHasSuitablePermissionsAllowedLay()
+    public function testUserResearchHasSuitablePermissionsAllowedLay(): void
     {
-        $satisfaction = $this->prepareSatisfaction();
+        [$satisfaction, $email] = $this->prepareSatisfaction(DeputyType::LAY);
         $url = '/user-research';
         $validData = [
             'deputyshipLength' => 'underOne',
             'agreedResearchTypes' => ['surveys', 'videoCall', 'phone'],
+            'electronicDeviceTypes' => ['desktop', 'laptop', 'mobile', 'tablet'],
             'hasAccessToVideoCallDevice' => 'yes',
             'satisfaction' => $satisfaction->getId(),
         ];
 
-        $this->assertEndpointAllowedFor('POST', $url, self::$tokenDeputy, $validData);
+        $this->assertEndpointAllowedFor('POST', $url, $this->loginAsDeputy($email), $validData);
     }
 
-    /** @test */
-    public function userResearchHasSuitablePermissionsAllowedPa()
+    public function testUserResearchHasSuitablePermissionsAllowedPa(): void
     {
-        $satisfaction = $this->prepareSatisfaction();
+        [$satisfaction, $email] = $this->prepareSatisfaction(DeputyType::PA);
         $url = '/user-research';
         $validData = [
             'deputyshipLength' => 'underOne',
             'agreedResearchTypes' => ['surveys', 'videoCall', 'phone'],
+            'electronicDeviceTypes' => ['desktop', 'laptop', 'mobile', 'tablet'],
             'hasAccessToVideoCallDevice' => 'yes',
             'satisfaction' => $satisfaction->getId(),
         ];
 
-        $this->assertEndpointAllowedFor('POST', $url, self::$tokenPa, $validData);
+        $this->assertEndpointAllowedFor('POST', $url, $this->loginAsDeputy($email), $validData);
     }
 
-    /** @test */
-    public function userResearchHasSuitablePermissionsAllowedProf()
+    public function testUserResearchHasSuitablePermissionsAllowedProf(): void
     {
-        $satisfaction = $this->prepareSatisfaction();
+        [$satisfaction, $email] = $this->prepareSatisfaction(DeputyType::PRO);
         $url = '/user-research';
         $validData = [
             'deputyshipLength' => 'underOne',
             'agreedResearchTypes' => ['surveys', 'videoCall', 'phone'],
+            'electronicDeviceTypes' => ['desktop', 'laptop', 'mobile', 'tablet'],
             'hasAccessToVideoCallDevice' => 'yes',
             'satisfaction' => $satisfaction->getId(),
         ];
 
-        $this->assertEndpointAllowedFor('POST', $url, self::$tokenProf, $validData);
+        $this->assertEndpointAllowedFor('POST', $url, $this->loginAsDeputy($email), $validData);
     }
 
-    /** @test */
-    public function userResearchHasSuitablePermissionsNeedsAuthNoToken()
+    public function testUserResearchHasSuitablePermissionsNeedsAuthNoToken(): void
     {
         $url = '/user-research';
         $this->assertEndpointNeedsAuth('POST', $url);
     }
 
-    private function prepareSatisfaction()
+    /**
+     * @return array{Satisfaction, string}
+     */
+    private function prepareSatisfaction(DeputyType $deputyType): array
     {
-        $em = static::getContainer()->get('em');
+        ['persons' => ['users' => ['deputy' => $user]], 'orders' => [['pfa' => ['reports' => [$report]]]]] = self::$fixtureService->instantiateScenario(
+            new Scenario(new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('deputy', $deputyType))))
+        );
 
-        $report = ReportTestHelper::create()->generateReport($em);
-        $client = ClientTestHelper::create()->generateClient($em);
+        $satisfaction = new Satisfaction(2)->setReport($report);
+        self::$fixtureService->persist($satisfaction);
+        self::$fixtureService->flush();
 
-        $report->setClient($client);
-
-        $satisfaction = (new Satisfaction())
-            ->setReport($report)
-            ->setScore(2);
-
-        $em->persist($client);
-        $em->persist($report);
-        $em->persist($satisfaction);
-        $em->flush();
-
-        return $satisfaction;
+        return [$satisfaction, $user->getEmail()];
     }
 
     /**
-     * @dataProvider getInvalidInputs
      */
-    public function testUserResearchFailsOnInvalidData($data)
+    #[DataProvider('getInvalidInputs')]
+    public function testUserResearchFailsOnInvalidData($data): void
     {
         $this->assertJsonRequest('POST', '/user-research', [
             'mustFail' => true,
-            'AuthToken' => self::$tokenDeputy,
+            'AuthToken' => $this->loginAsDeputy(),
             'data' => $data,
         ]);
     }
@@ -156,6 +128,7 @@ class UserResearchControllerTest extends AbstractTestController
                 [
                     'deputyshipLength' => null,
                     'agreedResearchTypes' => ['surveys', 'videoCall', 'phone'],
+                    'electronicDeviceTypes' => ['desktop', 'laptop', 'mobile', 'tablet'],
                     'hasAccessToVideoCallDevice' => 'yes',
                 ],
             ],
@@ -163,6 +136,7 @@ class UserResearchControllerTest extends AbstractTestController
                 [
                     'deputyshipLength' => 'underOne',
                     'agreedResearchTypes' => [],
+                    'electronicDeviceTypes' => ['desktop', 'laptop', 'mobile', 'tablet'],
                     'hasAccessToVideoCallDevice' => 'yes',
                 ],
             ],
@@ -170,6 +144,15 @@ class UserResearchControllerTest extends AbstractTestController
                 [
                     'deputyshipLength' => 'underOne',
                     'agreedResearchTypes' => ['surveys'],
+                    'electronicDeviceTypes' => [],
+                    'hasAccessToVideoCallDevice' => 'yes',
+                ],
+            ],
+            [
+                [
+                    'deputyshipLength' => 'underOne',
+                    'agreedResearchTypes' => ['surveys'],
+                    'electronicDeviceTypes' => ['desktop', 'laptop', 'mobile', 'tablet'],
                     'hasAccessToVideoCallDevice' => null,
                 ],
             ],

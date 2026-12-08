@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\EventSubscriber;
+namespace OPG\Digideps\Frontend\EventSubscriber;
 
-use App\Event\ReportUnsubmittedEvent;
-use App\Service\Audit\AuditEvents;
-use App\Service\Time\DateTimeProvider;
+use OPG\Digideps\Frontend\Event\ReportUnsubmittedEvent;
+use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
+use OPG\Digideps\Frontend\Service\Time\DateTimeProvider;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
@@ -22,7 +22,7 @@ class ReportUnsubmittedSubscriber implements EventSubscriberInterface
         $this->dateTimeProvider = $dateTimeProvider;
     }
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             ReportUnsubmittedEvent::NAME => 'logReportUnsubmittedEvent',
@@ -34,7 +34,7 @@ class ReportUnsubmittedSubscriber implements EventSubscriberInterface
      */
     public function logReportUnsubmittedEvent(ReportUnsubmittedEvent $event)
     {
-        $auditEvent = (new AuditEvents($this->dateTimeProvider))
+        $auditEvent = new AuditEvents($this->dateTimeProvider)
             ->reportUnsubmitted(
                 $event->getUnsubmittedReport(),
                 $event->getUnsubmittedBy(),

@@ -1,4 +1,10 @@
-FROM golang:1.25.5-alpine3.23@sha256:ac09a5f469f307e5da71e766b0bd59c9c49ea460a528cc3e6686513d64a6f1fb AS builder
+# -------------------------
+# 1) Go builder
+# -------------------------
+FROM golang:1.27.3-alpine3.24@sha256:d530cf60723abf1ffae0cd16bb546b379ec0550d2f3815e5b16ed69dbc00fba4 AS gobuilder
+
+# TODO Remove as temporary workaround until Alpine ships the patched package
+RUN apk update && apk add --upgrade "zlib==1.4-r0"
 
 COPY sleep_mode /app/sleep_mode
 WORKDIR /app/sleep_mode
@@ -8,7 +14,32 @@ COPY anonymisation /app/anonymisation
 WORKDIR /app/anonymisation
 RUN go build -o anonymise main.go
 
-FROM alpine:3.22
+FROM gobuilder AS tests
+WORKDIR /app/anonymisation
+COPY anonymisation /app/anonymisation
+CMD ["go", "test", "./..."]
+
+# -----------------------------------------
+# 2) Node deps builder: run npm ci
+# -----------------------------------------
+FROM node:26.12.1-alpine3.24@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS nodebuilder
+
+WORKDIR /tests
+COPY tests/package.json tests/package-lock.json ./
+
+# Install deps exactly as locked
+RUN npm ci
+
+# Clean up npm cache to keep layer small
+RUN rm -rf /root/.npm /root/.cach
+
+
+
+# -----------------------------------------
+# 3) Final runtime image: NO npm installed
+# -----------------------------------------
+FROM alpine:3.24.3@sha256:b3413572228e34bd1c9245f5565e6cd127005655e8a7899aef33d8e83255c9e6
+
 RUN apk update && apk upgrade
 
 ENV POSTGRES_DATABASE=**None**
@@ -22,38 +53,37 @@ ENV S3_ENDPOINT=**None**
 ENV S3_PREFIX=**None**
 ENV S3_S3V4=yes
 
-# install DB and JS tooling
+# Install DB, Python tooling, AWS CLI
 RUN apk add --no-cache --update \
     python3 \
-    py3-pip
+    py3-pip \
+    aws-cli \
+    wget
 
-RUN apk add --no-cache --update nodejs npm
-RUN apk add --no-cache --update aws-cli
-RUN apk add --no-cache \
-    udev \
-    ttf-freefont \
-    chromium
-RUN apk update && apk upgrade
+# Install node runtime ONLY (no npm)
+RUN apk add --no-cache --update nodejs
 
-# Use 14 as later versions can cause issues with our backup and restore
+# Use 16 as later versions can cause issues with our backup and restore
 RUN apk add --no-cache \
-    --repository http://dl-cdn.alpinelinux.org/alpine/v3.17/main \
-    postgresql14-client=14.15-r0
-RUN mkdir certs && chmod 755 certs && wget -O certs/eu-west-1-bundle.pem https://truststore.pki.rds.amazonaws.com/eu-west-1/eu-west-1-bundle.pem
+    --repository http://dl-cdn.alpinelinux.org/alpine/v3.22/main \
+    postgresql16-client=16.16-r0
+
+RUN mkdir certs && chmod 755 certs \
+ && wget -O certs/eu-west-1-bundle.pem https://truststore.pki.rds.amazonaws.com/eu-west-1/eu-west-1-bundle.pem
 
 COPY backup.sh /backup.sh
 COPY restore.sh /restore.sh
 COPY common.sh /common.sh
 COPY analyse-database.sh /analyse-database.sh
 
-COPY --from=builder /app/sleep_mode/environment_status /
-RUN chmod +x environment_status
+# Go binaries
+COPY --from=gobuilder /app/sleep_mode/environment_status /
+RUN chmod +x /environment_status
 
-COPY --from=builder /app/anonymisation /anonymisation/.
+COPY --from=gobuilder /app/anonymisation /anonymisation/.
 RUN chmod +x /anonymisation/anonymise
 
-COPY tests/package.json /tests/package.json
-COPY tests/package-lock.json /tests/package-lock.json
+# Test scripts + sources
 COPY tests/run-smoke-tests.sh /tests/run-smoke-tests.sh
 COPY tests/run-resilience-tests.sh /tests/run-resilience-tests.sh
 
@@ -67,6 +97,22 @@ COPY tests/resilience-tests/RunExperiments.js /tests/resilience-tests/RunExperim
 COPY tests/utility/Utility.js /tests/utility/Utility.js
 COPY tests/utility/DataAnalysis.js /tests/utility/DataAnalysis.js
 
-WORKDIR /tests
-RUN npm ci
+# Bring in node_modules produced by npm ci
+COPY --from=nodebuilder /tests/node_modules /tests/node_modules
+COPY --from=nodebuilder /tests/package.json /tests/package.json
+COPY --from=nodebuilder /tests/package-lock.json /tests/package-lock.json
+
+# Python smoke tests
+COPY tests/smoke-tests-python/smoke_tests.py /tests/smoke-tests-python/smoke_tests.py
+
+COPY --from=ghcr.io/astral-sh/uv@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb /uv /uvx /bin/
+COPY tests/smoke-tests-python/uv.lock .
+COPY tests/smoke-tests-python/pyproject.toml .
+RUN uv export --locked -o /tests/smoke-tests-python/requirements-smoke.txt \
+    && python -m pip install --no-cache-dir \
+    --target /tests/smoke-tests-python \
+    -r /tests/smoke-tests-python/requirements-smoke.txt
+
+ENV PYTHONPATH="/tests/smoke-tests-python"
+
 WORKDIR /

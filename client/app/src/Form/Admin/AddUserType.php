@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Form\Admin;
+namespace OPG\Digideps\Frontend\Form\Admin;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -38,7 +38,7 @@ class AddUserType extends AbstractType
         $staffRoles = [User::ROLE_ADMIN];
 
         $loggedInUser = $this->tokenStorage->getToken()->getUser();
-        if (User::ROLE_SUPER_ADMIN === $loggedInUser->getRoleName()) {
+        if ($loggedInUser->getRoleName() === User::ROLE_SUPER_ADMIN) {
             $staffRoles[] = User::ROLE_SUPER_ADMIN;
             $staffRoles[] = User::ROLE_ADMIN_MANAGER;
         }
@@ -46,7 +46,7 @@ class AddUserType extends AbstractType
         $builder->add('email', FormTypes\TextType::class)
             ->add('firstname', FormTypes\TextType::class)
             ->add('lastname', FormTypes\TextType::class)
-            ->add('addressPostcode', FormTypes\TextType::class)
+            ->add('addressPostcode', FormTypes\TextType::class, ['required' => false])
             ->add('roleType', FormTypes\ChoiceType::class, [
                 'choices' => [
                     'addUserForm.roleType.deputy' => 'deputy',
@@ -72,14 +72,13 @@ class AddUserType extends AbstractType
                 'placeholder' => 'addUserForm.roleName.defaultOption',
                 'mapped' => false,
             ])
-            ->add('ndrEnabled', FormTypes\HiddenType::class, ['empty_data' => '0'])
             ->add('save', FormTypes\SubmitType::class);
 
         $builder->addEventListener(FormEvents::POST_SET_DATA, function (FormEvent $event) use ($staffRoles) {
             $user = $event->getData();
             $form = $event->getForm();
 
-            if (in_array($user->getRoleName(), $staffRoles) || 'ROLE_AD' === $user->getRoleName()) {
+            if (in_array($user->getRoleName(), $staffRoles)) {
                 $form->get('roleType')->setData('staff');
                 $form->get('roleNameStaff')->setData($user->getRoleName());
             } else {

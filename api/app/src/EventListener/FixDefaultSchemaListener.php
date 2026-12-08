@@ -1,18 +1,21 @@
 <?php
 
-namespace App\EventListener;
+namespace OPG\Digideps\Backend\EventListener;
 
 use Doctrine\Common\EventSubscriber;
 use Doctrine\ORM\Tools\Event\GenerateSchemaEventArgs;
 
 class FixDefaultSchemaListener implements EventSubscriber
 {
-    public function getSubscribedEvents()
+    /**
+     * @return array<string>
+     */
+    public function getSubscribedEvents(): array
     {
         return ['postGenerateSchema'];
     }
 
-    public function postGenerateSchema(GenerateSchemaEventArgs $args)
+    public function postGenerateSchema(GenerateSchemaEventArgs $args): void
     {
         $schema = $args->getSchema();
 

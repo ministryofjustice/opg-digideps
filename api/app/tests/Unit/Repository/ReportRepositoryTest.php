@@ -2,88 +2,103 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Repository;
+namespace Tests\OPG\Digideps\Backend\Unit\Repository;
 
-use App\Entity\ClientInterface;
-use App\Entity\Report\Fee;
-use App\Entity\Report\Report;
-use App\Repository\ReportRepository;
-use App\Service\Search\ClientSearchFilter;
-use Doctrine\ORM\EntityManager;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Doctrine\ORM\ORMException;
 use Doctrine\Persistence\ManagerRegistry;
-use Mockery as m;
-use Mockery\MockInterface;
+use OPG\Digideps\Backend\Domain\Report\ReportAccessService;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Report\Fee;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Repository\ReportRepository;
+use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
 use PHPUnit\Framework\TestCase;
 
 final class ReportRepositoryTest extends TestCase
 {
-    private ReportRepository $sut;
-    private EntityRepository|MockInterface $mockReport;
-    private MockInterface|EntityManager $mockEm;
-
-    public function setUp(): void
-    {
-        $this->mockEm = m::mock(EntityManagerInterface::class);
-        $mockManagerRegistry = m::mock(ManagerRegistry::class);
-        $mockMetaClass = m::mock(ClassMetadata::class);
-
-        $mockManagerRegistry->shouldReceive('getManagerForClass')->andReturn($this->mockEm);
-        $this->mockEm->shouldReceive('getClassMetadata')->andReturn($mockMetaClass);
-
-        $clientSearchFilter = m::mock(ClientSearchFilter::class);
-        $this->mockReport = m::mock(Report::class);
-        $mockClient = m::mock(ClientInterface::class);
-
-        $this->mockReport->shouldReceive('getClient')
-            ->zeroOrMoreTimes()
-            ->andReturn($mockClient);
-
-        $this->sut = new ReportRepository($mockManagerRegistry, $clientSearchFilter);
-    }
-
     /**
      * @throws ORMException
      */
     public function testAddFeesToReportIfMissingForNonPAUser(): void
     {
-        $this->mockReport->shouldReceive('isPAReport')->andReturn(false);
+        $stubMetaClass = self::createStub(ClassMetadata::class);
 
-        $this->assertNull($this->sut->addFeesToReportIfMissing($this->mockReport));
+        $stubEm = self::createConfiguredStub(EntityManagerInterface::class, ['getClassMetadata' => $stubMetaClass]);
+
+        $stubManagerRegistry = self::createConfiguredStub(ManagerRegistry::class, ['getManagerForClass' => $stubEm]);
+
+        $clientSearchFilter = self::createStub(ClientSearchFilter::class);
+
+        $stubClient = self::createStub(Client::class);
+        $mockReport = self::createConfiguredMock(Report::class, ['getClient' => $stubClient]);
+
+        $sut = new ReportRepository(
+            $stubManagerRegistry,
+            $clientSearchFilter,
+            new ReportAccessService($this->createStub(EntityManagerInterface::class))
+        );
+
+        $mockReport->expects(self::once())->method('isPAReport')->willReturn(false);
+
+        $this->assertNull($sut->addFeesToReportIfMissing($mockReport));
     }
 
-    /**
-     * @throws ORMException
-     */
     public function testAddFeesToReportIfMissingForPAUserWithFeesMissing(): void
     {
-        $this->mockReport->shouldReceive('getFees')->andReturn([]);
+        $stubMetaClass = self::createStub(ClassMetadata::class);
 
-        $this->mockReport->shouldReceive('addFee')->times(count(Fee::$feeTypeIds))->andReturnSelf();
+        $stubEm = self::createConfiguredStub(EntityManagerInterface::class, ['getClassMetadata' => $stubMetaClass]);
 
-        $this->mockEm->shouldReceive('persist')->times(count(Fee::$feeTypeIds));
+        $stubManagerRegistry = self::createConfiguredStub(ManagerRegistry::class, ['getManagerForClass' => $stubEm]);
 
-        $this->mockReport->shouldReceive('isPAReport')->andReturn(true);
+        $clientSearchFilter = self::createStub(ClientSearchFilter::class);
 
-        $this->assertEquals(7, $this->sut->addFeesToReportIfMissing($this->mockReport));
+        $stubClient = self::createStub(Client::class);
+        $mockReport = self::createConfiguredMock(Report::class, ['getClient' => $stubClient]);
+
+        $sut = new ReportRepository(
+            $stubManagerRegistry,
+            $clientSearchFilter,
+            new ReportAccessService($this->createStub(EntityManagerInterface::class))
+        );
+
+        $mockReport->expects(self::once())->method('getFees')->willReturn(new ArrayCollection([]));
+
+        $mockReport->expects(self::exactly(count(Fee::$feeTypeIds)))->method('addFee')->willReturnSelf();
+
+        $mockReport->expects(self::once())->method('isPAReport')->willReturn(true);
+
+        $this->assertEquals(7, $sut->addFeesToReportIfMissing($mockReport));
     }
 
-    /**
-     * @throws ORMException
-     */
     public function testAddFeesToReportIfMissingForPAUserWithFeesNotMissing(): void
     {
-        $this->mockReport->shouldReceive('getFees')->andReturn(['foo']);
+        $stubMetaClass = self::createStub(ClassMetadata::class);
 
-        $this->mockReport->shouldReceive('addFee')->never();
+        $mockEm = self::createConfiguredMock(EntityManagerInterface::class, ['getClassMetadata' => $stubMetaClass]);
 
-        $this->mockEm->shouldReceive('persist')->never();
+        $stubManagerRegistry = self::createConfiguredStub(ManagerRegistry::class, ['getManagerForClass' => $mockEm]);
 
-        $this->mockReport->shouldReceive('isPAReport')->andReturn(true);
+        $clientSearchFilter = self::createStub(ClientSearchFilter::class);
 
-        $this->assertEquals(0, $this->sut->addFeesToReportIfMissing($this->mockReport));
+        $stubClient = self::createStub(Client::class);
+        $mockReport = self::createConfiguredMock(Report::class, ['getClient' => $stubClient]);
+
+        $sut = new ReportRepository(
+            $stubManagerRegistry,
+            $clientSearchFilter,
+            new ReportAccessService($this->createStub(EntityManagerInterface::class))
+        );
+
+        $mockReport->expects(self::once())->method('getFees')->willReturn(new ArrayCollection(['foo']));
+        $mockReport->expects(self::once())->method('isPAReport')->willReturn(true);
+
+        $mockReport->expects(self::never())->method('addFee');
+        $mockEm->expects(self::never())->method('persist');
+
+        $this->assertEquals(0, $sut->addFeesToReportIfMissing($mockReport));
     }
 }

@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
-use App\Entity\Setting;
-use App\Tests\Integration\Fixtures;
+use OPG\Digideps\Backend\Entity\Setting;
+use Tests\OPG\Digideps\Backend\Integration\Fixtures;
 
 class SettingControllerTest extends AbstractTestController
 {
@@ -20,7 +20,7 @@ class SettingControllerTest extends AbstractTestController
     {
         parent::setUp();
 
-        if (null === self::$tokenAdmin) {
+        if (self::$tokenAdmin === null) {
             self::$tokenDeputy = $this->loginAsDeputy();
             self::$tokenAdmin = $this->loginAsAdmin();
         }
@@ -88,8 +88,8 @@ class SettingControllerTest extends AbstractTestController
                 'enabled' => true,
             ],
         ]);
-        $setting = self::fixtures()->clear()->getRepo('Setting')->find($id);
-        /* @var $setting Setting */
+        $setting = self::fixtures()->clear()->getRepo(Setting::class)->find($id);
+        $this->assertNotNull($setting);
         $this->assertEquals($id, $setting->getId());
         $this->assertEquals($settingContent, $setting->getContent());
         $this->assertEquals(true, $setting->isEnabled());
@@ -103,8 +103,8 @@ class SettingControllerTest extends AbstractTestController
                 'enabled' => false,
             ],
         ]);
-        $setting = self::fixtures()->clear()->getRepo('Setting')->find($id);
-        /* @var $setting Setting */
+        $setting = self::fixtures()->clear()->getRepo(Setting::class)->find($id);
+        $this->assertNotNull($setting);
         $this->assertEquals($id, $setting->getId());
         $this->assertEquals('snc2', $setting->getContent());
         $this->assertEquals(false, $setting->isEnabled());

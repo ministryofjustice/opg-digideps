@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Factory;
+namespace OPG\Digideps\Backend\Factory;
 
-use App\Entity\StagingDeputyship;
-use App\Entity\StagingSelectedCandidate;
-use App\v2\Registration\Enum\DeputyshipCandidateAction;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Backend\Entity\Staging\StagingDeputyship;
+use OPG\Digideps\Backend\Entity\Staging\StagingSelectedCandidate;
+use OPG\Digideps\Backend\v2\Registration\Enum\DeputyshipCandidateAction;
 
 class StagingSelectedCandidateFactory
 {
@@ -57,17 +58,10 @@ class StagingSelectedCandidateFactory
         $changes->orderType = $csvDeputyship->orderType;
         $changes->status = $csvDeputyship->orderStatus;
         $changes->orderMadeDate = $csvDeputyship->orderMadeDate;
+        $changes->courtOrderKind = ($csvDeputyship->isHybrid ? CourtOrderKind::Hybrid : CourtOrderKind::Single)->value;
+        $changes->reportType = $csvDeputyship->reportType;
 
         $changes->clientId = $clientId;
-
-        return $changes;
-    }
-
-    public function createInsertOrderReportCandidate(string $orderUid, int $reportId): StagingSelectedCandidate
-    {
-        $changes = new StagingSelectedCandidate(DeputyshipCandidateAction::InsertOrderReport, $orderUid);
-
-        $changes->reportId = $reportId;
 
         return $changes;
     }

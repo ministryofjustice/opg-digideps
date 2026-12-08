@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Service\Stats\Query;
+namespace OPG\Digideps\Backend\Service\Stats\Query;
 
-use App\Service\Stats\StatsQueryParameters;
+use OPG\Digideps\Backend\Service\Stats\StatsQueryParameters;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query\ResultSetMapping;
 
@@ -19,11 +19,9 @@ abstract class Query
     }
 
     /**
-     * @return array
-     *
      * @throws \Exception
      */
-    public function execute(StatsQueryParameters $sq)
+    public function execute(StatsQueryParameters $sq): array
     {
         if (is_array($sq->getDimensions())) {
             $this->checkDimensions($sq->getDimensions());
@@ -56,24 +54,19 @@ abstract class Query
      *
      * @throws \Exception
      */
-    protected function checkDimensions(array $dimensions)
+    protected function checkDimensions(array $dimensions): void
     {
-        foreach ($dimensions as $index => $dimensionName) {
+        foreach ($dimensions as $dimensionName) {
             if (!in_array($dimensionName, $this->getSupportedDimensions())) {
                 throw new \Exception("Metric does not support \"$dimensionName\" dimension");
             }
         }
     }
 
-    /**
-     * Build an SQL query.
-     *
-     * @return string
-     */
-    protected function constructQuery(StatsQueryParameters $sq)
+    protected function constructQuery(StatsQueryParameters $sq): string
     {
         $columns = [
-            $this->getAggregation().' amount',
+            $this->getAggregation() . ' amount',
         ];
 
         if (is_array($sq->getDimensions())) {
@@ -91,7 +84,7 @@ abstract class Query
         }
 
         if (is_array($sq->getDimensions())) {
-            $sql .= ' GROUP BY '.implode(', ', $sq->getDimensions());
+            $sql .= ' GROUP BY ' . implode(', ', $sq->getDimensions());
         }
 
         return $sql;

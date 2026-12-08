@@ -11,44 +11,47 @@ on:
   pull_request:
     branches:
       - main
+  merge_group:
 
-permissions:
-  id-token: write
-  contents: write
-  security-events: write
-  pull-requests: write
-  actions: none
-  checks: none
-  deployments: none
-  issues: none
-  packages: none
-  repository-projects: none
-  statuses: none
+permissions: {}
 
 jobs:
   workflow_variables:
     runs-on: ubuntu-latest
     name: output workflow variables
+    permissions:
+      contents: write
     outputs:
       parsed_branch: ${{ steps.variables.outputs.branch_formatted }}
       build_identifier: ${{ steps.variables.outputs.build_identifier }}
       version_tag: ${{ steps.semver_tag.outputs.tag }}
+      start_time: ${{ steps.variables.outputs.start_time }}
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: extract variables for workflow
         id: variables
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          WORKFLOW_TYPE: ${{ github.event_name }}
         run: |
+          date -u -d '3 hours ago' '+%Y-%m-%d %H:%M:%S'
           branch_ref="${GITHUB_HEAD_REF:-${GITHUB_REF##*/}}"
           BRANCH="$(echo "$branch_ref" | awk -F'_' '{print $1}' | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]' | cut -c1-8)"
           export BRANCH
           echo "branch_formatted=${BRANCH}" >> "$GITHUB_OUTPUT"
-          echo "build_identifier=${BRANCH}${PR_NUMBER}" >> "$GITHUB_OUTPUT"
           echo "${BRANCH}${PR_NUMBER}"
+          echo "start_time=$(date +%s)" >> "$GITHUB_OUTPUT"
+          {
+            if [ "${WORKFLOW_TYPE}" == "pull_request" ]; then
+              echo "build_identifier=${BRANCH}${PR_NUMBER}"
+            else
+              echo "build_identifier=staging"
+            fi
+          } >> "$GITHUB_OUTPUT"
 
       - name: Generate build output using Markdown
         env:
@@ -62,6 +65,13 @@ jobs:
             echo "- Build Identifier: ${BUILD_IDENTIFIER}"
           } >> "$GITHUB_STEP_SUMMARY"
 
+          {
+            echo "### Environment Details"
+            echo ""
+            echo "- Service Frontend URL: https://${BUILD_IDENTIFIER}.digideps.opg.service.justice.gov.uk"
+            echo "- Service Admin URL: https://${BUILD_IDENTIFIER}.admin.digideps.opg.service.justice.gov.uk"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: get default bump
         id: semver_bump
         run: |
@@ -71,7 +81,7 @@ jobs:
 
       - name: generate semver tag and release
         id: semver_tag
-        uses: ministryofjustice/opg-github-actions/actions/semver@4f345be3f706950d1fdc05bc86383967a149bd99 # v4.3.4
+        uses: ministryofjustice/opg-github-actions/actions/semver@e8b6e80d440613671b8d6f87b5e52a5363cc974a # v5.0.0
         with:
           prerelease: true
           default_bump: ${{ steps.semver_bump.outputs.default_bump }}
@@ -85,27 +95,24 @@ jobs:
           echo "Build Identifier: ${BUILD}"
           echo "Container Tag: ${TAG}"
 
-      - uses: actions/labeler@main
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7
         if: github.event_name == 'pull_request'
         with:
           configuration-path: .github/labeller.yml
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           sync-labels: true
 
-  trivy_secret_scanning:
-    name: trivy secret scanning
-    uses: ./.github/workflows/_secret-scan-on-push.yml
-
   build_web_resources:
     name: build web resources
-    uses: ./.github/workflows/_web-resources.yml
+    uses: $/.github/workflows/_web-resources.yml
 
   terraform_lint:
     name: lint terraform code
-    uses: ./.github/workflows/_lint-terraform.yml
+    uses: $/.github/workflows/_lint-terraform.yml
+    permissions:
+      id-token: write
     needs:
       - workflow_variables
-      - trivy_secret_scanning
     secrets:
       ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY_ALLOW_LIST_REPOSITORY }}
     with:
@@ -113,119 +120,111 @@ jobs:
 
   test_js:
     name: test javascript code
-    uses: ./.github/workflows/_test-js.yml
+    uses: $/.github/workflows/_test-js.yml
     needs:
       - workflow_variables
-      - trivy_secret_scanning
 
   php_style:
     name: PHP Style check
-    uses: ./.github/workflows/_phpcs.yml
+    uses: $/.github/workflows/_check-formatting.yml
+
+  iac_scan:
+    name: Scan Infrastructure as Code
+    uses: $/.github/workflows/_snyk-iac-scan.yml
+    permissions:
+      security-events: write
+      id-token: write
+      pull-requests: read
+    needs: [workflow_variables]
+    secrets:
+      snyk_token: ${{ secrets.SNYK_OPG_ORG_TOKEN }}
 
   docker_build_scan_push:
     name: build, scan and push
-    uses: ./.github/workflows/_build-and-push.yml
+    uses: $/.github/workflows/_build-and-push.yml
+    permissions:
+      id-token: write
+      security-events: write
     needs:
       - workflow_variables
       - build_web_resources
-      - trivy_secret_scanning
       - php_style
     with:
       tag: ${{ needs.workflow_variables.outputs.version_tag }}
       branch_name: ${{ needs.workflow_variables.outputs.build_identifier }}
       push_to_ecr: true
+    secrets:
+      snyk_token: ${{ secrets.SNYK_OPG_ORG_TOKEN }}
 
   api_phpstan:
     name: api phpstan
-    uses: ./.github/workflows/_phpstan-api.yml
+    uses: $/.github/workflows/_phpstan-api.yml
     with:
       branch_name: ${{ needs.workflow_variables.outputs.build_identifier }}
     needs:
       - workflow_variables
-      - trivy_secret_scanning
 
   api_unit_tests:
     name: api unit tests
-    uses: ./.github/workflows/_unit-tests-api.yml
+    uses: $/.github/workflows/_unit-tests-api.yml
     with:
       branch_name: ${{ needs.workflow_variables.outputs.build_identifier }}
     needs:
       - workflow_variables
-      - trivy_secret_scanning
 
   api_integration_tests_1:
     name: api integration tests 1
-    uses: ./.github/workflows/_integration-tests-api.yml
+    uses: $/.github/workflows/_integration-tests-api.yml
     with:
       selection: selection-1
       branch_name: ${{ needs.workflow_variables.outputs.build_identifier }}
     needs:
       - workflow_variables
-      - trivy_secret_scanning
 
   api_integration_tests_2:
     name: api integration tests 2
-    uses: ./.github/workflows/_integration-tests-api.yml
+    uses: $/.github/workflows/_integration-tests-api.yml
     with:
       selection: selection-2
       branch_name: ${{ needs.workflow_variables.outputs.build_identifier }}
     needs:
       - workflow_variables
-      - trivy_secret_scanning
 
   api_integration_tests_3:
     name: api integration tests 3
-    uses: ./.github/workflows/_integration-tests-api.yml
+    uses: $/.github/workflows/_integration-tests-api.yml
     with:
       selection: selection-3
       branch_name: ${{ needs.workflow_variables.outputs.build_identifier }}
     needs:
       - workflow_variables
-      - trivy_secret_scanning
 
   client_phpstan:
     name: client phpstan
-    uses: ./.github/workflows/_phpstan-client.yml
+    uses: $/.github/workflows/_phpstan-client.yml
     with:
       branch_name: ${{ needs.workflow_variables.outputs.build_identifier }}
     needs:
       - workflow_variables
-      - trivy_secret_scanning
 
   client_unit_tests:
     name: client unit tests
-    uses: ./.github/workflows/_unit-tests-client.yml
+    uses: $/.github/workflows/_unit-tests-client.yml
     needs:
       - workflow_variables
       - build_web_resources
-      - trivy_secret_scanning
 
   miscellaneous_tests:
     name: miscellaneous tests
-    uses: ./.github/workflows/_tests-miscellaneous.yml
+    uses: $/.github/workflows/_tests-miscellaneous.yml
     needs:
       - workflow_variables
-      - trivy_secret_scanning
-
-  codecov:
-    name: upload to codecov
-    uses: ./.github/workflows/_codecov.yml
-    secrets:
-      codecov_token: ${{ secrets.CODECOV_TOKEN }}
-    needs:
-      - client_unit_tests
-      - api_phpstan
-      - client_phpstan
-      - miscellaneous_tests
-      - test_js
-      - api_unit_tests
-      - api_integration_tests_1
-      - api_integration_tests_2
-      - api_integration_tests_3
 
   terraform_plan_account_development:
     name: account plan terraform development
-    uses: ./.github/workflows/_run-terraform.yml
+    uses: $/.github/workflows/_run-terraform.yml
+    permissions:
+      id-token: write
     needs:
       - workflow_variables
       - terraform_lint
@@ -239,7 +238,9 @@ jobs:
 
   terraform_apply_environment:
     name: environment apply terraform
-    uses: ./.github/workflows/_run-terraform.yml
+    uses: $/.github/workflows/_run-terraform.yml
+    permissions:
+      id-token: write
     needs:
       - docker_build_scan_push
       - terraform_lint
@@ -256,28 +257,19 @@ jobs:
 
   ecr_scan_results:
     name: ecr scan results
-    uses: ./.github/workflows/_ecr-scanning.yml
+    uses: $/.github/workflows/_ecr-scanning.yml
+    permissions:
+      id-token: write
+      security-events: write
     with:
       tag: ${{ needs.workflow_variables.outputs.version_tag }}
     needs:
       - terraform_apply_environment
       - workflow_variables
 
-  scale_services_up:
-    name: scale up services
-    uses: ./.github/workflows/_scale-services.yml
-    needs:
-      - workflow_variables
-      - terraform_apply_environment
-    with:
-      replicas: 10
-      acu: 16
-      account_id: ${{ vars.DEVELOPMENT_ACCOUNT }}
-      workspace: ${{ needs.workflow_variables.outputs.build_identifier }}
-
-  reset_database:
-    name: reset database
-    uses: ./.github/workflows/_run-task.yml
+  restart_point:
+    runs-on: ubuntu-latest
+    name: restart point
     needs:
       - workflow_variables
       - terraform_apply_environment
@@ -287,9 +279,52 @@ jobs:
       - miscellaneous_tests
       - test_js
       - api_unit_tests
-      - api_integration_tests_1
-      - api_integration_tests_2
-      - api_integration_tests_3
+      - iac_scan
+    steps:
+      - id: restart_point
+        run: |
+          echo "Restart workflow from here if you want to rerun the end to end tests"
+
+  wait_for_ecs_services:
+    name: wait for all ecs services to stabilise
+    uses: $/.github/workflows/_wait-for-ecs-services.yml
+    permissions:
+      id-token: write
+    needs:
+      - workflow_variables
+      - terraform_apply_environment
+      - restart_point
+    secrets:
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY_ALLOW_LIST_REPOSITORY }}
+    with:
+      workspace: ${{ needs.workflow_variables.outputs.build_identifier }}
+      account_id: ${{ vars.DEVELOPMENT_ACCOUNT }}
+      account_name: development
+      timeout: "15"
+
+  scale_services_up:
+    name: scale up services
+    uses: $/.github/workflows/_scale-services.yml
+    permissions:
+      id-token: write
+    needs:
+      - workflow_variables
+      - restart_point
+      - wait_for_ecs_services
+    with:
+      replicas: 10
+      acu: 16
+      account_id: ${{ vars.DEVELOPMENT_ACCOUNT }}
+      workspace: ${{ needs.workflow_variables.outputs.build_identifier }}
+
+  reset_database:
+    name: reset database
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
+    needs:
+      - workflow_variables
+      - restart_point
     secrets:
       ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY_ALLOW_LIST_REPOSITORY }}
     with:
@@ -298,10 +333,13 @@ jobs:
       account_name: development
       task_name: "reset_database"
       timeout: "500"
+      retry_on_fail: true
 
   smoke_tests:
     name: smoke tests
-    uses: ./.github/workflows/_run-task.yml
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
     needs:
       - workflow_variables
       - reset_database
@@ -314,11 +352,34 @@ jobs:
       account_name: development
       task_name: "smoke_tests"
       timeout: "900"
+      retry_on_fail: true
+
+  end_to_end_tests:
+    name: end to end playwright tests
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
+    needs:
+      - workflow_variables
+      - reset_database
+      - scale_services_up
+    secrets:
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY_ALLOW_LIST_REPOSITORY }}
+    with:
+      workspace: ${{ needs.workflow_variables.outputs.build_identifier }}
+      account_id: ${{ vars.DEVELOPMENT_ACCOUNT }}
+      account_name: development
+      task_name: "end_to_end_tests"
+      timeout: "900"
+      retry_on_fail: false
 
   end_to_end_tests_1:
     name: end to end tests frontend 1
-    uses: ./.github/workflows/_run-task.yml
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
     needs:
+      - end_to_end_tests
       - workflow_variables
       - reset_database
       - scale_services_up
@@ -334,8 +395,11 @@ jobs:
 
   end_to_end_tests_2:
     name: end to end tests frontend 2
-    uses: ./.github/workflows/_run-task.yml
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
     needs:
+      - end_to_end_tests
       - workflow_variables
       - reset_database
       - scale_services_up
@@ -351,8 +415,11 @@ jobs:
 
   end_to_end_tests_admin:
     name: end to end tests admin
-    uses: ./.github/workflows/_run-task.yml
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
     needs:
+      - end_to_end_tests
       - workflow_variables
       - reset_database
       - scale_services_up
@@ -368,8 +435,11 @@ jobs:
 
   end_to_end_tests_sequential_1:
     name: end to end tests sequential 1
-    uses: ./.github/workflows/_run-task.yml
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
     needs:
+      - end_to_end_tests
       - workflow_variables
       - reset_database
       - scale_services_up
@@ -385,8 +455,11 @@ jobs:
 
   end_to_end_tests_sequential_2:
     name: end to end tests sequential 2
-    uses: ./.github/workflows/_run-task.yml
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
     needs:
+      - end_to_end_tests
       - workflow_variables
       - reset_database
       - scale_services_up
@@ -402,8 +475,11 @@ jobs:
 
   end_to_end_tests_sequential_3:
     name: end to end tests sequential 3
-    uses: ./.github/workflows/_run-task.yml
+    uses: $/.github/workflows/_run-task.yml
+    permissions:
+      id-token: write
     needs:
+      - end_to_end_tests
       - workflow_variables
       - reset_database
       - scale_services_up
@@ -420,9 +496,12 @@ jobs:
   scale_services_down:
     if: always()
     name: scale down services
-    uses: ./.github/workflows/_scale-services.yml
+    uses: $/.github/workflows/_scale-services.yml
+    permissions:
+      id-token: write
     needs:
       - workflow_variables
+      - end_to_end_tests
       - end_to_end_tests_sequential_1
       - end_to_end_tests_sequential_2
       - end_to_end_tests_sequential_3
@@ -440,8 +519,8 @@ jobs:
     runs-on: ubuntu-latest
     needs:
       - scale_services_down
-      - codecov
       - workflow_variables
+      - end_to_end_tests
       - smoke_tests
       - reset_database
       - end_to_end_tests_sequential_1
@@ -450,35 +529,41 @@ jobs:
       - end_to_end_tests_1
       - end_to_end_tests_2
       - end_to_end_tests_admin
-    if: ${{ always() }}
+      - api_integration_tests_1
+      - api_integration_tests_2
+      - api_integration_tests_3
+      - ecr_scan_results
+    env:
+      START_TIME: ${{ needs.workflow_variables.outputs.start_time }}
     steps:
       - name: output workflow variables
         run: |
-          PUBLIC_FRONTEND_URL="https://${{ needs.workflow_variables.outputs.build_identifier }}.complete-deputy-report.service.gov.uk"
-          export PUBLIC_FRONTEND_URL
-          SERVICE_FRONTEND_URL="https://${{ needs.workflow_variables.outputs.build_identifier }}.digideps.opg.service.justice.gov.uk"
-          export SERVICE_FRONTEND_URL
-          SERVICE_ADMIN_URL="https://${{ needs.workflow_variables.outputs.build_identifier }}.admin.digideps.opg.service.justice.gov.uk"
-          export SERVICE_ADMIN_URL
-
-          echo "${{ needs.workflow_variables.outputs.build_identifier }} PR environment tested, built and deployed"
-          echo "Public Frontend URL: ${PUBLIC_FRONTEND_URL}"
-          echo "Service Frontend URL: ${SERVICE_FRONTEND_URL}"
-          echo "Service Admin URL: ${SERVICE_ADMIN_URL}"
-          echo "Tag Used: ${{ needs.workflow_variables.outputs.version_tag }}"
-
+          END_TIME=$(date +%s)
+          DURATION=$((END_TIME - START_TIME))
           {
-            echo "### Environment Details"
+            echo "### Total Time Taken"
             echo ""
-            echo "- Public Frontend URL: ${PUBLIC_FRONTEND_URL}"
-            echo "- Service Frontend URL: ${SERVICE_FRONTEND_URL}"
-            echo "- Service Admin URL: ${SERVICE_ADMIN_URL}"
-            echo "- Tag Used: ${{ needs.workflow_variables.outputs.version_tag }}"
+            echo "- Time in Seconds: ${DURATION}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  create_tag_release:
+    if: github.event_name == 'merge_group'
+    name: Create release tag from releasable
+    permissions:
+      id-token: write
+    needs:
+      - workflow_variables
+      - workflow_summary
+    uses: $/.github/workflows/_tag-release.yml
+    with:
+      current_tag: ${{ needs.workflow_variables.outputs.version_tag }}
+      release_tag: releasable
 
   slack_notify_success:
     name: notify of success
-    uses: ./.github/workflows/_slack-notification.yml
+    uses: $/.github/workflows/_slack-notification.yml
+    permissions:
+      id-token: write
     needs:
       - workflow_variables
       - workflow_summary
@@ -489,11 +574,13 @@ jobs:
 
   slack_notify_failure:
     name: notify of failure
-    uses: ./.github/workflows/_slack-notification.yml
+    uses: $/.github/workflows/_slack-notification.yml
+    permissions:
+      id-token: write
     if: ${{ failure() }}
     needs:
       - workflow_variables
-      - workflow_summary
+      - create_tag_release
     with:
       success: no
       branch: ${{ needs.workflow_variables.outputs.build_identifier }}
@@ -502,8 +589,17 @@ jobs:
   end_of_workflow:
     name: end of workflow
     runs-on: ubuntu-latest
-    needs:
-      - slack_notify_success
+    needs: [workflow_variables, workflow_summary]
+    if: always()
     steps:
-      - name: Mark workflow as successful
-        run: echo "workflow ended successfully"
+      - name: Check failure status
+        run: |
+          echo ${{ needs.workflow_summary.result }}
+          if [ "${{ needs.workflow_summary.result }}" != "success" ]; then
+            echo "❌ Workflow failed"
+            exit 1
+          fi
+      - name: End of PR Workflow
+        env:
+          TAG: ${{ needs.workflow_variables.outputs.version_tag }}
+        run: echo "${TAG} tested, built, and deployed to Development"

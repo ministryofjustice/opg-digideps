@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Form\Report;
+namespace OPG\Digideps\Frontend\Form\Report;
 
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
@@ -60,7 +60,7 @@ class ReportDeclarationType extends AbstractType
                 $data = $form->getData();
                 $validationGroups = ['declare'];
 
-                if ('more_deputies_not_behalf' == $data->getAgreedBehalfDeputy()) {
+                if ($data->getAgreedBehalfDeputy() == 'more_deputies_not_behalf') {
                     $validationGroups[] = 'declare-explanation';
                 }
 

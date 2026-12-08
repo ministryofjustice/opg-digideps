@@ -2,39 +2,31 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
-use DateTime;
-use App\Entity\Report\Checklist;
+use OPG\Digideps\Backend\Entity\Report\Checklist;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use PHPUnit\Framework\Attributes\Test;
 
 class ChecklistControllerTest extends AbstractTestController
 {
-    private static $deputy;
-    private static $client;
-    private static $report;
-    private static $checklist;
+    private static Report $report;
+    private static Checklist $checklist;
 
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
+        ['orders' => [['pfa' => ['reports' => [self::$report]]]]] = self::fixtureService()->instantiateScenario(Scenario::newSimpleLayScenario());
 
-        self::$deputy = self::fixtures()->getRepo('User')->findOneByEmail('deputy@example.org');
-        self::$client = self::fixtures()->createClient(self::$deputy, ['setFirstname' => 'CL']);
-        self::$report = self::fixtures()->createReport(self::$client);
-        self::$checklist = self::fixtures()->createChecklist(self::$report);
-        self::fixtures()->flush();
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        parent::tearDownAfterClass();
-
-        self::fixtures()->clear();
+        self::$checklist = self::fixtureService()->persist(new Checklist(self::$report));
+        self::fixtureService()->flush();
     }
 
     /**
-     * @test
+     * Verifies update uses secret-based authentication
      */
+    #[Test]
     public function updateUsesSecretBasedAuth(): void
     {
         $return = $this->assertJsonRequest('PUT', '/checklist/32', [
@@ -49,31 +41,33 @@ class ChecklistControllerTest extends AbstractTestController
     }
 
     /**
-     * @test
+     * Verifies update updates sync status on success
      */
+    #[Test]
     public function updateUpdatesSyncStatusOnSuccess(): void
     {
         $url = sprintf('/checklist/%s', self::$checklist->getId());
         $response = $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
             'data' => ['syncStatus' => Checklist::SYNC_STATUS_SUCCESS],
         ]);
 
         self::assertEquals(self::$checklist->getId(), $response['data']['id']);
         self::assertEquals(Checklist::SYNC_STATUS_SUCCESS, $response['data']['synchronisation_status']);
-        self::assertEqualsWithDelta((new DateTime())->getTimestamp(), (new DateTime($response['data']['synchronisation_time']))->getTimestamp(), 5);
+        self::assertEqualsWithDelta(new \DateTime()->getTimestamp(), new \DateTime($response['data']['synchronisation_time'])->getTimestamp(), 5);
     }
 
     /**
-     * @test
+     * Verifies update updates sync status on failure
      */
+    #[Test]
     public function updateUpdatesSyncStatusOnFailure(): void
     {
         $url = sprintf('/checklist/%s', self::$checklist->getId());
         $response = $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
             'data' => ['syncStatus' => Checklist::SYNC_STATUS_PERMANENT_ERROR, 'syncError' => 'Permanent error occurred'],
         ]);
 
@@ -83,14 +77,15 @@ class ChecklistControllerTest extends AbstractTestController
     }
 
     /**
-     * @test
+     * Verifies update updates UUID when given in request
      */
+    #[Test]
     public function updateUpdatesUuidWhenGivenInRequest(): void
     {
         $url = sprintf('/checklist/%s', self::$checklist->getId());
         $response = $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
             'data' => ['uuid' => '1234-456789-0123'],
         ]);
 

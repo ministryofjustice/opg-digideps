@@ -2,20 +2,22 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\CourtOrder;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\CourtOrder;
 
-use App\Entity\Ndr\Ndr;
-use App\Entity\Report\Report;
-use App\Entity\Client;
-use App\Entity\CourtOrder;
-use App\Entity\CourtOrderDeputy;
-use App\Entity\Deputy;
-use App\Entity\User;
-use App\Service\Client\Internal\ClientApi;
-use App\TestHelpers\ClientTestHelper;
-use App\TestHelpers\DeputyTestHelper;
-use App\Tests\Behat\BehatException;
-use Behat\Mink\Element\NodeElement;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\CourtOrderDeputy;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\TestHelpers\ClientTestHelper;
+use OPG\Digideps\Backend\TestHelpers\DeputyTestHelper;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Common\Report\ReportType;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 use function PHPUnit\Framework\assertCount;
 use function PHPUnit\Framework\assertStringContainsString;
@@ -24,11 +26,10 @@ trait CourtOrderTrait
 {
     public ?CourtOrder $courtOrder = null;
     public array $courtOrders = [];
-    public ClientApi $clientApi;
     private Deputy $coDeputy;
     private array $invitedDeputy = [];
 
-    private function getDeputyForLoggedInUser(): ?Deputy
+    private function getDeputyForLoggedInUser(): Deputy
     {
         // get the deputy for the logged-in user
         $user = $this->em
@@ -37,28 +38,31 @@ trait CourtOrderTrait
 
         $deputyUid = $user->getDeputyUid();
 
-        $deputy = $this->em
+        return $this->em
             ->getRepository(Deputy::class)
-            ->findOneBy(['deputyUid' => $deputyUid]);
-
-        return $deputy;
+            ->findOneBy(['deputyUid' => $deputyUid]) ?? throw new \LogicException("Deputy with uid {$deputyUid} must already exist");
     }
 
     /**
      * @Given I visit the court order page
      */
-    public function iVisitTheCourtOrderPage()
+    public function iVisitTheCourtOrderPage(): void
     {
         // create a court order if we don't already have one, associated with a random user
         // (not the logged in user)
         if (is_null($this->courtOrder)) {
-            $data = $this->fixtureHelper->createLayNdrNotStarted($this->testRunId);
+            $data = $this->fixtureHelper->createLayReportNotStarted($this->testRunId);
 
             $client = $this->em->getRepository(Client::class)->find($data['clientId']);
             $user = $this->em->getRepository(User::class)->find($data['userId']);
             $deputy = $this->em->getRepository(Deputy::class)->findOneBy(['deputyUid' => $user->getDeputyUid()]);
 
-            $this->courtOrder = $this->fixtureHelper->createAndPersistCourtOrder('pfa', $client, $deputy);
+            $this->courtOrder = $this->fixtureHelper->createAndPersistCourtOrder(new ReportType(
+                CourtOrderReportType::OPG102,
+                CourtOrderType::PFA,
+                CourtOrderKind::Single,
+                $deputy?->getDeputyType() ?? DeputyType::LAY
+            ), $client, $deputy);
         }
 
         $this->visitFrontendPath('/courtorder/' . $this->courtOrder->getCourtOrderUid());
@@ -72,39 +76,51 @@ trait CourtOrderTrait
      */
     public function iAmAssociatedWithCourtOrder(int $numOfCourtOrders, string $orderType): void
     {
+        $orderType = CourtOrderType::from($orderType);
         $deputy = $this->getDeputyForLoggedInUser();
+        $this->em->flush();
 
         for ($i = 0; $i < $numOfCourtOrders; $i++) {
-            if (0 === $i) {
+            if ($i === 0) {
                 // use the user's existing client
                 $client = $this->em->getRepository(Client::class)->find(['id' => $this->loggedInUserDetails->getClientId()]);
-                $report = $client->getCurrentReport();
             } else {
                 // create new clients for subsequent court orders
                 $client = $this->fixtureHelper->generateClient($deputy->getUser());
                 $this->em->persist($client);
                 $this->em->flush();
-
-                // create a new report
-                $type = Report::TYPE_HEALTH_WELFARE;
-                if ('pfa' === $orderType) {
-                    $type = Report::TYPE_PROPERTY_AND_AFFAIRS_HIGH_ASSETS;
-                }
-
-                $now = new \DateTime();
-                $report = new Report($client, $type, $now, $now, false);
-                $report->setClient($client);
-
-                $this->em->persist($report);
-                $this->em->flush();
             }
 
-            $this->courtOrders[] = $this->fixtureHelper->createAndPersistCourtOrder(
-                $orderType,
+            if ($client === null) {
+                throw new \LogicException("Client must not be null at this point.");
+            }
+
+            $courtOrder = $client->getCourtOrders()->last() ?: $this->fixtureHelper->createAndPersistCourtOrder(
+                new ReportType(
+                    $orderType === CourtOrderType::HW ? CourtOrderReportType::OPG104 : CourtOrderReportType::OPG102,
+                    $orderType,
+                    CourtOrderKind::Single,
+                    $deputy->getDeputyType()
+                ),
                 $client,
                 $deputy,
-                $report,
             );
+
+            // create a new report
+            $type = Report::TYPE_HEALTH_WELFARE;
+            if ($orderType === CourtOrderType::PFA) {
+                $type = Report::TYPE_PROPERTY_AND_AFFAIRS_HIGH_ASSETS;
+            }
+
+            $now = new \DateTime();
+            $report = new Report($courtOrder, $type, $now, $now, false);
+            $report->setClient($client);
+
+            $this->em->persist($report);
+            $this->em->flush();
+
+
+            $this->courtOrders[] = $courtOrder;
         }
 
         $this->courtOrder = $this->courtOrders[0];
@@ -113,8 +129,9 @@ trait CourtOrderTrait
     /**
      * @Given /^I am associated with a \'([^\']*)\' court order$/
      */
-    public function iAmAssociatedWithCourtOrderOfType($orderType)
+    public function iAmAssociatedWithCourtOrderOfType($orderType): void
     {
+        $orderType = CourtOrderType::from($orderType);
         $clientId = $this->loggedInUserDetails->getClientId();
         $userEmail = $this->loggedInUserDetails->getUserEmail();
 
@@ -132,10 +149,14 @@ trait CourtOrderTrait
             ->find(['id' => $clientId]);
 
         $this->courtOrder = $this->fixtureHelper->createAndPersistCourtOrder(
-            $orderType,
+            new ReportType(
+                $orderType === CourtOrderType::HW ? CourtOrderReportType::OPG104 : CourtOrderReportType::OPG102,
+                $orderType,
+                CourtOrderKind::Single,
+                $deputy->getDeputyType()
+            ),
             $client,
-            $deputy,
-            $client->getCurrentReport(),
+            $deputy
         );
 
         // associate all of the client's reports with the court order
@@ -150,22 +171,30 @@ trait CourtOrderTrait
     /**
      * @When /^I visit the page of a court order that \'([^\']*)\' associated with$/
      */
-    public function iVisitTheCourtOrderPageThatIAmAssociatedWith($arg1)
+    public function iVisitTheCourtOrderPageThatIAmAssociatedWith($arg1): void
     {
-        if ('I am' === $arg1) {
+        if ($arg1 === 'I am') {
             $this->visitFrontendPath(sprintf('/courtorder/%s', $this->courtOrder->getCourtOrderUid()));
         } else {
             $clientTestHelper = ClientTestHelper::create();
             $deputyTestHelper = new DeputyTestHelper();
 
             $client = $clientTestHelper->generateClient($this->em);
-            $deputy = $deputyTestHelper->generateDeputy();
+            $deputy = $deputyTestHelper->generateDeputy(em: $this->em);
             $this->em->persist($client);
             $this->em->persist($deputy);
             $this->em->flush();
 
-            $courtOrderUid = $this->fixtureHelper->createAndPersistCourtOrder('pfa', $client, $deputy, $client->getCurrentReport())
-                ->getCourtOrderUid();
+            $courtOrderUid = $this->fixtureHelper->createAndPersistCourtOrder(
+                new ReportType(
+                    CourtOrderReportType::OPG102,
+                    CourtOrderType::PFA,
+                    CourtOrderKind::Single,
+                    $deputy->getDeputyType()
+                ),
+                $client,
+                $deputy,
+            )->getCourtOrderUid();
 
             $this->visitFrontendPath(sprintf('/courtorder/%s', $courtOrderUid));
         }
@@ -174,9 +203,9 @@ trait CourtOrderTrait
     /**
      * @When /^I visit the court order page of the \'([^\']*)\' court order that \'([^\']*)\' associated with$/
      */
-    public function iVisitThePagesOfTheCourtOrderThatAssociatedWith($firstOrSecond, $arg)
+    public function iVisitThePagesOfTheCourtOrderThatAssociatedWith($firstOrSecond, $arg): void
     {
-        if ('first' == $firstOrSecond && 'I am' == $arg) {
+        if ($firstOrSecond == 'first' && $arg == 'I am') {
             $this->visitFrontendPath(sprintf('/courtorder/%s', $this->courtOrders[0]->getCourtOrderUid()));
         } else {
             $this->visitFrontendPath(sprintf('/courtorder/%s', $this->courtOrders[1]->getCourtOrderUid()));
@@ -186,7 +215,7 @@ trait CourtOrderTrait
     /**
      * @When /^I am discharged from the court order$/
      */
-    public function iAmDischargedFromTheCourtOrder()
+    public function iAmDischargedFromTheCourtOrder(): void
     {
         $courtOrderDeputy = $this->em
             ->getRepository(CourtOrderDeputy::class)
@@ -201,7 +230,7 @@ trait CourtOrderTrait
     /**
      * @When /^I visit the multiple court order page$/
      */
-    public function iVisitTheMultipleCourtOrderPage()
+    public function iVisitTheMultipleCourtOrderPage(): void
     {
         $this->visitFrontendPath('/courtorder/choose-a-court-order');
     }
@@ -209,7 +238,7 @@ trait CourtOrderTrait
     /**
      * @Then /^I should see \'([^\']*)\' court orders on the page$/
      */
-    public function iShouldSeeCourtOrdersOnThePage(int $arg1)
+    public function iShouldSeeCourtOrdersOnThePage(int $arg1): void
     {
         $this->iAmOnPage('{/courtorder/choose-a-court-order$}');
 
@@ -221,40 +250,9 @@ trait CourtOrderTrait
     }
 
     /**
-     * @Given /^I should see an NDR on the court order page with a status of \'([^\']*)\' with standard report status of \'([^\']*)\'$/
-     */
-    public function iShouldSeeAnNDROnTheCourtOrderPageWithAStandardReportStatusOf($arg1, $arg2)
-    {
-        /** @var array<NodeElement> $ndrHeading */
-        $ndrHeading = $this->findAllCssElements('main h2');
-
-        /** @var array<NodeElement> $ndrStatus */
-        $ndrStatus = $this->findAllXpathElements('//div[contains(@class, "behat-region-ndr-card")]/span[contains(@class, "opg-card__tag")]');
-
-        /** @var array<NodeElement> $reportStatus */
-        $reportStatus = $this->findAllXpathElements('//div[contains(@class, "behat-region-report-card")]/span[contains(@class, "opg-card__tag")]');
-
-        // second h2 inside main is the new deputy report; TODO make this not so brittle
-        $text = 'New deputy report';
-        if (!str_contains($ndrHeading[1]->getText(), $text)) {
-            throw new BehatException(sprintf('Expected to find text \'%s\' on page, unable to find on page', $text));
-        }
-
-        if (!str_contains($ndrStatus[0]->getText(), $arg1)) {
-            throw new BehatException(sprintf('Expected to find a New Deputy Report with a status of \'%s\', found a status of \'%s\' instead', $arg1, $ndrStatus[0]->getText()));
-        }
-
-        if (!str_contains($reportStatus[0]->getText(), $arg2)) {
-            throw new BehatException(sprintf('Expected to find a New Deputy Report with a status of \'%s\', found a status of \'%s\' instead', $arg2, $reportStatus[0]->getText()));
-        }
-
-        $this->clickLink('Start Now');
-    }
-
-    /**
      * @Then /^I should see a message explaining that my account is being set up$/
      */
-    public function iShouldSeeAccountBeingSetUpMessage()
+    public function iShouldSeeAccountBeingSetUpMessage(): void
     {
         $this->assertStringContainsString('Your account is being set up', $this->getPageContent(), 'page should contain message about account being set up');
     }
@@ -262,7 +260,7 @@ trait CourtOrderTrait
     /**
      * @Given /^an unregistered co-deputy is associated with the court order$/
      */
-    public function anUnregisteredCoDeputyIsAssociatedWithTheCourtOrder()
+    public function anUnregisteredCoDeputyIsAssociatedWithTheCourtOrder(): void
     {
         // create deputy with null last_logged_in datetime, so they show as "awaiting registration"
         $this->coDeputy = $this->fixtureHelper->createDeputyOnOrder($this->courtOrder);
@@ -271,7 +269,7 @@ trait CourtOrderTrait
     /**
      * @Given /^a registered co-deputy is associated with the court order$/
      */
-    public function aRegisteredCoDeputyIsAssociatedWithTheCourtOrder()
+    public function aRegisteredCoDeputyIsAssociatedWithTheCourtOrder(): void
     {
         // create deputy with a last_logged_in datetime, so they show as "registered",
         // and associate with the court order (mimicking what will happen when we eventually do this via ingest)
@@ -281,7 +279,7 @@ trait CourtOrderTrait
     /**
      * @Given /^I should see that I am a registered deputy$/
      */
-    public function iShouldSeeIAmARegisteredDeputy()
+    public function iShouldSeeIAmARegisteredDeputy(): void
     {
         $coDeputyNameElts = $this->findAllCssElements('td[data-role="co-deputy-registered"]');
         $deputy = $this->getDeputyForLoggedInUser();
@@ -303,7 +301,7 @@ trait CourtOrderTrait
     /**
      * @Given /^I should see that the co-deputy is awaiting registration$/
      */
-    public function iShouldSeeCoDeputyAwaitingRegistrationOnCourtOrder()
+    public function iShouldSeeCoDeputyAwaitingRegistrationOnCourtOrder(): void
     {
         $coDeputyNameElts = $this->findAllCssElements('td[data-role="co-deputy-awaiting-registration"]');
         assertCount(1, $coDeputyNameElts);
@@ -313,7 +311,7 @@ trait CourtOrderTrait
     /**
      * @Given /^I should see that the invited co-deputy is awaiting registration$/
      */
-    public function iShouldSeeInvitedCoDeputyAwaitingRegistrationOnCourtOrder()
+    public function iShouldSeeInvitedCoDeputyAwaitingRegistrationOnCourtOrder(): void
     {
         $coDeputyNameElts = $this->findAllCssElements('td[data-role="co-deputy-awaiting-registration"]');
         assertCount(1, $coDeputyNameElts);
@@ -323,7 +321,7 @@ trait CourtOrderTrait
     /**
      * @Given /^I should see that the co-deputy is registered$/
      */
-    public function iShouldSeeCoDeputyRegisteredOnCourtOrder()
+    public function iShouldSeeCoDeputyRegisteredOnCourtOrder(): void
     {
         $coDeputyNameElts = $this->findAllCssElements('td[data-role="co-deputy-registered"]');
 
@@ -400,6 +398,7 @@ trait CourtOrderTrait
      */
     public function clientAssociatedWithCourtOrder(string $caseNumber, string $orderType, string $courtOrderUid): void
     {
+        $orderType = CourtOrderType::from($orderType);
         // get the client
         /** @var ?Client $client */
         $client = $this->em->getRepository(Client::class)->findOneBy(['caseNumber' => $caseNumber]);
@@ -414,22 +413,22 @@ trait CourtOrderTrait
         $courtOrder = $this->em->getRepository(CourtOrder::class)->findOneBy(['courtOrderUid' => $courtOrderUid]);
         if (is_null($courtOrder)) {
             $courtOrder = $this->fixtureHelper->createAndPersistCourtOrder(
-                orderType: $orderType,
+                new ReportType(
+                    $orderType === CourtOrderType::HW ? CourtOrderReportType::OPG104 : CourtOrderReportType::OPG102,
+                    $orderType,
+                    CourtOrderKind::Single,
+                    $users[0]->getDeputy()?->getDeputyType() ?? DeputyType::LAY
+                ),
                 client: $client,
                 deputy: $users[0]->getDeputy(),
                 courtOrderUid: $courtOrderUid
             );
         }
 
-        // associate the court order with the client's reports, ndr, and deputies
+        // associate the court order with the client's reports and deputies
         $reports = $this->em->getRepository(Report::class)->findBy(['client' => $client]);
         foreach ($reports as $report) {
             $courtOrder->addReport($report);
-        }
-
-        $ndr = $this->em->getRepository(Ndr::class)->findOneBy(['client' => $client]);
-        if (!is_null($ndr)) {
-            $courtOrder->setNdr($ndr);
         }
 
         // associate the client's deputies with the court order
@@ -446,6 +445,7 @@ trait CourtOrderTrait
      */
     public function allTheReportsForFirstClientOnCourtOrder(string $orderType): void
     {
+        $orderType = CourtOrderType::from($orderType);
         // get the client
         $clientId = $this->loggedInUserDetails->getClientId();
         $client = $this->em->getRepository(Client::class)->find(['id' => $clientId]);
@@ -456,7 +456,12 @@ trait CourtOrderTrait
         // create a court order if necessary
         if (is_null($this->courtOrder)) {
             $this->courtOrder = $this->fixtureHelper->createAndPersistCourtOrder(
-                $orderType,
+                new ReportType(
+                    $orderType === CourtOrderType::HW ? CourtOrderReportType::OPG104 : CourtOrderReportType::OPG102,
+                    $orderType,
+                    CourtOrderKind::Single,
+                    $deputy->getDeputyType()
+                ),
                 $client,
                 $deputy,
             );
@@ -472,6 +477,33 @@ trait CourtOrderTrait
         $this->courtOrders = [$this->courtOrder];
 
         $this->em->persist($this->courtOrder);
+        $this->em->flush();
+    }
+
+    /**
+     * @Given the client with court order :courtOrderUid is associated with a :orderType report
+     */
+    public function clientAssociatedWithCourtOrderHasReport(string $courtOrderUid, string $orderType): void
+    {
+        $courtOrder = $this->em->getRepository(CourtOrder::class)->findOneBy(['courtOrderUid' => $courtOrderUid]);
+
+        if (!$courtOrder instanceof CourtOrder) {
+            throw new BehatException("Unable to find any CourtOrder with courtOrderUid {$courtOrderUid}");
+        }
+        $client = $courtOrder->getClient();
+
+        // create a new report
+        $type = ($orderType === CourtOrderType::PFA->value) ?
+            Report::TYPE_PROPERTY_AND_AFFAIRS_HIGH_ASSETS :
+            Report::TYPE_HEALTH_WELFARE;
+
+        $now = new \DateTime();
+        $report = new Report($courtOrder, $type, $now, $now, false);
+        $report->setClient($client);
+
+        $courtOrder->addReport($report);
+
+        $this->em->persist($report);
         $this->em->flush();
     }
 }

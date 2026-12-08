@@ -1,19 +1,14 @@
 <?php
 
-namespace App\Service\BruteForce;
+namespace OPG\Digideps\Backend\Service\BruteForce;
 
 use Predis\Client as PredisClient;
 
 class AttemptsIncrementalWaitingChecker
 {
-    /**
-     * @var array
-     */
-    private $freezeRules;
-
-    private $timeOffset;
-
+    private array $freezeRules;
     private array $secondsBeforeNextAttempt;
+    private ?int $timeOffset;
 
     /**
      * @param string $workspace
@@ -23,11 +18,12 @@ class AttemptsIncrementalWaitingChecker
     {
         $this->freezeRules = [];
         $this->secondsBeforeNextAttempt = [];
+        $this->timeOffset = null;
     }
 
     public function setRedisPrefix($redisPrefix)
     {
-        $this->redisPrefix = $this->workspace.'_'.$redisPrefix;
+        $this->redisPrefix = $this->workspace . '_' . $redisPrefix;
 
         return $this;
     }
@@ -35,7 +31,7 @@ class AttemptsIncrementalWaitingChecker
     public function addFreezingRule($maxAttempts, $freezeFor)
     {
         if (!$maxAttempts || !$freezeFor) {
-            throw new \InvalidArgumentException(__METHOD__.' : Invalid values');
+            throw new \InvalidArgumentException(__METHOD__ . ' : Invalid values');
         }
         $this->freezeRules[] = [$maxAttempts, $freezeFor];
 
@@ -59,7 +55,7 @@ class AttemptsIncrementalWaitingChecker
         $id = $this->keyToRedisId($key);
         $data = $this->redis->get($id) ? json_decode($this->redis->get($id), true) : [];
 
-        return isset($data['freezeUntil']) ? $data['freezeUntil'] : null;
+        return $data['freezeUntil'] ?? null;
     }
 
     public function registerAttempt($key)
@@ -72,7 +68,7 @@ class AttemptsIncrementalWaitingChecker
         $data['lastAttemptTimestamp'] = $timestamp;
 
         foreach ($this->freezeRules as $rule) {
-            list($maxAttempts, $freezeFor) = $rule;
+            [$maxAttempts, $freezeFor] = $rule;
             if ($maxAttempts == $data['totalAttempts']) {
                 $data['freezeUntil'] = $timestamp + $freezeFor;
                 $this->secondsBeforeNextAttempt[$key] = $freezeFor;
@@ -94,20 +90,18 @@ class AttemptsIncrementalWaitingChecker
 
     private function keyToRedisId($key)
     {
-        return $this->redisPrefix.$key;
+        return $this->redisPrefix . $key;
     }
 
     public function getTimestamp()
     {
-        return (null === $this->timeOffset) ? time() : $this->timeOffset;
+        return ($this->timeOffset === null) ? time() : $this->timeOffset;
     }
 
     /**
      * For testing reasons.
-     *
-     * @param int $timestamp
      */
-    public function overrideTimestamp($timestamp)
+    public function overrideTimestamp(int $timestamp)
     {
         $this->timeOffset = $timestamp;
     }

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Frontend\Event;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class CoDeputyInvitedEvent extends Event implements CoDeputyCreationEventInterface
 {
-    public const NAME = 'codeputy.invited';
+    public const string NAME = 'codeputy.invited';
 
     /** @var User */
     private $invitedCoDeputy;

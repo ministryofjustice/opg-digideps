@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Frontend\Event;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class UserPasswordResetEvent extends Event
 {
-    public const NAME = 'password.reset';
+    public const string NAME = 'password.reset';
 
     /** @var User */
     private $passwordResetUser;

@@ -2,38 +2,39 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Client\Internal;
+namespace OPG\Digideps\Frontend\Service\Client\Internal;
 
-use App\Entity\User;
-use App\Event\AdminManagerCreatedEvent;
-use App\Event\AdminUserCreatedEvent;
-use App\Event\CoDeputyCreatedEvent;
-use App\Event\CoDeputyInvitedEvent;
-use App\Event\DeputyInvitedEvent;
-use App\Event\DeputySelfRegisteredEvent;
-use App\Event\OrgUserCreatedEvent;
-use App\Event\UserActivatedEvent;
-use App\Event\UserDeletedEvent;
-use App\Event\UserPasswordResetEvent;
-use App\Event\UserUpdatedEvent;
-use App\EventDispatcher\ObservableEventDispatcher;
-use App\Model\SelfRegisterData;
-use App\Service\Audit\AuditEvents;
-use App\Service\Client\RestClientInterface;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Event\AdminManagerCreatedEvent;
+use OPG\Digideps\Frontend\Event\AdminUserCreatedEvent;
+use OPG\Digideps\Frontend\Event\CoDeputyInvitedEvent;
+use OPG\Digideps\Frontend\Event\DeputyInvitedEvent;
+use OPG\Digideps\Frontend\Event\DeputySelfRegisteredEvent;
+use OPG\Digideps\Frontend\Event\OrgUserCreatedEvent;
+use OPG\Digideps\Frontend\Event\UserActivatedEvent;
+use OPG\Digideps\Frontend\Event\UserDeletedEvent;
+use OPG\Digideps\Frontend\Event\UserPasswordResetEvent;
+use OPG\Digideps\Frontend\Event\UserUpdatedEvent;
+use OPG\Digideps\Frontend\EventDispatcher\ObservableEventDispatcher;
+use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
+use OPG\Digideps\Frontend\Service\Client\RestClientInterface;
+use OPG\Digideps\Common\Registration\SelfRegisterData;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 class UserApi
 {
-    protected const USER_ENDPOINT = 'user';
-    protected const GET_USER_BY_EMAIL_ENDPOINT = 'user/get-one-by/email/%s';
-    protected const GET_USER_BY_EMAIL_ORG_ADMINS_ENDPOINT = 'user/get-team-names-by-email/%s';
-    protected const USER_BY_ID_ENDPOINT = 'user/%s';
-    protected const RECREATE_USER_TOKEN_ENDPOINT = 'user/recreate-token/%s';
-    protected const DEPUTY_SELF_REGISTER_ENDPOINT = 'selfregister';
-    protected const CREATE_CODEPUTY_ENDPOINT = 'codeputy/add/%d';
-    protected const CLEAR_REGISTRATION_TOKEN_ENDPOINT = 'user/clear-registration-token/%s';
-    protected const GET_PRIMARY_USER_ACCOUNT_ENDPOINT = 'user/get-primary-user-account/%s';
-    protected const GET_PRIMARY_EMAIL = 'user/get-primary-email/%s';
+    protected const string USER_ENDPOINT = 'user';
+    protected const string GET_USER_BY_EMAIL_ENDPOINT = 'user/get-one-by/email/%s';
+    protected const string GET_USER_BY_EMAIL_ORG_ADMINS_ENDPOINT = 'user/get-team-names-by-email/%s';
+    protected const string USER_BY_ID_ENDPOINT = 'user/%s';
+    protected const string RECREATE_USER_TOKEN_ENDPOINT = 'user/recreate-token/%s';
+    protected const string DEPUTY_SELF_REGISTER_ENDPOINT = 'selfregister';
+    protected const string CREATE_CODEPUTY_ENDPOINT = 'codeputy/add/%d';
+    protected const string CLEAR_REGISTRATION_TOKEN_ENDPOINT = 'user/clear-registration-token/%s';
+    protected const string GET_PRIMARY_USER_ACCOUNT_ENDPOINT = 'user/get-primary-user-account/%s';
+    protected const string GET_PRIMARY_EMAIL = 'user/get-primary-email/%s';
+
+    protected const string UPDATE_USER_CODEPUTY_FLAG_ENDPOINT = 'user/update/codeputyflag/%d';
 
     /** @var RestClientInterface */
     protected $restClient;
@@ -61,7 +62,7 @@ class UserApi
         $userCreatedEvent = new AdminUserCreatedEvent($createdUser);
         $this->eventDispatcher->dispatch($userCreatedEvent, AdminUserCreatedEvent::NAME);
 
-        if (User::ROLE_ADMIN_MANAGER === $createdUser->getRoleName()) {
+        if ($createdUser->getRoleName() === User::ROLE_ADMIN_MANAGER) {
             $this->dispatchAdminManagerCreatedEvent($createdUser);
         }
 
@@ -170,7 +171,7 @@ class UserApi
             'put',
             sprintf(self::RECREATE_USER_TOKEN_ENDPOINT, $email),
             null,
-            'User',
+            User::class,
             [],
             false
         );
@@ -214,7 +215,7 @@ class UserApi
             'post',
             self::DEPUTY_SELF_REGISTER_ENDPOINT,
             $selfRegisterData,
-            'User',
+            User::class,
             [],
             false
         );
@@ -223,27 +224,9 @@ class UserApi
         $this->eventDispatcher->dispatch($deputySelfRegisteredEvent, DeputySelfRegisteredEvent::NAME);
     }
 
-    /**
-     * @return User
-     */
-    public function createCoDeputy(User $invitedCoDeputy, User $invitedByDeputyName, int $clientId)
-    {
-        $createdCoDeputy = $this->restClient->post(
-            sprintf(self::CREATE_CODEPUTY_ENDPOINT, $clientId),
-            $invitedCoDeputy,
-            ['codeputy'],
-            'User'
-        );
-
-        $coDeputyCreatedEvent = new CoDeputyCreatedEvent($createdCoDeputy, $invitedByDeputyName);
-        $this->eventDispatcher->dispatch($coDeputyCreatedEvent, CoDeputyCreatedEvent::NAME);
-
-        return $createdCoDeputy;
-    }
-
     public function agreeTermsUse($token)
     {
-        return $this->restClient->apiCall('put', 'user/agree-terms-use/'.$token, null, 'raw', [], false);
+        return $this->restClient->apiCall('put', 'user/agree-terms-use/' . $token, null, 'raw', [], false);
     }
 
     public function clearRegistrationToken(string $token)
@@ -251,7 +234,11 @@ class UserApi
         return $this->restClient->apiCall(
             'put',
             sprintf(self::CLEAR_REGISTRATION_TOKEN_ENDPOINT, $token),
-            null, 'raw', [], false);
+            null,
+            'raw',
+            [],
+            false
+        );
     }
 
     private function dispatchAdminManagerCreatedEvent(User $createdUser)
@@ -285,12 +272,12 @@ class UserApi
         return $value;
     }
 
-    public function getPrimaryUserAccount(int $deputyUid): User
+    public function updateUserCodeputyFlagToTrue(int $id, array $jmsGroups = []): void
     {
-        return $this->restClient->get(
-            sprintf(self::GET_PRIMARY_USER_ACCOUNT_ENDPOINT, $deputyUid),
+        $this->restClient->put(
+            sprintf(self::UPDATE_USER_CODEPUTY_FLAG_ENDPOINT, $id),
             'User',
-            []
+            $jmsGroups
         );
     }
 }

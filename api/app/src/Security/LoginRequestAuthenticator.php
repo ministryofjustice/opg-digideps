@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Security;
+namespace OPG\Digideps\Backend\Security;
 
-use App\Exception\UnauthorisedException;
-use App\Exception\UserWrongCredentialsException;
-use App\Repository\UserRepository;
-use App\Service\Auth\AuthService;
-use App\Service\BruteForce\AttemptsIncrementalWaitingChecker;
-use App\Service\BruteForce\AttemptsInTimeChecker;
-use App\Service\DateTimeProvider;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Exception\UnauthorisedException;
+use OPG\Digideps\Backend\Exception\UserWrongCredentialsException;
+use OPG\Digideps\Backend\Exception\UserWrongCredentialsManyAttempts;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\Service\Auth\AuthService;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsIncrementalWaitingChecker;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsInTimeChecker;
+use OPG\Digideps\Backend\Service\DateTimeProvider;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,7 +20,6 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
@@ -41,7 +42,7 @@ class LoginRequestAuthenticator extends AbstractAuthenticator
 
     public function supports(Request $request): ?bool
     {
-        return '/auth/login' === $request->getPathInfo()
+        return $request->getPathInfo() === '/auth/login'
             && $request->isMethod('POST')
             && $this->hasRequiredLoginDetails($request);
     }
@@ -73,8 +74,7 @@ class LoginRequestAuthenticator extends AbstractAuthenticator
             $nextAttemptAt = $this->incrementalWaitingTimechecker->getUnfrozenAt($this->bruteForceKey);
             $nowTime = intval($this->dateTimeProvider->getDateTime()->format('U'));
             $nextAttemptIn = ceil(($nextAttemptAt - $nowTime) / 60);
-            $exception = new UnauthorisedException("Attack detected. Please try again in $nextAttemptIn minutes", 423);
-            $exception->setData($nextAttemptIn);
+            $exception = new UnauthorisedException("Attack detected. Please try again in $nextAttemptIn minutes", 423, data: $nextAttemptIn);
 
             $this->verboseLogger->warning(sprintf('Brute force limit reached in LoginRequestAuthenticator for email "%s"', $email));
 
@@ -83,7 +83,7 @@ class LoginRequestAuthenticator extends AbstractAuthenticator
 
         $user = $this->userRepository->findOneBy(['email' => $email]);
 
-        if ($user instanceof \App\Entity\User) {
+        if ($user instanceof User) {
             $request->attributes->set('user_id', $user->getId());
         } else {
             $request->attributes->set('user_id', null);
@@ -128,10 +128,10 @@ class LoginRequestAuthenticator extends AbstractAuthenticator
         ]);
 
         if ($this->attemptsInTimechecker->maxAttemptsReached($this->bruteForceKey)) {
-            throw $exception;
+            throw new UserWrongCredentialsManyAttempts();
         }
 
-        throw new UserWrongCredentialsException($exception->getMessage(), $exception->getCode());
+        throw new UserWrongCredentialsException();
     }
 
     private function hasRequiredLoginDetails(Request $request): bool

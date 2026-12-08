@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Controller;
+namespace OPG\Digideps\Frontend\Controller;
 
-use App\Form;
-use App\Service\Client\RestClient;
-use App\Service\Redirector;
-use App\Service\StringUtils;
+use OPG\Digideps\Frontend\Form;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\Redirector;
+use OPG\Digideps\Frontend\Service\StringUtils;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Form\FormError;
@@ -55,7 +55,7 @@ class IndexController extends AbstractController
     {
         $form = $this->createForm(Form\LoginType::class);
         $vars = [
-            'isAdmin' => 'admin' === $this->environment,
+            'isAdmin' => $this->environment === 'admin',
         ];
 
         // See LoginFormAuthenticator - exceptions are set in request session and accessed here once redirected
@@ -88,13 +88,13 @@ class IndexController extends AbstractController
         // different page version for timeout and manual logout
         $session = $request->getSession();
 
-        if ('logoutPage' === $session->get('loggedOutFrom')) {
+        if ($session->get('loggedOutFrom') === 'logoutPage') {
             $session->set('loggedOutFrom', null); // avoid display the message at next page reload
 
             return $this->render('@App/Index/login-from-logout.html.twig', [
                 'form' => $form->createView(),
             ] + $vars);
-        } elseif ('timeout' === $session->get('loggedOutFrom') || 'api' === $request->query->get('from')) {
+        } elseif ($session->get('loggedOutFrom') === 'timeout' || $request->query->get('from') === 'api') {
             $session->set('loggedOutFrom', null); // avoid display the message at next page reload
             $vars['error'] = $this->translator->trans('sessionTimeoutOutWarning', [
                 '%time%' => StringUtils::secondsToHoursMinutes($this->params->get('session_expire_seconds')),
@@ -115,15 +115,6 @@ class IndexController extends AbstractController
     {
     }
 
-    #[Route(path: '/error-503', name: 'error-503')]
-    public function error503(Request $request): ?Response
-    {
-        $vars = [];
-        $vars['request'] = $request;
-
-        return $this->render('@App/Index/error-503.html.twig', $vars);
-    }
-
     /**
      * keep session alive. Called from session timeout dialog.
      */
@@ -135,15 +126,6 @@ class IndexController extends AbstractController
         $session->set('refreshedAt', time());
 
         return new Response('session refreshed successfully');
-    }
-
-    #[Route(path: '/access-denied', name: 'access_denied')]
-    public function accessDenied(): Response
-    {
-        return new Response(
-            $this->renderView('@App/Index/access-denied.html.twig'),
-            403  // return code
-        );
     }
 
     #[Route(path: '/terms', name: 'terms')]
@@ -162,12 +144,14 @@ class IndexController extends AbstractController
         ]);
     }
 
+    // retained in case this path is referenced outside the app anywhere
     #[Route(path: '/accessibility', name: 'accessibility')]
-    public function accessibilityAction(Request $request): Response
+    #[Template('@App/Index/accessibility.html.twig')]
+    public function accessibilityAction(Request $request): array
     {
-        return $this->render('@App/Index/accessibility.html.twig', [
+        return [
             'backlink' => $this->getRefererUrlSafe($request, ['accessibility']),
-        ]);
+        ];
     }
 
     #[Route(path: '/logout', name: 'app_logout')]
@@ -184,13 +168,13 @@ class IndexController extends AbstractController
         if ($request->cookies->has('cookie_policy')) {
             $policy = json_decode($request->cookies->get('cookie_policy'));
             $form->get('usage')->setData($policy->usage);
-        } elseif ('all' === $request->query->get('accept')) {
+        } elseif ($request->query->get('accept') === 'all') {
             $form->get('usage')->setData(true);
         }
 
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid() || 'all' === $request->query->get('accept')) {
+        if ($form->isSubmitted() && $form->isValid() || $request->query->get('accept') === 'all') {
             $settings = [
                 'essential' => true,
                 'usage' => $form->get('usage')->getData(),

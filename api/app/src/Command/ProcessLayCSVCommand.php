@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Command;
+namespace OPG\Digideps\Backend\Command;
 
-use App\Repository\PreRegistrationRepository;
-use App\Service\DataImporter\CsvToArray;
-use App\Service\DeputyCaseService;
-use App\Service\File\Storage\S3Storage;
-use App\Service\LayRegistrationService;
-use App\Service\UserDeputyService;
-use App\v2\Registration\DeputyshipProcessing\CSVDeputyshipProcessing;
 use Aws\S3\Exception\S3Exception;
 use Aws\S3\S3Client;
+use OPG\Digideps\Backend\Repository\PreRegistrationRepository;
+use OPG\Digideps\Backend\Service\DataImporter\CsvToArray;
+use OPG\Digideps\Backend\Service\DeputyCaseService;
+use OPG\Digideps\Backend\Service\File\Storage\S3Storage;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\CSVDeputyshipProcessing;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -23,13 +21,14 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 class ProcessLayCSVCommand extends Command
 {
+    /** @var string|null $defaultName*/
     public static $defaultName = 'digideps:api:process-lay-csv';
 
-    private const JOB_NAME = 'lay_csv_processing';
+    private const string JOB_NAME = 'lay_csv_processing';
 
-    private const CHUNK_SIZE = 50;
+    private const int CHUNK_SIZE = 50;
 
-    protected const EXPECTED_COLUMNS = [
+    protected const array EXPECTED_COLUMNS = [
         'Case',
         'ClientFirstname',
         'ClientSurname',
@@ -55,7 +54,7 @@ class ProcessLayCSVCommand extends Command
         'Hybrid',
     ];
 
-    protected const OPTIONAL_COLUMNS = [
+    protected const array OPTIONAL_COLUMNS = [
         'CourtOrderUid',
     ];
 
@@ -73,9 +72,7 @@ class ProcessLayCSVCommand extends Command
         private readonly LoggerInterface $verboseLogger,
         private readonly CSVDeputyshipProcessing $csvProcessing,
         private readonly PreRegistrationRepository $preReg,
-        private readonly LayRegistrationService $layRegistrationService,
         private readonly DeputyCaseService $deputyCaseService,
-        private readonly UserDeputyService $userDeputyService,
     ) {
         parent::__construct();
     }
@@ -102,7 +99,7 @@ class ProcessLayCSVCommand extends Command
         $bucket = $this->params->get('s3_sirius_bucket');
         $layReportFile = $input->getArgument('csv-filename');
         $fileLocation = sprintf('/tmp/%s', $layReportFile);
-        $multiclientApplyDbChanges = 'true' === $input->getOption('multiclient-apply-db-changes');
+        $multiclientApplyDbChanges = $input->getOption('multiclient-apply-db-changes') === 'true';
 
         try {
             $this->s3->getObject([
@@ -167,12 +164,12 @@ class ProcessLayCSVCommand extends Command
     private function csvToArray(string $fileName): array
     {
         try {
-            return (new CsvToArray(self::EXPECTED_COLUMNS, self::OPTIONAL_COLUMNS))->create($fileName);
+            return new CsvToArray(self::EXPECTED_COLUMNS, self::OPTIONAL_COLUMNS)->create($fileName);
         } catch (\Exception $e) {
             $logMessage = sprintf('Error processing CSV: %s', $e->getMessage());
 
             $this->verboseLogger->error($logMessage);
-            $this->cliOutput->writeln(self::JOB_NAME.' - failure - '.$logMessage);
+            $this->cliOutput->writeln(self::JOB_NAME . ' - failure - ' . $logMessage);
         }
 
         return [];
@@ -204,32 +201,12 @@ class ProcessLayCSVCommand extends Command
 
         if (!$multiclientApplyDbChanges) {
             $this->verboseLogger->notice(
-                'MULTI-CLIENT CHANGES: '.json_encode($result)
+                'MULTI-CLIENT CHANGES: ' . json_encode($result)
             );
         }
 
-        if (0 == $result['new-clients-found']) {
+        if ($result['new-clients-found'] == 0) {
             $this->verboseLogger->notice('No new multiclients were found, so none were added');
-        }
-
-        // ensure that all active clients have at least one report associated with them,
-        // to fix issues caused by partially-registered users (see DDLS-911)
-        $this->verboseLogger->notice('Adding missing reports to clients');
-        try {
-            $numReportsAdded = $this->layRegistrationService->addMissingReports();
-            $this->verboseLogger->notice("Added $numReportsAdded missing reports to clients");
-        } catch (\Throwable $e) {
-            $this->verboseLogger->error('Error encountered while adding missing reports: '.$e->getMessage());
-            $this->verboseLogger->error($e->getTraceAsString());
-        }
-
-        // create deputies where missing, and associate users with deputies where they don't have one
-        $this->verboseLogger->notice('Adding deputies to users where they are missing');
-        try {
-            $numUserDeputyAssociations = $this->userDeputyService->addMissingUserDeputies();
-            $this->verboseLogger->notice("Added $numUserDeputyAssociations user <-> deputy associations");
-        } catch (\Exception $e) {
-            $this->verboseLogger->error('Error encountered while adding user <-> deputy associations: '.$e->getMessage());
         }
 
         // additional deputy_case association patching (see DDLS-907)
@@ -238,7 +215,7 @@ class ProcessLayCSVCommand extends Command
             $numDeputyCaseAssociationsAdded = $this->deputyCaseService->addMissingDeputyCaseAssociations();
             $this->verboseLogger->notice("Added $numDeputyCaseAssociationsAdded deputy_case associations");
         } catch (\Throwable $e) {
-            $this->verboseLogger->error('Error encountered while fixing deputy_case associations: '.$e->getMessage());
+            $this->verboseLogger->error('Error encountered while fixing deputy_case associations: ' . $e->getMessage());
             $this->verboseLogger->error($e->getTraceAsString());
         }
 
@@ -268,7 +245,7 @@ class ProcessLayCSVCommand extends Command
         $processed = '';
         foreach ($this->processingOutput as $reportedHeader => $stats) {
             if (is_array($stats)) {
-                $processed .= $reportedHeader.': ';
+                $processed .= $reportedHeader . ': ';
 
                 foreach ($stats as $statHeader => $statValue) {
                     $statValue = str_replace(PHP_EOL, '', $statValue);

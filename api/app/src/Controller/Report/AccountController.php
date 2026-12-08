@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Backend\Controller\Report;
 
-use App\Controller\RestController;
-use App\Entity\Report\BankAccount;
-use App\Entity\Report\Report;
-use App\Service\Formatter\RestFormatter;
+use OPG\Digideps\Backend\Controller\RestController;
+use OPG\Digideps\Backend\Entity\Report\BankAccount;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -31,8 +31,7 @@ class AccountController extends RestController
            'opening_balance' => 'mustExist',
         ]);
 
-        $account = new BankAccount();
-        $account->setReport($report);
+        $account = new BankAccount($report);
 
         $this->fillAccountData($account, $data);
 
@@ -63,7 +62,7 @@ class AccountController extends RestController
     #[IsGranted(attribute: 'ROLE_DEPUTY')]
     public function editAccount(Request $request, int $id): BankAccount
     {
-        $account = $this->findEntityBy(BankAccount::class, $id, 'Account not found'); /* @var $account \App\Entity\Report\BankAccount */
+        $account = $this->findEntityBy(BankAccount::class, $id, 'Account not found');
         $report = $account->getReport();
         $this->denyAccessIfReportDoesNotBelongToUser($account->getReport());
 
@@ -85,16 +84,16 @@ class AccountController extends RestController
     #[IsGranted(attribute: 'ROLE_DEPUTY')]
     public function accountDependentRecords(int $id): array
     {
-        $account = $this->findEntityBy(BankAccount::class, $id, 'Account not found'); /* @var $account \App\Entity\Report\BankAccount */
+        $account = $this->findEntityBy(BankAccount::class, $id, 'Account not found');
         $this->denyAccessIfReportDoesNotBelongToUser($account->getReport());
 
         $report = $account->getReport();
 
-        $transferFilter = function ($transfer) use ($account) {
+        $transferFilter = function ($transfer) use ($account): bool {
             return $transfer->getFrom() === $account || $transfer->getTo() === $account;
         };
 
-        $paymentsFilter = function ($expense) use ($account) {
+        $paymentsFilter = function ($expense) use ($account): bool {
             return $expense->getBankAccount() === $account;
         };
 
@@ -127,7 +126,7 @@ class AccountController extends RestController
     #[IsGranted(attribute: 'ROLE_DEPUTY')]
     public function accountDelete(int $id): array
     {
-        $account = $this->findEntityBy(BankAccount::class, $id, 'Account not found'); /* @var $account \App\Entity\Report\BankAccount */
+        $account = $this->findEntityBy(BankAccount::class, $id, 'Account not found');
         $report = $account->getReport();
         $this->denyAccessIfReportDoesNotBelongToUser($report);
         $this->em->remove($account);
@@ -148,7 +147,7 @@ class AccountController extends RestController
 
         if ($account->requiresBankName()) {
             if (array_key_exists('bank', $data)) {
-                $account->setBank($data['bank']);
+                $account->setBank(is_string($data['bank']) ? $data['bank'] : null);
             }
         } else {
             $account->setBank(null);
@@ -167,7 +166,7 @@ class AccountController extends RestController
         }
 
         if (array_key_exists('opening_balance', $data)) {
-            $account->setOpeningBalance($data['opening_balance']);
+            $account->setOpeningBalance(is_numeric($data['opening_balance']) ? (string)$data['opening_balance'] : null);
         }
 
         if (array_key_exists('is_closed', $data)) {
@@ -175,11 +174,11 @@ class AccountController extends RestController
         }
 
         if (array_key_exists('closing_balance', $data)) {
-            $account->setClosingBalance($data['closing_balance']);
+            $account->setClosingBalance(is_numeric($data['closing_balance']) ? (string)$data['closing_balance'] : null);
         }
 
         if (array_key_exists('is_joint_account', $data)) {
-            $account->setIsJointAccount($data['is_joint_account']);
+            $account->setIsJointAccount(is_string($data['is_joint_account']) ? $data['is_joint_account'] : null);
         }
     }
 }

@@ -20,6 +20,7 @@
             {% if not hideEditLink  %}
                 <a class="govuk-link behat-link-edit" href="{{ url('assets_exist', { 'reportId': report.id, 'from': 'summary' }) }}">
                     {{ 'edit' | trans({}, 'common') }}
+                    <span class="govuk-visually-hidden">{{ 'existPage.form.noAssetToAdd.label' | trans(transOptions)  }}</span>
                 </a>
             {% endif %}
         </dd>
@@ -34,7 +35,7 @@
         </div>
         <div class="govuk-grid-column-one-half text--right">
             {% if not hideEditLink  %}
-                <a href="{{ path('assets_type', { 'reportId': report.id}) }}" class="govuk-!-font-size-19 govuk-!-font-weight-bold move-quarter--up action-link behat-link-add">
+                <a href="{{ path('assets_type', { 'reportId': report.id}) }}" class="govuk-!-font-size-19 govuk-!-font-weight-bold move-quarter--up gov-link behat-link-add">
                     <span class="icon icon-plus"></span>
                     {{ (page ~ '.addButton') | trans }}
                 </a>
@@ -46,9 +47,16 @@
 {# display assets in groups #}
 {% for groupId, assetsInGroup in report.assetsGroupedByTitle %}
     {% if (groupId | lower) == 'property' %}
-        {% include '@App/Report/Asset/Property/_list_item.html.twig' %}
+        {% include '@App/Report/Asset/Property/_list_item.html.twig' with {
+            'assetsInGroup': assetsInGroup,
+            'reportId': report.id,
+            'clientFirstName': report.client.firstname
+        } %}
     {% else %}
-        {% include '@App/Report/Asset/Other/_list_item.html.twig' %}
+        {% include '@App/Report/Asset/Other/_list_item.html.twig' with {
+            'assetsInGroup': assetsInGroup,
+            'reportId': report.id
+        } %}
     {% endif %}
 {% endfor %}
 

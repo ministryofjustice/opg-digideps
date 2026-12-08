@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
+
+use PHPUnit\Framework\Attributes\Test;
 
 class StatsControllerTest extends AbstractTestController
 {
@@ -24,7 +26,7 @@ class StatsControllerTest extends AbstractTestController
         self::fixtures()->clear();
     }
 
-    /** @test */
+    #[Test]
     public function activeLayDeputies()
     {
         $response = $this->assertJsonRequest(
@@ -33,14 +35,13 @@ class StatsControllerTest extends AbstractTestController
             [
                 'mustSucceed' => true,
                 'AuthToken' => $this->loginAsSuperAdmin(),
-            ],
-            true
+            ]
         );
 
         self::assertIsArray($response);
     }
 
-    /** @test */
+    #[Test]
     public function activeLayDeputiesOnlySuperAdminsCanAccess()
     {
         $unauthorisedUserTokens = [
@@ -62,7 +63,7 @@ class StatsControllerTest extends AbstractTestController
         }
     }
 
-    /** @test */
+    #[Test]
     public function benefitsReportMetricsOnlySuperAdminsCanAccess()
     {
         $unauthorisedUserTokens = [
@@ -84,7 +85,7 @@ class StatsControllerTest extends AbstractTestController
         }
     }
 
-    /** @test */
+    #[Test]
     public function oldAdminUsersOnlySuperAdminsCanAccess()
     {
         $unauthorisedUserTokens = [
@@ -106,7 +107,7 @@ class StatsControllerTest extends AbstractTestController
         }
     }
 
-    /** @test */
+    #[Test]
     public function imbalanceReportOnlySuperAdminsCanAccess()
     {
         $unauthorisedUserTokens = [

@@ -1,10 +1,15 @@
 <?php
 
-namespace App\Twig;
+namespace OPG\Digideps\Frontend\Twig;
 
+use OPG\Digideps\Frontend\Components\GOV\Form;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormView;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
+use Twig\Error\LoaderError;
+use Twig\Error\RuntimeError;
+use Twig\Error\SyntaxError;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -26,7 +31,6 @@ class FormFieldsExtension extends AbstractExtension
             new TwigFunction('form_password', [$this, 'renderPasswordInput']),
             new TwigFunction('form_hidden', [$this, 'renderHiddenInput']),
             new TwigFunction('form_submit', [$this, 'renderFormSubmit']),
-            new TwigFunction('form_submit_ga', [$this, 'renderGATrackedFormSubmit']),
             new TwigFunction('form_errors', [$this, 'renderFormErrors']),
             new TwigFunction('form_errors_list', [$this, 'renderFormErrorsList']),
             new TwigFunction('form_select', [$this, 'renderFormDropDown']),
@@ -48,9 +52,9 @@ class FormFieldsExtension extends AbstractExtension
      *   label on the element)
      * - translationDomain: the translation domain containing thingTranslationKey (e.g. "report-decisions")
      *
-     * @throws \Twig\Error\LoaderError
-     * @throws \Twig\Error\RuntimeError
-     * @throws \Twig\Error\SyntaxError
+     * @throws LoaderError
+     * @throws RuntimeError
+     * @throws SyntaxError
      */
     public function renderAddAnother(array $options): void
     {
@@ -63,19 +67,26 @@ class FormFieldsExtension extends AbstractExtension
      */
     public function renderFormInput(FormView $element, string $elementName, array $vars = [], ?int $transIndex = null): void
     {
+        /** @var array $elementVars */
+        $elementVars = $element->vars;
+        /** @var array $blockPrefixes */
+        $blockPrefixes = $elementVars['block_prefixes'] ?? [];
         // generate input field html using variables supplied
         echo $this->environment->render(
             '@App/Components/Form/_input.html.twig',
             array_merge(
                 $this->getFormComponentTwigVariables($element, $elementName, $vars, $transIndex),
-                ['multiline' => in_array('textarea', $element->vars['block_prefixes'] ?? [])]
+                ['multiline' => in_array('textarea', $blockPrefixes)]
             )
         );
     }
 
     public function renderPasswordInput(FormView $element, array $vars = []): void
     {
-        $domain = $element->parent->vars['translation_domain'];
+        /** @var array $elementVars */
+        $elementVars = $element->parent instanceof FormView ? $element->parent->vars : [];
+        /** @var string|null $domain */
+        $domain = $elementVars['translation_domain'];
         $vars['label'] = $this->translator->trans('signInForm.password.label', [], $domain);
         $vars['element'] = $element;
         echo $this->environment->render('@App/Components/Form/_password.html.twig', $vars);
@@ -84,7 +95,9 @@ class FormFieldsExtension extends AbstractExtension
     public function renderHiddenInput(FormView $element, array $vars = []): void
     {
         $vars['element'] = $element;
-        $vars['value'] = $element->vars['value'];
+        /** @var array $elementVars */
+        $elementVars = $element->vars;
+        $vars['value'] = $elementVars['value'];
         echo $this->environment->render('@App/Components/Form/_hidden.html.twig', $vars);
     }
 
@@ -93,11 +106,15 @@ class FormFieldsExtension extends AbstractExtension
      */
     public function renderCheckboxInput(FormView $element, string $elementName, array $vars = [], ?int $transIndex = null): void
     {
+        /** @var array $elementVars */
+        $elementVars = $element->vars;
+        /** @var array $blockPrefixes */
+        $blockPrefixes = $elementVars['block_prefixes'] ?? [];
         echo $this->environment->render(
             '@App/Components/Form/_checkbox.html.twig',
             array_merge(
                 $this->getFormComponentTwigVariables($element, $elementName, $vars, $transIndex),
-                ['type' => in_array('radio', $element->vars['block_prefixes']) ? 'radio' : 'checkbox']
+                ['type' => in_array('radio', $blockPrefixes) ? 'radio' : 'checkbox']
             )
         );
     }
@@ -106,7 +123,10 @@ class FormFieldsExtension extends AbstractExtension
     {
         // enables getting the translation for hintText, labelClass and labelText
         $translationKey = (!is_null($transIndex)) ? $transIndex . '.' . $elementName : $elementName;
-        $domain = $element->parent->vars['translation_domain'];
+        /** @var array $elementVars */
+        $elementVars = $element->parent instanceof FormView ? $element->parent->vars : [];
+        /** @var string|null $domain */
+        $domain = $elementVars['translation_domain'];
 
         // sort hint text translation
         if (isset($vars['hintText'])) {
@@ -125,7 +145,8 @@ class FormFieldsExtension extends AbstractExtension
             if ($legendTextTrans != $translationKey . '.legend') {
                 $legendText = $legendTextTrans;
             } else {
-                $labelParams = isset($vars['labelParameters']) ? $vars['labelParameters'] : [];
+                /** @var array $labelParams */
+                $labelParams = $vars['labelParameters'] ?? [];
                 $legendTextTrans = $this->translator->trans($translationKey . '.label', $labelParams, $domain);
                 if ($legendTextTrans != $translationKey . '.label') {
                     $legendText = $legendTextTrans;
@@ -135,127 +156,104 @@ class FormFieldsExtension extends AbstractExtension
             }
         }
 
+        /** @var array $legend */
+        $legend = $vars['legend'] ?? [];
+
         // generate input field html using variables supplied
         echo $this->environment->render('@App/Components/Form/_checkboxgroup.html.twig', [
-            'classes' => isset($vars['classes']) ? $vars['classes'] : null,
-            'disabled' => isset($vars['disabled']) ? $vars['disabled'] : false,
-            'fieldSetClass' => isset($vars['fieldSetClass']) ? $vars['fieldSetClass'] : null,
-            'formGroupClass' => isset($vars['formGroupClass']) ? $vars['formGroupClass'] : null,
+            'classes' => $vars['classes'] ?? null,
+            'disabled' => $vars['disabled'] ?? false,
+            'fieldSetClass' => $vars['fieldSetClass'] ?? null,
+            'formGroupClass' => $vars['formGroupClass'] ?? null,
             'legend' => array_merge([
                 'text' => $legendText,
                 'isPageHeading' => false,
                 'caption' => false,
-            ], $vars['legend'] ?? []),
-            'legendClass' => isset($vars['legendClass']) ? $vars['legendClass'] : null,
-            'useFormGroup' => isset($vars['useFormGroup']) ? $vars['useFormGroup'] : true,
+            ], $legend),
+            'legendClass' => $vars['legendClass'] ?? null,
+            'useFormGroup' => $vars['useFormGroup'] ?? true,
             'hintText' => $hintText,
-            'hintLink' => isset($vars['hintLink']) ? $vars['hintLink'] : null,
+            'hintLink' => $vars['hintLink'] ?? null,
             'hintList' => empty($vars['hintList']) ? [] : $vars['hintList'],
             'element' => $element,
-            'vertical' => isset($vars['vertical']) ? $vars['vertical'] : false,
+            'vertical' => $vars['vertical'] ?? false,
             'items' => empty($vars['items']) ? [] : $vars['items'],
             'translationDomain' => $domain,
             'multitoggle' => empty($vars['multitoggle']) ? [] : $vars['multitoggle'],
+            'extraAttrs' => $vars['extraAttrs'] ?? [],
+            'required' => $vars['required'] ?? true,
         ]);
     }
 
     /**
      * Renders form select element.
      */
-    public function renderFormDropDown(FormView $element, string $elementName, array $vars = [], ?int $transIndex = null)
+    public function renderFormDropDown(FormView $element, string $elementName, array $vars = [], ?int $transIndex = null): void
     {
         // generate input field html using variables supplied
         echo $this->environment->render(
             '@App/Components/Form/_select.html.twig',
-            $this->getFormComponentTwigVariables($element, $elementName, $vars, $transIndex)
+            array_merge(
+                $this->getFormComponentTwigVariables($element, $elementName, $vars, $transIndex),
+                ['required' => $vars['required'] ?? true]
+            )
         );
     }
 
     public function renderFormKnownDate(FormView $element, string $elementName, array $vars = [], ?int $transIndex = null): void
     {
-        // read domain from Form ption 'translation_domain'
-        $domain = $element->parent->vars['translation_domain'];
+        ['translationKey' => $translationKey, 'domain' => $domain] = $this->getTranslationKeyAndDomain($element, $elementName, $transIndex);
+        $showDay = $vars['showDay'] ?? 'true';
 
-        $translationKey = (!is_null($transIndex)) ? $transIndex . '.' . $elementName : $elementName;
-
-        if (isset($vars['showDay'])) {
-            $showDay = $vars['showDay'];
-        } else {
-            $showDay = 'true';
-        }
-
-        // sort hint text translation
-        $hintTextTrans = $this->translator->trans($translationKey . '.hint', [], $domain);
-        if (isset($vars['hintText']) && !empty($vars['hintText'])) {
-            $hintText = $vars['hintText'];
-        } elseif ($hintTextTrans !== $translationKey . '.hint') {
-            $hintText = $hintTextTrans;
-        } else {
-            $hintText = $this->translator->trans('defaultDateHintText', [], 'common');
-        }
+        // sort hint text translation with default fallback
+        /** @var string|null $customHint */
+        $customHint = $vars['hintText'] ?? null;
+        $hintText = $this->getDateHintText($translationKey, $domain, $customHint);
 
         // get legendText translation
-        $legendParams = isset($vars['legendParameters']) ? $vars['legendParameters'] : [];
+        /** @var array $legendParams */
+        $legendParams = $vars['legendParameters'] ?? [];
+        $legendText = $this->getLegendText($translationKey, $legendParams, $domain);
 
-        $legendTextTrans = $this->translator->trans($translationKey . '.legend', $legendParams, $domain);
+        /** @var array $legend */
+        $legend = $vars['legend'] ?? [];
 
-        if ($legendTextTrans != $translationKey . '.legend') {
-            $legendText = $legendTextTrans;
-        } else {
-            // the
-            $legendTextTrans = $this->translator->trans($translationKey . '.label', $legendParams, $domain);
-            if ($legendTextTrans != $translationKey . '.label') {
-                $legendText = $legendTextTrans;
-            } else {
-                $legendText = null;
-            }
-        }
-
-        $html = $this->environment->render('@App/Components/Form/_known-date.html.twig', [
-            'legend' => array_merge([
-                'text' => $legendText,
-                'isPageHeading' => false,
-                'caption' => false,
-            ], $vars['legend'] ?? []),
+        echo $this->environment->render('@App/Components/Form/_known-date.html.twig', [
+            'legend' => $this->buildLegendArray($legendText, $legend),
             'hintTextBold' => $vars['hintTextBold'] ?? null,
             'hintText' => $hintText,
             'element' => $element,
             'showDay' => $showDay,
-            'legendTextRaw' => !empty($vars['legendRaw']), ]);
-        echo $html;
+            'legendTextRaw' => !empty($vars['legendRaw']),
+            'required' => $vars['required'] ?? true,
+        ]);
     }
 
     public function renderFormSortCode(FormView $element, string $elementName, array $vars = [], ?int $transIndex = null): void
     {
         // lets get the translation for class and labelText
-        $translationKey = (!is_null($transIndex)) ? $transIndex . '.' . $elementName : $elementName;
-        // read domain from Form ption 'translation_domain'
-        $domain = $element->parent->vars['translation_domain'];
+        ['translationKey' => $translationKey, 'domain' => $domain] = $this->getTranslationKeyAndDomain($element, $elementName, $transIndex);
 
         // sort hint text translation
-        $hintTextTrans = $this->translator->trans($translationKey . '.hint', [], $domain);
-        $hintText = ($hintTextTrans != $translationKey . '.hint') ? $hintTextTrans : null;
+        $hintText = $this->getHintText($translationKey, $domain);
 
         // get legendText translation
-        $legendTextTrans = $this->translator->trans($translationKey . '.legend', [], $domain);
+        $legendText = $this->getLegendText($translationKey, [], $domain);
 
-        $legendText = ($legendTextTrans != $translationKey . '.legend') ? $legendTextTrans : null;
+        /** @var array $legend */
+        $legend = $vars['legend'] ?? [];
 
-        $html = $this->environment->render('@App/Components/Form/_sort-code.html.twig', [
-            'legend' => array_merge([
-                'text' => $legendText,
-                'isPageHeading' => false,
-                'caption' => false,
-            ], $vars['legend'] ?? []),
+        echo $this->environment->render('@App/Components/Form/_sort-code.html.twig', [
+            'legend' => $this->buildLegendArray($legendText, $legend),
             'hintText' => $hintText,
             'element' => $element,
+            'required' => $vars['required'] ?? true,
         ]);
-        echo $html;
     }
 
     /**
      * @param string $elementName used to pick the translation by appending ".label"
-     * @param array  $vars        [buttonClass => additional class. "disabled" supported]
+     * @param array  $vars [buttonClass => additional class. "disabled" supported]
      */
     public function renderFormSubmit(
         FormView $element,
@@ -266,9 +264,9 @@ class FormFieldsExtension extends AbstractExtension
             // label comes from labelText (if defined, but throws warning) ,or elementname.label from the form translation domain
             'label' => $elementName . '.label',
             'element' => $element,
-            'translationDomain' => isset($vars['labelTranslationDomain']) ? $vars['labelTranslationDomain'] : null,
-            'buttonClass' => isset($vars['buttonClass']) ? $vars['buttonClass'] : null,
-            'attr' => isset($vars['attr']) ? $vars['attr'] : null,
+            'translationDomain' => $vars['labelTranslationDomain'] ?? null,
+            'buttonClass' => $vars['buttonClass'] ?? null,
+            'attr' => $vars['attr'] ?? null,
         ];
 
         // deprecated. only kept in order not to break forms that use it
@@ -279,56 +277,6 @@ class FormFieldsExtension extends AbstractExtension
         $html = $this->environment->render('@App/Components/Form/_button.html.twig', $options);
 
         echo $html;
-    }
-
-    /**
-     * @param string      $elementName        used to pick the translation by appending ".label"
-     * @param array       $vars               [buttonClass => additional class. "disabled" supported]
-     * @param string|null $gaTrackingCategory (required) Use the format {Page Title}:{Sub Section i.e. in a form} (sub section optional)
-     * @param string|null $gaTrackingAction   (required) Use the format {event}: { Element Type}: {Element Specifics}
-     * @param string|null $gaTrackingLabel    (required) Use the format {Human summary and additional detail} {path uri with any query params}
-     * @param int|null    $gaTrackingValue    (optional) a numerical value that related to the event
-     *
-     * See GOOGLE-ANALYTICS.md for usage
-     */
-    public function renderGATrackedFormSubmit(
-        FormView $element,
-        string $elementName,
-        string $gaTrackingCategory,
-        string $gaTrackingAction,
-        ?string $gaTrackingLabel = null,
-        ?int $gaTrackingValue = null,
-        array $vars = [],
-    ) {
-        $vars['attr'] = $this->addGaAttrsToElementAttrs(
-            $gaTrackingCategory,
-            $gaTrackingAction,
-            $gaTrackingLabel,
-            $gaTrackingValue,
-            $vars['attr'] ?? []
-        );
-
-        $this->renderFormSubmit($element, $elementName, $vars);
-    }
-
-    private function addGaAttrsToElementAttrs(
-        string $gaTrackingCategory,
-        string $gaTrackingAction,
-        string $gaTrackingLabel,
-        ?int $gaTrackingValue,
-        ?array $attrs = [],
-    ): array {
-        $attrs = is_null($attrs) ? [] : $attrs;
-
-        $gaTrackingAttrs = [
-            'data-attribute' => 'ga-event',
-            'data-ga-action' => $gaTrackingAction,
-            'data-ga-category' => $gaTrackingCategory,
-            'data-ga-label' => $gaTrackingLabel,
-            'data-ga-value' => strval($gaTrackingValue),
-        ];
-
-        return array_merge($attrs, $gaTrackingAttrs);
     }
 
     /**
@@ -348,13 +296,18 @@ class FormFieldsExtension extends AbstractExtension
      * get form errors list and render them inside Components/Alerts/error_summary.html.twig
      * Usage: {{ form_errors_list(form) }}.
      */
-    public function renderFormErrorsList(FormView $form): void
+    public function renderFormErrorsList(FormView|Form $form): void
     {
+        if ($form instanceof Form) {
+            $form = $form->view;
+        }
         $formErrorMessages = $this->getErrorsFromFormViewRecursive($form);
 
+        /** @var array $vars */
+        $vars = $form->vars;
         $html = $this->environment->render('@App/Components/Alerts/_validation-summary.html.twig', [
             'formErrorMessages' => $formErrorMessages,
-            'formUncaughtErrors' => empty($form->vars['errors']) ? [] : $form->vars['errors'],
+            'formUncaughtErrors' => empty($vars['errors']) ? [] : $vars['errors'],
         ]);
 
         echo $html;
@@ -364,9 +317,12 @@ class FormFieldsExtension extends AbstractExtension
     {
         $ret = [];
         foreach ($elementsFormView as $elementFormView) {
-            $elementFormErrors = empty($elementFormView->vars['errors']) ? [] : $elementFormView->vars['errors'];
+            /** @var array $elementVars */
+            $elementVars = $elementFormView->vars;
+            /** @var FormError[] $elementFormErrors */
+            $elementFormErrors = empty($elementVars['errors']) ? [] : $elementVars['errors'];
             foreach ($elementFormErrors as $formError) { /* @var $error FormError */
-                $ret[] = ['elementId' => $elementFormView->vars['id'], 'message' => $formError->getMessage()];
+                $ret[] = ['elementId' => $elementVars['id'], 'message' => $formError->getMessage()];
             }
             $ret = array_merge(
                 $ret,
@@ -384,7 +340,10 @@ class FormFieldsExtension extends AbstractExtension
     {
         // lets get the translation for hintText, labelClass and labelText
         $translationKey = (!is_null($transIndex)) ? $transIndex . '.' . $elementName : $elementName;
-        $domain = $element->parent->vars['translation_domain'];
+        /** @var array $elementVars */
+        $elementVars = $element->parent instanceof FormView ? $element->parent->vars : [];
+        /** @var string|null $domain */
+        $domain = $elementVars['translation_domain'];
 
         if (isset($vars['hintText'])) {
             $hintText = $vars['hintText'];
@@ -396,7 +355,8 @@ class FormFieldsExtension extends AbstractExtension
         // sort hintList text translation
         $hintListArray = null;
         if (!empty($vars['hasHintList'])) {
-            $hintListParams = isset($vars['hintListParameters']) ? $vars['hintListParameters'] : [];
+            /** @var array $hintListParams */
+            $hintListParams = $vars['hintListParameters'] ?? [];
             $hintListTextTrans = $this->translator->trans($translationKey . '.hintList', $hintListParams, $domain);
             $hintListArray = array_filter(explode("\n", $hintListTextTrans));
         }
@@ -405,9 +365,10 @@ class FormFieldsExtension extends AbstractExtension
         if (isset($vars['labelText']) && $vars['labelText']) {
             $labelText = $vars['labelText'];
         } else {
-            $labelParams = isset($vars['labelParameters']) ? $vars['labelParameters'] : [];
+            /** @var array $labelParams */
+            $labelParams = $vars['labelParameters'] ?? [];
             // label is translated directly here
-            if ('' != $translationKey) {
+            if ($translationKey != '') {
                 $labelText = $this->translator->trans($translationKey . '.label', $labelParams, $domain);
             } else {
                 $labelText = '';
@@ -415,17 +376,34 @@ class FormFieldsExtension extends AbstractExtension
         }
 
         // inputPrefix
-        $inputPrefix = isset($vars['inputPrefix']) ? $this->translator->trans($vars['inputPrefix'], [], $domain) : null;
+        /** @var string $varsInputPrefix */
+        $varsInputPrefix = $vars['inputPrefix'] ?? null;
+        $inputPrefix = isset($vars['inputPrefix']) ? $this->translator->trans($varsInputPrefix, [], $domain) : null;
 
-        $labelClass = isset($vars['labelClass']) ? $vars['labelClass'] : null;
-        $inputClass = isset($vars['inputClass']) ? $vars['inputClass'] : null;
-        $formGroupClass = isset($vars['formGroupClass']) ? $vars['formGroupClass'] : '';
+        $labelClass = $vars['labelClass'] ?? null;
+        $inputClass = $vars['inputClass'] ?? null;
+        $formGroupClass = $vars['formGroupClass'] ?? '';
 
         // Text to insert to the left of an input, e.g. * * * * for account
         $preInputText = null;
         if (!empty($vars['hasPreInput'])) {
             $preInputTextTrans = $this->translator->trans($translationKey . '.preInput', [], $domain);
             $preInputText = $preInputTextTrans;
+        }
+
+        /** @var array $label */
+        $label = $vars['label'] ?? [];
+        // Prepare extra attributes
+        /** @var array<string, string> $extraAttrs */
+        $extraAttrs = $vars['extraAttrs'] ?? [];
+
+        // Default to required attribute, unless field is explicitly marked as not required
+        /** @var array $elementVars */
+        $elementVars = $element->vars;
+
+        $extraAttrs['required'] = true;
+        if (isset($elementVars['required']) && ($elementVars['required'] === false)) {
+            unset($extraAttrs['required']);
         }
 
         return [
@@ -437,8 +415,8 @@ class FormFieldsExtension extends AbstractExtension
             'labelClass' => $labelClass,
             'inputClass' => $inputClass,
             'inputPrefix' => $inputPrefix,
-            'useFormGroup' => isset($vars['useFormGroup']) ? $vars['useFormGroup'] : true,
-            'dataModule' => isset($vars['dataModule']) ? $vars['dataModule'] : false,
+            'useFormGroup' => $vars['useFormGroup'] ?? true,
+            'dataModule' => $vars['dataModule'] ?? false,
             'formGroupClass' => $formGroupClass,
             'labelRaw' => !empty($vars['labelRaw']),
             'labelLink' => !empty($vars['labelLink']),
@@ -448,8 +426,110 @@ class FormFieldsExtension extends AbstractExtension
                 'text' => $labelText,
                 'isPageHeading' => false,
                 'caption' => false,
-            ], $vars['label'] ?? []),
+            ], $label),
+            'extraAttrs' => $extraAttrs,
         ];
+    }
+
+    /**
+     * Extract hint text from translation, returning null if translation key not found.
+     *
+     * @param string $translationKey The translation key prefix
+     * @param string $domain The translation domain
+     * @return string|null The translated hint text or null if hint key does not exist
+     */
+    private function getHintText(string $translationKey, string $domain): ?string
+    {
+        $hintTextTrans = $this->translator->trans($translationKey . '.hint', [], $domain);
+        return ($hintTextTrans !== $translationKey . '.hint') ? $hintTextTrans : null;
+    }
+
+    /**
+     * Extract hint text for date fields with optional override and default fallback.
+     * Tries custom hint first, then translates from hint key, then falls back to default hint text.
+     *
+     * @param string $translationKey The translation key prefix
+     * @param string $domain The translation domain
+     * @param string|null $customHint Optional custom hint text to use instead of translation
+     * @return string The hint text or default date hint if no translation found
+     */
+    private function getDateHintText(string $translationKey, string $domain, ?string $customHint = null): string
+    {
+        // Use custom hint if provided
+        if ($customHint !== null) {
+            return $customHint;
+        }
+
+        // Try to get hint text translation
+        $hintTextTrans = $this->translator->trans($translationKey . '.hint', [], $domain);
+        if ($hintTextTrans !== $translationKey . '.hint') {
+            return $hintTextTrans;
+        }
+
+        // Fall back to default date hint text
+        return $this->translator->trans('defaultDateHintText', [], 'common');
+    }
+
+    /**
+     * Extract legend text from translation, falling back to label if legend is not available.
+     *
+     * @param string $translationKey The translation key prefix
+     * @param array $labelParams Parameters for translation
+     * @param string $domain The translation domain
+     * @return string|null The translated legend text or null if neither legend nor label exists
+     */
+    private function getLegendText(string $translationKey, array $labelParams, string $domain): ?string
+    {
+        // Try to get legend translation first
+        $legendTextTrans = $this->translator->trans($translationKey . '.legend', $labelParams, $domain);
+
+        if ($legendTextTrans !== $translationKey . '.legend') {
+            return $legendTextTrans;
+        }
+
+        // Fall back to label translation if legend doesn't exist
+        $labelTextTrans = $this->translator->trans($translationKey . '.label', $labelParams, $domain);
+
+        if ($labelTextTrans !== $translationKey . '.label') {
+            return $labelTextTrans;
+        }
+
+        return null;
+    }
+
+    /**
+     * Build the legend array structure used across multiple form components.
+     *
+     * @param string|null $legendText The legend text to display
+     * @param array $customLegend Optional custom legend values to merge
+     * @return array The formatted legend array
+     */
+    private function buildLegendArray(?string $legendText, array $customLegend = []): array
+    {
+        return array_merge([
+            'text' => $legendText,
+            'isPageHeading' => false,
+            'caption' => false,
+        ], $customLegend);
+    }
+
+    /**
+     * Extract translation key and domain from FormView and parameters.
+     * Handles optional transaction index for nested translations.
+     *
+     * @param FormView $element The form element
+     * @param string $elementName The element name
+     * @param int|null $transIndex Optional transaction index for nested translations
+     * @return array{'translationKey':string, 'domain':string} containing [translationKey, domain]
+     */
+    private function getTranslationKeyAndDomain(FormView $element, string $elementName, ?int $transIndex = null): array
+    {
+        $translationKey = (!is_null($transIndex)) ? $transIndex . '.' . $elementName : $elementName;
+        /** @var array $elementVars */
+        $elementVars = $element->parent instanceof FormView ? $element->parent->vars : [];
+        /** @var string $domain */
+        $domain = $elementVars['translation_domain'];
+        return ['translationKey' => $translationKey, 'domain' => $domain];
     }
 
     public function getName(): string

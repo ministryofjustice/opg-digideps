@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\ReportManagement;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\ReportManagement;
 
-use DateTime;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\Tests\Behat\BehatException;
+use Behat\Step\Then;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\User;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait ReportManagementTrait
 {
@@ -42,19 +42,21 @@ trait ReportManagementTrait
         'deputyExpenses' => 'Deputy expenses',
     ];
 
-    private DateTime $customDueDate;
+    private \DateTime $customDueDate;
 
     protected string $reportStatus = '';
 
     /**
-     * @When I manage the deputies :reportStatus report
+     * @When I manage the deputy's :reportStatus report
+     *
+     * :reportStatus = "completed" (current active report) OR "submitted" (previous submitted report)
      */
-    public function iManageTheDeputiesSubmittedReport(string $reportStatus)
+    public function iManageTheDeputysSubmittedReport(string $reportStatus): void
     {
         $this->iAmOnAdminClientDetailsPage();
         $this->reportStatus = $reportStatus;
 
-        $reportId = 'completed' === $reportStatus ? $this->interactingWithUserDetails->getCurrentReportId() : $this->interactingWithUserDetails->getPreviousReportId();
+        $reportId = $reportStatus === 'completed' ? $this->interactingWithUserDetails->getCurrentReportId() : $this->interactingWithUserDetails->getPreviousReportId();
 
         $xpathLocator = sprintf(
             "//a[contains(@href,'/admin/report/%s/manage')]",
@@ -68,7 +70,7 @@ trait ReportManagementTrait
     /**
      * @When I change the report type to :reportType
      */
-    public function iChangeReportTypeTo(string $reportType)
+    public function iChangeReportTypeTo(string $reportType): void
     {
         $this->iAmOnAdminManageReportPage();
         $this->assertInteractingWithUserIsSet();
@@ -126,7 +128,7 @@ trait ReportManagementTrait
     /**
      * @When I change the report due date to :numberOfWeeks weeks from now
      */
-    public function iChangeReportDueDateToWeeks(string $numberOfWeeks)
+    public function iChangeReportDueDateToWeeks(string $numberOfWeeks): void
     {
         $this->iAmOnAdminManageReportPage();
 
@@ -140,7 +142,7 @@ trait ReportManagementTrait
     /**
      * @When I submit the new report details
      */
-    public function iSubmitNewReportDetails()
+    public function iSubmitNewReportDetails(): void
     {
         $this->iAmOnAdminManageReportPage();
         $this->pressButton('Continue');
@@ -159,11 +161,11 @@ trait ReportManagementTrait
     /**
      * @Then the report details should be updated
      */
-    public function reportDetailsShouldBeUpdated()
+    public function reportDetailsShouldBeUpdated(): void
     {
         $this->iAmOnAdminClientDetailsPage();
 
-        if ('completed' === $this->reportStatus) {
+        if ($this->reportStatus === 'completed') {
             $reportPeriod = $this->interactingWithUserDetails->getCurrentReportPeriod();
             $reportDueDate = $this->interactingWithUserDetails->getCurrentReportDueDate();
         } else {
@@ -185,10 +187,10 @@ trait ReportManagementTrait
         $numberWeeksExtended = $this->getSectionAnswers('manage-report')[0] ?? null;
 
         if ($numberWeeksExtended['manage_report[dueDateChoice]'] ?? null) {
-            if ('custom' == $numberWeeksExtended['manage_report[dueDateChoice]']) {
+            if ($numberWeeksExtended['manage_report[dueDateChoice]'] == 'custom') {
                 $expectedDueDate = $this->customDueDate->format('j F Y');
             } else {
-                $expectedDueDate = (new DateTime())
+                $expectedDueDate = new \DateTime()
                     ->modify(
                         sprintf('+ %s weeks', $numberWeeksExtended['manage_report[dueDateChoice]'])
                     )
@@ -208,22 +210,20 @@ trait ReportManagementTrait
     /**
      * @When I confirm all report sections are incomplete
      */
-    public function confirmAllReportSectionsIncomplete()
+    public function confirmAllReportSectionsIncomplete(): void
     {
         $this->iAmOnAdminManageReportPage();
         $roleType = $this->translateDeputyRole($this->interactingWithUserDetails->getUserRole());
 
-        if (User::TYPE_LAY === $roleType) {
+        if ($roleType === User::TYPE_LAY) {
             $extraFields = $this->layCombinedHighExtraCheckboxes;
-        } elseif (User::TYPE_PA === $roleType) {
+        } elseif ($roleType === User::TYPE_PA) {
             $extraFields = $this->paCombinedHighExtraCheckboxes;
         } else {
             $extraFields = $this->profCombinedHighExtraCheckboxes;
         }
 
-        if ($this->clientBenefitsSectionAvailable) {
-            $extraFields['clientBenefitsCheck'] = 'Benefits check and money others received';
-        }
+        $extraFields['clientBenefitsCheck'] = 'Benefits check and money others received';
 
         $checkboxValuesAndTranslations = array_merge(
             $this->baseCombinedHighReportCheckboxValuesAndTranslations,
@@ -236,22 +236,21 @@ trait ReportManagementTrait
                 $this->determineCheckboxName($value, $checkboxValuesAndTranslations),
                 'manage-report',
                 $translation
-            )
-            ;
+            );
         }
     }
 
-    private function determineCheckboxName(string $value, array $checkboxValuesAndTranslations)
+    private function determineCheckboxName(string $value, array $checkboxValuesAndTranslations): string
     {
         $checkboxDictionary = array_flip(array_keys($checkboxValuesAndTranslations));
 
-        return sprintf('manage_report[unsubmittedSection][%s][present]', $checkboxDictionary[$value]);
+        return sprintf('manage_report[unsubmittedSections][%s][present]', $checkboxDictionary[$value]);
     }
 
     /**
      * @When I change the report :event date to :date
      */
-    public function iChangeReportEventToDate(string $event, string $date)
+    public function iChangeReportEventToDate(string $event, string $date): void
     {
         $this->iAmOnAdminManageReportPage();
 
@@ -259,7 +258,7 @@ trait ReportManagementTrait
             throw new BehatException('$event must be either "start" or "end"');
         }
 
-        $dateObject = new DateTime($date);
+        $dateObject = new \DateTime($date);
 
         $this->fillInDateFields(
             sprintf('manage_report[%sDate]', $event),
@@ -269,14 +268,14 @@ trait ReportManagementTrait
             'manage-report'
         );
 
-        if ('start' === $event) {
-            if ('completed' === $this->reportStatus) {
+        if ($event === 'start') {
+            if ($this->reportStatus === 'completed') {
                 $this->interactingWithUserDetails->setCurrentReportStartDate($dateObject);
             } else {
                 $this->interactingWithUserDetails->setPreviousReportStartDate($dateObject);
             }
         } else {
-            if ('completed' === $this->reportStatus) {
+            if ($this->reportStatus === 'completed') {
                 $this->interactingWithUserDetails->setCurrentReportEndDate($dateObject);
             } else {
                 $this->interactingWithUserDetails->setPreviousReportEndDate($dateObject);
@@ -287,9 +286,9 @@ trait ReportManagementTrait
     /**
      * @Then I should see the report sections the admin ticked as incomplete labelled as changes needed
      */
-    public function iShouldSeeReportSectionsLabelledAsChangesNeeded()
+    public function iShouldSeeReportSectionsLabelledAsChangesNeeded(): void
     {
-        if ('completed' === $this->reportStatus) {
+        if ($this->reportStatus === 'completed') {
             $reportPeriod = sprintf(
                 '%s to %s report',
                 $this->interactingWithUserDetails->getCurrentReportStartDate()->format('Y'),
@@ -307,6 +306,7 @@ trait ReportManagementTrait
 
         $sectionsMarkedIncomplete = $this->getSectionAnswers('manage-report')[0]['incompleteSectionsForm'];
 
+        /** @var string $incompleteSectionName */
         foreach ($sectionsMarkedIncomplete as $incompleteSectionName) {
             $locator = sprintf("//li//a[normalize-space()='%s']/../../..", $incompleteSectionName);
             $sectionListItem = $this->getSession()->getPage()->find('xpath', $locator);
@@ -318,7 +318,7 @@ trait ReportManagementTrait
             $this->assertStringContainsString(
                 'Changes needed',
                 $sectionListItem->getHtml(),
-                'Searching for "Changes needed" in list item that contains incomplete section name'
+                "Failed to find \"changes needed\" in list item that contains section name \"{$incompleteSectionName}\""
             );
         }
     }
@@ -326,11 +326,11 @@ trait ReportManagementTrait
     /**
      * @When I close the un-submitted report
      */
-    public function iCloseUnsubmittedReport()
+    public function iCloseUnsubmittedReport(): void
     {
         $this->iAmOnAdminClientDetailsPage();
 
-        $reportPeriod = 'completed' === $this->reportStatus ? $this->interactingWithUserDetails->getCurrentReportPeriod() : $this->interactingWithUserDetails->getPreviousReportPeriod();
+        $reportPeriod = $this->reportStatus === 'completed' ? $this->interactingWithUserDetails->getCurrentReportPeriod() : $this->interactingWithUserDetails->getPreviousReportPeriod();
         $locator = sprintf(
             "//td[normalize-space()='%s']/..",
             $reportPeriod
@@ -356,11 +356,11 @@ trait ReportManagementTrait
     /**
      * @Then the report should should show as submitted
      */
-    public function theReportShouldShouldShowAsSubmitted()
+    public function theReportShouldShouldShowAsSubmitted(): void
     {
         $this->iAmOnAdminClientDetailsPage();
 
-        $reportPeriod = 'completed' === $this->reportStatus ? $this->interactingWithUserDetails->getCurrentReportPeriod() : $this->interactingWithUserDetails->getPreviousReportPeriod();
+        $reportPeriod = $this->reportStatus === 'completed' ? $this->interactingWithUserDetails->getCurrentReportPeriod() : $this->interactingWithUserDetails->getPreviousReportPeriod();
         $locator = sprintf(
             "//td[normalize-space()='%s']/../../..",
             $reportPeriod
@@ -369,31 +369,41 @@ trait ReportManagementTrait
         $reportRow = $this->getSession()->getPage()->find('xpath', $locator);
 
         if (is_null($reportRow)) {
-            throw new BehatException(sprintf('Could not find a table data element with text %s on the page. HTML of page: %s', $reportPeriod, $this->getSession()->getPage()->find('xpath', '//main')->getHtml()));
+            throw new BehatException(
+                sprintf(
+                    'Could not find a td element with text %s on the page. HTML of page: %s',
+                    $reportPeriod,
+                    $this->getSession()->getPage()->find('xpath', '//main')->getHtml()
+                )
+            );
         }
 
-        $submittedStatus = $reportRow->find('xpath', '//span[normalize-space()="submitted"]');
+        $submittedStatus = $reportRow->find('xpath', '//strong[normalize-space()="submitted"]');
 
         if (is_null($submittedStatus)) {
-            throw new BehatException(sprintf('Could not find a span element with the text "submitted" in the report row for "%s". HTML of page: %s', $reportPeriod, $this->getSession()->getPage()->find('xpath', '//main')->getHtml()));
+            throw new BehatException(
+                sprintf(
+                    'Could not find a span element with the text "submitted" in the report row for "%s". HTML of page: %s',
+                    $reportPeriod,
+                    $this->getSession()->getPage()->find('xpath', '//main')->getHtml()
+                )
+            );
         }
     }
 
-    /**
-     * @Then the link to download the submitted report should be visible
-     */
-    public function theLinkToDownloadTheSubmittedReportShouldBeVisible()
+    #[Then('the link to view the summary of the submitted report should be visible')]
+    public function theLinkToViewTheSummaryOfTheSubmittedReportShouldBeVisible(): void
     {
         $this->iAmOnAdminClientDetailsPage();
 
         $xpathLocator = sprintf(
-            "//a[contains(@href,'/report/deputyreport-%s.pdf')]",
+            "//a[contains(@href,'/admin/report/%s/summary')]",
             $this->interactingWithUserDetails->getPreviousReportId()
         );
 
-        $reportPdfLink = $this->getSession()->getPage()->find('xpath', $xpathLocator);
+        $summaryLink = $this->getSession()->getPage()->find('xpath', $xpathLocator);
 
-        if (is_null($reportPdfLink)) {
+        if (is_null($summaryLink)) {
             throw new BehatException('Could not find download link for the report');
         }
     }
@@ -401,7 +411,7 @@ trait ReportManagementTrait
     /**
      * @Then the link to download the submitted report should not be visible
      */
-    public function theLinkToDownloadTheSubmittedReportShouldNotBeVisible()
+    public function theLinkToDownloadTheSubmittedReportShouldNotBeVisible(): void
     {
         $this->iAmOnAdminClientDetailsPage();
 
@@ -418,54 +428,30 @@ trait ReportManagementTrait
     }
 
     /**
-     * @Given /^I should not see the client benefits check section in the checklist group$/
-     */
-    public function iShouldNotSeeTheClientBenefitsCheckSectionInTheChecklistGroup()
-    {
-        $this->assertClientBenefitsCheckboxVisible(false);
-    }
-
-    /**
      * @Given /^I should see the client benefits check section in the checklist group$/
      */
-    public function iShouldSeeTheClientBenefitsCheckSectionInTheChecklistGroup()
+    public function iShouldSeeTheClientBenefitsCheckSectionInTheChecklistGroup(): void
     {
-        $this->assertClientBenefitsCheckboxVisible(true);
-    }
-
-    private function assertClientBenefitsCheckboxVisible(bool $shouldBeVisible)
-    {
-        $benefitsCheckXpath = './/label[text()[contains(.,"Client benefits check")]]/..';
+        $benefitsCheckXpath = './/label[text()[contains(.,"Benefits check and money others received")]]/..';
 
         $checkboxDiv = $this->getSession()->getPage()->find('xpath', $benefitsCheckXpath);
 
         $checkboxIsVisible = !is_null($checkboxDiv);
 
-        if ($shouldBeVisible) {
-            if (!$checkboxIsVisible) {
-                $message = sprintf(
-                    'The checkbox for "Client benefits check" appeared on the page when it shouldn\'t have: %s',
-                    $checkboxDiv->getHtml()
-                );
+        if (!$checkboxIsVisible) {
+            $message = sprintf(
+                'The checkbox for "Benefits check and money others received" did not appear when it should have: %s',
+                $checkboxDiv->getHtml()
+            );
 
-                throw new BehatException($message);
-            }
-        } else {
-            if ($checkboxIsVisible) {
-                $message = sprintf(
-                    'The checkbox for "Client benefits check" did not appear on the page when it should have: %s',
-                    $this->getSession()->getPage()->find('xpath', '//main')->getHtml()
-                );
-
-                throw new BehatException($message);
-            }
+            throw new BehatException($message);
         }
     }
 
     /**
      * @Given I set the due date of the report to a custom date
      */
-    public function iSetTheDueDateOfTheReportToACustomDate()
+    public function iSetTheDueDateOfTheReportToACustomDate(): void
     {
         $this->iAmOnAdminManageReportPage();
 
@@ -476,7 +462,58 @@ trait ReportManagementTrait
         $this->fillInField('manage_report[dueDateChoice]', 'custom', 'manage-report');
         $this->fillInDateFields('manage_report[dueDateCustom]', $day, $month, $year);
 
-        $date = new DateTime();
+        $date = new \DateTime();
         $this->customDueDate = $date->setDate($year, $month, $day);
+    }
+
+    /**
+     * @When I click continue to submit the new report details
+     */
+    public function iClickContinueToSubmitNewReportDetails(): void
+    {
+        $this->iAmOnAdminManageReportPage();
+        $this->pressButton('Continue');
+    }
+
+    /**
+     * @Then it shows an error message that the report duration is more than 15 months
+     */
+    public function iShouldSeeMoreThan15monthsDurationError(): void
+    {
+        $this->iAmOnAdminManageReportPage();
+
+        $errorMessage = $this->getSession()->getPage()->find('xpath', '//div[contains(@class, "govuk-error-summary")]//li');
+
+        if (is_null($errorMessage)) {
+            throw new BehatException('Could not find an error message on the page');
+        }
+
+        $expectedErrorMessage = 'Check the end date: your reporting period cannot be more than 15 months';
+        $actualErrorMessage = trim($errorMessage->getText());
+
+        if ($actualErrorMessage !== $expectedErrorMessage) {
+            throw new BehatException(sprintf('Expected error message "%s", but got "%s"', $expectedErrorMessage, $actualErrorMessage));
+        }
+    }
+
+    /**
+     * @Then it shows an error message that the end date is before the start date
+     */
+    public function iShouldSeeEndDateIsBeforeStartDateError(): void
+    {
+        $this->iAmOnAdminManageReportPage();
+
+        $errorMessage = $this->getSession()->getPage()->find('xpath', '//div[contains(@class, "govuk-error-summary")]//li');
+
+        if (is_null($errorMessage)) {
+            throw new BehatException('Could not find an error message on the page');
+        }
+
+        $expectedErrorMessage = 'Check the end date: it cannot be before the start date';
+        $actualErrorMessage = trim($errorMessage->getText());
+
+        if ($actualErrorMessage !== $expectedErrorMessage) {
+            throw new BehatException(sprintf('Expected error message "%s", but got "%s"', $expectedErrorMessage, $actualErrorMessage));
+        }
     }
 }

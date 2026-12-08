@@ -11,7 +11,7 @@ locals {
       type        = "egress"
       protocol    = "tcp"
       target_type = "security_group_id"
-      target      = data.aws_security_group.cache_api_sg.id
+      target      = data.aws_security_group.redis_api_sg.id
     }
     rds = {
       port        = 5432
@@ -21,25 +21,39 @@ locals {
       target      = module.api_rds_security_group.id
     }
     admin = {
-      port        = 80
+      port        = 8080
       type        = "ingress"
       protocol    = "tcp"
       target_type = "security_group_id"
       target      = module.admin_service_security_group.id
     }
     front = {
-      port        = 80
+      port        = 8080
       type        = "ingress"
       protocol    = "tcp"
       target_type = "security_group_id"
       target      = module.front_service_security_group.id
     }
+    playwright = {
+      port        = 8080
+      type        = "ingress"
+      protocol    = "tcp"
+      target_type = "security_group_id"
+      target      = module.end_to_end_tests_security_group.id
+    }
     sirius_file_sync = {
-      port        = 80
+      port        = 8080
       type        = "ingress"
       protocol    = "tcp"
       target_type = "security_group_id"
       target      = module.sirius_files_sync_service_security_group.id
+    }
+    notify = {
+      port        = 443
+      type        = "egress"
+      protocol    = "tcp"
+      target_type = "cidr_block"
+      target      = "0.0.0.0/0"
     }
   }
 }
@@ -50,6 +64,6 @@ module "api_service_security_group" {
   rules       = local.api_service_sg_rules
   name        = "api-service"
   tags        = var.default_tags
-  vpc_id      = data.aws_vpc.vpc.id
+  vpc_id      = data.aws_vpc.main.id
   environment = local.environment
 }

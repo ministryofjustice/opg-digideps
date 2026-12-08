@@ -1,42 +1,30 @@
 <?php
 
-namespace App\Tests\Integration\ControllerReport;
+namespace Tests\OPG\Digideps\Backend\Integration\ControllerReport;
 
-use App\Entity\Report\MentalCapacity;
-use App\Entity\Report\Report;
-use App\Tests\Integration\Controller\AbstractTestController;
+use OPG\Digideps\Backend\Entity\Report\MentalCapacity;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use Tests\OPG\Digideps\Backend\Integration\Controller\AbstractTestController;
 
 class MentalCapacityControllerTest extends AbstractTestController
 {
-    private static $deputy1;
-    private static $client1;
-    private static $report1;
-    private static $deputy2;
-    private static $client2;
-    private static $report2;
-    private static $tokenAdmin;
-    private static $tokenDeputy;
+    private static Report $report1;
+    private static Report $report2;
+    private static string $tokenAdmin;
+    private static string $tokenDeputy;
 
     public function setUp(): void
     {
         parent::setUp();
 
-        // deputy1
-        self::$deputy1 = self::fixtures()->getRepo('User')->findOneByEmail('deputy@example.org');
-        self::$client1 = self::fixtures()->createClient(self::$deputy1, ['setFirstname' => 'c1']);
-        self::$report1 = self::fixtures()->createReport(self::$client1);
-
-        // deputy 2
-        self::$deputy2 = self::fixtures()->createUser();
-        self::$client2 = self::fixtures()->createClient(self::$deputy2);
-        self::$report2 = self::fixtures()->createReport(self::$client2);
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [self::$report1]]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['orders' => [['pfa' => ['reports' => [self::$report2]]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
 
         self::fixtures()->flush()->clear();
 
-        if (null === self::$tokenAdmin) {
-            self::$tokenAdmin = $this->loginAsAdmin();
-            self::$tokenDeputy = $this->loginAsDeputy();
-        }
+        self::$tokenAdmin = $this->loginAsAdmin();
+        self::$tokenDeputy = $this->loginAsDeputy($user1->getEmail());
     }
 
     /**
@@ -49,21 +37,21 @@ class MentalCapacityControllerTest extends AbstractTestController
         self::fixtures()->clear();
     }
 
-    public function testupdateAuth()
+    public function testUpdateAuth(): void
     {
         $url = '/report/' . self::$report1->getId() . '/mental-capacity';
         $this->assertEndpointNeedsAuth('PUT', $url);
         $this->assertEndpointNotAllowedFor('PUT', $url, self::$tokenAdmin);
     }
 
-    public function testupdateAcl()
+    public function testUpdateAcl(): void
     {
         $url2 = '/report/' . self::$report2->getId() . '/mental-capacity';
 
         $this->assertEndpointNotAllowedFor('PUT', $url2, self::$tokenDeputy);
     }
 
-    public function testupdate()
+    public function testUpdate(): void
     {
         $url = '/report/' . self::$report1->getId() . '/mental-capacity';
 
@@ -82,10 +70,10 @@ class MentalCapacityControllerTest extends AbstractTestController
 
         $this->assertArrayHasKey('state', self::fixtures()->getReportFreshSectionStatus(self::$report1, Report::SECTION_DECISIONS));
 
-        $mc = self::fixtures()->getRepo('Report\MentalCapacity')->find($return['data']['id']); /* @var $mc \App\Entity\Report\MentalCapacity */
+        $mc = self::fixtures()->getRepo(MentalCapacity::class)->find($return['data']['id']); /* @var $mc MentalCapacity */
         $this->assertEquals(MentalCapacity::CAPACITY_CHANGED, $mc->getHasCapacityChanged());
         $this->assertEquals('ccd', $mc->getHasCapacityChangedDetails());
-        $this->assertEquals('2015-12-31', $mc->getMentalAssessmentDate()->format('Y-m-d'));
+        $this->assertEquals('2015-12-31', $mc->getMentalAssessmentDate()?->format('Y-m-d'));
 
         // update with choice not requiring details. (covers record existing and also data cleaned up ok)
         $return = $this->assertJsonRequest('PUT', $url, [
@@ -99,9 +87,9 @@ class MentalCapacityControllerTest extends AbstractTestController
         ]);
         $this->assertTrue($return['data']['id'] > 0);
         self::fixtures()->clear();
-        $mc = self::fixtures()->getRepo('Report\MentalCapacity')->find($return['data']['id']); /* @var $mc \App\Entity\Report\MentalCapacity */
+        $mc = self::fixtures()->getRepo(MentalCapacity::class)->find($return['data']['id']); /* @var $mc MentalCapacity */
         $this->assertEquals(MentalCapacity::CAPACITY_STAYED_SAME, $mc->getHasCapacityChanged());
         $this->assertEquals(null, $mc->getHasCapacityChangedDetails());
-        $this->assertEquals('2016-01-01', $mc->getMentalAssessmentDate()->format('Y-m-d'));
+        $this->assertEquals('2016-01-01', $mc->getMentalAssessmentDate()?->format('Y-m-d'));
     }
 }

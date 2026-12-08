@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Tests\Integration\Service\Stats\Query;
+namespace Tests\OPG\Digideps\Backend\Integration\Stats\Query;
 
-use App\Tests\Integration\ApiIntegrationTestCase;
-use DateTime;
-use App\Entity\Client;
-use App\Entity\Report\Report;
-use App\Entity\Report\ReportSubmission;
-use App\Entity\User;
-use App\Service\Stats\Query\ReportsSubmittedQuery;
-use App\Service\Stats\StatsQueryParameters;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Common\Report\ReportType;
+use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
+use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Service\Stats\Query\ReportsSubmittedQuery;
+use OPG\Digideps\Backend\Service\Stats\StatsQueryParameters;
 
 class ReportsSubmittedQueryIntegrationTest extends ApiIntegrationTestCase
 {
@@ -30,23 +30,19 @@ class ReportsSubmittedQueryIntegrationTest extends ApiIntegrationTestCase
 
     private static function addSubmittedReportOfTypeToUser(string $type, User $user): void
     {
-        $client = new Client();
-
-        $report = new Report(
-            $client,
-            $type,
-            new DateTime('2019-08-01'),
-            new DateTime('2020-08-01')
-        );
+        $reportType = ReportType::from($type);
+        ['orders' => [$pair]] = self::$fixtureService->instantiateScenario(match ($reportType->deputyType) {
+            DeputyType::LAY => Scenario::newSimpleLayScenario(reportType: $reportType->courtOrderReportType),
+            DeputyType::PA => Scenario::newSimplePaScenario(reportType: $reportType->courtOrderReportType),
+            DeputyType::PRO => Scenario::newSimpleProScenario(reportType: $reportType->courtOrderReportType),
+        });
+        $report = $pair[$reportType->courtOrderType->value]['reports'][0];
 
         $submission = new ReportSubmission($report, $user);
-
-        self::$entityManager->persist($client);
-        self::$entityManager->persist($report);
         self::$entityManager->persist($submission);
     }
 
-    private static function givenXreportSubmissionsOfTypeBelongToDeputy($numReports, $reportType, $deputyType)
+    private static function givenXreportSubmissionsOfTypeBelongToDeputy($numReports, $reportType, $deputyType): void
     {
         for ($i = 0; $i < $numReports; ++$i) {
             static::addSubmittedReportOfTypeToUser($reportType, static::createUserOfType($deputyType));
@@ -56,10 +52,7 @@ class ReportsSubmittedQueryIntegrationTest extends ApiIntegrationTestCase
     private static function createUserOfType(string $type): User
     {
         $id = mt_rand();
-        $user = (new User())
-            ->setFirstname('Lay')
-            ->setLastname('User')
-            ->setEmail("metric-test-$id@publicguardian.gov.uk")
+        $user = new User('Lay', 'User', "metric-test-$id@publicguardian.gov.uk")
             ->setRoleName('ROLE_' . $type . '_DEPUTY');
 
         self::$entityManager->persist($user);

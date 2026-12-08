@@ -1,26 +1,21 @@
 <?php
 
-namespace App\v2\Transformer;
+namespace OPG\Digideps\Backend\v2\Transformer;
 
-use App\v2\DTO\ClientDto;
-use App\v2\DTO\DeputyDto;
-use App\v2\DTO\NdrDto;
-use App\v2\DTO\ReportDto;
-use App\v2\DTO\UserDto;
+use OPG\Digideps\Backend\v2\DTO\ClientDto;
+use OPG\Digideps\Backend\v2\DTO\DeputyDto;
+use OPG\Digideps\Backend\v2\DTO\ReportDto;
+use OPG\Digideps\Backend\v2\DTO\UserDto;
 
 class ClientTransformer
 {
     public function __construct(
         private readonly ReportTransformer $reportTransformer,
-        private readonly NdrTransformer $ndrTransformer,
         private readonly DeputyTransformer $deputyTransformer
     ) {
     }
 
-    /**
-     * @return array
-     */
-    public function transform(ClientDto $dto, array $exclude = [], ?array $org = null)
+    public function transform(ClientDto $dto, array $exclude = [], ?array $org = null): array
     {
         $transformed = [
             'id' => $dto->getId(),
@@ -37,11 +32,7 @@ class ClientTransformer
             $transformed['reports'] = $this->transformReports($dto->getReports());
         }
 
-        if (!in_array('ndr', $exclude) && $dto->getNdr() instanceof NdrDto) {
-            $transformed['ndr'] = $this->transformNdr($dto->getNdr());
-        }
-
-        if (!in_array('organisation', $exclude) && null !== $org) {
+        if (!in_array('organisation', $exclude) && $org !== null) {
             $transformed['organisation'] = $org;
         }
 
@@ -59,23 +50,17 @@ class ClientTransformer
     /**
      * @return string|null
      */
-    private function transformArchivedAt(ClientDto $dto)
+    private function transformArchivedAt(ClientDto $dto): ?string
     {
         return $dto->getArchivedAt() instanceof \DateTime ? $dto->getArchivedAt()->format('Y-m-d H:i:s') : null;
     }
 
-    /**
-     * @return string|null
-     */
-    private function transformDeletedAt(ClientDto $dto)
+    private function transformDeletedAt(ClientDto $dto): ?string
     {
         return $dto->getDeletedAt() instanceof \DateTime ? $dto->getDeletedAt()->format('Y-m-d H:i:s') : null;
     }
 
-    /**
-     * @return array
-     */
-    private function transformReports(array $reports)
+    private function transformReports(array $reports): array
     {
         if (empty($reports)) {
             return [];
@@ -92,23 +77,30 @@ class ClientTransformer
         return $transformed;
     }
 
-    /**
-     * @return array
-     */
-    private function transformNdr(NdrDto $ndr)
-    {
-        return $this->ndrTransformer->transform($ndr);
-    }
-
-    /**
-     * @return array
-     */
-    private function transformDeputy(DeputyDto $deputy)
+    private function transformDeputy(DeputyDto $deputy): array
     {
         return $this->deputyTransformer->transform($deputy);
     }
 
-    private function transformDeputies(array $userDtos)
+    /**
+     * @return array{
+     *     id: (int | null),
+     *     firstname: (string | null),
+     *     lastname: (string | null),
+     *     email: (string | null),
+     *     role_name: (string | null),
+     *     address1: (string | null),
+     *     address2: (string | null),
+     *     address3: (string | null),
+     *     address_postcode: (string | null),
+     *     address_country: (string | null),
+     *     active: (bool | null),
+     *     job_title: (string | null),
+     *     phone_main: (string | null),
+     *     last_logged_in: (mixed | null),
+     *     deputy_uid: (int | null)}[]
+     */
+    private function transformDeputies(array $userDtos): array
     {
         if (empty($userDtos)) {
             return [];
@@ -129,13 +121,11 @@ class ClientTransformer
                     'address3' => $userDto->getAddress3(),
                     'address_postcode' => $userDto->getAddressPostcode(),
                     'address_country' => $userDto->getAddressCountry(),
-                    'ndr_enabled' => $userDto->getNdrEnabled(),
                     'active' => $userDto->isActive(),
                     'job_title' => $userDto->getJobTitle(),
                     'phone_main' => $userDto->getPhoneMain(),
                     'last_logged_in' => $userDto->getLastLoggedIn() instanceof \DateTime ? $userDto->getLastLoggedIn()->format('Y-m-d H:i:s') : null,
                     'deputy_uid' => $userDto->getDeputyUid(),
-                    'is_primary' => $userDto->getIsPrimary(),
                 ];
             }
         }

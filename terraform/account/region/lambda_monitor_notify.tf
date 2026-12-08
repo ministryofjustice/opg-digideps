@@ -1,5 +1,21 @@
 locals {
-  monitor_notify_lambda_function_name = "monitor-notify"
+  monitor_notify_lambda_function_name          = "monitor-notify"
+  monitor_notify_lambda_source_directory       = "${path.module}/../../../lambdas/functions/monitor_notify_lambda/app"
+  monitor_notify_alert_configuration_directory = "${path.module}/../../../alerting/alarms"
+  monitor_notify_lambda_source_files = setunion(
+    fileset(local.monitor_notify_lambda_source_directory, "*.py"),
+    fileset(local.monitor_notify_lambda_source_directory, "**/*.py"),
+    fileset(local.monitor_notify_lambda_source_directory, "**/*.txt")
+  )
+}
+
+locals {
+  monitor_notify_alert_configurations = {
+    for configuration in [
+      for filename in fileset(local.monitor_notify_alert_configuration_directory, "**/*.json") :
+      jsondecode(file("${local.monitor_notify_alert_configuration_directory}/${filename}"))
+    ] : configuration.name => configuration
+  }
 }
 
 # INFO - Lambda used to monitor for different types of events and to notify us via slack
@@ -8,7 +24,7 @@ resource "aws_lambda_function" "monitor_notify_lambda" {
   function_name = local.monitor_notify_lambda_function_name
   role          = aws_iam_role.lambda_monitor_notify.arn
   handler       = "monitor_notify.lambda_handler"
-  runtime       = "python3.11"
+  runtime       = "python3.14"
   layers        = [aws_lambda_layer_version.lambda_layer.arn]
   depends_on    = [aws_cloudwatch_log_group.monitor_notify_lambda]
   timeout       = 300
@@ -137,6 +153,20 @@ data "aws_iam_policy_document" "lambda_monitor_notify" {
   }
 
   statement {
+    sid    = "allowLogsKMSDecrypt"
+    effect = "Allow"
+    resources = [
+      module.logs_kms.eu_west_1_target_key_arn,
+      module.logs_application_kms.eu_west_1_target_key_arn
+    ]
+    actions = [
+      "kms:Decrypt",
+      "kms:GenerateDataKey",
+      "kms:DescribeKey"
+    ]
+  }
+
+  statement {
     sid    = "ReadSecret"
     effect = "Allow"
     actions = [
@@ -148,8 +178,21 @@ data "aws_iam_policy_document" "lambda_monitor_notify" {
 
 data "archive_file" "monitor_notify_zip" {
   type        = "zip"
-  source_dir  = "../../lambdas/functions/monitor_notify_lambda/app"
-  output_path = "../../lambdas/functions/monitor_notify_lambda/monitor_notify.zip"
+  output_path = "${path.module}/../../../lambdas/functions/monitor_notify_lambda/monitor_notify.zip"
+
+  dynamic "source" {
+    for_each = local.monitor_notify_lambda_source_files
+
+    content {
+      content  = file("${local.monitor_notify_lambda_source_directory}/${source.value}")
+      filename = source.value
+    }
+  }
+
+  source {
+    content  = jsonencode(local.monitor_notify_alert_configurations)
+    filename = "alerting/alarms.json"
+  }
 }
 
 data "archive_file" "monitor_notify_layer" {
@@ -163,13 +206,13 @@ resource "aws_lambda_layer_version" "lambda_layer" {
   source_code_hash = data.archive_file.monitor_notify_layer.output_base64sha256
   layer_name       = "monitor_notify_layer"
 
-  compatible_runtimes = ["python3.11"]
+  compatible_runtimes = ["python3.14"]
 
-  lifecycle {
-    ignore_changes = [
-      source_code_hash
-    ]
-  }
+  # lifecycle {
+  #   ignore_changes = [
+  #     source_code_hash
+  #   ]
+  # }
 }
 
 resource "aws_lambda_permission" "sns" {
@@ -220,5 +263,34 @@ resource "aws_lambda_permission" "sns_availability" {
     replace_triggered_by = [
       aws_lambda_function.monitor_notify_lambda
     ]
+  }
+}
+
+resource "aws_lambda_permission" "sns_guardduty_findings" {
+  statement_id   = "AllowExecutionFromGuardDutyFindingsSNSTopic"
+  action         = "lambda:InvokeFunction"
+  function_name  = aws_lambda_function.monitor_notify_lambda.function_name
+  principal      = "sns.amazonaws.com"
+  source_arn     = data.aws_sns_topic.guardduty_findings.arn
+  source_account = data.aws_caller_identity.current.account_id
+
+  lifecycle {
+    replace_triggered_by = [
+      aws_lambda_function.monitor_notify_lambda
+    ]
+  }
+}
+
+resource "aws_lambda_permission" "sns_cis_aws_foundations_standard" {
+  count          = var.account.name == "production" ? 1 : 0
+  statement_id   = "AllowExecutionFromCISFoundationsSNSTopic"
+  action         = "lambda:InvokeFunction"
+  function_name  = aws_lambda_function.monitor_notify_lambda.function_name
+  principal      = "sns.amazonaws.com"
+  source_arn     = data.aws_sns_topic.cis_aws_foundations_standard[0].arn
+  source_account = data.aws_caller_identity.current.account_id
+
+  lifecycle {
+    replace_triggered_by = [aws_lambda_function.monitor_notify_lambda]
   }
 }

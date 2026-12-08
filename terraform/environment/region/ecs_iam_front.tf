@@ -1,7 +1,8 @@
 resource "aws_iam_role" "front" {
-  assume_role_policy = data.aws_iam_policy_document.task_role_assume_policy.json
-  name               = "front.${local.environment}"
-  tags               = var.default_tags
+  assume_role_policy   = data.aws_iam_policy_document.task_role_assume_policy.json
+  name                 = "front.${local.environment}"
+  permissions_boundary = data.aws_iam_policy.default_boundary.arn
+  tags                 = var.default_tags
 }
 
 resource "aws_iam_role_policy" "front_s3" {
@@ -107,6 +108,6 @@ data "aws_iam_policy_document" "front_invoke_api_gateway" {
       "execute-api:Invoke",
       "execute-api:ManageConnections"
     ]
-    resources = ["arn:aws:execute-api:eu-west-1:${var.account.sirius_api_account}:*"]
+    resources = ["arn:aws:execute-api:eu-west-1:${var.account.sirius.account}:*"]
   }
 }

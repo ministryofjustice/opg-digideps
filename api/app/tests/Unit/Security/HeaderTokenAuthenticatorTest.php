@@ -2,41 +2,41 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Security;
+namespace Tests\OPG\Digideps\Backend\Unit\Security;
 
-use App\Entity\User;
-use App\Repository\UserRepository;
-use App\Security\HeaderTokenAuthenticator;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\Security\HeaderTokenAuthenticator;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Predis\Client;
-use Prophecy\PhpUnit\ProphecyTrait;
-use Prophecy\Prophecy\ObjectProphecy;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
+use Tests\OPG\Digideps\Backend\Unit\PredisMock;
 
+#[AllowMockObjectsWithoutExpectations]
 final class HeaderTokenAuthenticatorTest extends TestCase
 {
-    use ProphecyTrait;
-
+    private PredisMock&MockObject $redisClient;
+    private UserRepository&MockObject $userRepository;
+    private LoggerInterface&Stub $logger;
     private HeaderTokenAuthenticator $sut;
-    private ObjectProphecy|Client $redisClient;
-    private ObjectProphecy|UserRepository $userRepository;
-    private ObjectProphecy|LoggerInterface $logger;
 
     public function setUp(): void
     {
-        $this->redisClient = self::prophesize(Client::class);
-        $this->userRepository = self::prophesize(UserRepository::class);
-        $this->logger = self::prophesize(LoggerInterface::class);
+        $this->redisClient = self::createMock(PredisMock::class);
+        $this->userRepository = self::createMock(UserRepository::class);
+        $this->logger = self::createStub(LoggerInterface::class);
 
         $this->sut = new HeaderTokenAuthenticator(
-            $this->redisClient->reveal(),
-            $this->userRepository->reveal(),
-            $this->logger->reveal()
+            $this->redisClient,
+            $this->userRepository,
+            $this->logger
         );
     }
 
@@ -57,26 +57,16 @@ final class HeaderTokenAuthenticatorTest extends TestCase
         $supportedRequest = new Request();
         $supportedRequest->headers->set('AuthToken', 'AuthTokenValue');
 
-        $user = (new User())
-            ->setEmail('a@b.com');
+        $user = new User('', '', 'a@b.com');
         $postAuthToken = new PostAuthenticationToken($user, 'a_firewall', ['ROLE_LAY_DEPUTY']);
-        $this->userRepository->findOneBy(['email' => 'a@b.com'])->willReturn($user);
 
-        $this->redisClient->get('AuthTokenValue')->willReturn(serialize($postAuthToken));
+        $this->userRepository->expects($this->once())->method('findOneBy')->with(['email' => 'a@b.com'])->willReturn($user);
 
-        $passport = new SelfValidatingPassport(
-            new UserBadge($postAuthToken->getUserIdentifier(), function ($userEmail): User {
-                $user = $this->userRepository->findOneBy(['email' => strtolower($userEmail)]);
+        $this->redisClient->expects(self::once())->method('get')->with('AuthTokenValue')->willReturn(serialize($postAuthToken));
 
-                if ($user instanceof User) {
-                    return $user;
-                }
+        $passport = $this->sut->authenticate($supportedRequest);
 
-                throw new UserNotFoundException('User not found');
-            })
-        );
-
-        self::assertEquals($passport, $this->sut->authenticate($supportedRequest));
+        self::assertEquals($passport->getUser(), $user);
     }
 
     public function testAuthenticateRedisKeyDoesNotExistThrowsError(): void
@@ -86,7 +76,7 @@ final class HeaderTokenAuthenticatorTest extends TestCase
         $supportedRequest = new Request();
         $supportedRequest->headers->set('AuthToken', 'AuthTokenValue');
 
-        $this->redisClient->get('AuthTokenValue')->willReturn(null);
+        $this->redisClient->expects(self::once())->method('get')->with('AuthTokenValue')->willReturn(null);
 
         $this->sut->authenticate($supportedRequest);
     }
@@ -96,25 +86,20 @@ final class HeaderTokenAuthenticatorTest extends TestCase
         $supportedRequest = new Request();
         $supportedRequest->headers->set('AuthToken', 'AuthTokenValue');
 
-        $user = (new User())
-            ->setEmail('a@b.com');
+        $user = new User('', '', 'a@b.com');
         $postAuthToken = new PostAuthenticationToken($user, 'a_firewall', ['ROLE_LAY_DEPUTY']);
 
-        $this->redisClient->get('AuthTokenValue')->shouldBeCalled()->willReturn(serialize($postAuthToken));
-        $this->userRepository->findOneBy(['email' => 'a@b.com'])->shouldNotBeCalled();
+        $this->redisClient->expects(self::once())->method('get')->with('AuthTokenValue')->willReturn(serialize($postAuthToken));
+        $this->userRepository->expects(self::never())->method('findOneBy');
 
-        $passport = new SelfValidatingPassport(
-            new UserBadge($postAuthToken->getUserIdentifier(), function ($userEmail): User {
-                $user = $this->userRepository->findOneBy(['email' => strtolower($userEmail)]);
+        $passport = $this->sut->authenticate($supportedRequest);
 
-                if ($user instanceof User) {
-                    return $user;
-                }
+        self::assertInstanceOf(SelfValidatingPassport::class, $passport);
+        self::assertTrue($passport->hasBadge(UserBadge::class));
 
-                throw new UserNotFoundException('User not found');
-            })
-        );
-
-        self::assertEquals($passport, $this->sut->authenticate($supportedRequest));
+        /** @var UserBadge $userBadge */
+        $userBadge = $passport->getBadge(UserBadge::class);
+        self::assertEquals('a@b.com', $userBadge->getUserIdentifier());
+        self::assertTrue(is_callable($userBadge->getUserLoader()));
     }
 }

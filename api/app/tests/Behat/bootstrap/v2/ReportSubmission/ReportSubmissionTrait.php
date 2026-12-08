@@ -2,26 +2,31 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\ReportSubmission;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\ReportSubmission;
 
-use App\Entity\Report\Document;
-use App\Entity\Report\Report;
-use App\Entity\Report\ReportSubmission;
-use App\Service\ParameterStoreService;
-use App\Tests\Behat\BehatException;
+use Behat\Mink\Element\NodeElement;
+use Behat\Step\Given;
+use Behat\Step\Then;
+use Behat\Step\When;
+use OPG\Digideps\Backend\Entity\Report\Document;
+use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
+use Tests\OPG\Digideps\Backend\Behat\v2\Common\UserDetails;
 
 trait ReportSubmissionTrait
 {
     private array $documentFileNames = [];
 
+    private string $reportSubmissionStandardAndNdr_CaseNumber;
+
     /**
      * @Then I should see the case number of the user I'm interacting with
      */
-    public function iShouldSeeInteractingWithCaseNumber()
+    public function iShouldSeeInteractingWithCaseNumber(): void
     {
         $this->assertInteractingWithUserIsSet();
 
-        $caseNumber = $this->interactingWithUserDetails->getClientCaseNumber();
+        $caseNumber = $this->getCaseNumberFromUserDetails($this->interactingWithUserDetails);
         $locator = sprintf('//td[normalize-space()="%s"]/..', $caseNumber);
         $submissionRow = $this->getSession()->getPage()->find('xpath', $locator);
 
@@ -30,60 +35,41 @@ trait ReportSubmissionTrait
         }
     }
 
-    /**
-     * @When I attach a supporting document :imageName to the report
-     */
-    public function iAttachedASupportingDocumentToTheCompletedReport(string $imageName)
+    #[When('I attach a supporting document :imageName to the report')]
+    public function iAttachedASupportingDocumentToTheCompletedReport(string $imageName): void
     {
         $this->iAmOnUploadDocumentPage();
         $this->attachDocument($imageName);
     }
 
-    private function attachDocument(string $imageName)
+    private function attachDocument(string $imageName): void
     {
         $this->attachFileToField('report_document_upload_files', $imageName);
         $this->pressButton('Upload');
     }
 
-    /**
-     * @When I view the pending submissions
-     */
-    public function iViewPendingSubmissions()
+    #[When('I view the pending submissions')]
+    public function iViewPendingSubmissions(): void
     {
         $this->clickLink('Pending');
     }
 
-    /**
-     * @Then the report PDF document should be queued
-     */
-    public function documentsAreSetToQueued()
-    {
-        $reportPrefix = 'ndr' === $this->interactingWithUserDetails->getCurrentReportNdrOrReport() ? 'NdrRep-' : 'DigiRep-';
-        $this->assertRowWithStatusAppears($reportPrefix, 'Queued');
-    }
-
-    /**
-     * @Then the document :filename should be queued
-     */
-    public function documentShouldBeQueued(string $fileName)
+    #[Then('the document :filename should be queued')]
+    public function documentShouldBeQueued(string $fileName): void
     {
         $this->assertRowWithStatusAppears($fileName, 'Queued');
     }
 
-    /**
-     * @Then the document :filename should be synced
-     */
-    public function documentShouldBeSynced(string $fileName)
+    #[Then('the document :filename should be synced')]
+    public function documentShouldBeSynced(string $fileName): void
     {
         $this->clickLink('Synchronised');
 
         $this->assertRowWithStatusAppears($fileName, 'Success');
     }
 
-    /**
-     * @Given /^I run the document\-sync command$/
-     */
-    public function iRunTheDocumentSyncCommand()
+    #[Given('/^I run the document\-sync command$/')]
+    public function iRunTheDocumentSyncCommand(): void
     {
         $this->visitAdminPath('/admin/behat/run-document-sync-command');
 
@@ -94,62 +80,54 @@ trait ReportSubmissionTrait
         sleep(1);
     }
 
-    /**
-     * @Given /^the report PDF document should be synced$/
-     */
-    public function theReportPDFDocumentShouldBeSynced()
+    #[Given('/^the report PDF document should be synced$/')]
+    public function theReportPDFDocumentShouldBeSynced(): void
     {
         $this->assertRowWithStatusAppears('DigiRep-', 'Success');
     }
 
-    /**
-     * @When I attach a "second" supporting document :imageName to the submitted report
-     * @When I attach a supporting document :imageName to the submitted report
-     */
-    public function attachSupportingDocumentToSubmittedReport(string $imageName)
+    #[When('I attach a "second" supporting document :imageName to the submitted report')]
+    #[When('I attach a supporting document :imageName to the submitted report')]
+    public function attachSupportingDocumentToSubmittedReport(string $imageName): void
     {
         $this->iVisitTheDocumentsStep2Page();
         $this->assertPageNotContainsText('Send documents');
         $this->attachDocument($imageName);
     }
 
-    /**
-     * @Given /^I send the documents to complete the upload process on the "([^"]*)" report$/
-     */
-    public function iSendTheDocumentsToCompleteTheUploadProcess($reportStatus)
+    #[Given('/^I send the documents to complete the upload process on the submitted report$/')]
+    public function iSendTheDocumentsToCompleteTheUploadProcess(): void
     {
-        if ('submitted' != $reportStatus) {
-            $this->clickLink('Continue to send documents');
-        }
-
         $this->clickLink('Send documents');
     }
 
-    /**
-     * @When I search for submissions using the :whichNameSearched name of the clients with the same :whichNamesAreSame name
-     */
+    #[When('I search for submissions using the :whichNameSearched name of the clients with the same :whichNamesAreSame name')]
     public function iSearchForSubmissionsUsingTheFirstNameOfTheClientsWithTheSameFirstName(
         string $whichNameSearched,
         string $whichNamesAreSame,
-    ) {
-        $userDetails = 'first' === $whichNamesAreSame ? $this->sameFirstNameUserDetails[0] : $this->sameLastNameUserDetails[0];
-        $nameToSearchOn = 'first' === $whichNameSearched ? $userDetails->getClientFirstName() : $userDetails->getClientLastName();
+    ): void {
+        /** @var ?UserDetails $userDetails */
+        $userDetails = $whichNamesAreSame === 'first' ? $this->sameFirstNameUserDetails[0] : $this->sameLastNameUserDetails[0];
+        $nameToSearchOn = $whichNameSearched === 'first' ? $userDetails?->getClientFirstName() : $userDetails?->getClientLastName();
+
+        if ($nameToSearchOn === null) {
+            throw new BehatException('Could not find a name to search on; user details likely to be null');
+        }
 
         $this->fillInField('q', $nameToSearchOn);
         $this->pressButton('Search');
         $this->clickLink('Pending');
     }
 
-    /**
-     * @Then I should see the clients with the same :whichName names in the search results
-     */
-    public function iShouldSeeBothClientsInTheSearchResults(string $whichName)
+    #[Then('I should see the clients with the same :whichName names in the search results')]
+    public function iShouldSeeBothClientsInTheSearchResults(string $whichName): void
     {
-        $usersToSearchOn = 'first' === $whichName ? $this->sameFirstNameUserDetails : $this->sameLastNameUserDetails;
+        /** @var array<UserDetails> $usersToSearchOn */
+        $usersToSearchOn = $whichName === 'first' ? $this->sameFirstNameUserDetails : $this->sameLastNameUserDetails;
         $locator = sprintf(
             '//td[normalize-space()="%s"]|//td[normalize-space()="%s"]',
-            $usersToSearchOn[0]->getClientCaseNumber(),
-            $usersToSearchOn[1]->getClientCaseNumber(),
+            $this->getCaseNumberFromUserDetails($usersToSearchOn[0] ?? null),
+            $this->getCaseNumberFromUserDetails($usersToSearchOn[1] ?? null),
         );
 
         $clientRows = $this->getSession()->getPage()->findAll('xpath', $locator);
@@ -161,16 +139,15 @@ trait ReportSubmissionTrait
         );
     }
 
-    /**
-     * @Then I should not see the two clients with different :whichName names
-     */
-    public function iShouldNotSeeTheOtherTwoClientsWithDifferentNames(string $whichName)
+    #[Then('I should not see the two clients with different :whichName names')]
+    public function iShouldNotSeeTheOtherTwoClientsWithDifferentNames(string $whichName): void
     {
-        $usersToSearchOn = 'first' === $whichName ? $this->sameFirstNameUserDetails : $this->sameLastNameUserDetails;
+        /** @var array<UserDetails> $usersToSearchOn */
+        $usersToSearchOn = $whichName === 'first' ? $this->sameFirstNameUserDetails : $this->sameLastNameUserDetails;
         $locator = sprintf(
             '//td[normalize-space()="%s"]|//td[normalize-space()="%s"]',
-            $usersToSearchOn[0]->getClientCaseNumber(),
-            $usersToSearchOn[1]->getClientCaseNumber(),
+            $this->getCaseNumberFromUserDetails($usersToSearchOn[0] ?? null),
+            $this->getCaseNumberFromUserDetails($usersToSearchOn[1] ?? null),
         );
 
         $clientRows = $this->getSession()->getPage()->findAll('xpath', $locator);
@@ -182,31 +159,27 @@ trait ReportSubmissionTrait
         );
     }
 
-    /**
-     * @When I search for submissions using the court order number of the client with :numberReports report(s)
-     */
-    public function iSearchForSubmissionsUsingTheCourtOrderNumberOfTheClientWithNumberReports(string $numberReports)
+    #[When('I search for submissions using the court order number of the client with :numberReports report(s)')]
+    public function iSearchForSubmissionsUsingTheCourtOrderNumberOfTheClientWithNumberReports(string $numberReports): void
     {
-        $userToSearchOn = 'one' === $numberReports ? $this->oneReportsUserDetails : $this->twoReportsUserDetails;
-        $this->fillInField('q', $userToSearchOn->getClientCaseNumber());
+        $userToSearchOn = $numberReports === 'one' ? $this->oneReportsUserDetails : $this->twoReportsUserDetails;
+        $this->fillInField('q', $this->getCaseNumberFromUserDetails($userToSearchOn));
         $this->pressButton('Search');
         $this->clickLink('Pending');
     }
 
-    /**
-     * @Then I should see :numberRows rows for the client with :numberReports report submission(s) in the search results
-     */
-    public function iShouldSeeNumberRowsForClientWithNumberReports(string $numberRows, string $numberReports)
+    #[Then('I should see :numberRows rows for the client with :numberReports report submission(s) in the search results')]
+    public function iShouldSeeNumberRowsForClientWithNumberReports(string $numberRows, string $numberReports): void
     {
-        $userToSearchOn = 'one' === $numberReports ? $this->oneReportsUserDetails : $this->twoReportsUserDetails;
+        $userToSearchOn = $numberReports === 'one' ? $this->oneReportsUserDetails : $this->twoReportsUserDetails;
         $locator = sprintf(
             '//td[normalize-space()="%s"]',
-            $userToSearchOn->getClientCaseNumber()
+            $this->getCaseNumberFromUserDetails($userToSearchOn)
         );
 
         $clientRows = $this->getSession()->getPage()->findAll('xpath', $locator);
 
-        $expectedRows = 'one' === $numberRows ? 1 : 2;
+        $expectedRows = $numberRows === 'one' ? 1 : 2;
         $this->assertIntEqualsInt(
             $expectedRows,
             count($clientRows),
@@ -214,16 +187,14 @@ trait ReportSubmissionTrait
         );
     }
 
-    /**
-     * @Then I should not see the client with :numberReports report submission(s) in the search results
-     */
-    public function iShouldNotSeeTheClientWithSubmissionsInResults(string $numberReports)
+    #[Then('I should not see the client with :numberReports report submission(s) in the search results')]
+    public function iShouldNotSeeTheClientWithSubmissionsInResults(string $numberReports): void
     {
-        $userToSearchOn = 'one' === $numberReports ? $this->oneReportsUserDetails : $this->twoReportsUserDetails;
+        $userToSearchOn = $numberReports === 'one' ? $this->oneReportsUserDetails : $this->twoReportsUserDetails;
 
         $locator = sprintf(
             '//td[normalize-space()="%s"]',
-            $userToSearchOn->getClientCaseNumber()
+            $this->getCaseNumberFromUserDetails($userToSearchOn)
         );
 
         $clientRows = $this->getSession()->getPage()->findAll('xpath', $locator);
@@ -235,37 +206,41 @@ trait ReportSubmissionTrait
         );
     }
 
-    /**
-     * @When I manually :action the client that has one submitted report
-     */
-    public function iManuallyArchiveTheClientThatHasOneSubmittedReport(string $action)
+    #[When('I manually :action the client that has one submitted report')]
+    public function iManuallyArchiveTheClientThatHasOneSubmittedReport(string $action): void
     {
         $locator = sprintf(
             '//td[normalize-space()="%s"]/..//input',
-            $this->oneReportsUserDetails->getClientCaseNumber()
+            $this->getCaseNumberFromUserDetails($this->oneReportsUserDetails)
         );
 
         $clientRowCheckBox = $this->getSession()->getPage()->find('xpath', $locator);
+        if (!($clientRowCheckBox instanceof NodeElement)) {
+            throw new BehatException('Could not find a checkbox for the client');
+        }
         $clientRowCheckBox->check();
-        $this->pressButton('archive' === $action ? 'Archive' : 'Synchronise');
+        $this->pressButton($action === 'archive' ? 'Archive' : 'Synchronise');
     }
 
-    /**
-     * @Then I should see the client row under the Synchronised tab
-     */
-    public function iShouldSeeTheClientRowUnderTheSynchronisedTab()
+    #[Then('I should see the client row under the Synchronised tab')]
+    public function iShouldSeeTheClientRowUnderTheSynchronisedTab(): void
     {
         $this->clickLink('Synchronised');
         $this->iShouldSeeNumberRowsForClientWithNumberReports('one', 'one');
     }
 
-    /**
-     * @Given there was an error during synchronisation
-     */
-    public function thereWasAnErrorDuringSync()
+    #[Given('there was an error during synchronisation')]
+    public function thereWasAnErrorDuringSync(): void
     {
-        $submittedReportId = $this->oneReportsUserDetails->getPreviousReportId();
+        $submittedReportId = $this->oneReportsUserDetails?->getPreviousReportId();
+        if ($submittedReportId === null) {
+            throw new BehatException('User does not have a previous report ID');
+        }
+
         $submission = $this->em->getRepository(ReportSubmission::class)->findOneBy(['report' => $submittedReportId]);
+        if (!($submission instanceof ReportSubmission)) {
+            throw new BehatException('Could not find a report submission with ID ' . $submittedReportId);
+        }
 
         foreach ($submission->getDocuments() as $document) {
             $document->setSynchronisationStatus(Document::SYNC_STATUS_PERMANENT_ERROR);
@@ -276,18 +251,20 @@ trait ReportSubmissionTrait
         $this->em->flush();
     }
 
-    /**
-     * @Then the status of the documents for the client with one report submission should be :status
-     */
-    public function statusOfSubmissionDocumentsShouldBe(string $status)
+    #[Then('the status of the documents for the client with one report submission should be :status')]
+    public function statusOfSubmissionDocumentsShouldBe(string $status): void
     {
         $locator = sprintf(
             '//td[normalize-space()="%s"]/../..',
-            $this->oneReportsUserDetails->getClientCaseNumber()
+            $this->getCaseNumberFromUserDetails($this->oneReportsUserDetails)
         );
 
         $submissionRowTableBody = $this->getSession()->getPage()->find('xpath', $locator);
+        if (!($submissionRowTableBody instanceof NodeElement)) {
+            throw new BehatException('Could not find table element containing submission rows');
+        }
 
+        /** @var string $documentFileName */
         foreach ($this->documentFileNames as $documentFileName) {
             $locator = sprintf(
                 '//td[normalize-space()="%s"]/..',
@@ -296,11 +273,11 @@ trait ReportSubmissionTrait
 
             $documentRow = $submissionRowTableBody->find('xpath', $locator);
 
-            if (is_null($documentRow)) {
+            if (!($documentRow instanceof NodeElement)) {
                 $errorMessage = sprintf(
                     'Could not find a row that contained the status "%s" for submission with court order number "%s". Table HTML: %s',
                     $status,
-                    $this->oneReportsUserDetails->getClientCaseNumber(),
+                    $this->getCaseNumberFromUserDetails($this->oneReportsUserDetails),
                     $submissionRowTableBody->getHtml()
                 );
 
@@ -315,20 +292,10 @@ trait ReportSubmissionTrait
         }
     }
 
-    /**
-     * @Given /^the document sync enabled flag is set to \'([^\']*)\'$/
-     */
-    public function theDocumentSyncEnabledFlagIsSetTo($documentFeatureFlagValue)
+    #[Then('/^the \'([^\']*)\' tab \'([^\']*)\' visible$/')]
+    public function tabVisibilityCheck(string $tabName, string $visibility): void
     {
-        $this->parameterStoreService->putFeatureFlag(ParameterStoreService::FLAG_DOCUMENT_SYNC, $documentFeatureFlagValue);
-    }
-
-    /**
-     * @Then /^the \'([^\']*)\' tab \'([^\']*)\' visible$/
-     */
-    public function tabVisibilityCheck($tabName, $visibility)
-    {
-        $shouldBeVisible = 'is' === $visibility;
+        $shouldBeVisible = $visibility === 'is';
         $newSubmissionTab = $this->getSession()->getPage()->find('css', "a:contains('$tabName')");
 
         if ($shouldBeVisible && !$newSubmissionTab) {
@@ -342,37 +309,34 @@ trait ReportSubmissionTrait
         }
     }
 
-    /**
-     * @When I search for submissions using the court order number of the client I am interacting with and check the :status column
-     */
-    public function iSearchForSubmissionsUsingTheCourtOrderNumberOfTheClientIAmInteractingWithForTheStatusColumn(string $status)
+    #[When('I search for submissions using the case number of the deputy I am interacting with and check the :status column')]
+    public function iSearchForSubmissionsUsingTheCaseNumberOfTheDeputyIAmInteractingWithForTheStatusColumn(string $status): void
     {
-        $this->fillInField('q', $this->interactingWithUserDetails->getClientCaseNumber());
+        $caseNumber = $this->getCaseNumberFromUserDetails($this->interactingWithUserDetails);
+        $this->fillInField('q', $caseNumber);
         $this->pressButton('Search');
         $this->clickLink($status);
     }
 
-    /**
-     * @Then I should not see the submission under the :status tab with the court order number of the user I am interacting with
-     * @Then I should see the submission under the :status tab with the court order number of the user I am interacting with
-     */
-    public function submissionBehaviourBasedOnStatus(string $status)
+    #[Then('I should not see the submission under the :status tab with the court order number of the user I am interacting with')]
+    #[Then('I should see the submission under the :status tab with the court order number of the user I am interacting with')]
+    public function submissionBehaviourBasedOnStatus(string $status): void
     {
-        $caseNumber = $this->interactingWithUserDetails->getClientCaseNumber();
+        $caseNumber = $this->getCaseNumberFromUserDetails($this->interactingWithUserDetails);
         $reportPdfRow = $this->getSession()->getPage()->find('css', "table tr:contains('$caseNumber')");
 
-        if ('New' === $status) {
+        if ($status === 'New') {
             if (!is_null($reportPdfRow)) {
                 throw new BehatException("The submission ($caseNumber) appears in the new column when it should not appear");
             }
-        } elseif ('Pending' === $status) {
+        } elseif ($status === 'Pending') {
             if (is_null($reportPdfRow)) {
                 throw new BehatException("The submission ($caseNumber) does not appear in the pending column when it should appear");
             }
         }
     }
 
-    private function assertRowWithStatusAppears(string $searchTerm, string $status)
+    private function assertRowWithStatusAppears(string $searchTerm, string $status): void
     {
         $reportPdfRow = $this->getSession()->getPage()->find(
             'css',
@@ -388,38 +352,36 @@ trait ReportSubmissionTrait
         }
     }
 
-    /**
-     * @Then I should see Lay High Assets report for the next reporting period
-     */
-    public function iShouldSeeLayHighAssetsReportForTheNextReportingPeriod()
+    #[Then('there should be :numReports report on the org dashboard page')]
+    #[Then('there should be :numReports reports on the org dashboard page')]
+    public function thereShouldBeNReports(int $numReports): void
     {
-        $this->clickLink('Continue');
-        $this->assertStringContainsString(
-            'Money transfers',
-            $this->getSession()->getPage()->getContent(),
-            'Comparing expected section against sections visible'
-        );
+        $rows = $this->findAllCssElements('.behat-region-client');
+
+        $actualNumReports = count($rows);
+        $this->assertIntEqualsInt($numReports, $actualNumReports, "expected $numReports reports, got $actualNumReports");
     }
 
-    /**
-     * @Given /^the user uploaded a document with a file type that can be converted before the document conversion feature was released$/
-     */
-    public function theUserUploadedADocumentWithAFileTypeThatCanBeConvertedBeforeTheDocumentConversionFeatureWasReleased()
+    private function getCaseNumberFromUserDetails(?UserDetails $userDetails): string
     {
-        $this->iViewDocumentsSection();
-        $this->iHaveDocumentsToUpload();
-        $this->iAttachedASupportingDocumentToTheCompletedReport('good-heic.heic');
+        $caseNumber = $userDetails?->getClientCaseNumber();
 
-        // Have to hack in uploading a heic doc as the app now automatically converts type on adding documents
-        $report = $this->em->getRepository(Report::class)->find($this->loggedInUserDetails->getCurrentReportId());
-        $this->em->refresh($report);
-        $document = $report->getDeputyDocuments()->first();
+        if ($caseNumber === null) {
+            throw new BehatException('Unable to find a case number for test; user details likely to be null');
+        }
 
-        $document->setFileName('good-heic.heic');
+        return $caseNumber;
+    }
 
-        $this->em->persist($document);
-        $this->em->flush();
+    #[Then('document sync is enabled')]
+    public function superAdminEnablesDocumentSync(): void
+    {
+        $this->visitAdminPath('/admin/behat/enable-document-sync');
+    }
 
-        $this->iSubmitCurrentOrPreviousTheReport('current');
+    #[Then('document sync is disabled')]
+    public function superAdminDisablesDocumentSync(): void
+    {
+        $this->visitAdminPath('/admin/behat/disable-document-sync');
     }
 }

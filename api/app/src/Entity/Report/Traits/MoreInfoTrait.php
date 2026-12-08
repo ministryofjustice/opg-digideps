@@ -1,68 +1,42 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Ndr\Ndr;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
+use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
 
 trait MoreInfoTrait
 {
-    /**
-     * @var string yes|no|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"action-more-info"})
-     *
-     * @ORM\Column(name="action_more_info", type="string", length=3, nullable=true)
-     */
-    private $actionMoreInfo;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['action-more-info'])]
+    #[ORM\Column(name: 'action_more_info', type: 'string', length: 3, nullable: true)]
+    private ?string $actionMoreInfo = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"action-more-info"})
-     *
-     * @ORM\Column(name="action_more_info_details", type="text", nullable=true)
-     */
-    private $actionMoreInfoDetails;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['action-more-info'])]
+    #[ORM\Column(name: 'action_more_info_details', type: 'text', nullable: true)]
+    private ?string $actionMoreInfoDetails = null;
 
-    /**
-     * @return string
-     */
-    public function getActionMoreInfo()
+    public function getActionMoreInfo(): ?string
     {
         return $this->actionMoreInfo;
     }
 
-    /**
-     * @param string $actionMoreInfo
-     *
-     * @return Ndr
-     */
-    public function setActionMoreInfo($actionMoreInfo)
+    public function setActionMoreInfo(string $actionMoreInfo): static
     {
         $this->actionMoreInfo = $actionMoreInfo;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getActionMoreInfoDetails()
+    public function getActionMoreInfoDetails(): ?string
     {
         return $this->actionMoreInfoDetails;
     }
 
-    /**
-     * @param string $actionMoreInfoDetails
-     *
-     * @return Ndr
-     */
-    public function setActionMoreInfoDetails($actionMoreInfoDetails)
+    public function setActionMoreInfoDetails(?string $actionMoreInfoDetails): static
     {
         $this->actionMoreInfoDetails = $actionMoreInfoDetails;
 

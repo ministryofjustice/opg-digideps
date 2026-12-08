@@ -1,120 +1,81 @@
 <?php
 
-namespace App\Entity\Report;
+declare(strict_types=1);
 
-use App\Entity\Traits\CreationAudit;
+namespace OPG\Digideps\Backend\Entity\Report;
+
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Traits\CreationAudit;
 
-/**
- * Checklist.
- *
- * @ORM\Table(name="checklist_information",
- *     indexes={
- *
- *     @ORM\Index(name="ix_checklist_information_checklist_id", columns={"checklist_id"}),
- *     @ORM\Index(name="ix_checklist_information_created_by", columns={"created_by"})
- *     })
- *
- * @ORM\Entity()
- */
+#[ORM\Table(name: 'checklist_information')]
+#[ORM\Index(columns: ['checklist_id'], name: 'ix_checklist_information_checklist_id')]
+#[ORM\Index(columns: ['created_by'], name: 'ix_checklist_information_created_by')]
+#[ORM\Entity]
+#[ORM\Index(columns: ['checklist_id'], name: 'ix_checklist_information_checklist_id')]
+#[ORM\Index(columns: ['created_by'], name: 'ix_checklist_information_created_by')]
 class ChecklistInformation
 {
     use CreationAudit;
 
-    /**
-     * @var int
-     *
-     * @JMS\Type("integer")
-     *
-     * @JMS\Groups({"checklist-information"})
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="checklist_id_seq", allocationSize=1, initialValue=1)
-     */
-    private $id;
+    #[JMS\Type('integer')]
+    #[JMS\Groups(['checklist-information'])]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'checklist_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
 
-    /**
-     * @var Checklist
-     *
-     * @JMS\Type("App\Entity\Report\Checklist")
-     *
-     * @JMS\Groups({"checklist-information-checklist"})
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Report\Checklist", inversedBy="checklistInformation", cascade={"persist"})
-     *
-     * @ORM\JoinColumn(name="checklist_id", referencedColumnName="id", onDelete="CASCADE", nullable=false   )
-     */
-    private $checklist;
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\Checklist')]
+    #[JMS\Groups(['checklist-information-checklist'])]
+    #[ORM\JoinColumn(name: 'checklist_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\ManyToOne(targetEntity: Checklist::class, cascade: ['persist'], inversedBy: 'checklistInformation')]
+    private Checklist $checklist;
 
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"checklist-information"})
-     *
-     * @ORM\Column(name="information", type="text", nullable=false)
-     */
-    private $information;
+    #[JMS\Groups(['checklist-information'])]
+    #[ORM\Column(name: 'information', type: 'text', nullable: false)]
+    private string $information;
 
-    public function __construct(Checklist $checklist, $information)
+    public function __construct(Checklist $checklist, string $information)
     {
         $this->setChecklist($checklist);
         $this->setInformation(trim($information));
     }
 
-    /**
-     * @return int
-     */
-    public function getId()
+    public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    /**
-     * @param int $id
-     *
-     * @return $this
-     */
-    public function setId($id)
+    public function setId(int $id): static
     {
-        $this->id = $id;
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
 
         return $this;
     }
 
-    /**
-     * @return Checklist
-     */
-    public function getChecklist()
+    public function getChecklist(): Checklist
     {
         return $this->checklist;
     }
 
-    /**
-     * @param Checklist $checklist
-     */
-    public function setChecklist($checklist)
+    public function setChecklist(Checklist $checklist): void
     {
         $this->checklist = $checklist;
     }
 
-    /**
-     * @return string
-     */
-    public function getInformation()
+    public function getInformation(): string
     {
         return $this->information;
     }
 
-    /**
-     * @param string $information
-     */
-    public function setInformation($information)
+    public function setInformation(string $information): void
     {
         $this->information = $information;
     }

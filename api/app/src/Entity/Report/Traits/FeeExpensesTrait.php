@@ -1,74 +1,57 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\Expense;
-use App\Entity\Report\Fee;
-use App\Entity\Report\Report;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Report\Expense;
+use OPG\Digideps\Backend\Entity\Report\Fee;
 
 trait FeeExpensesTrait
 {
     /**
-     * @var Fee[]
-     *
-     * @JMS\Groups({"fee"})
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\Fee", mappedBy="report", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"id" = "ASC"})
+     * @var Collection<int, Fee>
      */
-    private $fees;
+    #[JMS\Groups(['fee'])]
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: Fee::class, cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $fees;
 
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"fee"})
-     *
-     * @ORM\Column(name="reason_for_no_fees", type="text", nullable=true)
-     */
-    private $reasonForNoFees;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['fee'])]
+    #[ORM\Column(name: 'reason_for_no_fees', type: 'text', nullable: true)]
+    private ?string $reasonForNoFees = null;
 
-    /**
-     * @var string yes|no|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"expenses"})
-     *
-     * @ORM\Column(name="paid_for_anything", type="string", length=3, nullable=true)
-     */
-    private $paidForAnything;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['expenses'])]
+    #[ORM\Column(name: 'paid_for_anything', type: 'string', length: 3, nullable: true)]
+    private ?string $paidForAnything = null;
 
     /**
      * Used for both
      * - Lay deputy expenses
      * - PA Fees outside practice direction.
      *
-     * @var Expense[]
-     *
-     * @JMS\Type("ArrayCollection<App\Entity\Report\Expense>")
-     *
-     * @JMS\Groups({"expenses"})
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\Expense", mappedBy="report", cascade={"persist", "remove"})
-     *
-     * @var Expense[]
+     * @var Collection<int, Expense>
      */
-    private $expenses;
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\Expense>')]
+    #[JMS\Groups(['expenses'])]
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: Expense::class, cascade: ['persist', 'remove'])]
+    private Collection $expenses;
 
     /**
-     * @return Fee[]
+     * @return Collection<int, Fee>
      */
-    public function getFees()
+    public function getFees(): Collection
     {
         return $this->fees;
     }
 
-    public function addFee(Fee $fee)
+    public function addFee(Fee $fee): static
     {
         if (!$this->fees->contains($fee)) {
             $this->fees->add($fee);
@@ -77,107 +60,71 @@ trait FeeExpensesTrait
         return $this;
     }
 
-    /**
-     * @param string $typeId
-     *
-     * @return Fee
-     */
-    public function getFeeByTypeId($typeId)
+    public function getFeeByTypeId(string $typeId): ?Fee
     {
-        return $this->getFees()->filter(function (Fee $fee) use ($typeId) {
-            return $fee->getFeeTypeId() == $typeId;
-        })->first();
+        return $this->getFees()->filter(function (Fee $fee) use ($typeId): bool {
+            return $fee->getFeeTypeId() === $typeId;
+        })->first() ?: null;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getReasonForNoFees()
+    public function getReasonForNoFees(): ?string
     {
         return $this->reasonForNoFees;
     }
 
-    /**
-     * @param mixed $reasonForNoFees
-     */
-    public function setReasonForNoFees($reasonForNoFees)
+    public function setReasonForNoFees(?string $reasonForNoFees): void
     {
         $this->reasonForNoFees = $reasonForNoFees;
     }
 
-    /**
-     * Get fee total value.
-     *
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("double")
-     *
-     * @JMS\SerializedName("fees_total")
-     *
-     * @JMS\Groups({"fee"})
-     *
-     * @return float
-     */
-    public function getFeesTotal()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('double')]
+    #[JMS\SerializedName('fees_total')]
+    #[JMS\Groups(['fee'])]
+    public function getFeesTotal(): float
     {
-        $ret = 0;
+        $ret = 0.0;
         foreach ($this->getFees() as $fee) {
-            $ret += $fee->getAmount();
+            $ret += (float)$fee->getAmount();
         }
 
         return $ret;
     }
 
     /**
-     * @return Fee[]
+     * @return Collection<int, Fee>
      */
-    public function getFeesWithValidAmount()
+    public function getFeesWithValidAmount(): Collection
     {
-        $fees = $this->getFees()->filter(function ($fee) {
+        return $this->getFees()->filter(function ($fee): bool {
             return !empty($fee->getAmount());
         });
-
-        return $fees;
     }
 
     /**
-     * Implement the report.hasFees based on the content of fees and reaons for no fees
+     * Implement the report.hasFees based on the content of fees and reasons for no fees
      * Alternative to have a column.
-     *
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\SerializedName("has_fees")
-     *
-     * @JMS\Groups({"fee"})
-     *
-     * @return float
      */
-    public function getHasFees()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('string')]
+    #[JMS\SerializedName('has_fees')]
+    #[JMS\Groups(['fee'])]
+    public function getHasFees(): ?string
     {
         // never set -> return null
-        if (0 === count($this->getFeesWithValidAmount()) && null === $this->getReasonForNoFees()) {
+        if ($this->getFeesWithValidAmount()->count() === 0 && $this->getReasonForNoFees() === null) {
             return null;
         }
 
         return $this->getReasonForNoFees() ? 'no' : 'yes';
     }
 
-    /**
-     * @return string
-     */
-    public function getPaidForAnything()
+    public function getPaidForAnything(): ?string
     {
         return $this->paidForAnything;
     }
 
-    /**
-     * @param string $paidForAnything
-     *
-     * @return Report
-     */
-    public function setPaidForAnything($paidForAnything)
+    public function setPaidForAnything(?string $paidForAnything): static
     {
         $this->paidForAnything = $paidForAnything;
 
@@ -185,29 +132,24 @@ trait FeeExpensesTrait
     }
 
     /**
-     * @return Expense[]
+     * @return Collection<int, Expense>
      */
-    public function getExpenses()
+    public function getExpenses(): Collection
     {
-        return $this->expenses;
+        return $this->expenses ?? new ArrayCollection();
     }
 
     /**
-     * @param Expense[]|null $expenses
-     *
-     * @return Report
+     * @param Collection<int, Expense> $expenses
      */
-    public function setExpenses($expenses)
+    public function setExpenses(Collection $expenses): static
     {
         $this->expenses = $expenses;
 
         return $this;
     }
 
-    /**
-     * @return Report
-     */
-    public function addExpense(Expense $expense)
+    public function addExpense(Expense $expense): static
     {
         if (!$this->expenses->contains($expense)) {
             $this->expenses->add($expense);
@@ -216,63 +158,40 @@ trait FeeExpensesTrait
         return $this;
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\Type("double")
-     *
-     * @JMS\SerializedName("expenses_total")
-     *
-     * @JMS\Groups({"expenses"})
-     *
-     * @return float
-     */
-    public function getExpensesTotal()
+    #[JMS\VirtualProperty]
+    #[JMS\Type('double')]
+    #[JMS\SerializedName('expenses_total')]
+    #[JMS\Groups(['expenses'])]
+    public function getExpensesTotal(): float
     {
-        $ret = 0;
+        $ret = 0.0;
         foreach ($this->getExpenses() as $record) {
-            $ret += $record->getAmount();
+            $ret += (float) $record->getAmount();
         }
 
         return $ret;
     }
 
-    /**
-     * //TODO unit test.
-     *
-     * @return bool
-     */
-    public function expensesSectionCompleted()
+    public function expensesSectionCompleted(): bool
     {
-        return count($this->getExpenses()) > 0 || 'no' === $this->getPaidForAnything();
+        return count($this->getExpenses()) > 0 || $this->getPaidForAnything() === 'no';
     }
 
-    /**
-     * //TODO unit test.
-     *
-     * @return bool
-     */
-    public function paFeesExpensesNotStarted()
+    public function paFeesExpensesNotStarted(): bool
     {
-        return 0 === count($this->getFeesWithValidAmount())
+        return count($this->getFeesWithValidAmount()) === 0
             && empty($this->getReasonForNoFees())
-            && 0 === count($this->getExpenses())
+            && count($this->getExpenses()) === 0
             && empty($this->getPaidForAnything());
     }
 
-    /**
-     * //TODO unit test.
-     *
-     * @return bool
-     */
-    public function paFeesExpensesCompleted()
+    public function paFeesExpensesCompleted(): bool
     {
         $countValidFees = count($this->getFeesWithValidAmount());
         $countExpenses = count($this->getExpenses());
 
         $feeComplete = $countValidFees || !empty($this->getReasonForNoFees());
-        $expenseComplete = 'no' === $this->getPaidForAnything()
-            || ('yes' === $this->getPaidForAnything() && $countExpenses);
+        $expenseComplete = $this->getPaidForAnything() === 'no' || ($this->getPaidForAnything() === 'yes' && $countExpenses);
 
         return $feeComplete && $expenseComplete;
     }

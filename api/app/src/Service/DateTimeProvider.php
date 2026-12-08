@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Backend\Service;
 
 class DateTimeProvider
 {
@@ -9,7 +9,7 @@ class DateTimeProvider
      *
      * @return \DateTime
      */
-    public function getDateTime($dateTime = 'now')
+    public function getDateTime($dateTime = 'now'): \DateTime
     {
         return new \DateTime($dateTime);
     }

@@ -1,27 +1,22 @@
 <?php
 
-namespace App\Security;
+namespace OPG\Digideps\Backend\Security;
 
-use App\Entity\Client;
-use App\Entity\Organisation;
-use App\Entity\User;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\User;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
-use Symfony\Component\Security\Core\Security;
 
 /**
  * @extends Voter<string, Client>
  */
 class ClientVoter extends Voter
 {
-    /** @var string */
-    public const VIEW = 'view';
-
-    /** @var string */
-    public const EDIT = 'edit';
-
-    /** @var string */
-    public const DELETE = 'delete';
+    public const string VIEW = 'view';
+    public const string EDIT = 'edit';
+    public const string DELETE = 'delete';
 
     public function __construct(private readonly Security $security)
     {
@@ -44,41 +39,37 @@ class ClientVoter extends Voter
             return false;
         }
 
-        switch ($attribute) {
-            case self::VIEW:
-            case self::EDIT:
-                return $this->canManage($subject, $user);
-            case self::DELETE:
-                return $this->canDelete($user);
-
-            default:
-                throw new \LogicException('This code should not be reached!');
-        }
+        return match ($attribute) {
+            self::VIEW, self::EDIT => $this->canManage($subject, $user),
+            self::DELETE => $this->canDelete($user),
+            default => throw new \LogicException('This code should not be reached!'),
+        };
     }
 
-    /**
-     * @return bool
-     */
-    private function canManage(Client $client, User $user)
+    private function canManage(Client $client, User $user): bool
     {
         if ($this->security->isGranted('ROLE_ADMIN')) {
             return true;
         }
 
-        if ($user->isLayDeputy()) {
-            return in_array($user->getId(), $client->getUserIds());
-        }
-
-        if ($client->userBelongsToClientsOrganisation($user)) {
-            return true;
-        }
-
-        // todo-aie remove post DDPB-3050, when all access should be denied if ! userBelongsToClientsOrganisation
-        if (!$this->clientsOrganisationActive($client) && in_array($user->getId(), $client->getUserIds())) {
-            return true;
+        foreach ($client->getActiveCourtOrders() as $courtOrder) {
+            if (array_any($courtOrder->getActiveDeputies(), fn ($deputy) => $this->isDeputy($user, $deputy) || $this->isColleague($user, $deputy))) {
+                return true;
+            }
         }
 
         return false;
+    }
+
+    private function isDeputy(User $user, Deputy $deputy): bool
+    {
+        return $deputy->getUser()?->getId() === $user->getId();
+    }
+
+    private function isColleague(User $user, Deputy $deputy): bool
+    {
+        $members = $deputy->getOrganisation()?->getUsers()?->toArray() ?? [];
+        return array_any($members, fn (User $member): bool => $member->getId() === $user->getId());
     }
 
     private function canDelete(User $user): bool
@@ -88,12 +79,5 @@ class ClientVoter extends Voter
         }
 
         return false;
-    }
-
-    private function clientsOrganisationActive(Client $client): bool
-    {
-        $organisation = $client->getOrganisation();
-
-        return $organisation instanceof Organisation && $organisation->isActivated();
     }
 }

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Form;
+namespace OPG\Digideps\Frontend\Form;
 
-use App\Validator\Constraints\DUserPassword;
+use OPG\Digideps\Frontend\Validator\Constraints\DUserPassword;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 class ChangePasswordType extends AbstractType
 {
-    public const VALIDATION_GROUP = 'user_change_password';
+    public const string VALIDATION_GROUP = 'user_change_password';
 
     public function buildForm(FormBuilderInterface $builder, array $options)
     {

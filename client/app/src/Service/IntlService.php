@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace OPG\Digideps\Frontend\Service;
 
 use Symfony\Component\Intl\Countries;
 
@@ -10,7 +10,7 @@ class IntlService
 {
     public function getCountryNameByCountryCode(?string $countryCode): ?string
     {
-        if (null === $countryCode) {
+        if ($countryCode === null) {
             return 'Country not provided';
         }
 

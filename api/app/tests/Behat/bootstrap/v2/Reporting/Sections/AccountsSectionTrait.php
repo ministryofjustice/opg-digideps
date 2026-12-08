@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Reporting\Sections;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Reporting\Sections;
+
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait AccountsSectionTrait
 {
@@ -12,7 +14,7 @@ trait AccountsSectionTrait
     /**
      * @When I view and start the accounts report section
      */
-    public function iViewAndStartAccountsSection()
+    public function iViewAndStartAccountsSection(): void
     {
         $this->iVisitAccountsSection();
         $this->clickLink('Start accounts');
@@ -21,7 +23,7 @@ trait AccountsSectionTrait
     /**
      * @When I go to add a new current account
      */
-    public function iGoToAddNewCurrentAccount()
+    public function iGoToAddNewCurrentAccount(): void
     {
         $account = [
             'account' => 'current',
@@ -44,7 +46,7 @@ trait AccountsSectionTrait
     /**
      * @When I miss one of the fields
      */
-    public function iMissOneOfTheFields()
+    public function iMissOneOfTheFields(): void
     {
         $this->iFillInAccountDetails(
             '1111',
@@ -91,7 +93,7 @@ trait AccountsSectionTrait
     /**
      * @When I get the correct validation warnings
      */
-    public function iGetTheCorrectValidationResponses()
+    public function iGetTheCorrectValidationResponses(): void
     {
         $this->iAmOnAccountsDetailsPage();
     }
@@ -99,7 +101,7 @@ trait AccountsSectionTrait
     /**
      * @When I try to enter letters where it should be digits
      */
-    public function iTryToEnterLettersInsteadOfDigits()
+    public function iTryToEnterLettersInsteadOfDigits(): void
     {
         $this->iFillInAccountDetails(
             '1111',
@@ -115,7 +117,7 @@ trait AccountsSectionTrait
     /**
      * @When I correctly enter account details
      */
-    public function iCorrectlyEnterAccountDetails()
+    public function iCorrectlyEnterAccountDetails(): void
     {
         $this->accountList[] =
             [
@@ -141,16 +143,15 @@ trait AccountsSectionTrait
             $this->accountList[0]['closingBalance']
         );
 
-        $this->iAmOnAccountsAddAnotherPage();
+        $this->selectOption('account[addAnother]', 'no');
 
-        $this->selectOption('add_another[addAnother]', 'no');
-        $this->pressButton('Continue');
+        $this->pressButton('Save and continue');
     }
 
     /**
      * @When I update my current account to a different one
      */
-    public function iUpdateCurrentAccountToDifferentOne()
+    public function iUpdateCurrentAccountToDifferentOne(): void
     {
         $this->accountList[] =
             [
@@ -186,7 +187,7 @@ trait AccountsSectionTrait
     /**
      * @When I add one of each account type with valid details
      */
-    public function iAddOneOfEachTypeOfAccounts()
+    public function iAddOneOfEachTypeOfAccounts(): void
     {
         $this->accountList = [
             [
@@ -273,30 +274,57 @@ trait AccountsSectionTrait
                 $account['openingBalance'],
                 $account['closingBalance'],
             );
+
+            $this->selectOption('account[addAnother]', 'no');
+
+            $this->pressButton('Save and continue');
         }
-
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->accountList = array_reverse($this->accountList);
-        }
-
-        $this->iAmOnAccountsAddAnotherPage();
-
-        $this->selectOption('add_another[addAnother]', 'no');
-        $this->pressButton('Continue');
     }
 
     /**
      * @Then I should see the expected accounts on the summary page
      */
-    public function iShouldSeeTheExpectedAccountsOnSummaryPage()
+    public function iShouldSeeTheExpectedAccountsOnSummaryPage(): void
     {
         $this->expectedResultsDisplayedSimplified(null, true);
     }
 
     /**
+     * @Given I add an account with a zero balance
+     */
+    public function iAddAnAccountWithAZeroBalance(): void
+    {
+        $account = [
+            'account' => 'current',
+            'accountType' => 'current account',
+            'name' => 'zero-balance-account',
+            'accountNumber' => '2222',
+            'sortCode' => '01-01-01',
+            'joint' => 'no',
+            'openingBalance' => '100',
+            'closingBalance' => '0',
+        ];
+
+        $this->accountList[] = $account;
+
+        $this->visitPath($this->getAccountsAddAnAccountUrl($this->loggedInUserDetails->getCurrentReportId()));
+
+        $this->iAddAnAccount(
+            account: $account['account'],
+            translatedAccountType: $account['accountType'],
+            name: $account['name'],
+            accountNumber: $account['accountNumber'],
+            sortCode: $account['sortCode'],
+            joint: $account['joint'],
+            openingBalance: $account['openingBalance'],
+            closingBalance: $account['closingBalance'],
+        );
+    }
+
+    /**
      * @When I add a couple of new accounts
      */
-    public function iAddACoupleOfNewAccounts()
+    public function iAddACoupleOfNewAccounts(): void
     {
         $this->accountList = [
             [
@@ -333,18 +361,16 @@ trait AccountsSectionTrait
                 $account['openingBalance'],
                 $account['closingBalance'],
             );
+
+            $this->selectOption('account[addAnother]', 'no');
+            $this->pressButton('Save and continue');
         }
-
-        $this->iAmOnAccountsAddAnotherPage();
-
-        $this->selectOption('add_another[addAnother]', 'no');
-        $this->pressButton('Continue');
     }
 
     /**
      * @When I remove the second account
      */
-    public function iRemoveTheSecondAccount()
+    public function iRemoveTheSecondAccount(): void
     {
         $this->iRemoveAnAccount(1);
     }
@@ -352,7 +378,7 @@ trait AccountsSectionTrait
     /**
      * @When I remove the remaining account
      */
-    public function iRemoveTheRemainingAccount()
+    public function iRemoveTheRemainingAccount(): void
     {
         $this->iRemoveAnAccount(0);
     }
@@ -366,7 +392,7 @@ trait AccountsSectionTrait
         string $joint,
         string $openingBalance,
         string $closingBalance
-    ) {
+    ): void {
         $this->iChooseAccountType($account, $translatedAccountType);
         $this->iFillInAccountDetails($accountNumber, $sortCode, $joint, $name);
         $this->iFillInAccountBalance($openingBalance, $closingBalance);
@@ -374,9 +400,9 @@ trait AccountsSectionTrait
         ++$this->countOfAccountsAdded;
     }
 
-    public function iChooseAccountType(string $account, string $translatedOption)
+    public function iChooseAccountType(string $account, string $translatedOption): void
     {
-        $formSectionName = 'other_no_sortcode' === $account ? null : 'account'.$this->countOfAccountsAdded;
+        $formSectionName = $account === 'other_no_sortcode' ? null : 'account' . $this->countOfAccountsAdded;
 
         $this->chooseOption(
             'account[accountType]',
@@ -388,9 +414,9 @@ trait AccountsSectionTrait
         $this->pressButton('Save and continue');
     }
 
-    public function iFillInAccountDetails(string $accountNumber, string $sortCode, string $joint, string $name, bool $trackFromEntry = true)
+    public function iFillInAccountDetails(string $accountNumber, string $sortCode, string $joint, string $name, bool $trackFromEntry = true): void
     {
-        $formSectionName = 'account'.$this->countOfAccountsAdded;
+        $formSectionName = 'account' . $this->countOfAccountsAdded;
 
         if ($this->elementExistsOnPage('input', 'name', 'account[bank]')) {
             $this->fillInField('account[bank]', $name, $trackFromEntry ? $formSectionName : null);
@@ -409,29 +435,152 @@ trait AccountsSectionTrait
         $this->pressButton('Save and continue');
     }
 
-    public function iFillInAccountBalance(string $openingBalance, string $closingBalance, $trackFromEntry = true)
+    public function iFillInAccountBalance(string $openingBalance, string $closingBalance, bool $trackFromEntry = true): void
     {
-        $formSectionName = 'account'.$this->countOfAccountsAdded;
+        $formSectionName = 'account' . $this->countOfAccountsAdded;
 
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->fillInField('account[balanceOnCourtOrderDate]', $openingBalance, $trackFromEntry ? $formSectionName : null);
-        } else {
-            $this->fillInField('account[openingBalance]', $openingBalance, $trackFromEntry ? $formSectionName : null);
-            $this->fillInField('account[closingBalance]', $closingBalance, $trackFromEntry ? $formSectionName : null);
-        }
+        $this->fillInField('account[openingBalance]', $openingBalance, $trackFromEntry ? $formSectionName : null);
+        $this->fillInField('account[closingBalance]', $closingBalance, $trackFromEntry ? $formSectionName : null);
 
         $this->pressButton('Save and continue');
     }
 
-    public function iRemoveAnAccount($accountOccurrence)
+    public function iRemoveAnAccount($accountOccurrence): void
     {
         $this->iAmOnAccountsSummaryPage();
 
         $this->removeAnswerFromSection(
-            'ndr' == $this->reportUrlPrefix ? 'account[balanceOnCourtOrderDate]' : 'account[openingBalance]',
-            'account'.($accountOccurrence + 1),
+            'account[openingBalance]',
+            'account' . ($accountOccurrence + 1),
             true,
             'Yes, remove account'
         );
+    }
+
+    /**
+     * @Given I should be prompted to select an answer to the account closed question
+     */
+    public function iShouldBePromptedToSelectAnAnswerToIsAccountClosedQuestion(): void
+    {
+        $this->assertOnErrorMessage("Please select either 'Yes' or 'No'");
+    }
+
+    /**
+     * @Given I select "Yes" for the account closed question
+     */
+    public function iSelectYesForTheAccountClosedQuestion(): void
+    {
+        $this->chooseOption('account[isClosed]', '1');
+        $this->chooseOption('account[addAnother]', 'no');
+        $this->pressButton('Save and continue');
+    }
+
+    /**
+     * @Given I select "No" for the account closed question
+     */
+    public function iSelectNoForTheAccountClosedQuestion(): void
+    {
+        $this->chooseOption('account[isClosed]', '0');
+        $this->chooseOption('account[addAnother]', 'no');
+        $this->pressButton('Save and continue');
+    }
+
+    /**
+     * @Given I should see the account on the summary page marked as closed
+     */
+    public function iShouldSeeTheAccountOnSummaryPageMarkedAsClosed(): void
+    {
+        $this->iAmOnAccountsSummaryPage();
+
+        // Get the most recently added account
+        $lastAccount = end($this->accountList);
+
+        if ($lastAccount === false) {
+            throw new BehatException('No account found in $accountList');
+        }
+
+        $page = $this->getSession()->getPage();
+        $accountElements = $page->findAll('css', '.behat-region-account-' . $lastAccount['accountNumber']);
+        $lastAccountElement = end($accountElements);
+
+        $closedStatusElement = $lastAccountElement->find('xpath', ".//*[contains(text(), 'Closed')]");
+        if (is_null($closedStatusElement)) {
+            throw new BehatException(sprintf(
+                'Account %s not marked as closed on summary page',
+                $lastAccount['accountNumber']
+            ));
+        }
+
+        $closedStatusText = $closedStatusElement->getText();
+        if (!str_contains(strtolower($closedStatusText), 'yes')) {
+            throw new BehatException(sprintf(
+                'Account %s closed status does not show "yes" - found: %s',
+                $lastAccount['accountNumber'],
+                $closedStatusText
+            ));
+        }
+    }
+
+    /**
+     * @Given I should see the account on the summary page marked as not closed
+     */
+    public function iShouldSeeTheAccountOnSummaryPageMarkedAsNotClosed(): void
+    {
+        $this->iAmOnAccountsSummaryPage();
+
+        // Get the most recently added account
+        $lastAccount = end($this->accountList);
+
+        if ($lastAccount === false) {
+            throw new BehatException('No account found in $accountList');
+        }
+
+        $page = $this->getSession()->getPage();
+        $accountElements = $page->findAll('css', '.behat-region-account-' . $lastAccount['accountNumber']);
+        $lastAccountElement = end($accountElements);
+
+        $closedStatusElement = $lastAccountElement->find('xpath', ".//*[contains(text(), 'Closed')]");
+        if (is_null($closedStatusElement)) {
+            throw new BehatException(sprintf(
+                'Account %s not marked as closed on summary page',
+                $lastAccount['accountNumber']
+            ));
+        }
+
+        $closedStatusText = $closedStatusElement->getText();
+        if (!str_contains(strtolower($closedStatusText), 'no')) {
+            throw new BehatException(sprintf(
+                'Account %s closed status does not show "no" - found: %s',
+                $lastAccount['accountNumber'],
+                $closedStatusText
+            ));
+        }
+    }
+
+    /**
+     * @Given /^the account closing balance should be "([^"]*)"$/
+     */
+    public function theAccountBalanceShouldBe($closingBalance): void
+    {
+        $this->iAmOnAccountsSummaryPage();
+
+        // Get the most recently added account
+        $lastAccount = end($this->accountList);
+
+        if ($lastAccount === false) {
+            throw new BehatException('No account found in $accountList');
+        }
+
+        $page = $this->getSession()->getPage();
+        $accountElements = $page->findAll('css', '.behat-region-account-' . $lastAccount['accountNumber']);
+        $lastAccountElement = end($accountElements);
+
+        $closedStatusElement = $lastAccountElement->find('xpath', ".//*[contains(text(), '" . $closingBalance . "')]");
+        if (is_null($closedStatusElement)) {
+            throw new BehatException(sprintf(
+                'Account %s closing balance not correct on summary page',
+                $lastAccount['accountNumber']
+            ));
+        }
     }
 }

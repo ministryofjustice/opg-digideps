@@ -2,29 +2,33 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Frontend\Controller\Report;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\ProfDeputyInterimCost;
-use App\Entity\Report\ProfDeputyOtherCost;
-use App\Entity\Report\ProfDeputyPreviousCost;
-use App\Entity\Report\Report;
-use App\Entity\Report\Status;
-use App\Form\ConfirmDeleteType;
-use App\Form\Report\ProfDeputyCostHowType;
-use App\Form\Report\ProfDeputyCostInterimType;
-use App\Form\Report\ProfDeputyCostPreviousType;
-use App\Form\Report\ProfDeputyCostSccoType;
-use App\Form\Report\ProfDeputyFixedCostType;
-use App\Form\Report\ProfDeputyOtherCostsType;
-use App\Form\YesNoType;
-use App\Resolver\SubSectionRoute\ProfCostsSubSectionRouteResolver;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\ProfDeputyInterimCost;
+use OPG\Digideps\Frontend\Entity\Report\ProfDeputyOtherCost;
+use OPG\Digideps\Frontend\Entity\Report\ProfDeputyPreviousCost;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\Status;
+use OPG\Digideps\Frontend\Form\AddAnotherThingType;
+use OPG\Digideps\Frontend\Form\ConfirmDeleteType;
+use OPG\Digideps\Frontend\Form\Report\ProfDeputyCostHowType;
+use OPG\Digideps\Frontend\Form\Report\ProfDeputyCostInterimType;
+use OPG\Digideps\Frontend\Form\Report\ProfDeputyCostPreviousType;
+use OPG\Digideps\Frontend\Form\Report\ProfDeputyCostSccoType;
+use OPG\Digideps\Frontend\Form\Report\ProfDeputyFixedCostType;
+use OPG\Digideps\Frontend\Form\Report\ProfDeputyOtherCostsType;
+use OPG\Digideps\Frontend\Form\YesNoType;
+use OPG\Digideps\Frontend\Resolver\SubSectionRoute\ProfCostsSubSectionRouteResolver;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Common\Validating\ValidatingForm;
 use Symfony\Bridge\Twig\Attribute\Template;
+use Symfony\Component\Form\SubmitButton;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/report/{reportId}/prof-deputy-costs')]
 class ProfDeputyCostsController extends AbstractController
@@ -43,7 +47,8 @@ class ProfDeputyCostsController extends AbstractController
 
     public function __construct(
         private readonly RestClient $restClient,
-        private readonly ReportApi $reportApi
+        private readonly ReportApi $reportApi,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -52,6 +57,7 @@ class ProfDeputyCostsController extends AbstractController
     public function startAction(int $reportId, ProfCostsSubSectionRouteResolver $routeResolver): RedirectResponse|array
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
+        /** @var string $state */
         $state = $report->getStatus()->getProfDeputyCostsState()['state'];
 
         if (null !== ($forwardRoute = $routeResolver->resolve($report, $state))) {
@@ -73,13 +79,16 @@ class ProfDeputyCostsController extends AbstractController
         $form = $this->createForm(ProfDeputyCostHowType::class, $report);
         $form->handleRequest($request);
 
-        if ($form->get('save')->isClicked() && $form->isSubmitted() && $form->isValid()) {
+        /** @var SubmitButton $submitBtn */
+        $submitBtn = $form->get('save');
+        if ($submitBtn->isClicked() && $form->isSubmitted() && $form->isValid()) {
+            /** @var array $data */
             $data = $form->getData();
 
             $this->restClient->put('report/' . $reportId, $data, ['deputyCostsHowCharged']);
 
-            if ('summary' === $from) {
-                $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
+            if ($from === 'summary') {
+                $this->addFlash('notice', 'Answer edited');
                 $nextRoute = 'prof_deputy_costs_summary';
             } else {
                 $nextRoute = 'prof_deputy_costs_previous_received_exists';
@@ -91,7 +100,7 @@ class ProfDeputyCostsController extends AbstractController
         return [
             'report' => $report,
             'form' => $form->createView(),
-            'backLink' => $this->generateUrl('summary' === $from ? 'prof_deputy_costs_summary' : 'prof_deputy_costs', ['reportId' => $reportId]),
+            'backLink' => $this->generateUrl($from === 'summary' ? 'prof_deputy_costs_summary' : 'prof_deputy_costs', ['reportId' => $reportId]),
         ];
     }
 
@@ -115,30 +124,35 @@ class ProfDeputyCostsController extends AbstractController
             /* @var Report $data */
             $data = $form->getData();
 
-            switch ($data->getProfDeputyCostsHasPrevious()) {
-                case 'yes':
-                    // no need to save. "Yes" will be set when one entry is added to keep db data consistent
-                    return $this->redirectToRoute('prof_deputy_costs_previous_received', ['reportId' => $reportId, 'from' => $from]);
-                case 'no':
-                    // store and go to next route
-                    $this->restClient->put('report/' . $reportId, $data, ['profDeputyCostsHasPrevious']);
+            if ($data instanceof Report) {
+                switch ($data->getProfDeputyCostsHasPrevious()) {
+                    case 'yes':
+                        // no need to save. "Yes" will be set when one entry is added to keep db data consistent
+                        return $this->redirectToRoute(
+                            'prof_deputy_costs_previous_received',
+                            ['reportId' => $reportId, 'from' => $from]
+                        );
+                    case 'no':
+                        // store and go to next route
+                        $this->restClient->put('report/' . $reportId, $data, ['profDeputyCostsHasPrevious']);
 
-                    if ('summary' == $from) {
-                        $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
-                        $nextRoute = 'prof_deputy_costs_summary';
-                    } elseif ($report->hasProfDeputyCostsHowChargedFixedOnly()) {
-                        $nextRoute = 'prof_deputy_costs_received';
-                    } else {
-                        $nextRoute = 'prof_deputy_costs_inline_interim_19b_exists';
-                    }
+                        if ($from == 'summary') {
+                            $this->addFlash('notice', 'Answer edited');
+                            $nextRoute = 'prof_deputy_costs_summary';
+                        } elseif ($report->hasProfDeputyCostsHowChargedFixedOnly()) {
+                            $nextRoute = 'prof_deputy_costs_received';
+                        } else {
+                            $nextRoute = 'prof_deputy_costs_inline_interim_19b_exists';
+                        }
 
-                    return $this->redirectToRoute($nextRoute, ['reportId' => $reportId]);
+                        return $this->redirectToRoute($nextRoute, ['reportId' => $reportId]);
+                }
             }
         }
 
         return [
             // previous step could be interim or fixed. easier NOT showing any backlink
-            'backLink' => $this->generateUrl('summary' === $from ? 'prof_deputy_costs_summary' : 'prof_deputy_costs_how_charged', ['reportId' => $reportId]),
+            'backLink' => $this->generateUrl($from === 'summary' ? 'prof_deputy_costs_summary' : 'prof_deputy_costs_how_charged', ['reportId' => $reportId]),
             'form' => $form->createView(),
             'report' => $report,
         ];
@@ -159,23 +173,29 @@ class ProfDeputyCostsController extends AbstractController
             $pr = new ProfDeputyPreviousCost();
         }
 
+        $editMode = !empty($previousReceivedId);
         $form = $this->createForm(ProfDeputyCostPreviousType::class, $pr, [
-            'editMode' => !empty($previousReceivedId),
+            'editMode' => $editMode,
         ]);
+        if (!$editMode) {
+            $form->add('addAnother', AddAnotherThingType::class);
+        }
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if ($previousReceivedId) { // edit
+            if ($editMode) { // edit
                 $this->restClient->put('/prof-deputy-previous-cost/' . $previousReceivedId, $pr, ['profDeputyPrevCosts']);
-                $request->getSession()->getFlashBag()->add('notice', 'Cost edited');
+                $this->addFlash('notice', $this->translator->trans('notices.entry.edited', domain: 'report-prof-deputy-costs'));
             } else {
                 $this->restClient->post("/report/$reportId/prof-deputy-previous-cost", $pr, ['profDeputyPrevCosts']);
-                $request->getSession()->getFlashBag()->add('notice', 'Cost added');
+                $this->addFlash('notice', $this->translator->trans('notices.entry.added', domain: 'report-prof-deputy-costs'));
             }
 
-            if ('saveAndAddAnother' === $form->getClickedButton()->getName()) {
+            $validatingForm = new ValidatingForm($form);
+
+            if ($validatingForm->getStringOrNull('addAnother') === 'yes') {
                 $nextRoute = 'prof_deputy_costs_previous_received';
-            } elseif ('summary' === $from) {
+            } elseif ($from === 'summary') {
                 $nextRoute = 'prof_deputy_costs_summary';
             } elseif ($report->hasProfDeputyCostsHowChargedFixedOnly()) {
                 $nextRoute = 'prof_deputy_costs_received';
@@ -183,11 +203,16 @@ class ProfDeputyCostsController extends AbstractController
                 $nextRoute = 'prof_deputy_costs_inline_interim_19b_exists';
             }
 
-            return $this->redirectToRoute($nextRoute, ['reportId' => $reportId]);
+            $parameters = ['reportId' => $reportId];
+            if ($nextRoute === 'prof_deputy_costs_previous_received' && $from === 'summary') {
+                $parameters['from'] = 'summary';
+            }
+
+            return $this->redirectToRoute($nextRoute, $parameters);
         }
 
         return [
-            'backLink' => $this->generateUrl('summary' == $from ? 'prof_deputy_costs_summary' : 'prof_deputy_costs_previous_received_exists', ['reportId' => $reportId]),
+            'backLink' => $this->generateUrl($from == 'summary' ? 'prof_deputy_costs_summary' : 'prof_deputy_costs_previous_received_exists', ['reportId' => $reportId]),
             'form' => $form->createView(),
             'report' => $report,
         ];
@@ -205,14 +230,12 @@ class ProfDeputyCostsController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->restClient->delete('report/' . $report->getId() . '/prof-deputy-previous-cost/' . $previousReceivedId);
 
-            $request->getSession()->getFlashBag()->add(
-                'notice',
-                'Cost deleted'
-            );
+            $this->addFlash('notice', $this->translator->trans('notices.entry.deleted', domain: 'report-prof-deputy-costs'));
 
             return $this->redirect($this->generateUrl('prof_deputy_costs_summary', ['reportId' => $reportId]));
         }
 
+        /** @var ProfDeputyPreviousCost $cost */
         $cost = $this->restClient->get('/prof-deputy-previous-cost/' . $previousReceivedId, 'Report\ProfDeputyPreviousCost');
 
         return [
@@ -248,24 +271,29 @@ class ProfDeputyCostsController extends AbstractController
             /* @var Report $data */
             $data = $form->getData();
 
-            // store yes or no
-            $this->restClient->put("report/$reportId", $data, ['profDeputyCostsHasInterim']);
+            if ($data instanceof Report) {
+                // store yes or no
+                $this->restClient->put("report/$reportId", $data, ['profDeputyCostsHasInterim']);
 
-            // next route calculation
-            switch ($data->getProfDeputyCostsHasInterim()) {
-                case 'yes':
-                    // go to interim page, and pass by the "from"
-                    return $this->redirectToRoute('prof_deputy_costs_inline_interim_19b', ['reportId' => $reportId, 'from' => $from]);
-                case 'no':
-                    if ('summary' === $from) {
-                        $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
-                        $nextRoute = 'prof_deputy_costs_summary';
-                    // TODO consider going to fixed costs adding from=summmary if not set
-                    } else {
-                        $nextRoute = 'prof_deputy_costs_received';
-                    }
+                // next route calculation
+                switch ($data->getProfDeputyCostsHasInterim()) {
+                    case 'yes':
+                        // go to interim page, and pass by the "from"
+                        return $this->redirectToRoute(
+                            'prof_deputy_costs_inline_interim_19b',
+                            ['reportId' => $reportId, 'from' => $from]
+                        );
+                    case 'no':
+                        if ($from === 'summary') {
+                            $this->addFlash('notice', 'Answer edited');
+                            $nextRoute = 'prof_deputy_costs_summary';
+                            // TODO consider going to fixed costs adding from=summmary if not set
+                        } else {
+                            $nextRoute = 'prof_deputy_costs_received';
+                        }
 
-                    return $this->redirectToRoute($nextRoute, ['reportId' => $reportId]);
+                        return $this->redirectToRoute($nextRoute, ['reportId' => $reportId]);
+                }
             }
         }
 
@@ -293,8 +321,8 @@ class ProfDeputyCostsController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->restClient->put('/report/' . $reportId, $report, ['profDeputyInterimCosts']);
 
-            if ('summary' === $from) {
-                $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
+            if ($from === 'summary') {
+                $this->addFlash('notice', 'Answer edited');
                 $nextRoute = 'prof_deputy_costs_summary';
             } else { // saveAndContinue
                 $nextRoute = 'prof_deputy_costs_amount_scco';
@@ -304,7 +332,7 @@ class ProfDeputyCostsController extends AbstractController
         }
 
         return [
-            'backLink' => $this->generateUrl('summary' == $from ? 'prof_deputy_costs_summary' : 'prof_deputy_costs_inline_interim_19b_exists', ['reportId' => $reportId]),
+            'backLink' => $this->generateUrl($from == 'summary' ? 'prof_deputy_costs_summary' : 'prof_deputy_costs_inline_interim_19b_exists', ['reportId' => $reportId]),
             'form' => $form->createView(),
             'report' => $report,
         ];
@@ -324,8 +352,8 @@ class ProfDeputyCostsController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->restClient->put('/report/' . $reportId, $report, ['profDeputyFixedCost']);
 
-            if ('summary' === $from) {
-                $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
+            if ($from === 'summary') {
+                $this->addFlash('notice', 'Answer edited');
                 $nextRoute = 'prof_deputy_costs_summary';
             } else {
                 $nextRoute = 'prof_deputy_costs_amount_scco';
@@ -338,7 +366,7 @@ class ProfDeputyCostsController extends AbstractController
         }
 
         return [
-            'backLink' => 'summary' == $from ? $this->generateUrl('prof_deputy_costs_summary', ['reportId' => $reportId]) : null,
+            'backLink' => $from == 'summary' ? $this->generateUrl('prof_deputy_costs_summary', ['reportId' => $reportId]) : null,
             'form' => $form->createView(),
             'report' => $report,
         ];
@@ -357,8 +385,8 @@ class ProfDeputyCostsController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->restClient->put("/report/$reportId", $report, ['profDeputyCostsScco']);
 
-            if ('summary' === $from) {
-                $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
+            if ($from === 'summary') {
+                $this->addFlash('notice', 'Answer edited');
                 $nextRoute = 'prof_deputy_costs_summary';
             } else {
                 $nextRoute = 'prof_deputy_costs_breakdown';
@@ -369,7 +397,7 @@ class ProfDeputyCostsController extends AbstractController
 
         return [
             // backlink depends on "fixed" being selected. Simpler not to show a backlink unless necessary
-            'backLink' => 'summary' == $from ? $this->generateUrl('prof_deputy_costs_summary', ['reportId' => $reportId]) : null,
+            'backLink' => $from == 'summary' ? $this->generateUrl('prof_deputy_costs_summary', ['reportId' => $reportId]) : null,
             'form' => $form->createView(),
             'report' => $report,
         ];
@@ -384,6 +412,7 @@ class ProfDeputyCostsController extends AbstractController
 
         if (empty($report->getProfDeputyOtherCosts())) {
             // if none set generate other costs manually
+            /** @var  ProfDeputyOtherCost[] $otherCosts */
             $otherCosts = $this->generateDefaultOtherCosts($report);
 
             $report->setProfDeputyOtherCosts($otherCosts);
@@ -398,14 +427,14 @@ class ProfDeputyCostsController extends AbstractController
 
             $this->restClient->put('report/' . $report->getId(), $data, ['prof-deputy-other-costs']);
 
-            if ('summary' === $from) {
-                $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
+            if ($from === 'summary') {
+                $this->addFlash('notice', 'Answer edited');
             }
 
             return $this->redirect($this->generateUrl('prof_deputy_costs_summary', ['reportId' => $reportId]));
         }
 
-        if ('summary' === $from) {
+        if ($from === 'summary') {
             $backLink = 'prof_deputy_costs_summary';
         } elseif ($report->hasProfDeputyCostsHowChargedFixedOnly()) {
             $backLink = 'prof_deputy_costs_received';
@@ -429,6 +458,7 @@ class ProfDeputyCostsController extends AbstractController
     {
         $otherCosts = [];
 
+        /** @var array<array{'typeId': string, 'hasMoreDetails': bool}> $defaultOtherCostTypeIds */
         $defaultOtherCostTypeIds = $report->getProfDeputyOtherCostTypeIds();
         foreach ($defaultOtherCostTypeIds as $defaultOtherCostType) {
             $otherCosts[] = new ProfDeputyOtherCost(
@@ -447,7 +477,7 @@ class ProfDeputyCostsController extends AbstractController
     public function summaryAction(int $reportId): RedirectResponse|array
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        if (Status::STATE_NOT_STARTED == $report->getStatus()->getProfDeputyCostsState()['state']) {
+        if ($report->getStatus()->getProfDeputyCostsState()['state'] == Status::STATE_NOT_STARTED) {
             return $this->redirect($this->generateUrl('prof_deputy_costs', ['reportId' => $reportId]));
         }
 

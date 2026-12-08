@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Security;
+namespace Tests\OPG\Digideps\Backend\Unit\Security;
 
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Exception\UnauthorisedException;
+use OPG\Digideps\Backend\Exception\UserWrongCredentialsException;
+use OPG\Digideps\Backend\Exception\UserWrongCredentialsManyAttempts;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\Security\LoginRequestAuthenticator;
+use OPG\Digideps\Backend\Service\Auth\AuthService;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsIncrementalWaitingChecker;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsInTimeChecker;
+use OPG\Digideps\Backend\Service\DateTimeProvider;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use DateTime;
-use App\Entity\User;
-use App\Exception\UnauthorisedException;
-use App\Exception\UserWrongCredentialsException;
-use App\Repository\UserRepository;
-use App\Security\LoginRequestAuthenticator;
-use App\Service\Auth\AuthService;
-use App\Service\BruteForce\AttemptsIncrementalWaitingChecker;
-use App\Service\BruteForce\AttemptsInTimeChecker;
-use App\Service\DateTimeProvider;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Prophecy\PhpUnit\ProphecyTrait;
-use Prophecy\Prophecy\ObjectProphecy;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -29,36 +29,35 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 
+#[AllowMockObjectsWithoutExpectations]
 final class LoginRequestAuthenticatorTest extends TestCase
 {
-    use ProphecyTrait;
-
-    private ObjectProphecy|UserRepository $userRepo;
-    private ObjectProphecy|AttemptsInTimeChecker $attemptsInTimeChecker;
-    private ObjectProphecy|AttemptsIncrementalWaitingChecker $incrementalWaitingTimechecker;
-    private ObjectProphecy|AuthService $authService;
-    private ObjectProphecy|TokenStorageInterface $tokenStorage;
-    private ObjectProphecy|DateTimeProvider $dateTimeProvider;
+    private UserRepository&MockObject $userRepo;
+    private AttemptsInTimeChecker&MockObject $attemptsInTimeChecker;
+    private AttemptsIncrementalWaitingChecker&MockObject $incrementalWaitingTimeChecker;
+    private AuthService&MockObject $authService;
+    private TokenStorageInterface&MockObject $tokenStorage;
+    private DateTimeProvider&MockObject $dateTimeProvider;
     private LoginRequestAuthenticator $sut;
 
     public function setUp(): void
     {
-        $this->userRepo = self::prophesize(UserRepository::class);
-        $this->attemptsInTimeChecker = self::prophesize(AttemptsInTimeChecker::class);
-        $this->incrementalWaitingTimechecker = self::prophesize(AttemptsIncrementalWaitingChecker::class);
-        $this->authService = self::prophesize(AuthService::class);
-        $this->tokenStorage = self::prophesize(TokenStorageInterface::class);
-        $verboseLogger = self::prophesize(LoggerInterface::class);
-        $this->dateTimeProvider = self::prophesize(DateTimeProvider::class);
+        $this->userRepo = self::createMock(UserRepository::class);
+        $this->attemptsInTimeChecker = self::createMock(AttemptsInTimeChecker::class);
+        $this->incrementalWaitingTimeChecker = self::createMock(AttemptsIncrementalWaitingChecker::class);
+        $this->authService = self::createMock(AuthService::class);
+        $this->tokenStorage = self::createMock(TokenStorageInterface::class);
+        $verboseLogger = self::createStub(LoggerInterface::class);
+        $this->dateTimeProvider = self::createMock(DateTimeProvider::class);
 
         $this->sut = new LoginRequestAuthenticator(
-            $this->userRepo->reveal(),
-            $this->attemptsInTimeChecker->reveal(),
-            $this->incrementalWaitingTimechecker->reveal(),
-            $this->authService->reveal(),
-            $this->tokenStorage->reveal(),
-            $verboseLogger->reveal(),
-            $this->dateTimeProvider->reveal()
+            $this->userRepo,
+            $this->attemptsInTimeChecker,
+            $this->incrementalWaitingTimeChecker,
+            $this->authService,
+            $this->tokenStorage,
+            $verboseLogger,
+            $this->dateTimeProvider
         );
     }
 
@@ -179,14 +178,23 @@ final class LoginRequestAuthenticatorTest extends TestCase
             json_encode(['email' => 'a@b.com', 'password' => 'password123']),
         );
 
-        $user = (new User())
+        $user = new User('', '', 'a@b.com')
             ->setPassword('password123')
             ->setRoleName('ROLE_USER');
 
-        $this->authService->isSecretValid($request)->willReturn(true);
-        $this->authService->isSecretValidForRole('ROLE_USER', $request)->willReturn(true);
+        $this->authService->expects(self::once())
+            ->method('isSecretValid')
+            ->with($request)
+            ->willReturn(true);
+        $this->authService->expects(self::once())
+            ->method('isSecretValidForRole')
+            ->with('ROLE_USER', $request)
+            ->willReturn(true);
 
-        $this->userRepo->findOneBy(['email' => 'a@b.com'])->willReturn($user);
+        $this->userRepo->expects(self::once())
+            ->method('findOneBy')
+            ->with(['email' => 'a@b.com'])
+            ->willReturn($user);
 
         $expectedPassport = new Passport(
             new UserBadge('a@b.com'),
@@ -211,7 +219,10 @@ final class LoginRequestAuthenticatorTest extends TestCase
             json_encode(['email' => 'a@b.com', 'password' => 'password123']),
         );
 
-        $this->authService->isSecretValid($request)->willReturn(false);
+        $this->authService->expects(self::once())
+            ->method('isSecretValid')
+            ->with($request)
+            ->willReturn(false);
 
         $this->sut->authenticate($request);
     }
@@ -232,7 +243,10 @@ final class LoginRequestAuthenticatorTest extends TestCase
             json_encode($loginDetails),
         );
 
-        $this->authService->isSecretValid($request)->willReturn(true);
+        $this->authService->expects(self::once())
+            ->method('isSecretValid')
+            ->with($request)
+            ->willReturn(true);
 
         $this->sut->authenticate($request);
     }
@@ -252,19 +266,13 @@ final class LoginRequestAuthenticatorTest extends TestCase
     #[Test]
     public function authenticateDoesNotAuthenticateIfUserIsFrozenOut(): void
     {
-        $now = new DateTime();
-        $nowPlusOneHour = (new DateTime($now->format('Y-m-d')))->modify('+1 hour');
+        $now = new \DateTime();
+        $nowPlusOneHour = new \DateTime($now->format('Y-m-d'))->modify('+1 hour');
 
         $nowTime = intval($now->format('U'));
         $nowPlusOneHourTime = intval($nowPlusOneHour->format('U'));
 
         $nextAttemptIn = ceil(($nowPlusOneHourTime - $nowTime) / 60);
-
-        $expectedException = new UnauthorisedException(
-            "Attack detected. Please try again in $nextAttemptIn minutes",
-            423
-        );
-        $expectedException->setData($nextAttemptIn);
 
         $request = Request::create(
             '/auth/login',
@@ -276,14 +284,31 @@ final class LoginRequestAuthenticatorTest extends TestCase
             json_encode(['email' => 'a@b.com', 'password' => 'password123']),
         );
 
-        $this->authService->isSecretValid($request)->willReturn(true);
+        $this->authService->expects(self::once())
+            ->method('isSecretValid')
+            ->with($request)
+            ->willReturn(true);
 
-        $this->attemptsInTimeChecker->registerAttempt('emaila@b.com')->willReturn($this->attemptsInTimeChecker);
-        $this->incrementalWaitingTimechecker->registerAttempt('emaila@b.com')->willReturn($this->incrementalWaitingTimechecker);
+        $this->attemptsInTimeChecker->expects(self::once())
+            ->method('registerAttempt')
+            ->with('emaila@b.com')
+            ->willReturn($this->attemptsInTimeChecker);
+        $this->incrementalWaitingTimeChecker->expects(self::once())
+            ->method('registerAttempt')
+            ->with('emaila@b.com')
+            ->willReturn($this->incrementalWaitingTimeChecker);
 
-        $this->incrementalWaitingTimechecker->isFrozen('emaila@b.com')->willReturn(true);
-        $this->dateTimeProvider->getDateTime()->willReturn($now);
-        $this->incrementalWaitingTimechecker->getUnfrozenAt('emaila@b.com')->willReturn($nowPlusOneHourTime);
+        $this->incrementalWaitingTimeChecker->expects(self::once())
+            ->method('isFrozen')
+            ->with('emaila@b.com')
+            ->willReturn(true);
+        $this->dateTimeProvider->expects(self::once())
+            ->method('getDateTime')
+            ->willReturn($now);
+        $this->incrementalWaitingTimeChecker->expects(self::once())
+            ->method('getUnfrozenAt')
+            ->with('emaila@b.com')
+            ->willReturn($nowPlusOneHourTime);
 
         try {
             $this->sut->authenticate($request);
@@ -291,7 +316,7 @@ final class LoginRequestAuthenticatorTest extends TestCase
         } catch (UnauthorisedException $e) {
             $this->assertSame(
                 $nextAttemptIn,
-                $e->getData()
+                $e->data
             );
         }
     }
@@ -311,14 +336,29 @@ final class LoginRequestAuthenticatorTest extends TestCase
             json_encode(['email' => 'a@b.com', 'password' => 'password123']),
         );
 
-        $this->authService->isSecretValid($request)->willReturn(true);
+        $this->authService->expects(self::once())
+            ->method('isSecretValid')
+            ->with($request)
+            ->willReturn(true);
 
-        $this->attemptsInTimeChecker->registerAttempt('emaila@b.com')->willReturn($this->attemptsInTimeChecker);
-        $this->incrementalWaitingTimechecker->registerAttempt('emaila@b.com')->willReturn($this->incrementalWaitingTimechecker);
+        $this->attemptsInTimeChecker->expects(self::once())
+            ->method('registerAttempt')
+            ->with('emaila@b.com')
+            ->willReturn($this->attemptsInTimeChecker);
+        $this->incrementalWaitingTimeChecker->expects(self::once())
+            ->method('registerAttempt')
+            ->with('emaila@b.com')
+            ->willReturn($this->incrementalWaitingTimeChecker);
 
-        $this->incrementalWaitingTimechecker->isFrozen('emaila@b.com')->willReturn(false);
+        $this->incrementalWaitingTimeChecker->expects(self::once())
+            ->method('isFrozen')
+            ->with('emaila@b.com')
+            ->willReturn(false);
 
-        $this->userRepo->findOneBy(['email' => 'a@b.com'])->willReturn(null);
+        $this->userRepo->expects(self::once())
+            ->method('findOneBy')
+            ->with(['email' => 'a@b.com'])
+            ->willReturn(null);
 
         $this->sut->authenticate($request);
     }
@@ -338,19 +378,37 @@ final class LoginRequestAuthenticatorTest extends TestCase
             json_encode(['email' => 'a@b.com', 'password' => 'password123']),
         );
 
-        $this->authService->isSecretValid($request)->willReturn(true);
+        $this->authService->expects(self::once())
+            ->method('isSecretValid')
+            ->with($request)
+            ->willReturn(true);
 
-        $this->attemptsInTimeChecker->registerAttempt('emaila@b.com')->willReturn($this->attemptsInTimeChecker);
-        $this->incrementalWaitingTimechecker->registerAttempt('emaila@b.com')->willReturn($this->incrementalWaitingTimechecker);
+        $this->attemptsInTimeChecker->expects(self::once())
+            ->method('registerAttempt')
+            ->with('emaila@b.com')
+            ->willReturn($this->attemptsInTimeChecker);
+        $this->incrementalWaitingTimeChecker->expects(self::once())
+            ->method('registerAttempt')
+            ->with('emaila@b.com')
+            ->willReturn($this->incrementalWaitingTimeChecker);
 
-        $this->incrementalWaitingTimechecker->isFrozen('emaila@b.com')->willReturn(false);
+        $this->incrementalWaitingTimeChecker->expects(self::once())
+            ->method('isFrozen')
+            ->with('emaila@b.com')
+            ->willReturn(false);
 
-        $user = (new User())
+        $user = new User('', '', 'a@b.com')
             ->setPassword('password123')
             ->setRoleName('ROLE_USER');
-        $this->userRepo->findOneBy(['email' => 'a@b.com'])->willReturn($user);
+        $this->userRepo->expects(self::once())
+            ->method('findOneBy')
+            ->with(['email' => 'a@b.com'])
+            ->willReturn($user);
 
-        $this->authService->isSecretValidForRole('ROLE_USER', $request)->willReturn(false);
+        $this->authService->expects(self::once())
+            ->method('isSecretValidForRole')
+            ->with('ROLE_USER', $request)
+            ->willReturn(false);
 
         $this->sut->authenticate($request);
     }
@@ -358,11 +416,17 @@ final class LoginRequestAuthenticatorTest extends TestCase
     #[Test]
     public function onAuthenticationSuccess(): void
     {
-        $token = new UsernamePasswordToken(new User(), 'private-firewall');
+        $token = new UsernamePasswordToken(new User('', '', ''), 'private-firewall');
 
-        $this->tokenStorage->setToken($token)->shouldBeCalled();
-        $this->attemptsInTimeChecker->resetAttempts('')->shouldBeCalled();
-        $this->incrementalWaitingTimechecker->resetAttempts('')->shouldBeCalled();
+        $this->tokenStorage->expects(self::once())
+            ->method('setToken')
+            ->with($token);
+        $this->attemptsInTimeChecker->expects(self::once())
+            ->method('resetAttempts')
+            ->with('');
+        $this->incrementalWaitingTimeChecker->expects(self::once())
+            ->method('resetAttempts')
+            ->with('');
 
         $request = Request::create(
             '/auth/login',
@@ -380,10 +444,13 @@ final class LoginRequestAuthenticatorTest extends TestCase
     #[Test]
     public function onAuthenticationFailure(): void
     {
-        self::expectExceptionObject(new UserWrongCredentialsException('It broke', 444));
+        self::expectExceptionObject(new UserWrongCredentialsException());
 
         $authException = new AuthenticationException('It broke', 444);
-        $this->attemptsInTimeChecker->maxAttemptsReached('')->willReturn(false);
+        $this->attemptsInTimeChecker->expects(self::once())
+            ->method('maxAttemptsReached')
+            ->with('')
+            ->willReturn(false);
 
         $request = Request::create(
             '/auth/login',
@@ -403,9 +470,12 @@ final class LoginRequestAuthenticatorTest extends TestCase
     {
         $authException = new AuthenticationException('It broke', 444);
 
-        self::expectExceptionObject($authException);
+        self::expectExceptionObject(new UserWrongCredentialsManyAttempts());
 
-        $this->attemptsInTimeChecker->maxAttemptsReached('')->willReturn(true);
+        $this->attemptsInTimeChecker->expects(self::once())
+            ->method('maxAttemptsReached')
+            ->with('')
+            ->willReturn(true);
 
         $request = Request::create(
             '/auth/login',

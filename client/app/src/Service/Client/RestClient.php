@@ -1,21 +1,17 @@
 <?php
 
-namespace App\Service\Client;
+namespace OPG\Digideps\Frontend\Service\Client;
 
-use App\Entity\CourtOrder;
-use App\Entity\User;
-use App\Exception as AppException;
-use App\Model\SelfRegisterData;
-use App\Service\Client\TokenStorage\RedisStorage;
-use App\Service\JWT\JWTService;
-use App\Service\RequestIdLoggerProcessor;
-use Firebase\JWT\JWT;
 use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\RequestException;
-use GuzzleHttp\Exception\TransferException;
 use JMS\Serializer\SerializationContext;
 use JMS\Serializer\SerializerInterface;
-use Lcobucci\JWT\Validation\ConstraintViolation;
+use OPG\Digideps\Common\Registration\SelfRegisterData;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Exception\RestClientException;
+use OPG\Digideps\Frontend\Service\Client\TokenStorage\RedisStorage;
+use OPG\Digideps\Frontend\Service\RequestIdLoggerProcessor;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -24,7 +20,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Connects to RESTful Server (API)
@@ -32,57 +27,41 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 class RestClient implements RestClientInterface
 {
-    public const HTTP_CODE_AUTHTOKEN_EXPIRED = 419;
-
     /**
      * Keep here a list of options for the methods
      * Needed on the rawSafeCall.
-     *
-     * @var array
      */
-    protected static $availableOptions = ['addAuthToken', 'addClientSecret', 'deserialise_groups'];
+    protected static array $availableOptions = ['addAuthToken', 'addClientSecret', 'deserialise_groups'];
 
-    /**
-     * @var array
-     */
-    protected $history;
-
-    /**
-     * @var bool
-     */
-    protected $saveHistory;
-
-    /**
-     * @var int
-     */
-    protected $userId;
+    protected array $history = [];
+    protected bool $saveHistory;
+    protected ?int $userId = null;
 
     /**
      * @var int set at the class level for the next request
      */
-    protected $timeout = 0;
+    protected int $timeout = 0;
 
     /**
      * Header name holding auth token, returned at login time and re-sent at each requests.
      */
-    public const HEADER_AUTH_TOKEN = 'AuthToken';
+    public const string HEADER_AUTH_TOKEN = 'AuthToken';
 
     /**
      * Header name holding client secret, to send at login time.
      */
-    public const HEADER_CLIENT_SECRET = 'ClientSecret';
+    public const string HEADER_CLIENT_SECRET = 'ClientSecret';
 
     /**
      * Header name holding auth token, returned at login time and re-sent at each requests.
      */
-    public const HEADER_JWT = 'JWT';
+    public const string HEADER_JWT = 'JWT';
 
     /**
      * Error Messages.
      */
-    public const ERROR_CONNECT = 'API returned an exception';
-    public const ERROR_NO_SUCCESS = 'Endpoint failed with message %s';
-    public const ERROR_FORMAT = 'Cannot decode endpoint response';
+    public const string ERROR_NO_SUCCESS = 'Endpoint failed with message %s';
+    public const string ERROR_FORMAT = 'Cannot decode endpoint response';
 
     public function __construct(
         protected ContainerInterface $container,
@@ -92,11 +71,12 @@ class RestClient implements RestClientInterface
         protected LoggerInterface $logger,
         protected string $clientSecret,
         protected ParameterBagInterface $params,
-        protected HttpClientInterface $openInternetClient,
-        protected JWTService $JWTService
     ) {
-        $this->saveHistory = $params->get('kernel.debug');
-        $this->history = [];
+        $saveHistory = $params->get('kernel.debug');
+        if ($saveHistory !== true) {
+            $saveHistory = false;
+        }
+        $this->saveHistory = $saveHistory;
     }
 
     /**
@@ -106,51 +86,26 @@ class RestClient implements RestClientInterface
      *
      * @param array $credentials with keys "token" or "email" and "password"
      *
-     * @return User
+     * @return array [$user, $authToken]
      */
-    public function login(array $credentials)
+    public function login(array $credentials): array
     {
         try {
             $response = $this->apiCall('post', '/auth/login', $credentials, 'response', [], false);
-        } catch (AppException\RestClientException $e) {
-            if (423 == $e->getCode()) {
-                throw new TooManyLoginAttemptsAuthenticationException($e->getData()['data']);
+        } catch (RestClientException $e) {
+            if ($e->getCode() === 423) {
+                $threshold = $e->getData()['data'] ?? null;
+
+                throw new TooManyLoginAttemptsAuthenticationException(
+                    is_numeric($threshold) ? (int) $threshold : null
+                );
             } else {
                 throw new BadCredentialsException('Invalid credentials.', 498);
             }
         }
 
-        /** @var User */
-        $user = $this->arrayToEntity('User', $this->extractDataArray($response));
+        $user = $this->arrayToEntity(User::class, $this->extractDataArray($response));
         $authToken = $response->getHeader(RestClient::HEADER_AUTH_TOKEN)[0];
-
-        // Temporarily scoping this to super admins until we're happy with the flow
-        if ($response->hasHeader(self::HEADER_JWT) && User::ROLE_SUPER_ADMIN === $user->getRoleName()) {
-            try {
-                $jwt = $response->getHeader(self::HEADER_JWT)[0];
-                $jwtHeaders = $this->JWTService->getJWTHeaders($jwt);
-
-                // Get public key from API
-                $jwkResponse = $this->openInternetClient->request('GET', $jwtHeaders['jku']);
-                $jwks = json_decode($jwkResponse->getContent(), true);
-
-                $decoded = $this->JWTService->decodeAndVerifyWithJWK($jwt, $jwks);
-                $subjectUrn = $decoded->claims()->get('sub');
-
-                // Move to secure cookie in next iteration
-                $this->redisStorage->set(sprintf('%s-jwt', $subjectUrn), $jwt);
-            } catch (ConstraintViolation $e) {
-                // Swallow expired token errors for now and just log - implement once we're rolling JWT to all users
-                $this->logger->warning(sprintf('JWT expired: %s', $e->getMessage()));
-            } catch (\Throwable $e) {
-                // Add steps for refreshing JWT if expired here
-                $jwtDecodeFailureReason = sprintf('Failed to decode JWT - %s', $e->getMessage());
-                $this->logger->warning($jwtDecodeFailureReason);
-
-                throw new \RuntimeException('Problems decoding JWT - try again');
-            }
-        }
-
         return [$user, $authToken];
     }
 
@@ -178,7 +133,7 @@ class RestClient implements RestClientInterface
      */
     public function loadUserByToken($token)
     {
-        return $this->apiCall('get', 'user/get-by-token/' . $token, null, 'User', [], false);
+        return $this->apiCall('get', 'user/get-by-token/' . $token, null, User::class, [], false);
     }
 
     /**
@@ -192,7 +147,7 @@ class RestClient implements RestClientInterface
     /**
      * @param string $endpoint             e.g. /user
      * @param string $expectedResponseType Entity class to deserialise response into
-     *                                     e.g. "Account" (App\Entity\ prefix not needed)
+     *                                     e.g. "Account" (OPG\Digideps\Frontend\Entity\ prefix not needed)
      *                                     or "Account[]" to deseialise into an array of entities
      * @param array  $jmsGroups            deserialise_groups
      * @param array  $optionsOverride      e.g. ['addAuthToken' => false]
@@ -209,12 +164,12 @@ class RestClient implements RestClientInterface
         // guzzle 6 does not append query groups and params in the string.
         // TODO add $queryParams as a method param (Replace last if not used) and avoid using endpoint with query string
 
-        /** @var array */
+        /** @var array $url */
         $url = parse_url($endpoint);
 
         if (!empty($url['query'])) {
             parse_str($url['query'], $additionalQs);
-            $options['query'] = isset($options['query']) ? $options['query'] : [];
+            $options['query'] = $options['query'] ?? [];
             $options['query'] += $additionalQs;
         }
 
@@ -280,7 +235,7 @@ class RestClient implements RestClientInterface
             'addAuthToken' => true,
         ]);
 
-        if (Response::HTTP_NO_CONTENT === $response->getStatusCode()) {
+        if ($response->getStatusCode() === Response::HTTP_NO_CONTENT) {
             return null;
         }
 
@@ -294,65 +249,68 @@ class RestClient implements RestClientInterface
      */
     public function registerUser(SelfRegisterData $selfRegData)
     {
-        return $this->apiCall('post', 'selfregister', $selfRegData, 'User', [], false);
+        return $this->apiCall('post', 'selfregister', $selfRegData, User::class, [], false);
     }
 
     /**
      * @param string $method
      * @param string $endpoint
      * @param string $expectedResponseType
-     * @param array  $options
+     * @param array  $options "timeout" in seconds
      *
      * @throws \InvalidArgumentException
      */
     public function apiCall($method, $endpoint, $data, $expectedResponseType, $options = [], $authenticated = true)
     {
-        if ($data) {
+        if (is_string($data)) {
+            $options['body'] = $data;
+        } elseif ($data !== null) {
             $options['body'] = $this->toJson($data, $options);
         }
 
         $response = $this->rawSafeCall($method, $endpoint, $options + [
-                'addClientSecret' => !$authenticated,
-                'addAuthToken' => $authenticated,
-            ]);
-        if ('raw' == $expectedResponseType) {
+            'addClientSecret' => !$authenticated,
+            'addAuthToken' => $authenticated,
+        ]);
+
+        if ($expectedResponseType == 'raw') {
             return $response->getBody();
         }
 
-        if ('response' == $expectedResponseType) {
+        if ($expectedResponseType == 'response') {
             return $response;
         }
 
-        if (Response::HTTP_NO_CONTENT === $response->getStatusCode()) {
+        if ($response->getStatusCode() === Response::HTTP_NO_CONTENT) {
             return;
         }
 
         $responseArray = $this->extractDataArray($response);
 
-        if ('array' == $expectedResponseType) {
+        if ($expectedResponseType === 'array') {
             return $responseArray;
-        } elseif ('[]' == substr($expectedResponseType, -2)) {
-            return $this->arrayToEntities($expectedResponseType, $responseArray);
-        } elseif (class_exists($expectedResponseType)) {
-            return $this->arrayToEntity($expectedResponseType, $responseArray ?: []);
-        } elseif (class_exists('App\\Entity\\' . $expectedResponseType)) {
-            return $this->arrayToEntity($expectedResponseType, $responseArray ?: []);
-        } else {
-            throw new \InvalidArgumentException(__METHOD__ . ": invalid type of expected response, $expectedResponseType given.");
         }
+        $expectArray = str_ends_with($expectedResponseType, '[]');
+        $responseType = $expectArray ? substr($expectedResponseType, 0, -2) : $expectedResponseType;
+        if (!class_exists($responseType)) {
+            $responseType = 'OPG\\Digideps\\Frontend\\Entity\\' . $responseType;
+            if (!class_exists($responseType)) {
+                throw new \InvalidArgumentException(__METHOD__ . ": invalid type of expected response, $expectedResponseType given. Resolved to $responseType.");
+            }
+        }
+
+        return $expectArray ? $this->arrayToEntities($responseType, $responseArray) : $this->arrayToEntity($responseType, $responseArray ?: []);
     }
 
     /**
      * Performs HTTP client call
-     * // TODO refactor into  rawSafeCallWithAuthToken and rawSafeCallWithClientSecret.
+     * // TODO refactor into rawSafeCallWithAuthToken and rawSafeCallWithClientSecret.
      *
      * In case of connect/HTTP failure:
-     * - throws DisplayableException using self::ERROR_CONNECT as a message, keeping exception code
-     * - logs the full error message with with warning priority
-     *
-     * @return ResponseInterface
+     * - throws an exception
+     * - logs the full error message with warning priority
      */
-    private function rawSafeCall($method, $url, $options)
+    private function rawSafeCall($method, $url, $options): ResponseInterface
     {
         // add AuthToken if user is logged
         if (!empty($options['addAuthToken']) && $loggedUserId = $this->getLoggedUserId()) {
@@ -368,10 +326,8 @@ class RestClient implements RestClientInterface
             $options['headers'][self::HEADER_CLIENT_SECRET] = $this->clientSecret;
         }
 
-        // remove internal options, not recognised by guzzle
+        // remove internal options not recognised by guzzle
         foreach (self::$availableOptions as $ao) {
-            unset($options[$ao]);
-            unset($options[$ao]);
             unset($options[$ao]);
         }
 
@@ -392,41 +348,54 @@ class RestClient implements RestClientInterface
             }
         }
 
-        if ($this->timeout) {
+        if ($this->timeout && !isset($options['timeout'])) {
             $options['timeout'] = $this->timeout;
         }
 
+        $exceptions = [];
         $start = microtime(true);
+        $code = Response::HTTP_INTERNAL_SERVER_ERROR;
+        $response = null;
+
         try {
-            $response = $this->client->$method($url, $options);
-            $this->logRequest($url, $method, $start, $options, $response);
+            $response = $this->client->request($method, $url, $options);
+        } catch (GuzzleException $e) {
+            if ($e instanceof RequestException) {
+                $response = $e->getResponse();
 
-            return $response;
-        } catch (RequestException $e) {
-            // request exception contains a body, that gets decoded and passed to RestClientException
-            $this->logger->warning('RestClient | RequestException | ' . $url . ' | ' . $e->getMessage());
+                // if the exception has a status code, use that for the response from this method
+                $code = $response?->getStatusCode() ?? $code;
+            }
+            $exceptions[] = $e;
+        }
 
-            $response = $e->getResponse();
+        $this->logRequest($url, $method, $start, $options, $response);
 
-            $this->logRequest($url, $method, $start, $options, $response);
-
+        if (count($exceptions) > 0) {
             $data = [];
-
-            try {
-                if ($response instanceof ResponseInterface) {
-                    $body = strval($response->getBody());
-                    $data = $this->serializer->deserialize($body, 'array', 'json');
+            if (!is_null($response)) {
+                try {
+                    // this can throw at least a RuntimeException
+                    $data = $this->serializer->deserialize(strval($response->getBody()), 'array', 'json');
+                } catch (\Throwable $e) {
+                    $exceptions[] = $e;
                 }
-            } catch (\Throwable $e) {
-                $this->logger->warning('RestClient |  ' . $url . ' | ' . $e->getMessage());
             }
 
-            throw new AppException\RestClientException($e->getMessage(), $e->getCode(), $data);
-        } catch (TransferException $e) {
-            $this->logger->warning('RestClient | ' . $url . ' | ' . $e->getMessage());
+            $messages = [];
+            foreach ($exceptions as $e) {
+                $this->logger->warning('RestClient | ' . get_class($e) . ' | ' . $url . ' | ' . $e->getMessage());
+                $messages[] = $e->getMessage();
+            }
 
-            throw new AppException\RestClientException($e->getMessage(), $e->getCode());
+            throw new RestClientException(implode('; ', $messages), $code, $data);
         }
+
+        if (is_null($response)) {
+            throw new RestClientException('No response data available', $code);
+        }
+
+        return $response;
     }
 
     /**
@@ -453,35 +422,36 @@ class RestClient implements RestClientInterface
     }
 
     /**
-     * @param string $class full class name of the class to deserialise to
-     * @param array  $data  "data" returned from the RESTful server
+     * @template T
+     * @param class-string<T> $class full class name of the class to deserialise to
+     * @param array $data "data" returned from the RESTful server
      *
-     * @return object of type $class
+     * @return T
      */
-    private function arrayToEntity($class, array $data)
+    private function arrayToEntity(string $class, array $data)
     {
-        $fullClassName = (str_contains($class, 'App')) ? $class : 'App\\Entity\\' . $class;
-
-        /** @var string */
+        /** @var string $data */
         $data = json_encode($data);
 
-        return $this->serializer->deserialize($data, $fullClassName, 'json');
+        try {
+            return $this->serializer->deserialize($data, $class, 'json');
+        } catch (\Throwable $throwable) {
+            throw new \Exception("{$class} - " . var_export($data, true), 0, $throwable);
+        }
     }
 
     /**
-     * @param string $class full class name of the class to deserialise to
-     * @param array  $data  "data" returned from the RESTful server
+     * @template T
+     * @param class-string<T> $class full class name of the class to deserialise to
+     * @param array<array> $data "data" returned from the RESTful server
      *
-     * @return array of type $class
+     * @return array<T>
      */
-    public function arrayToEntities(string $class, array $data)
+    public function arrayToEntities(string $class, array $data): array
     {
-        $fullClassName = (str_contains($class, 'App')) ? $class : 'App\\Entity\\' . $class;
-
-        $expectedResponseType = substr($fullClassName, 0, -2);
         $ret = [];
         foreach ($data as $row) {
-            $entity = $this->arrayToEntity($expectedResponseType, $row);
+            $entity = $this->arrayToEntity($class, $row);
 
             if (!method_exists($entity, 'getId')) {
                 throw new \RuntimeException('Cannot deserialise entities without an ID');
@@ -523,13 +493,7 @@ class RestClient implements RestClientInterface
         return $ret;
     }
 
-    /**
-     * @param string            $url
-     * @param string            $method
-     * @param float             $start
-     * @param array             $options
-     */
-    private function logRequest($url, $method, $start, $options, ?ResponseInterface $response = null)
+    private function logRequest(string $url, string $method, float $start, array $options, ?ResponseInterface $response = null)
     {
         if (!$this->saveHistory) {
             return;
@@ -540,7 +504,7 @@ class RestClient implements RestClientInterface
             'method' => $method,
             'time' => microtime(true) - $start,
             'options' => print_r($options, true),
-            'responseCode' => $response ? $response->getStatusCode() : null,
+            'responseCode' => $response?->getStatusCode(),
             'responseBody' => $response ? print_r(json_decode((string) $response->getBody(), true), true) : $response,
             'responseRaw' => $response ? (string) $response->getBody() : 'n.a.',
         ];
@@ -557,7 +521,7 @@ class RestClient implements RestClientInterface
     /**
      * @param int $timeout in seconds
      */
-    public function setTimeout($timeout)
+    public function setTimeout(int $timeout): static
     {
         $this->timeout = $timeout;
 
@@ -567,17 +531,14 @@ class RestClient implements RestClientInterface
     /**
      * @param int $userId
      */
-    public function setLoggedUserId($userId)
+    public function setLoggedUserId($userId): static
     {
         $this->userId = $userId;
 
         return $this;
     }
 
-    /**
-     * @return int|bool
-     */
-    private function getLoggedUserId()
+    private function getLoggedUserId(): ?int
     {
         if ($this->userId) {
             return $this->userId;
@@ -593,11 +554,6 @@ class RestClient implements RestClientInterface
             }
         }
 
-        return false;
-    }
-
-    private function debugJsonString($jsonString)
-    {
-        echo '<pre>' . json_encode(json_decode($jsonString), JSON_PRETTY_PRINT) . '</pre>';
+        return null;
     }
 }

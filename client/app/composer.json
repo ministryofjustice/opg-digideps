@@ -5,73 +5,97 @@
     "description": "The \"Symfony Standard Edition\" distribution",
     "config": {
         "sort-packages": true,
-        "allow-plugins": {
-            "php-http/discovery": true
+        "platform": {
+            "php": "8.4.28"
         }
+    },
+    "minimum-stability": "stable",
+    "scripts": {
+        "lint:phpstan": "phpstan --memory-limit=512M",
+        "lint:phpstan:baseline": "phpstan --memory-limit=512M && phpstan --memory-limit=512M --generate-baseline",
+        "lint:phpstan:baseline:force": "phpstan --memory-limit=512M --generate-baseline"
     },
     "autoload": {
         "psr-4": {
-            "App\\": "src/",
-            "DigidepsTests\\": "tests/phpunit",
-            "RectorRules\\": "scripts/RectorRules"
+            "OPG\\Digideps\\Frontend\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\OPG\\Digideps\\Frontend\\": "tests/"
         }
     },
     "require": {
-        "php": "^8.4",
-        "alphagov/notifications-php-client": "^4.0.1",
-        "aws/aws-sdk-php": "3.337.3",
-        "doctrine/annotations": "^2.0",
-        "doctrine/collections": "^2.0.0",
+        "ext-curl": "*",
+        "ext-dom": "*",
+        "ext-openssl": "*",
+        "ext-zip": "*",
+        "alphagov/notifications-php-client": "^7.1.1",
+        "aws/aws-sdk-php": "^3.403.2",
+        "digideps/common": "^1.0",
+        "doctrine/annotations": "^2.0.2",
+        "doctrine/collections": "^2.6.0",
         "egulias/email-validator": "^4.0.4",
-        "fakerphp/faker": "^1.24.0",
-        "gbprod/uuid-normalizer": "^7.0.1",
-        "guzzlehttp/guzzle": "^7.4.0",
-        "jms/serializer-bundle": "^5.0.0",
-        "jolicode/slack-php-api": "^4.4",
-        "lcobucci/jwt": "^4.1",
-        "league/mime-type-detection": "^1.5",
-        "monolog/monolog": "^1.25.1",
-        "orbitale/imagemagick-php": "^v3.2",
-        "php-http/guzzle7-adapter": "^1.0",
-        "predis/predis": "^2.3.0",
-        "ramsey/uuid": "^4.2",
-        "symfony/asset": "^6.4",
-        "symfony/cache": "^7.3",
-        "symfony/config": "^6.4",
-        "symfony/console": "^6.4",
-        "symfony/debug-bundle": "^6.4",
-        "symfony/dependency-injection": "^6.4",
-        "symfony/dotenv": "^6.4",
-        "symfony/error-handler": "^6.4",
-        "symfony/event-dispatcher": "^6.4",
-        "symfony/expression-language": "^6.4",
-        "symfony/form": "^6.4",
-        "symfony/framework-bundle": "^6.4",
-        "symfony/http-client": "^6.4",
-        "symfony/http-foundation": "^6.4",
-        "symfony/http-kernel": "^6.4",
-        "symfony/intl": "^6.4",
-        "symfony/lock": "6.*",
-        "symfony/mime": "^6.4",
-        "symfony/monolog-bundle": "^3.10.0",
-        "symfony/options-resolver": "^6.4",
-        "symfony/rate-limiter": "^6.4",
-        "symfony/routing": "^6.4",
-        "symfony/security-bundle": "^6.4",
-        "symfony/security-core": "^6.4",
-        "symfony/security-csrf": "^6.4",
-        "symfony/security-http": "^6.4.15",
-        "symfony/serializer": "^6.4",
-        "symfony/translation": "^6.4",
-        "symfony/twig-bundle": "^6.4",
-        "symfony/uid": "^6.4",
-        "symfony/validator": "^6.4",
-        "symfony/web-profiler-bundle": "^6.4",
-        "twig/extra-bundle": "^3.3",
-        "twig/intl-extra": "^3.3",
-        "web-token/jwt-core": "^2.2"
+        "fakerphp/faker": "^1.24.1",
+        "guzzlehttp/guzzle": "^7.16.1",
+        "jms/serializer-bundle": "^5.5.2",
+        "league/mime-type-detection": "^1.17",
+        "monolog/monolog": "^3.12.1",
+        "orbitale/imagemagick-php": "^3.3.5",
+        "php-http/guzzle7-adapter": "^1.1",
+        "predis/predis": "^3.7.1",
+        "symfony/asset": "^6.4.34",
+        "symfony/cache": "^6.4.50",
+        "symfony/config": "^6.4.50",
+        "symfony/console": "^6.4.50",
+        "symfony/debug-bundle": "^6.4.35",
+        "symfony/dependency-injection": "^6.4.49",
+        "symfony/dotenv": "^6.4.45",
+        "symfony/error-handler": "^6.4.49",
+        "symfony/event-dispatcher": "^6.4.44",
+        "symfony/expression-language": "^6.4.48",
+        "symfony/form": "^6.4.50",
+        "symfony/framework-bundle": "^6.4.49",
+        "symfony/http-client": "^6.4.50",
+        "symfony/http-foundation": "^6.4.50",
+        "symfony/http-kernel": "^6.4.50",
+        "symfony/intl": "^6.4.49",
+        "symfony/lock": "^6.4.50",
+        "symfony/mime": "^6.4.49",
+        "symfony/monolog-bundle": "^3.11.2",
+        "symfony/options-resolver": "^6.4.49",
+        "symfony/property-info": "^6.4.50",
+        "symfony/rate-limiter": "^6.4.50",
+        "symfony/routing": "^6.4.50",
+        "symfony/security-bundle": "^6.4.50",
+        "symfony/security-core": "^6.4.50",
+        "symfony/security-csrf": "^6.4.31",
+        "symfony/security-http": "^6.4.50",
+        "symfony/serializer": "^6.4.50",
+        "symfony/translation": "^6.4.50",
+        "symfony/twig-bundle": "^6.4.48",
+        "symfony/uid": "^6.4.48",
+        "symfony/ux-twig-component": "^2.36",
+        "symfony/validator": "^6.4.50",
+        "symfony/web-profiler-bundle": "^6.4.50",
+        "symfony/yaml": "^6.4.50",
+        "twig/extra-bundle": "^3.29",
+        "twig/html-extra": "^3.29",
+        "twig/intl-extra": "^3.30",
+        "twig/twig": "^3.30"
     },
-    "minimum-stability": "stable",
+    "require-dev": {
+        "ext-fileinfo": "*",
+        "dg/bypass-finals": "^1.11.1",
+        "league/openapi-psr7-validator": "^0.24.0",
+        "phpstan/phpstan": "^2.3.5",
+        "phpstan/phpstan-phpunit": "^2.1.1",
+        "phpunit/phpcov": "^13.2.1",
+        "phpunit/phpunit": "^13.4.6",
+        "symfony/maker-bundle": "^1.67.0",
+        "symfony/phpunit-bridge": "^6.4.49",
+        "symfony/var-dumper": "^6.4.49"
+    },
     "extra": {
         "symfony-app-dir": "app",
         "branch-alias": {
@@ -83,23 +107,13 @@
     },
     "repositories": [
         {
-            "type": "composer",
-            "url": "https://govuk-frontend-toolkit.appspot.com"
+            "type": "path",
+            "url": "../../common",
+            "options": {
+                "versions": {
+                    "digideps/common": "1.0.0"
+                }
+            }
         }
-    ],
-    "require-dev": {
-        "jangregor/phpstan-prophecy": "^1.0",
-        "mockery/mockery": "^1.0.0",
-        "pact-foundation/pact-php": "^8.0",
-        "phpspec/prophecy-phpunit": "^2.0",
-        "phpstan/phpstan": "^1.0.0",
-        "phpstan/phpstan-mockery": "^1.0.0",
-        "phpstan/phpstan-phpunit": "^1.0.0",
-        "phpunit/phpcov": "8.2.1",
-        "phpunit/phpunit": "^9.5.10",
-        "rector/rector": "^1.2",
-        "symfony/maker-bundle": "^1.50.0",
-        "symfony/phpunit-bridge": "^6.4",
-        "symfony/var-dumper": "^6.4"
-    }
+    ]
 }

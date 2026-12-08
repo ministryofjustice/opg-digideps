@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\TestHelpers;
+namespace OPG\Digideps\Backend\TestHelpers;
 
-use App\Entity\Client;
-use App\Entity\Deputy;
-use App\Entity\User;
-use Doctrine\ORM\EntityManager;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 use Faker\Factory;
 
 class UserTestHelper
@@ -18,21 +18,20 @@ class UserTestHelper
     }
 
     public static function createAndPersistUser(
-        EntityManager $em,
+        EntityManagerInterface $em,
         ?Client $client = null,
         ?string $roleName = User::ROLE_LAY_DEPUTY,
         ?string $email = null,
-        ?int $deputyUid = null,
-        bool $isPrimary = true,
+        ?int $deputyUid = null
     ): User {
-        $user = self::createUser($client, $roleName, $email, $isPrimary, $deputyUid);
+        $user = self::createUser($client, $roleName, $email, $deputyUid);
 
         if (!is_null($client)) {
             $em->persist($client);
         }
 
         $em->persist($user);
-        $em->flush($user);
+        $em->flush();
 
         return $user;
     }
@@ -42,10 +41,10 @@ class UserTestHelper
         ?Client $client = null,
         ?string $roleName = User::ROLE_LAY_DEPUTY,
         ?string $email = null,
-        bool $isPrimary = true,
         ?int $deputyUid = null,
         ?string $firstName = null,
         ?string $lastName = null,
+        bool $active = true,
     ): User {
         $faker = Factory::create('en_GB');
 
@@ -65,24 +64,24 @@ class UserTestHelper
             $deputyUid = intval('7' . str_pad((string) mt_rand(1, 99999999), 11, '0', STR_PAD_LEFT));
         }
 
-        $user = (new User())
-            ->setFirstname($firstName)
-            ->setLastname($lastName)
-            ->setEmail($email)
+        $user = new User(
+            $firstName,
+            $lastName,
+            $email
+        )
             ->setRoleName($roleName)
             ->setPhoneMain($faker->phoneNumber())
             ->setRegistrationDate(new \DateTime())
-            ->setLastLoggedIn(new \DateTime())
-            ->setActive(true)
+            ->setLastLoggedIn($active ? new \DateTime() : null)
+            ->setActive($active)
             ->setAddress1($faker->streetAddress())
             ->setAddressCountry('GB')
             ->setAddressPostcode($faker->postcode())
-            ->setAgreeTermsUse(true)
-            ->setIsPrimary($isPrimary);
+            ->setAgreeTermsUse(true);
 
-        if (-1 === $deputyUid) {
+        if ($deputyUid === -1) {
             $user->setDeputyUid(null);
-        } elseif (str_contains($roleName, 'LAY')) {
+        } else {
             $user->setDeputyUid($deputyUid);
         }
 

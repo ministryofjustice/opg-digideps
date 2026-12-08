@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Resolver\SubSectionRoute;
+namespace OPG\Digideps\Frontend\Resolver\SubSectionRoute;
 
-use App\Entity\Report\Report;
-use App\Entity\Report\Status;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\Status;
 
 class ProfCostsEstimateSubSectionRouteResolver
 {
-    const SUMMARY_ROUTE = 'prof_deputy_costs_estimate_summary';
-    const BREAKDOWN_ROUTE = 'prof_deputy_costs_estimate_breakdown';
-    const MORE_INFO_ROUTE = 'prof_deputy_costs_estimate_more_info';
+    public const string SUMMARY_ROUTE = 'prof_deputy_costs_estimate_summary';
+    public const string BREAKDOWN_ROUTE = 'prof_deputy_costs_estimate_breakdown';
+    public const string MORE_INFO_ROUTE = 'prof_deputy_costs_estimate_more_info';
 
     /**
      * @param $state
@@ -42,7 +42,7 @@ class ProfCostsEstimateSubSectionRouteResolver
      */
     private function sectionNotStarted($state)
     {
-        return Status::STATE_NOT_STARTED === $state;
+        return $state === Status::STATE_NOT_STARTED;
     }
 
     /**
@@ -52,7 +52,7 @@ class ProfCostsEstimateSubSectionRouteResolver
      */
     private function sectionIsComplete($state)
     {
-        return Status::STATE_DONE === $state;
+        return $state === Status::STATE_DONE;
     }
 
     /**
@@ -62,7 +62,7 @@ class ProfCostsEstimateSubSectionRouteResolver
      */
     private function breakdownSubsectionIsIncomplete(Report $report, $state)
     {
-        return Status::STATE_INCOMPLETE === $state && empty($report->getProfDeputyEstimateCosts());
+        return $state === Status::STATE_INCOMPLETE && empty($report->getProfDeputyEstimateCosts());
     }
 
     /**
@@ -72,6 +72,6 @@ class ProfCostsEstimateSubSectionRouteResolver
      */
     private function moreInfoSubsectionIsIncomplete(Report $report, $state)
     {
-        return Status::STATE_INCOMPLETE === $state && null === $report->getProfDeputyCostsEstimateHasMoreInfo();
+        return $state === Status::STATE_INCOMPLETE && $report->getProfDeputyCostsEstimateHasMoreInfo() === null;
     }
 }

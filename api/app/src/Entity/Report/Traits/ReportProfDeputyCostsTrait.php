@@ -1,122 +1,90 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\ProfDeputyInterimCost;
-use App\Entity\Report\ProfDeputyOtherCost;
-use App\Entity\Report\Report;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
+use Doctrine\ORM\Mapping as ORM;
+use Doctrine\Common\Collections\Collection;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Report\ProfDeputyInterimCost;
+use OPG\Digideps\Backend\Entity\Report\ProfDeputyOtherCost;
+use OPG\Digideps\Backend\Entity\Report\ProfDeputyPreviousCost;
+use OPG\Digideps\Backend\Entity\Report\Report;
 
 trait ReportProfDeputyCostsTrait
 {
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"prof-deputy-costs-how-charged"})
-     *
-     * @ORM\Column(name="prof_dc_how_charged", type="string", length=10, nullable=true)
-     */
-    private $profDeputyCostsHowCharged;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['prof-deputy-costs-how-charged'])]
+    #[ORM\Column(name: 'prof_dc_how_charged', type: 'string', length: 10, nullable: true)]
+    private ?string $profDeputyCostsHowCharged = null;
 
     /**
-     * @var string yes/no
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report-prof-deputy-costs-prev"})
-     *
-     * @ORM\Column(name="prof_dc_has_previous", type="string", length=3, nullable=true)
+     * yes/no/null
      */
-    private $profDeputyCostsHasPrevious;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report-prof-deputy-costs-prev'])]
+    #[ORM\Column(name: 'prof_dc_has_previous', type: 'string', length: 3, nullable: true)]
+    private ?string $profDeputyCostsHasPrevious = null;
 
     /**
-     * @JMS\Type("ArrayCollection<App\Entity\Report\ProfDeputyPreviousCost>")
-     *
-     * @JMS\Groups({"report-prof-deputy-costs-prev"})
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\ProfDeputyPreviousCost", mappedBy="report", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"id" = "ASC"})
+     * @var Collection<int, ProfDeputyPreviousCost>
      */
-    private $profDeputyPreviousCosts;
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\ProfDeputyPreviousCost>')]
+    #[JMS\Groups(['report-prof-deputy-costs-prev'])]
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: ProfDeputyPreviousCost::class, cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $profDeputyPreviousCosts;
 
     /**
-     * @var string yes/no
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report-prof-deputy-costs-interim"})
-     *
-     * @ORM\Column(name="prof_dc_has_interim", type="string", length=3, nullable=true)
+     * yes/no/null
      */
-    private $profDeputyCostsHasInterim;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report-prof-deputy-costs-interim'])]
+    #[ORM\Column(name: 'prof_dc_has_interim', type: 'string', length: 3, nullable: true)]
+    private ?string $profDeputyCostsHasInterim = null;
 
     /**
-     * @JMS\Type("ArrayCollection<App\Entity\Report\ProfDeputyInterimCost>")
-     *
-     * @JMS\Groups({"report-prof-deputy-costs-interim"})
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\ProfDeputyInterimCost", mappedBy="report", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"id" = "ASC"})
+     * @var Collection<int, ProfDeputyInterimCost>
      */
-    private $profDeputyInterimCosts;
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\ProfDeputyInterimCost>')]
+    #[JMS\Groups(['report-prof-deputy-costs-interim'])]
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: ProfDeputyInterimCost::class, cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $profDeputyInterimCosts;
+
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report-prof-deputy-fixed-cost'])]
+    #[ORM\Column(name: 'prof_dc_fixed_cost_amount', type: 'decimal', precision: 14, scale: 2, nullable: true)]
+    private ?string $profDeputyFixedCost = null;
+
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report-prof-deputy-costs-scco'])]
+    #[ORM\Column(name: 'prof_dc_scco_amount', type: 'decimal', precision: 14, scale: 2, nullable: true)]
+    private ?string $profDeputyCostsAmountToScco = null;
+
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report-prof-deputy-costs-scco'])]
+    #[ORM\Column(name: 'prof_dc_scco_reason_beyond_estimate', type: 'text', nullable: true)]
+    private ?string $profDeputyCostsReasonBeyondEstimate = null;
 
     /**
-     * @var float
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report-prof-deputy-fixed-cost"})
-     *
-     * @ORM\Column(name="prof_dc_fixed_cost_amount", type="decimal", precision=14, scale=2, nullable=true)
+     * @var Collection<int, ProfDeputyOtherCost>
      */
-    private $profDeputyFixedCost;
-
-    /**
-     * @var float
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report-prof-deputy-costs-scco"})
-     *
-     * @ORM\Column(name="prof_dc_scco_amount", type="decimal", precision=14, scale=2, nullable=true)
-     */
-    private $profDeputyCostsAmountToScco;
-
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report-prof-deputy-costs-scco"})
-     *
-     * @ORM\Column(name="prof_dc_scco_reason_beyond_estimate", type="text", nullable=true)
-     */
-    private $profDeputyCostsReasonBeyondEstimate;
-
-    /**
-     * @JMS\Type("ArrayCollection<App\Entity\Report\ProfDeputyOtherCost>")
-     *
-     * @JMS\Groups({"prof-deputy-other-costs"})
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\ProfDeputyOtherCost", mappedBy="report", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"id" = "ASC"})
-     */
-    private $profDeputyOtherCosts;
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\ProfDeputyOtherCost>')]
+    #[JMS\Groups(['prof-deputy-other-costs'])]
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: ProfDeputyOtherCost::class, cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $profDeputyOtherCosts;
 
     /**
      * Hold prof deputy other costs type
      * 1st value = id, 2nd value = hasMoreInformation.
      *
-     * @JMS\Groups({"prof-deputy-other-costs"})
-     *
-     * @var array
+     * @var array<array{"typeId": string, "hasMoreDetails": bool}>
      */
-    public static $profDeputyOtherCostTypeIds = [
+    #[JMS\Groups(['prof-deputy-other-costs'])]
+    public static array $profDeputyOtherCostTypeIds = [
         ['typeId' => 'appointments', 'hasMoreDetails' => false],
         ['typeId' => 'annual-reporting', 'hasMoreDetails' => false],
         ['typeId' => 'conveyancing', 'hasMoreDetails' => false],
@@ -127,63 +95,35 @@ trait ReportProfDeputyCostsTrait
     ];
 
     /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\SerializedName("prof_deputy_other_cost_type_ids")
-     *
-     * @JMS\Type("array")
-     *
-     * @JMS\Groups({"prof-deputy-other-costs"})
-     *
-     * @return array
+     * @return array<array{"typeId": string, "hasMoreDetails": bool}>
      */
-    public static function getProfDeputyOtherCostTypeIds()
+    #[JMS\VirtualProperty]
+    #[JMS\SerializedName('prof_deputy_other_cost_type_ids')]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['prof-deputy-other-costs'])]
+    public static function getProfDeputyOtherCostTypeIds(): array
     {
         return self::$profDeputyOtherCostTypeIds;
     }
 
-    /**
-     * @param array $profDeputyOtherCostTypeIds
-     */
-    public static function setProfDeputyOtherCostTypeIds($profDeputyOtherCostTypeIds)
-    {
-        self::$profDeputyOtherCostTypeIds = $profDeputyOtherCostTypeIds;
-    }
-
-    /**
-     * @return string
-     */
-    public function getProfDeputyCostsHowCharged()
+    public function getProfDeputyCostsHowCharged(): ?string
     {
         return $this->profDeputyCostsHowCharged;
     }
 
-    /**
-     * @param string $profDeputyCostsHowCharged
-     *
-     * @return ReportProfDeputyCostsTrait
-     */
-    public function setProfDeputyCostsHowCharged($profDeputyCostsHowCharged)
+    public function setProfDeputyCostsHowCharged(?string $profDeputyCostsHowCharged): static
     {
         $this->profDeputyCostsHowCharged = $profDeputyCostsHowCharged;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getProfDeputyCostsHasPrevious()
+    public function getProfDeputyCostsHasPrevious(): ?string
     {
         return $this->profDeputyCostsHasPrevious;
     }
 
-    /**
-     * @param string $profDeputyCostsHasPrevious
-     *
-     * @return ReportProfDeputyCostsTrait
-     */
-    public function setProfDeputyCostsHasPrevious($profDeputyCostsHasPrevious)
+    public function setProfDeputyCostsHasPrevious(?string $profDeputyCostsHasPrevious): static
     {
         $this->profDeputyCostsHasPrevious = $profDeputyCostsHasPrevious;
 
@@ -191,43 +131,40 @@ trait ReportProfDeputyCostsTrait
     }
 
     /**
-     * @return mixed
+     * @return Collection<int, ProfDeputyPreviousCost>
      */
-    public function getProfDeputyPreviousCosts()
+    public function getProfDeputyPreviousCosts(): Collection
     {
         return $this->profDeputyPreviousCosts;
     }
 
     /**
-     * @param mixed $profDeputyPreviousCosts
+     * @param Collection<int, ProfDeputyPreviousCost> $profDeputyPreviousCosts
      */
-    public function setProfDeputyPreviousCosts($profDeputyPreviousCosts)
+    public function setProfDeputyPreviousCosts(Collection $profDeputyPreviousCosts): void
     {
         $this->profDeputyPreviousCosts = $profDeputyPreviousCosts;
     }
 
     /**
-     * @return ProfDeputyOtherCost[]
+     * @return Collection<int, ProfDeputyOtherCost>
      */
-    public function getProfDeputyOtherCosts()
+    public function getProfDeputyOtherCosts(): Collection
     {
         return $this->profDeputyOtherCosts;
     }
 
     /**
-     * @return $this
+     * @param Collection<int, ProfDeputyOtherCost> $profDeputyOtherCosts
      */
-    public function setProfDeputyOtherCosts($profDeputyOtherCosts)
+    public function setProfDeputyOtherCosts(Collection $profDeputyOtherCosts): static
     {
         $this->profDeputyOtherCosts = $profDeputyOtherCosts;
 
         return $this;
     }
 
-    /**
-     * @return $this
-     */
-    public function addProfDeputyOtherCost(ProfDeputyOtherCost $profDeputyOtherCost)
+    public function addProfDeputyOtherCost(ProfDeputyOtherCost $profDeputyOtherCost): static
     {
         if (!$this->profDeputyOtherCosts->contains($profDeputyOtherCost)) {
             $this->profDeputyOtherCosts->add($profDeputyOtherCost);
@@ -236,131 +173,92 @@ trait ReportProfDeputyCostsTrait
         return $this;
     }
 
-    /**
-     * @param string $typeId
-     *
-     * @return ProfDeputyOtherCost
-     */
-    public function getProfDeputyOtherCostByTypeId($typeId)
+    public function getProfDeputyOtherCostByTypeId(string $typeId): ?ProfDeputyOtherCost
     {
-        return $this->getProfDeputyOtherCosts()->filter(function (ProfDeputyOtherCost $profDeputyOtherCost) use ($typeId) {
+        $costs = $this->profDeputyOtherCosts->filter(function (ProfDeputyOtherCost $profDeputyOtherCost) use ($typeId): bool {
             return $profDeputyOtherCost->getProfDeputyOtherCostTypeId() == $typeId;
-        })->first();
+        });
+
+        return $costs->first() ?: null;
     }
 
-    /**
-     * @return string
-     */
-    public function getProfDeputyCostsHasInterim()
+    public function getProfDeputyCostsHasInterim(): ?string
     {
         return $this->profDeputyCostsHasInterim;
     }
 
-    /**
-     * @param string $profDeputyCostsHasInterim
-     */
-    public function setProfDeputyCostsHasInterim($profDeputyCostsHasInterim)
+    public function setProfDeputyCostsHasInterim(?string $profDeputyCostsHasInterim): void
     {
         $this->profDeputyCostsHasInterim = $profDeputyCostsHasInterim;
     }
 
     /**
-     * @return mixed
+     * @return Collection<int, ProfDeputyInterimCost>
      */
-    public function getProfDeputyInterimCosts()
+    public function getProfDeputyInterimCosts(): Collection
     {
         return $this->profDeputyInterimCosts;
     }
 
     /**
-     * @param mixed $profDeputyInterimCosts
-     *
-     * @return ReportProfDeputyCostsTrait
+     * @param Collection<int, ProfDeputyInterimCost> $profDeputyInterimCosts
      */
-    public function setProfDeputyInterimCosts($profDeputyInterimCosts)
+    public function setProfDeputyInterimCosts(Collection $profDeputyInterimCosts): static
     {
         $this->profDeputyInterimCosts = $profDeputyInterimCosts;
 
         return $this;
     }
 
-    public function addProfDeputyInterimCosts(ProfDeputyInterimCost $ic)
+    public function addProfDeputyInterimCosts(ProfDeputyInterimCost $ic): void
     {
         if (!$this->getProfDeputyInterimCosts()->contains($ic)) {
             $this->getProfDeputyInterimCosts()->add($ic);
         }
     }
 
-    /**
-     * @return float
-     */
-    public function getProfDeputyCostsAmountToScco()
+    public function getProfDeputyCostsAmountToScco(): ?string
     {
         return $this->profDeputyCostsAmountToScco;
     }
 
-    /**
-     * @param float $profDeputyCostsAmountToScco
-     *
-     * @return ReportProfDeputyCostsTrait
-     */
-    public function setProfDeputyCostsAmountToScco($profDeputyCostsAmountToScco)
+    public function setProfDeputyCostsAmountToScco(null|int|float|string $profDeputyCostsAmountToScco): static
     {
-        $this->profDeputyCostsAmountToScco = $profDeputyCostsAmountToScco;
+        $this->profDeputyCostsAmountToScco = $profDeputyCostsAmountToScco !== null ? (string)$profDeputyCostsAmountToScco : null;
 
         return $this;
     }
 
-    /**
-     * @param string $profDeputyCostsReasonBeyondEstimate
-     *
-     * @return ReportProfDeputyCostsTrait
-     */
-    public function setProfDeputyCostsReasonBeyondEstimate($profDeputyCostsReasonBeyondEstimate)
+    public function setProfDeputyCostsReasonBeyondEstimate(null|int|float|string $profDeputyCostsReasonBeyondEstimate): static
     {
-        $this->profDeputyCostsReasonBeyondEstimate = $profDeputyCostsReasonBeyondEstimate;
+        $this->profDeputyCostsReasonBeyondEstimate = $profDeputyCostsReasonBeyondEstimate !== null ? (string)$profDeputyCostsReasonBeyondEstimate : null;
+        ;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getProfDeputyCostsReasonBeyondEstimate()
+    public function getProfDeputyCostsReasonBeyondEstimate(): ?string
     {
         return $this->profDeputyCostsReasonBeyondEstimate;
     }
 
-    /**
-     * @return float
-     */
-    public function getProfDeputyFixedCost()
+    public function getProfDeputyFixedCost(): ?string
     {
         return $this->profDeputyFixedCost;
     }
 
-    /**
-     * @param float $profDeputyFixedCost
-     *
-     * @return ReportProfDeputyCostsTrait
-     */
-    public function setProfDeputyFixedCost($profDeputyFixedCost)
+    public function setProfDeputyFixedCost(null|float|int|string $profDeputyFixedCost): static
     {
-        $this->profDeputyFixedCost = $profDeputyFixedCost;
+        $this->profDeputyFixedCost = $profDeputyFixedCost !== null ? (string)$profDeputyFixedCost : null;
 
         return $this;
     }
 
-    /**
-     * @return float
-     *
-     * @JMS\VirtualProperty()
-     *
-     * @JMS\Groups({"report-prof-deputy-costs"})
-     */
-    public function getProfDeputyTotalCosts()
+    #[JMS\VirtualProperty]
+    #[JMS\Groups(['report-prof-deputy-costs'])]
+    public function getProfDeputyTotalCosts(): ?float
     {
-        $total = 0;
+        $total = 0.0;
 
         $onlyFixedTicked = $this->hasProfDeputyCostsHowChargedFixedOnly();
 
@@ -368,66 +266,56 @@ trait ReportProfDeputyCostsTrait
         if (
             !$this->getProfDeputyCostsHasPrevious()
             || (!$onlyFixedTicked && !$this->getProfDeputyCostsHasInterim())
-            || ($onlyFixedTicked && null === $this->getProfDeputyFixedCost())
+            || ($onlyFixedTicked && $this->getProfDeputyFixedCost() === null)
         ) {
             return null;
         }
 
         foreach ($this->getProfDeputyPreviousCosts() as $previousCost) {
-            $total += (float) $previousCost->getAmount();
+            $total += (float)$previousCost->getAmount();
         }
 
         // include fixed costs if interim answer is not a "no"
-        if ('yes' !== $this->getProfDeputyCostsHasInterim()) {
-            $total += (float) $this->getProfDeputyFixedCost();
+        if ($this->getProfDeputyCostsHasInterim() !== 'yes') {
+            $total += (float)$this->getProfDeputyFixedCost();
         }
 
-        if ('yes' === $this->getProfDeputyCostsHasInterim()) {
+        if ($this->getProfDeputyCostsHasInterim() === 'yes') {
             foreach ($this->getProfDeputyInterimCosts() as $interimCost) {
-                $total += (float) $interimCost->getAmount();
+                $total += (float)$interimCost->getAmount();
             }
         }
 
         foreach ($this->getProfDeputyOtherCosts() as $oc) {
-            $total += (float) $oc->getAmount();
+            $total += (float)$oc->getAmount();
         }
 
         return $total;
     }
 
-    /**
-     * @return float
-     *
-     * @JMS\VirtualProperty()
-     *
-     * @JMS\Groups({"report-prof-deputy-costs"})
-     */
-    public function getProfDeputyTotalCostsTakenFromClient()
+    #[JMS\VirtualProperty]
+    #[JMS\Groups(['report-prof-deputy-costs'])]
+    public function getProfDeputyTotalCostsTakenFromClient(): float
     {
-        $total = $this->getProfDeputyTotalCosts();
+        $total = (float)$this->getProfDeputyTotalCosts();
 
         foreach ($this->getProfDeputyPreviousCosts() as $previousCost) {
-            $total -= (float) $previousCost->getAmount();
+            $total -= (float)$previousCost->getAmount();
         }
 
         return $total;
     }
 
-    /**
-     * @return bool
-     */
-    public function hasProfDeputyCostsHowChargedFixedOnly()
+    public function hasProfDeputyCostsHowChargedFixedOnly(): bool
     {
-        return Report::PROF_DEPUTY_COSTS_TYPE_FIXED == $this->getProfDeputyCostsHowCharged();
+        return $this->getProfDeputyCostsHowCharged() === Report::PROF_DEPUTY_COSTS_TYPE_FIXED;
     }
 
     /**
      * Has at least one other cost been submitted? Used to determine whether section is complete as question is last
      * to be asked.
-     *
-     * @return bool
      */
-    public function hasProfDeputyOtherCosts()
+    public function hasProfDeputyOtherCosts(): bool
     {
         return !$this->getProfDeputyOtherCosts()->isEmpty();
     }

@@ -1,53 +1,35 @@
 <?php
 
-namespace App\Tests\Integration\ControllerReport;
+namespace Tests\OPG\Digideps\Backend\Integration\ControllerReport;
 
-use App\Entity\Report\Expense;
-use App\Entity\Report\Report;
-use App\Tests\Integration\Controller\AbstractTestController;
+use OPG\Digideps\Backend\Entity\Report\Expense;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use Tests\OPG\Digideps\Backend\Integration\Controller\AbstractTestController;
 
 class ExpenseControllerTest extends AbstractTestController
 {
-    private static $deputy1;
-    private static $client1;
-    private static $report1;
-
-    /**
-     * @var Expense
-     */
-    private static $expense1;
-    /**
-     * @var Expense
-     */
-    private static $expense2;
-    private static $deputy2;
-    private static $client2;
-    private static $report2;
-    private static $tokenAdmin;
-    private static $tokenDeputy;
+    private static Report $report1;
+    private static Expense $expense1;
+    private static Expense $expense2;
+    private static Report $report2;
+    private static string $tokenAdmin;
+    private static string $tokenDeputy;
 
     public function setUp(): void
     {
         parent::setUp();
 
-        // deputy1
-        self::$deputy1 = self::fixtures()->getRepo('User')->findOneByEmail('deputy@example.org');
-        self::$client1 = self::fixtures()->createClient(self::$deputy1, ['setFirstname' => 'c1']);
-        self::$report1 = self::fixtures()->createReport(self::$client1);
-        self::$expense1 = self::fixtures()->createReportExpense('other', self::$report1, ['setExplanation' => 'e1', 'setAmount' => 1.1]);
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [self::$report1]]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['orders' => [['pfa' => ['reports' => [self::$report2]]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
 
-        // deputy 2
-        self::$deputy2 = self::fixtures()->createUser();
-        self::$client2 = self::fixtures()->createClient(self::$deputy2);
-        self::$report2 = self::fixtures()->createReport(self::$client2);
+        self::$expense1 = self::fixtures()->createReportExpense('other', self::$report1, ['setExplanation' => 'e1', 'setAmount' => 1.1]);
         self::$expense2 = self::fixtures()->createReportExpense('other', self::$report2, ['setExplanation' => 'e2', 'setAmount' => 2.2]);
 
         self::fixtures()->flush()->clear();
 
-        if (null === self::$tokenAdmin) {
-            self::$tokenAdmin = $this->loginAsAdmin();
-            self::$tokenDeputy = $this->loginAsDeputy();
-        }
+        self::$tokenAdmin = $this->loginAsAdmin();
+        self::$tokenDeputy = $this->loginAsDeputy($user1->getEmail());
     }
 
     /**
@@ -60,7 +42,7 @@ class ExpenseControllerTest extends AbstractTestController
         self::fixtures()->clear();
     }
 
-    public function testgetOneByIdAuth()
+    public function testGetOneByIdAuth(): void
     {
         $url = '/report/' . self::$report1->getId() . '/expense/' . self::$expense1->getId();
 
@@ -68,13 +50,13 @@ class ExpenseControllerTest extends AbstractTestController
         $this->assertEndpointNotAllowedFor('GET', $url, self::$tokenAdmin);
     }
 
-    public function testgetOneByIdAcl()
+    public function testGetOneByIdAcl(): void
     {
         $url2 = '/report/' . self::$report1->getId() . '/expense/' . self::$expense2->getId();
         $this->assertEndpointNotAllowedFor('GET', $url2, self::$tokenDeputy);
     }
 
-    public function testgetOneById()
+    public function testGetOneById(): void
     {
         $url = '/report/' . self::$report1->getId() . '/expense/' . self::$expense1->getId();
 
@@ -86,10 +68,10 @@ class ExpenseControllerTest extends AbstractTestController
 
         $this->assertEquals(self::$expense1->getId(), $data['id']);
         $this->assertEquals(self::$expense1->getExplanation(), $data['explanation']);
-        $this->assertEquals(self::$expense1->getAmount(), $data['amount']);
+        $this->assertEquals((float)self::$expense1->getAmount(), (float)$data['amount']);
     }
 
-    public function testPostPutAuth()
+    public function testPostPutAuth(): void
     {
         $url = '/report/' . self::$report1->getId() . '/expense';
         $this->assertEndpointNeedsAuth('POST', $url);
@@ -100,7 +82,7 @@ class ExpenseControllerTest extends AbstractTestController
         $this->assertEndpointNotAllowedFor('PUT', $url, self::$tokenAdmin);
     }
 
-    public function testPostPutAcl()
+    public function testPostPutAcl(): void
     {
         $url2 = '/report/' . self::$report2->getId() . '/expense';
         $this->assertEndpointNotAllowedFor('POST', $url2, self::$tokenDeputy);
@@ -112,7 +94,7 @@ class ExpenseControllerTest extends AbstractTestController
         $this->assertEndpointNotAllowedFor('PUT', $url3, self::$tokenDeputy);
     }
 
-    public function testPostPutGetAll()
+    public function testPostPutGetAll(): void
     {
         // POST
         $url = '/report/' . self::$report1->getId() . '/expense';
@@ -129,8 +111,8 @@ class ExpenseControllerTest extends AbstractTestController
 
         self::fixtures()->clear();
 
-        $expense = self::fixtures()->getRepo('Report\Expense')->find($expenseId);
-        /* @var $expense \App\Entity\Report\Expense */
+        $expense = self::fixtures()->getRepo(Expense::class)->find($expenseId);
+        /* @var $expense Expense */
         $this->assertEquals(3.3, $expense->getAmount());
         $this->assertEquals('e3', $expense->getExplanation());
 
@@ -148,8 +130,8 @@ class ExpenseControllerTest extends AbstractTestController
 
         $this->assertArrayHasKey('state', self::fixtures()->getReportFreshSectionStatus(self::$report1, Report::SECTION_DEPUTY_EXPENSES));
 
-        $expense = self::fixtures()->getRepo('Report\Expense')->find($expenseId);
-        /* @var $expense \App\Entity\Report\Expense */
+        $expense = self::fixtures()->getRepo(Expense::class)->find($expenseId);
+        /* @var $expense Expense */
         $this->assertEquals(3.31, $expense->getAmount());
         $this->assertEquals('e3.1', $expense->getExplanation());
 
@@ -171,7 +153,7 @@ class ExpenseControllerTest extends AbstractTestController
         $this->assertEquals(3.31, $data['expenses'][1]['amount']);
     }
 
-    public function testDeleteAuth()
+    public function testDeleteAuth(): void
     {
         $url = '/report/' . self::$report1->getId() . '/expense/' . self::$expense1->getId();
 
@@ -191,7 +173,7 @@ class ExpenseControllerTest extends AbstractTestController
     /**
      * @depends testPostPutGetAll
      */
-    public function testDelete()
+    public function testDelete(): void
     {
         $url = '/report/' . self::$report1->getId() . '/expense/' . self::$expense1->getId();
         $this->assertJsonRequest('DELETE', $url, [
@@ -199,16 +181,17 @@ class ExpenseControllerTest extends AbstractTestController
             'AuthToken' => self::$tokenDeputy,
         ]);
 
-        $exp = self::fixtures()->clear()->getRepo('Report\Expense')->find(self::$expense1->getId());
-        $this->assertTrue(null === $exp);
+        $exp = self::fixtures()->clear()->getRepo(Expense::class)->find(self::$expense1->getId());
+        $this->assertTrue($exp === null);
     }
 
     /**
      * @depends testDelete
      */
-    public function testPaidAnything()
+    public function testPaidAnything(): void
     {
         $report = self::fixtures()->getReportById(self::$report1->getId());
+        $this->assertNotNull($report);
         $report->setPaidForAnything('yes');
 
         self::fixtures()->persist($report);

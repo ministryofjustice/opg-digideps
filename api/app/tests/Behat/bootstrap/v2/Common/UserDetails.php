@@ -2,31 +2,28 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
-use DateTime;
-use ReflectionClass;
-use ReflectionProperty;
-use App\Tests\Behat\BehatException;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 class UserDetails
 {
-    public const ADMIN_ROLES = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER'];
+    public const array ADMIN_ROLES = ['ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER'];
 
     private ?string $clientCaseNumber = null;
     private ?string $clientEmail = null;
     private ?string $clientFirstName = null;
     private ?array $clientFullAddressArray = null;
-    private ?DateTime $clientArchivedAt = null;
+    private ?\DateTime $clientArchivedAt = null;
     private ?int $clientId = null;
     private ?string $clientLastName = null;
     private ?string $courtDate = null;
     private ?int $currentReportBankAccountId = null;
-    private ?DateTime $currentReportDueDate = null;
-    private ?DateTime $currentReportEndDate = null;
+    private ?\DateTime $currentReportDueDate = null;
+    private ?\DateTime $currentReportEndDate = null;
     private ?int $currentReportId = null;
-    private ?string $currentReportNdrOrReport = null;
-    private ?DateTime $currentReportStartDate = null;
+    private ?string $currentReport = null;
+    private ?\DateTime $currentReportStartDate = null;
     private ?string $currentReportType = null;
     private ?string $deputyEmail = null;
     private ?string $deputyEmailAlt = null;
@@ -37,11 +34,11 @@ class UserDetails
     private ?string $organisationEmailIdentifier = null;
     private ?string $organisationName = null;
     private ?int $previousReportBankAccountId = null;
-    private ?DateTime $previousReportDueDate = null;
-    private ?DateTime $previousReportEndDate = null;
+    private ?\DateTime $previousReportDueDate = null;
+    private ?\DateTime $previousReportEndDate = null;
     private ?int $previousReportId = null;
-    private ?string $previousReportNdrOrReport = null;
-    private ?DateTime $previousReportStartDate = null;
+    private ?string $previousReport = null;
+    private ?\DateTime $previousReportStartDate = null;
     private ?string $previousReportType = null;
     private ?string $userEmail = null;
     private ?string $userFirstName = null;
@@ -51,21 +48,20 @@ class UserDetails
     private ?int $userId = null;
     private ?string $userPhone = null;
     private ?string $userRole = null;
-    private ?bool $isPrimary = null;
 
     public function __construct(array $userDetails)
     {
         $this->initialize($userDetails);
     }
 
-    private function initialize(array $userDetails)
+    private function initialize(array $userDetails): void
     {
         $supportedArrayKeys = $this->getProperties();
 
         $inputArrayKeys = array_keys($userDetails);
         $unexpectedKeys = [];
 
-        foreach ($inputArrayKeys as $index => $key) {
+        foreach ($inputArrayKeys as $key) {
             if (!in_array($key, $supportedArrayKeys)) {
                 $unexpectedKeys[] = $key;
             }
@@ -86,7 +82,6 @@ class UserDetails
         $this->setUserFullName($userDetails['userFullName'] ?? null);
         $this->setUserFullAddressArray($userDetails['userFullAddressArray'] ?? null);
         $this->setUserPhone($userDetails['userPhone'] ?? null);
-        $this->setIsPrimary($userDetails['isPrimary'] ?? null);
 
         $this->setDeputyName($userDetails['deputyName'] ?? null);
         $this->setDeputyFullAddressArray($userDetails['deputyFullAddressArray'] ?? null);
@@ -111,7 +106,7 @@ class UserDetails
 
         $this->setCurrentReportId($userDetails['currentReportId'] ?? null);
         $this->setCurrentReportType($userDetails['currentReportType'] ?? null);
-        $this->setCurrentReportNdrOrReport($userDetails['currentReportNdrOrReport'] ?? null);
+        $this->setCurrentReport($userDetails['currentReport'] ?? null);
         $this->setCurrentReportDueDate($userDetails['currentReportDueDate'] ?? null);
         $this->setCurrentReportStartDate($userDetails['currentReportStartDate'] ?? null);
         $this->setCurrentReportEndDate($userDetails['currentReportEndDate'] ?? null);
@@ -120,7 +115,7 @@ class UserDetails
         if ($currentReportId !== $previousReportId) {
             $this->setPreviousReportId($previousReportId);
             $this->setPreviousReportType($userDetails['previousReportType'] ?? null);
-            $this->setPreviousReportNdrOrReport($userDetails['previousReportNdrOrReport'] ?? null);
+            $this->setPreviousReport($userDetails['previousReport'] ?? null);
             $this->setPreviousReportDueDate($userDetails['previousReportDueDate'] ?? null);
             $this->setPreviousReportStartDate($userDetails['previousReportStartDate'] ?? null);
             $this->setPreviousReportEndDate($userDetails['previousReportEndDate'] ?? null);
@@ -131,8 +126,8 @@ class UserDetails
 
     private function getProperties(): array
     {
-        $reflect = new ReflectionClass(self::class);
-        $props = $reflect->getProperties(ReflectionProperty::IS_PRIVATE);
+        $reflect = new \ReflectionClass(self::class);
+        $props = $reflect->getProperties(\ReflectionProperty::IS_PRIVATE);
         $classProperties = [];
 
         foreach ($props as $prop) {
@@ -214,26 +209,26 @@ class UserDetails
         return $this;
     }
 
-    public function getCurrentReportNdrOrReport(): ?string
+    public function getCurrentReport(): ?string
     {
-        return $this->currentReportNdrOrReport;
+        return $this->currentReport;
     }
 
-    public function setCurrentReportNdrOrReport(?string $currentReportNdrOrReport): UserDetails
+    public function setCurrentReport(?string $currentReport): UserDetails
     {
-        $this->currentReportNdrOrReport = $currentReportNdrOrReport;
+        $this->currentReport = $currentReport;
 
         return $this;
     }
 
-    public function getPreviousReportNdrOrReport(): ?string
+    public function getPreviousReport(): ?string
     {
-        return $this->previousReportNdrOrReport;
+        return $this->previousReport;
     }
 
-    public function setPreviousReportNdrOrReport(?string $previousReportNdrOrReport): UserDetails
+    public function setPreviousReport(?string $previousReport): UserDetails
     {
-        $this->previousReportNdrOrReport = $previousReportNdrOrReport;
+        $this->previousReport = $previousReport;
 
         return $this;
     }
@@ -286,12 +281,12 @@ class UserDetails
         return $this;
     }
 
-    public function getClientArchivedAt(): ?DateTime
+    public function getClientArchivedAt(): ?\DateTime
     {
         return $this->clientArchivedAt;
     }
 
-    public function setClientArchivedAt(?DateTime $clientArchivedAt): UserDetails
+    public function setClientArchivedAt(?\DateTime $clientArchivedAt): UserDetails
     {
         $this->clientArchivedAt = $clientArchivedAt;
 
@@ -382,24 +377,24 @@ class UserDetails
         return $this;
     }
 
-    public function getCurrentReportDueDate(): ?DateTime
+    public function getCurrentReportDueDate(): ?\DateTime
     {
         return $this->currentReportDueDate;
     }
 
-    public function setCurrentReportDueDate(?DateTime $currentReportDueDate): UserDetails
+    public function setCurrentReportDueDate(?\DateTime $currentReportDueDate): UserDetails
     {
         $this->currentReportDueDate = $currentReportDueDate;
 
         return $this;
     }
 
-    public function getPreviousReportDueDate(): ?DateTime
+    public function getPreviousReportDueDate(): ?\DateTime
     {
         return $this->previousReportDueDate;
     }
 
-    public function setPreviousReportDueDate(?DateTime $previousReportDueDate): UserDetails
+    public function setPreviousReportDueDate(?\DateTime $previousReportDueDate): UserDetails
     {
         $this->previousReportDueDate = $previousReportDueDate;
 
@@ -526,48 +521,48 @@ class UserDetails
         return $this;
     }
 
-    public function getCurrentReportStartDate(): ?DateTime
+    public function getCurrentReportStartDate(): ?\DateTime
     {
         return $this->currentReportStartDate;
     }
 
-    public function setCurrentReportStartDate(?DateTime $currentReportStartDate): UserDetails
+    public function setCurrentReportStartDate(?\DateTime $currentReportStartDate): UserDetails
     {
         $this->currentReportStartDate = $currentReportStartDate;
 
         return $this;
     }
 
-    public function getCurrentReportEndDate(): ?DateTime
+    public function getCurrentReportEndDate(): ?\DateTime
     {
         return $this->currentReportEndDate;
     }
 
-    public function setCurrentReportEndDate(?DateTime $currentReportEndDate): UserDetails
+    public function setCurrentReportEndDate(?\DateTime $currentReportEndDate): UserDetails
     {
         $this->currentReportEndDate = $currentReportEndDate;
 
         return $this;
     }
 
-    public function getPreviousReportStartDate(): ?DateTime
+    public function getPreviousReportStartDate(): ?\DateTime
     {
         return $this->previousReportStartDate;
     }
 
-    public function setPreviousReportStartDate(?DateTime $previousReportStartDate): UserDetails
+    public function setPreviousReportStartDate(?\DateTime $previousReportStartDate): UserDetails
     {
         $this->previousReportStartDate = $previousReportStartDate;
 
         return $this;
     }
 
-    public function getPreviousReportEndDate(): ?DateTime
+    public function getPreviousReportEndDate(): ?\DateTime
     {
         return $this->previousReportEndDate;
     }
 
-    public function setPreviousReportEndDate(?DateTime $previousReportEndDate): UserDetails
+    public function setPreviousReportEndDate(?\DateTime $previousReportEndDate): UserDetails
     {
         $this->previousReportEndDate = $previousReportEndDate;
 
@@ -612,18 +607,6 @@ class UserDetails
     public function setPreviousReportBankAccountId(?int $previousReportBankAccountId): UserDetails
     {
         $this->previousReportBankAccountId = $previousReportBankAccountId;
-
-        return $this;
-    }
-
-    public function getIsPrimary(): ?bool
-    {
-        return $this->isPrimary;
-    }
-
-    public function setIsPrimary(?bool $isPrimary): UserDetails
-    {
-        $this->isPrimary = $isPrimary;
 
         return $this;
     }

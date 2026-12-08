@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Tests\Behat\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\Common;
 
-use RuntimeException;
 use Behat\Gherkin\Node\TableNode;
 
 trait AuthenticationTrait
@@ -10,7 +9,7 @@ trait AuthenticationTrait
     /**
      * @Given I am logged in as :email with password :password
      */
-    public function iAmLoggedInAsWithPassword($email, $password)
+    public function iAmLoggedInAsWithPassword($email, $password): void
     {
         $this->visitPath('/logout');
         $this->visitPath('/login');
@@ -22,7 +21,7 @@ trait AuthenticationTrait
     /**
      * @Given I am logged in to admin as :email with password :password
      */
-    public function iAmLoggedInToAdminAsWithPassword($email, $password)
+    public function iAmLoggedInToAdminAsWithPassword($email, $password): void
     {
         $this->visitAdminPath('/logout');
 
@@ -38,7 +37,7 @@ trait AuthenticationTrait
      *
      * @Given I am on admin login page
      */
-    public function iAmAtAdminLogin()
+    public function iAmAtAdminLogin(): void
     {
         $this->visitAdminPath('/login');
     }
@@ -46,7 +45,7 @@ trait AuthenticationTrait
     /**
      * @When /^I open the (admin |)(activation|password reset) page for "(.+)"$/
      */
-    public function openActivationOrPasswordResetPage($admin, $pageType, $email)
+    public function openActivationOrPasswordResetPage($admin, $pageType, $email): void
     {
         $url = sprintf('/admin/fixtures/user-registration-token?email=%s', $email);
         $this->iAmLoggedInToAdminAsWithPassword('admin@publicguardian.gov.uk', 'DigidepsPass1234');
@@ -54,9 +53,9 @@ trait AuthenticationTrait
         $token = $this->getSession()->getPage()->getContent();
         $this->visitAdminPath('/logout');
 
-        $page = 'activation' === $pageType ? 'activate' : 'password-reset';
+        $page = $pageType === 'activation' ? 'activate' : 'password-reset';
 
-        if ('' === $admin || false === $admin) {
+        if ($admin === '' || $admin === false) {
             $this->visitPath("/user/$page/$token");
         } else {
             $this->visitAdminPath("/user/$page/$token");
@@ -66,7 +65,7 @@ trait AuthenticationTrait
     /**
      * @Then the URL :url should be forbidden
      */
-    public function theUrlShouldBeForbidden($url)
+    public function theUrlShouldBeForbidden($url): void
     {
         $previousUrl = $this->getSession()->getCurrentUrl();
         $this->visit($url);
@@ -77,13 +76,13 @@ trait AuthenticationTrait
     /**
      * @Then the following :area pages should return the following status:
      */
-    public function theFollowingPagesShouldReturnTheFollowingStatus($area, TableNode $table)
+    public function theFollowingPagesShouldReturnTheFollowingStatus($area, TableNode $table): void
     {
         foreach ($table->getRowsHash() as $url => $expectedReturnCode) {
-            'admin' == $area ? $this->visitAdminPath($url) : $this->visitPath($url);
+            $area == 'admin' ? $this->visitAdminPath($url) : $this->visitPath($url);
             $actual = $this->getSession()->getStatusCode();
             if (intval($expectedReturnCode) !== intval($actual)) {
-                throw new RuntimeException("$url: Current response status code is $actual, but $expectedReturnCode expected.");
+                throw new \RuntimeException("$url: Current response status code is $actual, but $expectedReturnCode expected.");
             }
         }
     }

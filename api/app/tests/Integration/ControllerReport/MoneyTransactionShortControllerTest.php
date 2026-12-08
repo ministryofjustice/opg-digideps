@@ -1,58 +1,47 @@
 <?php
 
-namespace App\Tests\Integration\ControllerReport;
+namespace Tests\OPG\Digideps\Backend\Integration\ControllerReport;
 
-use DateTime;
-use App\Entity\Report\MoneyTransactionShortIn;
-use App\Entity\Report\MoneyTransactionShortOut;
-use App\Entity\Report\Report;
-use App\Tests\Integration\Controller\AbstractTestController;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransactionShort;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransactionShortIn;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransactionShortOut;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use Tests\OPG\Digideps\Backend\Integration\Controller\AbstractTestController;
 
 class MoneyTransactionShortControllerTest extends AbstractTestController
 {
-    private static $deputy1;
-    private static $transaction1;
-    private static $transaction2;
-    private static $transaction3;
-    private static $report1;
-    private static $deputy2;
-    private static $report2;
-    private static $tokenAdmin;
-    private static $tokenDeputy;
+    private static Report $report1;
+    private static Report $report2;
+    private static MoneyTransactionShortIn $transaction1;
+    private static MoneyTransactionShortIn $transaction2;
+    private static MoneyTransactionShortOut $transaction3;
+    private static string $tokenAdmin;
+    private static string $tokenDeputy;
 
     public function setUp(): void
     {
         parent::setUp();
 
-        self::$deputy1 = self::fixtures()->getRepo('User')->findOneByEmail('deputy@example.org');
-
-        $client1 = self::fixtures()->createClient(self::$deputy1);
-        self::fixtures()->flush();
-
-        self::$report1 = self::fixtures()->createReport($client1);
-
-        // deputy 2
-        self::$deputy2 = self::fixtures()->createUser();
-        $client2 = self::fixtures()->createClient(self::$deputy2);
-        self::$report2 = self::fixtures()->createReport($client2);
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [self::$report1]]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['orders' => [['pfa' => ['reports' => [self::$report2]]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
 
         // transactions. 2 in, 1 out. one out for report 2
         self::$transaction1 = $t1 = new MoneyTransactionShortIn(self::$report1);
-        $t1->setAmount(123.45)->setDescription('d1')->setDate(new DateTime('2015-12-31'));
+        $t1->setAmount(123.45)->setDescription('d1')->setDate(new \DateTime('2015-12-31'));
         self::$transaction2 = $t2 = new MoneyTransactionShortIn(self::$report1);
         $t2->setAmount(789.12)->setDescription('d2');
         self::$transaction3 = $t3 = new MoneyTransactionShortOut(self::$report1);
         $t3->setAmount(5000.59)->setDescription('d3');
         $t4 = new MoneyTransactionShortIn(self::$report2);
         $t4->setAmount(123)->setDescription('belongs to report2');
-        self::fixtures()->persist($t1, $t2, $t3, $t4);
 
+        self::fixtures()->persist($t1, $t2, $t3, $t4);
         self::fixtures()->flush()->clear();
 
-        if (null === self::$tokenAdmin) {
-            self::$tokenAdmin = $this->loginAsAdmin();
-            self::$tokenDeputy = $this->loginAsDeputy();
-        }
+
+        self::$tokenAdmin = $this->loginAsAdmin();
+        self::$tokenDeputy = $this->loginAsDeputy($user1->getEmail());
     }
 
     /**
@@ -65,31 +54,42 @@ class MoneyTransactionShortControllerTest extends AbstractTestController
         self::fixtures()->clear();
     }
 
-    public function testGetTransactions()
+    public function testGetTransactions(): void
     {
-        $url = '/report/' . self::$report1->getId()
-            . '?' . http_build_query(['groups' => ['moneyTransactionsShortIn', 'moneyTransactionsShortOut']]);
+        $url = '/report/' . self::$report1->getId() . '?' . http_build_query(['groups' => ['moneyTransactionsShortIn', 'moneyTransactionsShortOut']]);
 
         // assert data is retrieved
-        $data = $this->assertJsonRequest('GET', $url, [
+        /** @var array{data: array{money_transactions_short_in: list<array<string, mixed>>, money_transactions_short_out: list<array<string, mixed>>}} $response */
+        $response = $this->assertJsonRequest('GET', $url, [
             'mustSucceed' => true,
             'AuthToken' => self::$tokenDeputy,
-        ])['data'];
+        ]);
+
+        $data = $response['data'];
 
         // in
         $this->assertCount(2, $data['money_transactions_short_in']);
-        $this->assertArrayHasKey('id', $data['money_transactions_short_in'][0]);
-        $this->assertEquals('123.45', $data['money_transactions_short_in'][0]['amount']);
-        $this->assertEquals('d1', $data['money_transactions_short_in'][0]['description']);
-        $this->assertEquals('2015-12-31', $data['money_transactions_short_in'][0]['date']);
+        /** @var array<string, mixed> $inTransaction1 */
+        $inTransaction1 = $data['money_transactions_short_in'][0];
+        $this->assertArrayHasKey('id', $inTransaction1);
+        $this->assertEquals('123.45', $inTransaction1['amount']);
+        $this->assertEquals('d1', $inTransaction1['description']);
+        $this->assertEquals('2015-12-31', $inTransaction1['date']);
         // out
         $this->assertCount(1, $data['money_transactions_short_out']);
-        $this->assertArrayHasKey('id', $data['money_transactions_short_out'][2]);
-        $this->assertEquals('d3', $data['money_transactions_short_out'][2]['description']);
-        $this->assertEquals('5000.59', $data['money_transactions_short_out'][2]['amount']);
+
+        /** @var array<int|string, array<string, mixed>> $outTransactions */
+        $outTransactions = $data['money_transactions_short_out'] ?? [];
+        $this->assertNotEmpty($outTransactions);
+
+        /** @var array<string, mixed> $outTransaction1 */
+        $outTransaction1 = array_values($outTransactions)[0];
+        $this->assertArrayHasKey('id', $outTransaction1);
+        $this->assertEquals('d3', $outTransaction1['description']);
+        $this->assertEquals('5000.59', $outTransaction1['amount']);
     }
 
-    public function testAddEditTransaction()
+    public function testAddEditTransaction(): void
     {
         $url = '/report/' . self::$report1->getId() . '/money-transaction-short';
         $url2 = '/report/' . self::$report2->getId() . '/money-transaction-short';
@@ -113,13 +113,13 @@ class MoneyTransactionShortControllerTest extends AbstractTestController
 
         $this->assertArrayHasKey('state', self::fixtures()->getReportFreshSectionStatus(self::$report1, Report::SECTION_MONEY_IN_SHORT));
 
-        $t = self::fixtures()->getRepo('Report\MoneyTransactionShortIn')->find($data); /* @var $t MoneyTransactionShortIn */
+        $t = self::fixtures()->getRepo(MoneyTransactionShortIn::class)->find($data); /* @var $t MoneyTransactionShortIn */
         $this->assertEquals(123.45, $t->getAmount());
         $this->assertEquals('d', $t->getDescription());
-        $this->assertEquals('2014-04-05', $t->getDate()->format('Y-m-d'));
+        $this->assertEquals('2014-04-05', $t->getDate()?->format('Y-m-d'));
     }
 
-    public function testEditTransaction()
+    public function testEditTransaction(): void
     {
         $url = '/report/' . self::$report1->getId() . '/money-transaction-short/' . self::$transaction1->getId();
         $url2 = '/report/' . self::$report2->getId() . '/money-transaction-short/' . self::$transaction2->getId();
@@ -140,13 +140,13 @@ class MoneyTransactionShortControllerTest extends AbstractTestController
 
         self::fixtures()->clear();
 
-        $t = self::fixtures()->getRepo('Report\MoneyTransactionShort')->find($data); /* @var $t MoneyTransactionShort */
+        $t = self::fixtures()->getRepo(MoneyTransactionShort::class)->find($data); /* @var $t MoneyTransactionShort */
         $this->assertEquals(124.46, $t->getAmount());
         $this->assertEquals('d-changed', $t->getDescription());
-        $this->assertEquals('2014-04-06', $t->getDate()->format('Y-m-d'));
+        $this->assertEquals('2014-04-06', $t->getDate()?->format('Y-m-d'));
     }
 
-    public function testDelete()
+    public function testDelete(): void
     {
         $url = '/report/' . self::$report1->getId() . '/money-transaction-short/' . self::$transaction3->getId();
         $url2 = '/report/' . self::$report2->getId() . '/money-transfers/99';
@@ -163,15 +163,15 @@ class MoneyTransactionShortControllerTest extends AbstractTestController
         ]);
 
         self::fixtures()->clear();
-        self::$report1 = self::fixtures()->getReportById(self::$report1->getId());
+        self::$report1 = self::fixtures()->getReportById(self::$report1->getId()) ?? throw new \LogicException('Bad fixture setup');
 
-        $t = self::fixtures()->getRepo('Report\MoneyTransactionShort')->find(self::$transaction3->getId());
-        $this->assertTrue(null === $t);
+        $t = self::fixtures()->getRepo(MoneyTransactionShort::class)->find(self::$transaction3->getId());
+        $this->assertTrue($t === null);
         $this->assertCount(0, self::$report1->getMoneyTransactionsShortOut());
         $this->assertEquals('no', self::$report1->getMoneyTransactionsShortOutExist());
     }
 
-    public function testExist()
+    public function testExist(): void
     {
         $report = self::fixtures()->getReportById(self::$report1->getId());
         $this->assertTrue(count($report->getMoneyTransactionsShortIn()) > 0);

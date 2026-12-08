@@ -2,33 +2,24 @@
 
 declare(strict_types=1);
 
-namespace App\TestHelpers;
+namespace OPG\Digideps\Backend\TestHelpers;
 
-use App\Entity\Client;
-use App\Entity\Ndr\BankAccount as NdrBankAccount;
-use App\Entity\Ndr\ClientBenefitsCheck as NdrClientBenefitsCheck;
-use App\Entity\Ndr\Debt as NdrDebt;
-use App\Entity\Ndr\MoneyReceivedOnClientsBehalf as NdrMoneyReceivedOnClientsBehalf;
-use App\Entity\Ndr\Ndr;
-use App\Entity\Ndr\VisitsCare as NdrVisitsCare;
-use App\Entity\Report\Action;
-use App\Entity\Report\BankAccount;
-use App\Entity\Report\ClientBenefitsCheck;
-use App\Entity\Report\Debt as ReportDebt;
-use App\Entity\Report\Document;
-use App\Entity\Report\Lifestyle;
-use App\Entity\Report\MentalCapacity;
-use App\Entity\Report\MoneyReceivedOnClientsBehalf;
-use App\Entity\Report\MoneyTransaction;
-use App\Entity\Report\ProfDeputyOtherCost;
-use App\Entity\Report\Report;
-use App\Entity\Report\ReportSubmission;
-use App\Entity\Report\VisitsCare;
-use App\Entity\ReportInterface;
-use App\Entity\User;
-use DateTime;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\Report\Action;
+use OPG\Digideps\Backend\Entity\Report\BankAccount;
+use OPG\Digideps\Backend\Entity\Report\ClientBenefitsCheck;
+use OPG\Digideps\Backend\Entity\Report\Document;
+use OPG\Digideps\Backend\Entity\Report\Lifestyle;
+use OPG\Digideps\Backend\Entity\Report\MentalCapacity;
+use OPG\Digideps\Backend\Entity\Report\MoneyReceivedOnClientsBehalf;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransaction;
+use OPG\Digideps\Backend\Entity\Report\ProfDeputyOtherCost;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
+use OPG\Digideps\Backend\Entity\Report\VisitsCare;
+use OPG\Digideps\Backend\Entity\User;
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 
 class ReportTestHelper
 {
@@ -38,39 +29,25 @@ class ReportTestHelper
     }
 
     public static function generateReport(
-        EntityManager $em,
-        ?Client $client = null,
-        ?string $type = null,
-        ?DateTime $startDate = null,
-        ?DateTime $endDate = null,
+        CourtOrder $courtOrder,
+        ?\DateTime $startDate = null,
+        ?\DateTime $endDate = null,
         bool $dateChecks = true
     ): Report {
-        $client = $client ?: ClientTestHelper::generateClient($em);
-        $type = $type ?: Report::LAY_PFA_HIGH_ASSETS_TYPE;
         $startDate = $startDate ?: new \DateTime('2 years ago');
         $endDate = $endDate ?: (clone $startDate)->add(new \DateInterval('P1Y'));
 
-        $report = new Report($client, $type, $startDate, $endDate, dateChecks: $dateChecks);
-        self::completeBankAccounts($report, $em);
+        $report = new Report($courtOrder, "{$courtOrder->getDesiredReportType()}", $startDate, $endDate, dateChecks: $dateChecks);
+        self::completeBankAccounts($report);
 
         return $report;
     }
 
-    public static function generateNdr(EntityManager $em, User $deputy, ?Client $client = null): Ndr
+    public static function completeReport(Report $report, EntityManagerInterface $em): void
     {
-        $ndr = new Ndr($client);
-        $deputy->setNdrEnabled(true);
-        $client->setNdr($ndr);
-
-        $deputy->addClient($client);
-
-        self::completeBankAccounts($ndr, $em);
-
-        return $ndr;
-    }
-
-    public static function completeLayReport(ReportInterface $report, EntityManager $em): void
-    {
+        $em->persist($report);
+        $em->flush();
+        $em->refresh($report);
         self::completeDecisions($report);
         self::completeContacts($report);
         self::completeVisitsCare($report);
@@ -89,26 +66,21 @@ class ReportTestHelper
         self::completeClientBenefitsCheck($report);
     }
 
-    public static function completeNdrLayReport(ReportInterface $report, EntityManager $em): void
-    {
-        self::completeVisitsCare($report);
-        self::completeActions($report);
-        self::completeOtherInfo($report);
-        self::completeDeputyExpenses($report);
-        self::completeIncomeBenefits($report);
-        self::completeAssets($report);
-        self::completeDebts($report, $em);
-        self::completeClientBenefitsCheck($report);
-    }
-
-    public static function submitReport(ReportInterface $report, EntityManager $em, ?User $submittedBy = null, ?DateTime $submitDate = null): void
+    public static function submitReport(Report $report, EntityManagerInterface $em, ?User $submittedBy = null, ?\DateTime $submitDate = null): Report
     {
         if (is_null($submittedBy)) {
             if ($report->getClient()->getOrganisation()) {
-                $submittedBy = $report->getClient()->getOrganisation()->getUsers()[0];
+                $users = $report->getClient()->getOrganisation()->getUsers();
             } else {
-                $submittedBy = $report->getClient()->getUsers()->first();
+                $users = $report->getClient()->getUsers();
             }
+
+            if (count($users) === 0) {
+                throw new \Exception('No users found for client organisation or client to set as submitter of report');
+            }
+
+            /** @var User $submittedBy */
+            $submittedBy = $users[0];
         }
 
         if (is_null($submitDate)) {
@@ -116,33 +88,29 @@ class ReportTestHelper
             $submitDate->modify('+365 day');
         }
 
-        $reportPdf = new Document($report);
-        $reportPdf->setFileName('DigiRep-2020-2021-12-34_12345678.pdf');
+        $reportPdf = new Document($report, 'DigiRep-2020-2021-12-34_12345678.pdf');
         $reportPdf->setStorageReference('dd_doc_1234_9876543219876');
         $reportPdf->setIsReportPdf(true);
-        $reportPdf->setCreatedOn(new DateTime());
+        $reportPdf->setCreatedOn(new \DateTime());
         $reportPdf->setCreatedBy($submittedBy);
         $reportPdf->setSynchronisationStatus(Document::SYNC_STATUS_QUEUED);
 
-        $submission = (new ReportSubmission($report, $submittedBy))
+        $submission = new ReportSubmission($report, $submittedBy)
             ->setCreatedBy($submittedBy)
             ->setCreatedOn($submitDate)
             ->addDocument($reportPdf);
 
-        if (!($report instanceof Ndr)) {
-            $supportingDocument = new Document($report);
-            $supportingDocument->setFileName('fake-file.pdf');
-            $supportingDocument->setStorageReference('dd_doc_1234_123456789123456');
-            $supportingDocument->setIsReportPdf(false);
-            $supportingDocument->setCreatedOn(new DateTime());
-            $supportingDocument->setCreatedBy($submittedBy);
-            $supportingDocument->setSynchronisationStatus(Document::SYNC_STATUS_QUEUED);
+        $supportingDocument = new Document($report, 'fake-file.pdf');
+        $supportingDocument->setStorageReference('dd_doc_1234_123456789123456');
+        $supportingDocument->setIsReportPdf(false);
+        $supportingDocument->setCreatedOn(new \DateTime());
+        $supportingDocument->setCreatedBy($submittedBy);
+        $supportingDocument->setSynchronisationStatus(Document::SYNC_STATUS_QUEUED);
 
-            $submission->addDocument($supportingDocument);
-            $supportingDocument->setReportSubmission($submission);
+        $submission->addDocument($supportingDocument);
+        $supportingDocument->setReportSubmission($submission);
 
-            $em->persist($supportingDocument);
-        }
+        $em->persist($supportingDocument);
 
         $reportPdf->setReportSubmission($submission);
 
@@ -163,42 +131,36 @@ class ReportTestHelper
         $newReportEndDate->modify('+365 day');
 
         $client = $report->getClient();
-        $newReport = self::generateReport($em, $client, $report->getType(), $newReportStartDate, $newReportEndDate);
+        $newReport = self::generateReport($report->getCourtOrder(), $newReportStartDate, $newReportEndDate);
 
         $client->addReport($newReport);
         $newReport->setClient($client);
 
         $em->persist($client);
         $em->persist($newReport);
+
+        return $newReport;
     }
 
     /**
-     * @param ReportInterface $report
      * @throws \Exception
      */
-    private static function completeDecisions(ReportInterface $report): void
+    private static function completeDecisions(Report $report): void
     {
         $report->setReasonForNoDecisions('No need for decisions');
-        (new MentalCapacity($report))->setHasCapacityChanged('no')->setMentalAssessmentDate(new DateTime());
+        new MentalCapacity($report)->setHasCapacityChanged('no')->setMentalAssessmentDate(new \DateTime());
     }
 
-    private static function completeContacts(ReportInterface $report): void
+    private static function completeContacts(Report $report): void
     {
         $report->setReasonForNoContacts('No need for contacts');
     }
 
-    private static function completeVisitsCare(ReportInterface $report): void
+    private static function completeVisitsCare(Report $report): void
     {
-        if ($report instanceof Ndr) {
-            $vc = (new NdrVisitsCare())
-                ->setNdr($report)
-                ->setPlanMoveNewResidence('no');
-        } else {
-            $vc = (new VisitsCare())->setReport($report);
-        }
+        $vc = new VisitsCare($report);
 
-        $vc
-            ->setDoYouLiveWithClient('yes')
+        $vc->setDoYouLiveWithClient('yes')
             ->setDoesClientReceivePaidCare('no')
             ->setWhoIsDoingTheCaring('me')
             ->setDoesClientHaveACarePlan('no');
@@ -206,116 +168,89 @@ class ReportTestHelper
         $report->setVisitsCare($vc);
     }
 
-    private static function completeActions(ReportInterface $report): void
+    private static function completeActions(Report $report): void
     {
-        if ($report instanceof Ndr) {
-            $report
-                ->setActionGiveGiftsToClient('no')
-                ->setActionPropertyMaintenance('no')
-                ->setActionPropertySellingRent('no')
-                ->setActionPropertyBuy('no');
-        } else {
-            $action = (new Action($report))
-                ->setDoYouExpectFinancialDecisions('no')
-                ->setDoYouHaveConcerns('no');
-            $report->setAction($action);
-        }
+        $action = new Action($report)
+            ->setDoYouExpectFinancialDecisions('no')
+            ->setDoYouHaveConcerns('no');
+        $report->setAction($action);
     }
 
-    private static function completeOtherInfo(ReportInterface $report): void
+    private static function completeOtherInfo(Report $report): void
     {
         $report->setActionMoreInfo('no');
     }
 
-    private static function completeLifestyle(ReportInterface $report): void
+    private static function completeLifestyle(Report $report): void
     {
-        $ls = (new Lifestyle())
-            ->setReport($report);
+        $ls = new Lifestyle($report);
         $ls->setCareAppointments('no');
         $ls->setDoesClientUndertakeSocialActivities('no');
+
         $report->setLifestyle($ls);
     }
 
-    private static function completeDocuments(ReportInterface $report): void
+    private static function completeDocuments(Report $report): void
     {
         $report->setWishToProvideDocumentation('no');
     }
 
-    private static function completeGifts(ReportInterface $report): void
+    private static function completeGifts(Report $report): void
     {
         $report->setGiftsExist('no');
     }
 
-    private static function completeBankAccounts(ReportInterface $report, EntityManager $em): void
+    private static function completeBankAccounts(Report $report): void
     {
-        if ($report instanceof Ndr) {
-            $ba = (new NdrBankAccount())
-                ->setNdr($report)
-                ->setAccountNumber('1234');
+        $ba = new BankAccount($report)
+            ->setClosingBalance(1000)
+            ->setAccountNumber('1234');
 
-            $report->addAccount($ba);
-            $em->persist($ba);
-        } else {
-            $ba = (new BankAccount())
-                ->setReport($report)
-                ->setClosingBalance(1000)
-                ->setAccountNumber('1234');
-
-            $report->addAccount($ba);
-            $report->setBalanceMismatchExplanation('no reason');
-        }
+        $report->addAccount($ba);
+        $report->setBalanceMismatchExplanation('no reason');
     }
 
-    private static function completeMoneyIn(ReportInterface $report): void
+    private static function completeMoneyIn(Report $report): void
     {
-        if (Report::LAY_PFA_HIGH_ASSETS_TYPE === $report->getType() || Report::LAY_COMBINED_HIGH_ASSETS_TYPE === $report->getType()
-            || Report::PA_PFA_HIGH_ASSETS_TYPE === $report->getType() || Report::PA_COMBINED_HIGH_ASSETS_TYPE === $report->getType()
-            || Report::PROF_PFA_HIGH_ASSETS_TYPE === $report->getType() || Report::PROF_COMBINED_HIGH_ASSETS_TYPE === $report->getType()) {
+        if (
+            $report->getType() === Report::LAY_PFA_HIGH_ASSETS_TYPE || $report->getType() === Report::LAY_COMBINED_HIGH_ASSETS_TYPE
+            || $report->getType() === Report::PA_PFA_HIGH_ASSETS_TYPE || $report->getType() === Report::PA_COMBINED_HIGH_ASSETS_TYPE
+            || $report->getType() === Report::PROF_PFA_HIGH_ASSETS_TYPE || $report->getType() === Report::PROF_COMBINED_HIGH_ASSETS_TYPE
+        ) {
             $report->setMoneyInExists('Yes');
         }
 
-        $mt = (new MoneyTransaction($report))->setCategory('salary-or-wages')->setAmount(200);
+        $mt = new MoneyTransaction($report, 'salary-or-wages')->setAmount(200);
         $report->addMoneyTransaction($mt);
     }
 
-    private static function completeMoneyOut(ReportInterface $report): void
+    private static function completeMoneyOut(Report $report): void
     {
-        if (Report::LAY_PFA_HIGH_ASSETS_TYPE === $report->getType() || Report::LAY_COMBINED_HIGH_ASSETS_TYPE === $report->getType()
-            || Report::PA_PFA_HIGH_ASSETS_TYPE === $report->getType() || Report::PA_COMBINED_HIGH_ASSETS_TYPE === $report->getType()
-            || Report::PROF_PFA_HIGH_ASSETS_TYPE === $report->getType() || Report::PROF_COMBINED_HIGH_ASSETS_TYPE === $report->getType()) {
+        if (
+            $report->getType() === Report::LAY_PFA_HIGH_ASSETS_TYPE || $report->getType() === Report::LAY_COMBINED_HIGH_ASSETS_TYPE
+            || $report->getType() === Report::PA_PFA_HIGH_ASSETS_TYPE || $report->getType() === Report::PA_COMBINED_HIGH_ASSETS_TYPE
+            || $report->getType() === Report::PROF_PFA_HIGH_ASSETS_TYPE || $report->getType() === Report::PROF_COMBINED_HIGH_ASSETS_TYPE
+        ) {
             $report->setMoneyOutExists('Yes');
         }
 
-        $mt = (new MoneyTransaction($report))->setCategory('care-fees')->setAmount(200);
+        $mt = new MoneyTransaction($report, 'care-fees')->setAmount(200);
         $report->addMoneyTransaction($mt);
-        $mt2 = (new MoneyTransaction($report))->setCategory('electricity')->setAmount(100);
+        $mt2 = new MoneyTransaction($report, 'electricity')->setAmount(100);
         $report->addMoneyTransaction($mt2);
     }
 
-    private static function completeAssets(ReportInterface $report): void
+    private static function completeAssets(Report $report): void
     {
         $report->setNoAssetToAdd(true);
     }
 
-    private static function completeDebts(ReportInterface $report, EntityManager $em): void
+    private static function completeDebts(Report $report, EntityManagerInterface $em): void
     {
         $report->setHasDebts('yes');
+        $debt = $report->getDebtByTypeId('care-fees') ?? throw new \LogicException('Please persist and flush the report at least once before filling in debts.');
 
-        if ($report instanceof Ndr) {
-            $debt = new NdrDebt(
-                $report,
-                'care-fees',
-                false,
-                10.0
-            );
-        } else {
-            $debt = new ReportDebt(
-                $report,
-                'care-fees',
-                false,
-                10.0
-            );
-        }
+        $debt->setAmountAndDetails('10.0', null);
 
         $report->setDebtManagement('Slowly paying it off');
         $report->addDebt($debt);
@@ -324,31 +259,33 @@ class ReportTestHelper
         $em->persist($report);
     }
 
-    private static function completeMoneyInShort(ReportInterface $report): void
+    private static function completeMoneyInShort(Report $report): void
     {
-        if (Report::LAY_PFA_LOW_ASSETS_TYPE === $report->getType() || Report::LAY_COMBINED_LOW_ASSETS_TYPE === $report->getType()
-            || Report::PA_PFA_LOW_ASSETS_TYPE === $report->getType() || Report::PA_COMBINED_LOW_ASSETS_TYPE === $report->getType()
-            || Report::PROF_PFA_LOW_ASSETS_TYPE === $report->getType() || Report::PROF_COMBINED_LOW_ASSETS_TYPE === $report->getType()) {
+        if (
+            $report->getType() === Report::LAY_PFA_LOW_ASSETS_TYPE || $report->getType() === Report::LAY_COMBINED_LOW_ASSETS_TYPE
+            || $report->getType() === Report::PA_PFA_LOW_ASSETS_TYPE || $report->getType() === Report::PA_COMBINED_LOW_ASSETS_TYPE
+            || $report->getType() === Report::PROF_PFA_LOW_ASSETS_TYPE || $report->getType() === Report::PROF_COMBINED_LOW_ASSETS_TYPE
+        ) {
             $report->setMoneyInExists('No');
             $report->setReasonForNoMoneyIn('No money in');
         }
     }
 
-    private static function completeMoneyOutShort(ReportInterface $report): void
+    private static function completeMoneyOutShort(Report $report): void
     {
-        if (Report::LAY_PFA_LOW_ASSETS_TYPE === $report->getType() || Report::LAY_COMBINED_LOW_ASSETS_TYPE === $report->getType()
-            || Report::PA_PFA_LOW_ASSETS_TYPE === $report->getType() || Report::PA_COMBINED_LOW_ASSETS_TYPE === $report->getType()
-            || Report::PROF_PFA_LOW_ASSETS_TYPE === $report->getType() || Report::PROF_COMBINED_LOW_ASSETS_TYPE === $report->getType()) {
+        if (
+            $report->getType() === Report::LAY_PFA_LOW_ASSETS_TYPE || $report->getType() === Report::LAY_COMBINED_LOW_ASSETS_TYPE
+            || $report->getType() === Report::PA_PFA_LOW_ASSETS_TYPE || $report->getType() === Report::PA_COMBINED_LOW_ASSETS_TYPE
+            || $report->getType() === Report::PROF_PFA_LOW_ASSETS_TYPE || $report->getType() === Report::PROF_COMBINED_LOW_ASSETS_TYPE
+        ) {
             $report->setMoneyOutExists('No');
             $report->setReasonForNoMoneyOut('No money out');
         }
     }
 
-    private static function completeDeputyExpenses(ReportInterface $report): void
+    private static function completeDeputyExpenses(Report $report): void
     {
-        if ($report instanceof Ndr || $report->isLayReport()) {
-            $report->setPaidForAnything('no');
-        } elseif ($report->isPAreport()) {
+        if ($report->isPAreport() || $report->isLayReport()) {
             $report->setReasonForNoFees('No reason for no fees');
             $report->setPaidForAnything('no');
         } else {
@@ -358,38 +295,26 @@ class ReportTestHelper
                 ->setProfDeputyCostsHasPrevious('no')
                 ->setProfDeputyFixedCost(1000)
                 ->setProfDeputyOtherCosts(new ArrayCollection())
-                ->addProfDeputyOtherCost(new ProfDeputyOtherCost($report, 1, false, 500));
+                ->addProfDeputyOtherCost(new ProfDeputyOtherCost($report, '1', false, '500'));
 
             $report->setProfDeputyCostsEstimateHowCharged(Report::PROF_DEPUTY_COSTS_TYPE_FIXED);
         }
     }
 
-    private static function completeIncomeBenefits(ReportInterface $report)
+    private static function completeClientBenefitsCheck(Report $report): void
     {
-        if (!$report instanceof Ndr) {
-            return;
-        }
+        $typeOfIncome = new MoneyReceivedOnClientsBehalf();
+        $clientBenefitsCheck = new ClientBenefitsCheck();
 
-        $report
-            ->setReceiveStatePension('no')
-            ->setReceiveOtherIncome('no')
-            ->setExpectCompensationDamages('no');
-    }
-
-    private static function completeClientBenefitsCheck(ReportInterface $report): void
-    {
-        $typeOfIncome = $report instanceof Ndr ? new NdrMoneyReceivedOnClientsBehalf() : new MoneyReceivedOnClientsBehalf();
-        $clientBenefitsCheck = $report instanceof Ndr ? new NdrClientBenefitsCheck() : new ClientBenefitsCheck();
-
-        $typeOfIncome->setCreated(new DateTime())
+        $typeOfIncome->setCreated(new \DateTime())
             ->setAmount(100.50)
             ->setWhoReceivedMoney('Some other bloke')
             ->setMoneyType('Universal Credit');
 
         $clientBenefitsCheck->setReport($report)
             ->setWhenLastCheckedEntitlement(ClientBenefitsCheck::WHEN_CHECKED_I_HAVE_CHECKED)
-            ->setDateLastCheckedEntitlement(new DateTime())
-            ->setCreated(new DateTime())
+            ->setDateLastCheckedEntitlement(new \DateTime())
+            ->setCreated(new \DateTime())
             ->setDoOthersReceiveMoneyOnClientsBehalf('yes')
             ->addTypeOfMoneyReceivedOnClientsBehalf($typeOfIncome)
         ;

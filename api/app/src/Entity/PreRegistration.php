@@ -2,33 +2,27 @@
 
 declare(strict_types=1);
 
-namespace App\Entity;
+namespace OPG\Digideps\Backend\Entity;
 
-use App\Entity\Report\Report;
-use App\Entity\Traits\CreateUpdateTimestamps;
-use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Traits\CreateUpdateTimestamps;
+use OPG\Digideps\Backend\Repository\PreRegistrationRepository;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Table(name="pre_registration", indexes={@ORM\Index(name="updated_at_idx", columns={"updated_at"})})
- *
- * @ORM\Entity(repositoryClass="App\Repository\PreRegistrationRepository")
- *
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\Table(name: 'pre_registration')]
+#[ORM\Index(columns: ['updated_at'], name: 'updated_at_idx')]
+#[ORM\Entity(repositoryClass: PreRegistrationRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class PreRegistration
 {
     use CreateUpdateTimestamps;
 
-    public const REALM_PA = 'REALM_PA';
-    public const REALM_PROF = 'REALM_PROF';
-    public const REALM_LAY = 'REALM_LAY';
-
-    public const SINGLE_TYPE = 'SINGLE';
-    public const HYBRID_TYPE = 'HYBRID';
-    public const DUAL_TYPE = 'DUAL';
+    public const string REALM_PA = 'REALM_PA';
+    public const string REALM_PROF = 'REALM_PROF';
+    public const string REALM_LAY = 'REALM_LAY';
+    public const string DUAL_TYPE = 'DUAL';
 
     public function __construct(array $row)
     {
@@ -51,180 +45,125 @@ class PreRegistration
         $this->deputyAddress5 = $row['DeputyAddress5'] ?? null;
         $this->deputyPostCode = $row['DeputyPostcode'] ?? null;
         $this->typeOfReport = $row['ReportType'] ?? null;
-        $this->ndr = isset($row['NDR']) ? 'yes' === $row['NDR'] : null;
         $this->orderDate = isset($row['MadeDate']) ? new \DateTime($row['MadeDate']) : null;
         $this->orderType = $row['OrderType'] ?? null;
-        $this->isCoDeputy = isset($row['CoDeputy']) ? 'yes' === $row['CoDeputy'] : null;
+        $this->isCoDeputy = isset($row['CoDeputy']) ? $row['CoDeputy'] === 'yes' : null;
         $this->hybrid = $row['Hybrid'] ?? null;
 
         $this->updatedAt = null;
     }
 
-    /**
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="pre_registration_id_seq", allocationSize=1, initialValue=1)
-     */
-    private int $id;
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'pre_registration_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(name="client_case_number", type="string", length=20, nullable=false)
-     */
     #[Assert\NotBlank]
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'client_case_number', type: 'string', length: 20, nullable: false)]
     private string $caseNumber;
 
-    /**
-     * @ORM\Column(name="client_firstname", type="string", length=100, nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'client_firstname', type: 'string', length: 100, nullable: true)]
     private ?string $clientFirstname;
 
-    /**
-     * @ORM\Column(name="client_lastname", type="string", length=50, nullable=false)
-     */
     #[Assert\NotBlank]
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'client_lastname', type: 'string', length: 50, nullable: false)]
     private string $clientLastname;
 
-    /**
-     * @ORM\Column(name="client_address_1", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'client_address_1', type: 'string', nullable: true)]
     private ?string $clientAddress1;
 
-    /**
-     * @ORM\Column(name="client_address_2", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'client_address_2', type: 'string', nullable: true)]
     private ?string $clientAddress2;
 
-    /**
-     * @ORM\Column(name="client_address_3", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'client_address_3', type: 'string', nullable: true)]
     private ?string $clientAddress3;
 
-    /**
-     * @ORM\Column(name="client_address_4", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'client_address_4', type: 'string', nullable: true)]
     private ?string $clientAddress4;
 
-    /**
-     * @ORM\Column(name="client_address_5", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'client_address_5', type: 'string', nullable: true)]
     private ?string $clientAddress5;
 
-    /**
-     * @ORM\Column(name="client_postcode", type="string", length=20, nullable=true)
-     */
     #[Assert\Length(min: 2, max: 20, minMessage: 'postcode too short', maxMessage: 'postcode too long')]
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'client_postcode', type: 'string', length: 20, nullable: true)]
     private ?string $clientPostcode;
 
-    /**
-     * @ORM\Column(name="deputy_uid", type="string", length=100, nullable=false)
-     */
     #[Assert\NotBlank]
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'deputy_uid', type: 'string', length: 100, nullable: false)]
     private string $deputyUid;
 
-    /**
-     * @ORM\Column(name="deputy_firstname", type="string", length=100, nullable=true)
-     */
     #[Assert\NotBlank]
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'deputy_firstname', type: 'string', length: 100, nullable: true)]
     private string $deputyFirstname;
 
-    /**
-     * @ORM\Column(name="deputy_lastname", type="string", length=100, nullable=true)
-     */
     #[Assert\NotBlank]
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'deputy_lastname', type: 'string', length: 100, nullable: true)]
     private string $deputySurname;
 
-    /**
-     * @ORM\Column(name="deputy_address_1", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'deputy_address_1', type: 'string', nullable: true)]
     private ?string $deputyAddress1;
 
-    /**
-     * @ORM\Column(name="deputy_address_2", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'deputy_address_2', type: 'string', nullable: true)]
     private ?string $deputyAddress2;
 
-    /**
-     * @ORM\Column(name="deputy_address_3", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'deputy_address_3', type: 'string', nullable: true)]
     private ?string $deputyAddress3;
 
-    /**
-     * @ORM\Column(name="deputy_address_4", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'deputy_address_4', type: 'string', nullable: true)]
     private ?string $deputyAddress4;
 
-    /**
-     * @ORM\Column(name="deputy_address_5", type="string", nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'deputy_address_5', type: 'string', nullable: true)]
     private ?string $deputyAddress5;
 
-    /**
-     * @ORM\Column(name="deputy_postcode", type="string", length=20, nullable=true)
-     */
     #[Assert\Length(min: 2, max: 20, minMessage: 'postcode too short', maxMessage: 'postcode too long')]
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'deputy_postcode', type: 'string', length: 20, nullable: true)]
     private ?string $deputyPostCode;
 
-    /**
-     * @ORM\Column(name="type_of_report", type="string", length=10, nullable=true)
-     */
     #[JMS\Type('string')]
+    #[ORM\Column(name: 'type_of_report', type: 'string', length: 10, nullable: true)]
     private ?string $typeOfReport;
 
-    /**
-     * @ORM\Column(name="ndr", type="boolean", nullable=true)
-     */
-    #[JMS\Type('bool')]
-    private ?bool $ndr;
-
-    /**
-     * @ORM\Column(name="order_date", type="datetime", nullable=true)
-     */
+    #[ORM\Column(name: 'order_date', type: 'datetime', nullable: true)]
     private ?\DateTime $orderDate;
 
-    /**
-     * @ORM\Column(name="order_type", type="string", nullable=true)
-     */
+    #[ORM\Column(name: 'order_type', type: 'string', nullable: true)]
     private ?string $orderType;
 
-    /**
-     * @ORM\Column(name="hybrid", type="string", length=12, nullable=true)
-     */
+    #[ORM\Column(name: 'hybrid', type: 'string', length: 12, nullable: true)]
     private ?string $hybrid;
 
-    /**
-     * @ORM\Column(name="is_co_deputy", type="boolean", nullable=true)
-     */
+    #[ORM\Column(name: 'is_co_deputy', type: 'boolean', nullable: true)]
     private ?bool $isCoDeputy;
 
+    /**
+     * @throws \Exception
+     */
     public static function getReportTypeByOrderType(string $reportType, string $orderType, string $realm): string
     {
         // drop opg from string
         $reportType = substr($reportType, 3);
         $orderType = trim(strtolower($orderType));
 
-        if (Report::TYPE_HEALTH_WELFARE !== $reportType && 'hw' === $orderType) {
+        if ($reportType !== Report::TYPE_HEALTH_WELFARE && $orderType === 'hw') {
             $fullReportType = sprintf('%s-4', $reportType);
         } else {
             $fullReportType = $reportType;
@@ -234,7 +173,7 @@ class PreRegistration
             self::REALM_LAY => $fullReportType,
             self::REALM_PA => sprintf('%s-6', $fullReportType),
             self::REALM_PROF => sprintf('%s-5', $fullReportType),
-            default => throw new \Exception(__METHOD__.': realm not recognised to determine report type'),
+            default => throw new \Exception(__METHOD__ . ': realm not recognised to determine report type'),
         };
 
         if (!in_array($fullReportType, [...Report::getAllLayTypes(), ...Report::getAllPaTypes(), ...Report::getAllProfTypes()])) {
@@ -392,12 +331,18 @@ class PreRegistration
 
     public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    public function setId(int $id): self
+    public function setId(int $id): static
     {
-        $this->id = $id;
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
 
         return $this;
     }
@@ -458,18 +403,6 @@ class PreRegistration
     public function setDeputyAddress5(?string $deputyAddress5): self
     {
         $this->deputyAddress5 = $deputyAddress5;
-
-        return $this;
-    }
-
-    public function getNdr(): ?bool
-    {
-        return $this->ndr;
-    }
-
-    public function setNdr(?bool $ndr): self
-    {
-        $this->ndr = $ndr;
 
         return $this;
     }

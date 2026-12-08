@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace OPG\Digideps\Backend\Service;
 
-use App\Entity\Client;
-use App\Entity\User;
-use App\Repository\ClientRepository;
-use App\Repository\UserRepository;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\ClientRepository;
+use OPG\Digideps\Backend\Repository\UserRepository;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -22,7 +22,7 @@ class DeputyCaseService
     // ignore archived and deleted clients: we don't need to associate them with deputies.
     // Also ignore inactive and non-primary users.
     /** @var string */
-    private const DEPUTY_CASE_CANDIDATES_QUERY = <<<SQL
+    private const string DEPUTY_CASE_CANDIDATES_QUERY = <<<SQL
         SELECT DISTINCT c.id AS client_id, ddu.id AS user_id
         FROM pre_registration p
         INNER JOIN client c
@@ -35,7 +35,6 @@ class DeputyCaseService
         AND dc.user_id IS NULL
         AND c.archived_at IS NULL
         AND c.deleted_at IS NULL
-        AND ddu.is_primary IS true
         AND ddu.active IS true;
     SQL;
 
@@ -77,7 +76,7 @@ class DeputyCaseService
 
             ++$numAdded;
 
-            if (0 === $numAdded % $batchSize) {
+            if ($numAdded % $batchSize === 0) {
                 $this->entityManager->flush();
             }
         }

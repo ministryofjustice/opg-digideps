@@ -1,15 +1,15 @@
 <?php
 
-namespace App\v2\Transformer;
+namespace OPG\Digideps\Backend\v2\Transformer;
 
-use App\v2\DTO\DeputyDto;
+use OPG\Digideps\Backend\v2\DTO\DeputyDto;
 
 class DeputyTransformer
 {
     /**
      * @return array
      */
-    public function transform(DeputyDto $dto)
+    public function transform(DeputyDto $dto): array
     {
         $data = [
             'id' => $dto->getId(),

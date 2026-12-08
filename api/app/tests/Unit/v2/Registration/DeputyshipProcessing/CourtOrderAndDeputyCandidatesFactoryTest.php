@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\v2\Registration\DeputyshipProcessing;
+namespace Tests\OPG\Digideps\Backend\Unit\v2\Registration\DeputyshipProcessing;
 
-use App\Entity\CourtOrderDeputy;
-use App\Entity\StagingDeputyship;
-use App\Entity\StagingSelectedCandidate;
-use App\Factory\StagingSelectedCandidateFactory;
-use App\Model\DeputyshipProcessingLookupCache;
-use App\Repository\CourtOrderDeputyRepository;
-use App\v2\Registration\DeputyshipProcessing\CourtOrderAndDeputyCandidatesFactory;
+use OPG\Digideps\Backend\Domain\Deputyship\DeputyshipProcessingLookupCache;
+use OPG\Digideps\Backend\Entity\CourtOrderDeputy;
+use OPG\Digideps\Backend\Entity\Staging\StagingDeputyship;
+use OPG\Digideps\Backend\Entity\Staging\StagingSelectedCandidate;
+use OPG\Digideps\Backend\Factory\StagingSelectedCandidateFactory;
+use OPG\Digideps\Backend\Repository\CourtOrderDeputyRepository;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\CourtOrderAndDeputyCandidatesFactory;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 final class CourtOrderAndDeputyCandidatesFactoryTest extends TestCase
 {
     private CourtOrderDeputyRepository $courtOrderDeputyRepository;
@@ -50,7 +52,7 @@ final class CourtOrderAndDeputyCandidatesFactoryTest extends TestCase
         $stagingDeputyship->caseNumber = '1234567T';
 
         $existingClientId = 1;
-        $expectedCandidate = $this->createMock(StagingSelectedCandidate::class);
+        $expectedCandidate = $this->createStub(StagingSelectedCandidate::class);
 
         $this->deputyshipLookupCache
             ->expects($this->once())
@@ -90,8 +92,8 @@ final class CourtOrderAndDeputyCandidatesFactoryTest extends TestCase
 
         $existingClientId = 1;
         $existingDeputyId = 2;
-        $expectedCourtOrderCandidate = $this->createMock(StagingSelectedCandidate::class);
-        $expectedCourtOrderDeputyCandidate = $this->createMock(StagingSelectedCandidate::class);
+        $expectedCourtOrderCandidate = $this->createStub(StagingSelectedCandidate::class);
+        $expectedCourtOrderDeputyCandidate = $this->createStub(StagingSelectedCandidate::class);
 
         $this->deputyshipLookupCache
             ->expects($this->once())
@@ -138,7 +140,7 @@ final class CourtOrderAndDeputyCandidatesFactoryTest extends TestCase
 
         $existingCourtOrderId = 1;
         $currentOrderStatus = 'OPEN';
-        $expectedCandidate = $this->createMock(StagingSelectedCandidate::class);
+        $expectedCandidate = $this->createStub(StagingSelectedCandidate::class);
 
         $this->deputyshipLookupCache
             ->expects($this->once())
@@ -206,7 +208,7 @@ final class CourtOrderAndDeputyCandidatesFactoryTest extends TestCase
 
         $existingCourtOrderId = 1;
         $existingDeputyId = 2;
-        $expectedCandidate = $this->createMock(StagingSelectedCandidate::class);
+        $expectedCandidate = $this->createStub(StagingSelectedCandidate::class);
 
         $this->deputyshipLookupCache
             ->expects($this->once())
@@ -249,7 +251,7 @@ final class CourtOrderAndDeputyCandidatesFactoryTest extends TestCase
         $existingCourtOrderId = 1;
         $existingDeputyId = 2;
 
-        $expectedCandidate = $this->createMock(StagingSelectedCandidate::class);
+        $expectedCandidate = $this->createStub(StagingSelectedCandidate::class);
 
         $existingRelationship = new CourtOrderDeputy();
         $existingRelationship->setIsActive(false);

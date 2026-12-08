@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Form;
+namespace OPG\Digideps\Frontend\Form;
 
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
@@ -14,8 +14,8 @@ class LoginType extends AbstractType
     {
         $builder
             ->add(
-            'email',
-            FormTypes\EmailType::class,
+                'email',
+                FormTypes\EmailType::class,
                 ['constraints' => [
                     new Constraints\NotBlank(['message' => 'login.email.notBlank']),
                     new Constraints\Email(['message' => 'login.email.inValid']),

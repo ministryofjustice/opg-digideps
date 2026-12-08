@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Admin\Client;
+namespace OPG\Digideps\Frontend\Controller\Admin\Client;
 
-use App\Controller\AbstractController;
-use App\Entity\User;
-use App\Service\Audit\AuditEvents;
-use App\Service\Client\Internal\ClientApi;
-use App\Service\Client\Internal\UserApi;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
+use OPG\Digideps\Frontend\Service\Client\Internal\ClientApi;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -18,29 +16,22 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route(path: '/admin/client')]
 class ClientController extends AbstractController
 {
-    public function __construct(
-        private readonly ClientApi $clientApi,
-        private readonly UserApi $userApi,
-    ) {
+    public function __construct(private readonly ClientApi $clientApi)
+    {
     }
 
     #[Route(path: '/{id}/details', name: 'admin_client_details', requirements: ['id' => '\d+'])] // //TODO define Security group (AD to remove?)
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Client/Client/details.html.twig')]
     public function detailsAction(int $id): RedirectResponse|array
     {
         $client = $this->clientApi->getWithUsersV2($id);
-        if (null !== $client->getArchivedAt()) {
+
+        if ($client->getArchivedAt() !== null) {
             return $this->redirectToRoute('admin_client_archived', ['id' => $client->getId()]);
         }
 
         $deputy = $client->getDeputy();
-
-        if ($deputy instanceof User) {
-            if (!$deputy->getIsPrimary()) {
-                $deputy = $this->userApi->getPrimaryUserAccount($deputy->getDeputyUid());
-            }
-        }
 
         return [
             'client' => $client,
@@ -49,7 +40,7 @@ class ClientController extends AbstractController
     }
 
     #[Route(path: '/case-number/{caseNumber}/details', name: 'admin_client_by_case_number_details')]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function detailsByCaseNumberAction(string $caseNumber): RedirectResponse
     {
         $client = $this->clientApi->getByCaseNumber($caseNumber);
@@ -83,12 +74,12 @@ class ClientController extends AbstractController
     }
 
     #[Route(path: '/{id}/archived', name: 'admin_client_archived', requirements: ['id' => '\d+'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     #[Template('@App/Admin/Client/Client/archived.html.twig')]
     public function archivedAction(int $id): RedirectResponse|array
     {
         $client = $this->clientApi->getWithUsersV2($id);
-        if (null === $client->getArchivedAt()) {
+        if ($client->getArchivedAt() === null) {
             return $this->redirectToRoute('admin_client_details', ['id' => $client->getId()]);
         }
 
@@ -104,7 +95,7 @@ class ClientController extends AbstractController
     public function unarchiveAction(string $id): ?RedirectResponse
     {
         $client = $this->clientApi->getWithUsersV2(intval($id));
-        if (null === $client->getArchivedAt()) {
+        if ($client->getArchivedAt() === null) {
             return $this->redirectToRoute('admin_client_details', ['id' => $client->getId()]);
         }
 

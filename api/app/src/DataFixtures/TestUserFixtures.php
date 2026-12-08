@@ -1,13 +1,17 @@
 <?php
 
-namespace App\DataFixtures;
+namespace OPG\Digideps\Backend\DataFixtures;
 
-use App\Entity\User;
-use Doctrine\Persistence\ObjectManager;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Fixture\FixtureService;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\HttpKernel\KernelInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class TestUserFixtures extends AbstractDataFixture
 {
-    private $userData = [
+    /** @var array[]  */
+    private array $userData = [
         [
             'id' => 'deputy',
             'roleName' => 'ROLE_LAY_DEPUTY',
@@ -15,12 +19,6 @@ class TestUserFixtures extends AbstractDataFixture
         ],
         [
             'id' => 'multi-client-primary-deputy',
-            'roleName' => 'ROLE_LAY_DEPUTY',
-            'deputyUid' => 567890098765,
-            'isPrimary' => true,
-        ],
-        [
-            'id' => 'multi-client-non-primary-deputy',
             'roleName' => 'ROLE_LAY_DEPUTY',
             'deputyUid' => 567890098765,
         ],
@@ -62,40 +60,54 @@ class TestUserFixtures extends AbstractDataFixture
         ],
     ];
 
-    public function doLoad(ObjectManager $manager)
+    public function __construct(
+        public readonly KernelInterface $kernel,
+        private readonly ParameterBagInterface $params,
+        private readonly UserPasswordHasherInterface $passwordHasher,
+        FixtureService $fixtureService
+    ) {
+        parent::__construct($kernel, $this->params, $fixtureService);
+    }
+
+    public function doLoad(FixtureService $fixtureService): void
     {
         // Add users from array
         foreach ($this->userData as $data) {
-            $this->addUser($data, $manager);
+            $this->addUser($data, $fixtureService);
         }
 
-        $manager->flush();
+        $fixtureService->flush();
     }
 
-    private function addUser($data, $manager)
+    private function addUser(array $data, FixtureService $fixtureService): void
     {
+        $plain = ((array)$this->params->get('fixtures'))['account_password'] ?? null;
+        if (!is_string($plain)) {
+            throw new \DomainException("Fixtures password must be configured and be a string");
+        }
+
         // Create user
-        $user = (new User())
-            ->setFirstname('test')
-            ->setLastname($data['id'])
-            ->setEmail($data['id'].'@example.org')
+        $user = new User(
+            'test',
+            $data['id'],
+            $data['id'] . '@example.org'
+        )
             ->setActive(true)
             ->setRegistrationDate(new \DateTime())
-            ->setNdrEnabled(false)
             ->setPhoneMain('07911111111111')
             ->setAddress1('Victoria Road')
             ->setAddressPostcode('SW1')
             ->setAddressCountry('GB')
             ->setRoleName($data['roleName'])
             ->setDeputyUid($data['deputyUid'] ?? null)
-            ->setCoDeputyClientConfirmed($data['co-deputy'] ?? false)
-            ->setIsPrimary($data['isPrimary'] ?? false);
+            ->setCoDeputyClientConfirmed($data['co-deputy'] ?? false);
+        $user->setPassword($this->passwordHasher->hashPassword($user, $plain));
 
-        $manager->persist($user);
+        $fixtureService->persist($user);
     }
 
-    protected function getEnvironments()
+    protected function shouldLoad(string $workspace, string $environment): bool
     {
-        return ['test'];
+        return !in_array($workspace, ['production', 'preproduction']) && $environment === 'test';
     }
 }

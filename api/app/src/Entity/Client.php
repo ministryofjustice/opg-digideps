@@ -1,285 +1,183 @@
 <?php
 
-namespace App\Entity;
+declare(strict_types=1);
 
-use App\Entity\Ndr\Ndr;
-use App\Entity\Report\Report;
-use App\Entity\Traits\CreateUpdateTimestamps;
-use App\Entity\Traits\IsSoftDeleteableEntity;
-use DateTime;
+namespace OPG\Digideps\Backend\Entity;
+
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
 use JMS\Serializer\Annotation as JMS;
-use Symfony\Component\Security\Core\User\UserInterface;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Traits\CreateUpdateTimestamps;
+use OPG\Digideps\Backend\Entity\Traits\IsSoftDeleteableEntity;
+use OPG\Digideps\Backend\Repository\ClientRepository;
 
-/**
- * Client.
- *
- * @ORM\Table(
- *     name="client",
- *     indexes={
- *
- *       @ORM\Index(name="case_number_idx", columns={"case_number"}),
- *       @ORM\Index(name="archived_at_idx", columns={"archived_at"})
- *     },
- *     options={"collate":"utf8_general_ci", "charset":"utf8"}
- *     )
- *
- * @ORM\Entity(repositoryClass="App\Repository\ClientRepository")
- *
- * @Gedmo\SoftDeleteable(fieldName="deletedAt", timeAware=false)
- *
- * @ORM\HasLifecycleCallbacks()
- */
-class Client implements ClientInterface
+#[Gedmo\SoftDeleteable(fieldName: 'deletedAt', timeAware: false)]
+#[ORM\Table(name: 'client', options: ['collate' => 'utf8_general_ci', 'charset' => 'utf8'])]
+#[ORM\Index(name: 'case_number_idx', columns: ['case_number'])]
+#[ORM\Index(name: 'archived_at_idx', columns: ['archived_at'])]
+#[ORM\Entity(repositoryClass: ClientRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+class Client
 {
     use CreateUpdateTimestamps;
     use IsSoftDeleteableEntity;
 
-    /**
-     * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="client_id_seq", allocationSize=1, initialValue=1)
-     */
     #[JMS\Groups(['related', 'basic', 'client', 'client-id'])]
     #[JMS\Type('integer')]
-    private $id;
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'client_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
 
     /**
-     * @ORM\ManyToMany(targetEntity="App\Entity\User", inversedBy="clients", fetch="EXTRA_LAZY")
-     *
-     * @ORM\JoinTable(name="deputy_case",
-     *         joinColumns={@ORM\JoinColumn(name="client_id", referencedColumnName="id", onDelete="CASCADE")},
-     *         inverseJoinColumns={@ORM\JoinColumn(name="user_id", referencedColumnName="id", onDelete="CASCADE")}
-     *     )
+     * @var Collection<int, User>
      */
     #[JMS\Groups(['client-users'])]
-    #[JMS\Type('ArrayCollection<App\Entity\User>')]
-    private $users;
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\User>')]
+    #[ORM\JoinTable(name: 'deputy_case')]
+    #[ORM\JoinColumn(name: 'client_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'user_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\ManyToMany(targetEntity: User::class, inversedBy: 'clients', fetch: 'EXTRA_LAZY')]
+    private Collection $users;
 
     /**
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\Report", mappedBy="client", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"submitDate"="DESC"})
+     * @var Collection<int, Report>
      */
     #[JMS\Groups(['client-reports'])]
-    #[JMS\Type('ArrayCollection<App\Entity\Report\Report>')]
-    private $reports;
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\Report>')]
+    #[ORM\OneToMany(targetEntity: Report::class, mappedBy: 'client', cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['submitDate' => 'DESC'])]
+    private Collection $reports;
 
-    /**
-     * @ORM\OneToOne(targetEntity="App\Entity\Ndr\Ndr", mappedBy="client", cascade={"persist", "remove"})
-     **/
-    #[JMS\Groups(['basic', 'client-ndr', 'ndr_id'])]
-    #[JMS\Type('App\Entity\Ndr\Ndr')]
-    private ?Ndr $ndr = null;
-
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="case_number", type="string", length=20, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client', 'client-case-number', 'deputy-court-order-basic'])]
-    private $caseNumber;
+    #[ORM\Column(name: 'case_number', type: 'string', length: 20, nullable: true)]
+    private ?string $caseNumber = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="email", type="string", length=60, nullable=true, unique=false)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client', 'client-email'])]
-    private $email;
+    #[ORM\Column(name: 'email', type: 'string', length: 60, unique: false, nullable: true)]
+    private ?string $email = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="phone", type="string", length=20, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client'])]
-    private $phone;
+    #[ORM\Column(name: 'phone', type: 'string', length: 20, nullable: true)]
+    private ?string $phone = null;
 
-    /**
-     * @ORM\Column(name="address", type="string", length=200, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client'])]
+    #[ORM\Column(name: 'address', type: 'string', length: 200, nullable: true)]
     private ?string $address = null;
 
-    /**
-     * @ORM\Column(name="address2", type="string", length=200, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client'])]
+    #[ORM\Column(name: 'address2', type: 'string', length: 200, nullable: true)]
     private ?string $address2 = null;
 
-    /**
-     * @ORM\Column(name="address3", type="string", length=200, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client'])]
+    #[ORM\Column(name: 'address3', type: 'string', length: 200, nullable: true)]
     private ?string $address3 = null;
 
-    /**
-     * @ORM\Column(name="address4", type="string", length=200, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client'])]
+    #[ORM\Column(name: 'address4', type: 'string', length: 200, nullable: true)]
     private ?string $address4 = null;
 
-    /**
-     * @ORM\Column(name="address5", type="string", length=200, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client'])]
+    #[ORM\Column(name: 'address5', type: 'string', length: 200, nullable: true)]
     private ?string $address5 = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="postcode", type="string", length=10, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client'])]
-    private $postcode;
+    #[ORM\Column(name: 'postcode', type: 'string', length: 10, nullable: true)]
+    private ?string $postcode = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="country", type="string", length=10, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client'])]
-    private $country;
+    #[ORM\Column(name: 'country', type: 'string', length: 10, nullable: true)]
+    private ?string $country = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="firstname", type="string", length=50, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client', 'client-name', 'deputy-court-order-basic'])]
-    private $firstname;
+    #[ORM\Column(name: 'firstname', type: 'string', length: 50, nullable: true)]
+    private ?string $firstname = null;
 
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="lastname", type="string", length=50, nullable=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['client', 'client-name', 'deputy-court-order-basic'])]
-    private $lastname;
+    #[ORM\Column(name: 'lastname', type: 'string', length: 50, nullable: true)]
+    private ?string $lastname = null;
 
-    /**
-     * @var \DateTime|null
-     *
-     * @ORM\Column(name="court_date", type="date", nullable=true)
-     */
     #[JMS\Type("DateTime<'Y-m-d'>")]
     #[JMS\Groups(['client', 'client-court-date', 'checklist-information'])]
-    private $courtDate;
+    #[ORM\Column(name: 'court_date', type: 'date', nullable: true)]
+    private ?\DateTime $courtDate = null;
 
-    /**
-     * @var \DateTime|null
-     *
-     * @ORM\Column(name="date_of_birth", type="date", nullable=true)
-     */
     #[JMS\Type("DateTime<'Y-m-d'>")]
     #[JMS\Groups(['client'])]
-    private $dateOfBirth;
-
-    /**
-     * @var ArrayCollection
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Note", mappedBy="client", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"createdOn"="DESC"})
-     */
-    #[JMS\Type('ArrayCollection<App\Entity\Note>')]
-    #[JMS\Groups(['client-notes'])]
-    private $notes;
-
-    /**
-     * @var ArrayCollection
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\ClientContact", mappedBy="client", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"lastName"="ASC"})
-     */
-    #[JMS\Type('ArrayCollection<App\Entity\ClientContact>')]
-    #[JMS\Groups(['client-clientcontacts'])]
-    private $clientContacts;
+    #[ORM\Column(name: 'date_of_birth', type: 'date', nullable: true)]
+    private ?\DateTime $dateOfBirth = null;
 
     /**
      * Holds the deputy the client belongs to
      * Loaded from the CSV upload.
-     *
-     * @var Deputy|null
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Deputy", inversedBy="clients", fetch="EAGER")
-     *
-     * @ORM\JoinColumn(name="deputy_id", referencedColumnName="id", onDelete="SET NULL")
      */
     #[JMS\Groups(['report-submitted-by', 'client-deputy'])]
-    #[JMS\Type('App\Entity\Deputy')]
-    private $deputy;
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Deputy')]
+    #[ORM\JoinColumn(name: 'deputy_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: Deputy::class, fetch: 'EAGER', inversedBy: 'clients')]
+    private ?Deputy $deputy = null;
 
     /**
-     * @var ArrayCollection
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\CourtOrder", mappedBy="client", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"createdAt"="DESC"})
+     * @var Collection<int, CourtOrder>
      */
-    #[JMS\Type('ArrayCollection<App\Entity\CourtOrder>')]
-    private $courtOrders;
+    #[JMS\Groups(['court-order-basic'])]
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\CourtOrder>')]
+    #[ORM\OneToMany(targetEntity: CourtOrder::class, mappedBy: 'client', cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['createdAt' => 'DESC'])]
+    private Collection $courtOrders;
 
-    /**
-     * @var \DateTime|null
-     *
-     * @ORM\Column(name="archived_at", type="datetime", nullable=true)
-     */
     #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
     #[JMS\Groups(['client'])]
-    private $archivedAt;
+    #[ORM\Column(name: 'archived_at', type: 'datetime', nullable: true)]
+    private ?\DateTime $archivedAt = null;
 
-    /**
-     * @var Organisation|null
-     *
-     * @ORM\ManyToOne(targetEntity="Organisation", inversedBy="clients")
-     */
-    #[JMS\Type('App\Entity\Organisation')]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Organisation')]
     #[JMS\Groups(['client-organisations'])]
-    private $organisation;
+    #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'clients')]
+    private ?Organisation $organisation = null;
 
     public function __construct()
     {
         $this->users = new ArrayCollection();
         $this->reports = new ArrayCollection();
-        $this->notes = new ArrayCollection();
-        $this->clientContacts = new ArrayCollection();
+        $this->courtOrders = new ArrayCollection();
     }
 
-    /**
-     * Get id.
-     *
-     * @return int
-     */
-    public function getId()
+    public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    public function setCaseNumber(?string $caseNumber): self
+    public function setId(int $id): static
+    {
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
+
+        return $this;
+    }
+
+    public function setCaseNumber(?string $caseNumber): static
     {
         $this->caseNumber = $caseNumber ? strtolower($caseNumber) : null;
 
@@ -291,55 +189,31 @@ class Client implements ClientInterface
         return $this->caseNumber;
     }
 
-    /**
-     * Set email.
-     *
-     * @param string $email
-     *
-     * @return Client
-     */
-    public function setEmail($email)
+    public function setEmail(?string $email): static
     {
-        $this->email = strtolower($email);
+        $this->email = (($email === null) ? null : strtolower($email));
 
         return $this;
     }
 
-    /**
-     * Get email.
-     *
-     * @return string
-     */
-    public function getEmail()
+    public function getEmail(): ?string
     {
         return $this->email;
     }
 
-    /**
-     * Set phone.
-     *
-     * @param string $phone
-     *
-     * @return Client
-     */
-    public function setPhone($phone)
+    public function setPhone(?string $phone): static
     {
         $this->phone = $phone;
 
         return $this;
     }
 
-    /**
-     * Get phone.
-     *
-     * @return string
-     */
-    public function getPhone()
+    public function getPhone(): ?string
     {
         return $this->phone;
     }
 
-    public function setAddress(?string $address)
+    public function setAddress(?string $address): static
     {
         $this->address = $address;
 
@@ -351,106 +225,55 @@ class Client implements ClientInterface
         return $this->address;
     }
 
-    /**
-     * Set postcode.
-     *
-     * @param string $postcode
-     *
-     * @return Client
-     */
-    public function setPostcode($postcode)
+    public function setPostcode(?string $postcode): static
     {
         $this->postcode = $postcode;
 
         return $this;
     }
 
-    /**
-     * Get postcode.
-     *
-     * @return string
-     */
-    public function getPostcode()
+    public function getPostcode(): ?string
     {
         return $this->postcode;
     }
 
-    /**
-     * Set firstname.
-     *
-     * @param string $firstname
-     *
-     * @return Client
-     */
-    public function setFirstname($firstname)
+    public function setFirstname(?string $firstname): static
     {
         $this->firstname = $firstname;
 
         return $this;
     }
 
-    /**
-     * Get firstname.
-     *
-     * @return string
-     */
-    public function getFirstname()
+    public function getFirstname(): ?string
     {
         return $this->firstname;
     }
 
-    /**
-     * Set lastname.
-     *
-     * @param string $lastname
-     *
-     * @return Client
-     */
-    public function setLastname($lastname)
+    public function setLastname(?string $lastname): static
     {
         $this->lastname = $lastname;
 
         return $this;
     }
 
-    /**
-     * Get lastname.
-     *
-     * @return string
-     */
-    public function getLastname()
+    public function getLastname(): ?string
     {
         return $this->lastname;
     }
 
-    /**
-     * Set courtDate.
-     *
-     * @return Client
-     */
-    public function setCourtDate(?\DateTime $courtDate = null)
+    public function setCourtDate(?\DateTime $courtDate): static
     {
         $this->courtDate = $courtDate;
 
         return $this;
     }
 
-    /**
-     * Get courtDate.
-     *
-     * @return \DateTime|null
-     */
-    public function getCourtDate()
+    public function getCourtDate(): ?\DateTime
     {
         return $this->courtDate;
     }
 
-    /**
-     * Add users.
-     *
-     * @return Client
-     */
-    public function addUser(User $user)
+    public function addUser(User $user): static
     {
         if (!$this->users->contains($user)) {
             $this->users->add($user);
@@ -459,30 +282,23 @@ class Client implements ClientInterface
         return $this;
     }
 
-    /**
-     * Remove users.
-     */
-    public function removeUser(User $users)
+    public function removeUser(User $users): void
     {
         $this->users->removeElement($users);
     }
 
     /**
-     * Get users.
-     *
-     * @return Collection
+     * @return Collection<int, User>
      */
-    public function getUsers()
+    public function getUsers(): Collection
     {
         return $this->users;
     }
 
     /**
-     * @param array $users
-     *
-     * @return $this
+     * @param Collection<int, User> $users
      */
-    public function setUsers($users)
+    public function setUsers(Collection $users): static
     {
         $this->users = $users;
 
@@ -490,27 +306,20 @@ class Client implements ClientInterface
     }
 
     /**
-     * @return array $userIds
+     * @return array<int>
      */
-    public function getUserIds()
+    public function getUserIds(): array
     {
         $userIds = [];
 
-        if (!empty($this->users)) {
-            foreach ($this->users as $user) {
-                $userIds[] = $user->getId();
-            }
+        foreach ($this->users as $user) {
+            $userIds[] = $user->getId();
         }
 
         return $userIds;
     }
 
-    /**
-     * Add reports.
-     *
-     * @return Client
-     */
-    public function addReport(Report $report)
+    public function addReport(Report $report): static
     {
         if (!$this->reports->contains($report)) {
             $this->reports->add($report);
@@ -520,42 +329,32 @@ class Client implements ClientInterface
         return $this;
     }
 
-    /**
-     * Remove reports.
-     */
-    public function removeReport(Report $reports)
+    public function removeReport(Report $reports): void
     {
         $this->reports->removeElement($reports);
     }
 
     /**
-     * Get reports.
-     *
-     * @return ArrayCollection<Report>|Report[]
+     * @return Collection<int, Report>
      */
-    public function getReports()
+    public function getReports(): Collection
     {
         return $this->reports;
     }
 
     /**
-     * @param Report[] $reports
-     *
-     * @return Client
+     * @param Collection<int, Report> $reports
      */
-    public function setReports($reports)
+    public function setReports(Collection $reports): static
     {
         $this->reports = $reports;
 
         return $this;
     }
 
-    /**
-     * Get report by end date.
-     */
     public function getReportByEndDate(\DateTime $endDate): ?Report
     {
-        $report = $this->reports->filter(function ($report) use ($endDate) {
+        $report = $this->reports->filter(function ($report) use ($endDate): bool {
             return $endDate->format('Y-m-d') == $report->getEndDate()->format('Y-m-d');
         })->first();
 
@@ -571,76 +370,63 @@ class Client implements ClientInterface
      *
      *  //TODO refactor using OrderBy({"submitDate"="DESC"}) on client.reports
      *
-     * @return ArrayCollection
+     * @return Collection<int, Report>
      */
-    public function getSubmittedReports()
+    public function getSubmittedReports(): Collection
     {
-        $arrayIterator = $this->reports->filter(function ($report) {
-            return $report->getSubmitted();
-        })->getIterator();
+        $reports = $this->reports->filter(function (Report $report): bool {
+            return $report->getSubmitted() === true;
+        })->toArray();
 
         // Sort by submitted date so the most recently submitted are first
-        $arrayIterator->uasort(function ($first, $second) {
+        uasort($reports, function ($first, $second): int {
             return $first->getSubmitDate() < $second->getSubmitDate() ? 1 : -1;
         });
 
-        return new ArrayCollection(iterator_to_array($arrayIterator));
+        return new ArrayCollection($reports);
     }
 
     /**
-     * get progress the user is currenty work on
+     * get progress the user is currently work on
      * That means the first one that is unsubmitted AND has an unsubmit date.
-     *
-     * @return Report|null
      */
     #[JMS\VirtualProperty]
-    #[JMS\Type('App\Entity\Report\Report')]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\Report')]
     #[JMS\SerializedName('current_report')]
     #[JMS\Groups(['current-report'])]
-    public function getCurrentReport()
+    public function getCurrentReport(): ?Report
     {
         foreach ($this->getReports() as $r) {
             if (empty($r->getSubmitted()) && empty($r->getUnSubmitDate())) {
                 return $r;
             }
         }
+        return null;
     }
 
     /**
-     * @return array $reportIds
+     * @return array<int> $reportIds
      */
-    public function getReportIds()
+    public function getReportIds(): array
     {
         $reportIds = [];
 
-        if (!empty($this->reports)) {
-            foreach ($this->reports as $report) {
-                $reportIds[] = $report->getId();
-            }
+        foreach ($this->reports as $report) {
+            $reportIds[] = $report->getId();
         }
 
         return $reportIds;
     }
 
-    public function getNdr(): ?Ndr
-    {
-        return $this->ndr;
-    }
-
-    public function setNdr(?Ndr $ndr = null)
-    {
-        $this->ndr = $ndr;
-    }
-
     /**
      * Return full name, e.g. Mr John Smith.
      */
-    public function getFullName($space = '&nbsp;')
+    public function getFullName(string $space = '&nbsp;'): string
     {
         return $this->getFirstname() . $space . $this->getLastname();
     }
 
-    public function setAddress2(?string $address2)
+    public function setAddress2(?string $address2): static
     {
         $this->address2 = $address2;
 
@@ -652,7 +438,7 @@ class Client implements ClientInterface
         return $this->address2;
     }
 
-    public function setAddress3(?string $address3)
+    public function setAddress3(?string $address3): static
     {
         $this->address3 = $address3;
 
@@ -664,7 +450,7 @@ class Client implements ClientInterface
         return $this->address3;
     }
 
-    public function setAddress4(?string $address4): Client
+    public function setAddress4(?string $address4): static
     {
         $this->address4 = $address4;
 
@@ -676,7 +462,7 @@ class Client implements ClientInterface
         return $this->address4;
     }
 
-    public function setAddress5(?string $address5): Client
+    public function setAddress5(?string $address5): static
     {
         $this->address5 = $address5;
 
@@ -688,98 +474,39 @@ class Client implements ClientInterface
         return $this->address5;
     }
 
-    /**
-     * Set country.
-     *
-     * @param string $country
-     *
-     * @return Client
-     */
-    public function setCountry($country)
+    public function setCountry(?string $country): static
     {
         $this->country = $country;
 
         return $this;
     }
 
-    /**
-     * Get country.
-     *
-     * @return string
-     */
-    public function getCountry()
+    public function getCountry(): ?string
     {
         return $this->country;
     }
 
-    /**
-     * @return bool
-     */
-    public function hasDetails()
+    public function hasDetails(): bool
     {
         return !empty($this->getAddress());
     }
 
-    /**
-     * @return \DateTime|null $dateOfBirth
-     */
-    public function getDateOfBirth()
+    public function getDateOfBirth(): ?\DateTime
     {
         return $this->dateOfBirth;
     }
 
-    /**
-     * @return $this
-     */
-    public function setDateOfBirth(?\DateTime $dateOfBirth = null)
+    public function setDateOfBirth(?\DateTime $dateOfBirth): static
     {
         $this->dateOfBirth = $dateOfBirth;
 
         return $this;
     }
 
-    public function getNotes()
-    {
-        return $this->notes;
-    }
-
-    /**
-     * @param ArrayCollection $notes
-     *
-     * @return $this
-     */
-    public function setNotes($notes)
-    {
-        $this->notes = $notes;
-
-        return $this;
-    }
-
-    public function getClientContacts()
-    {
-        return $this->clientContacts;
-    }
-
-    /**
-     * @param ArrayCollection $clientContacts
-     *
-     * @return $this
-     */
-    public function setClientContacts($clientContacts)
-    {
-        $this->clientContacts = $clientContacts;
-
-        return $this;
-    }
-
     /**
      * Regular expression to match a case number.
-     *
-     * @param string $query
-     *
-     * @return bool
      */
-    public static function isValidCaseNumber($query)
+    public static function isValidCaseNumber(string $query): bool
     {
         return (bool) preg_match('/^[0-9t]{8}$/i', $query);
     }
@@ -789,74 +516,61 @@ class Client implements ClientInterface
         return $this->deputy;
     }
 
-    /**
-     * @return Client
-     */
-    public function setDeputy(?Deputy $deputy)
+    public function setDeputy(?Deputy $deputy): static
     {
         $this->deputy = $deputy;
 
         return $this;
     }
 
-    /**
-     * @return int
-     */
     #[JMS\VirtualProperty]
     #[JMS\Type('integer')]
     #[JMS\SerializedName('total_report_count')]
     #[JMS\Groups(['total-report-count'])]
-    public function getTotalReportCount()
+    public function getTotalReportCount(): int
     {
         return count($this->getReports());
     }
 
-    /**
-     * @return int
-     */
     #[JMS\VirtualProperty]
     #[JMS\Type('integer')]
     #[JMS\Groups(['unsubmitted-reports-count'])]
-    public function getUnsubmittedReportsCount()
+    public function getUnsubmittedReportsCount(): int
     {
         return count($this->getUnsubmittedReports());
     }
 
     /**
-     * @return Collection<Report>
+     * @return Collection<int, Report>
      */
     #[JMS\Exclude]
-    public function getUnsubmittedReports()
+    public function getUnsubmittedReports(): Collection
     {
-        return $this->getReports()->filter(function (Report $report) {
-            return empty($report->getSubmitted());
+        return $this->getReports()->filter(function (Report $report): bool {
+            return $report->getSubmitted() === null || $report->getSubmitted() === false;
         });
     }
 
     /**
      * Generates the expected Report Start date based on the Court date.
-     *
-     * @return \DateTime|null
      */
     #[JMS\VirtualProperty]
     #[JMS\Type("DateTime<'Y-m-d'>")]
     #[JMS\SerializedName('expected_report_start_date')]
     #[JMS\Groups(['checklist-information'])]
-    public function getExpectedReportStartDate($year = null)
+    public function getExpectedReportStartDate(?int $year = null): ?\DateTime
     {
         if (is_null($this->getCourtDate())) {
             return null;
         }
 
         // Default year to current
-        if (!isset($year)) {
-            $year = date('Y');
-        }
+        $year ??= (int)date('Y');
 
         $expectedReportStartDate = clone $this->getCourtDate();
 
         // if court Date is this year, just return it as the start date
-        if ($expectedReportStartDate->format('Y') == $year) {
+        if ((int)$expectedReportStartDate->format('Y') === $year) {
             return $this->getCourtDate();
         }
 
@@ -868,14 +582,12 @@ class Client implements ClientInterface
 
     /**
      * Generates the expected Report End date based on the Court date.
-     *
-     * @return \DateTime|null
      */
     #[JMS\VirtualProperty]
     #[JMS\Type("DateTime<'Y-m-d'>")]
     #[JMS\SerializedName('expected_report_end_date')]
     #[JMS\Groups(['checklist-information'])]
-    public function getExpectedReportEndDate($year = null)
+    public function getExpectedReportEndDate(?int $year = null): ?\DateTime
     {
         if (!($this->getExpectedReportStartDate($year) instanceof \DateTime)) {
             return null;
@@ -885,31 +597,24 @@ class Client implements ClientInterface
         return $expectedReportEndDate->modify('+1year -1day');
     }
 
-    public function setArchivedAt(?\DateTime $archivedAt = null)
+    public function setArchivedAt(?\DateTime $archivedAt = null): static
     {
         $this->archivedAt = $archivedAt;
+
+        return $this;
     }
 
-    /**
-     * @return \DateTime|null
-     */
-    public function getArchivedAt()
+    public function getArchivedAt(): ?\DateTime
     {
         return $this->archivedAt;
     }
 
-    /**
-     * @return bool
-     */
-    public function hasDeputies()
+    public function hasDeputies(): bool
     {
         return !$this->getUsers()->isEmpty();
     }
 
-    /**
-     * @return bool
-     */
-    public function hasLayDeputy()
+    public function hasLayDeputy(): bool
     {
         if (!$this->hasDeputies()) {
             return false;
@@ -926,14 +631,12 @@ class Client implements ClientInterface
 
     /**
      * Get Active From date == earliest report start date for this client.
-     *
-     * @return \DateTime
      */
     #[JMS\VirtualProperty]
     #[JMS\Type("DateTime<'Y-m-d H:i:s'>")]
     #[JMS\SerializedName('active_from')]
     #[JMS\Groups(['active-period'])]
-    public function getActiveFrom()
+    public function getActiveFrom(): \DateTime
     {
         $reports = $this->getReports();
         $earliest = new \DateTime('now');
@@ -946,50 +649,70 @@ class Client implements ClientInterface
         return $earliest;
     }
 
-    /**
-     * @return Organisation|null
-     */
-    public function getOrganisation()
+    public function getOrganisation(): ?Organisation
     {
+        if ($this->organisation === null) {
+            foreach ($this->getActiveCourtOrders() as $courtOrder) {
+                $organisation = $courtOrder->getOrganisation();
+                if ($organisation !== null) {
+                    return $organisation;
+                }
+            }
+        }
         return $this->organisation;
     }
 
-    /**
-     * @return $this
-     */
-    public function setOrganisation(?Organisation $organisation)
+    public function setOrganisation(?Organisation $organisation): static
     {
         $this->organisation = $organisation;
 
         return $this;
     }
 
-    /**
-     * @param User $user
-     *
-     * @return bool
-     */
-    public function userBelongsToClientsOrganisation(UserInterface $user)
+    public function userBelongsToClientsOrganisation(User $user): bool
     {
-        if ($this->getOrganisation() instanceof OrganisationInterface && $this->getOrganisation()->isActivated()) {
-            return $this->getOrganisation()->containsUser($user);
+        $org = $this->getOrganisation();
+        if ($org instanceof Organisation && $org->isActivated()) {
+            return $org->containsUser($user);
         }
 
         return false;
     }
 
-    public function getCourtOrders(): ArrayCollection
+    /**
+     * @return Collection<int, CourtOrder>
+     */
+    public function getCourtOrders(): Collection
     {
         return $this->courtOrders;
     }
 
     /**
-     * @return $this
+     * @return Collection<int, CourtOrder>
      */
-    public function setCourtOrders(ArrayCollection $courtOrders)
+    public function getActiveCourtOrders(): Collection
+    {
+        return $this->courtOrders->filter(fn (CourtOrder $courtOrder) => $courtOrder->isActive());
+    }
+
+    /**
+     * @param Collection<int, CourtOrder> $courtOrders
+     */
+    public function setCourtOrders(Collection $courtOrders): static
     {
         $this->courtOrders = $courtOrders;
 
+        return $this;
+    }
+
+    public function filterReports(int ...$reportIds): void
+    {
+        $this->reports = $this->reports->filter(fn (Report $report) => in_array($report->getId(), $reportIds));
+    }
+
+    public function addCourtOrder(CourtOrder $courtOrder): static
+    {
+        $this->courtOrders->add($courtOrder);
         return $this;
     }
 }

@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Frontend\Service;
 
-use App\Entity\User;
-use App\Service\Client\Internal\ClientApi;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Service\Client\Internal\ClientApi;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -15,7 +15,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * getFirstPageAfterLogin() called after authentication
  * getHomepageRedirect() called if returning to base domain
  * Both methods have self-contained logic for prof/pa and admin landing pages
- * This logic is used to determine which page the user should be directed to depending on their status (NDR/Co-Deputy/Multi-client).
+ * This logic is used to determine which page the user should be directed to depending on their status (Co-Deputy/Multi-client).
  */
 class Redirector
 {
@@ -47,21 +47,16 @@ class Redirector
         $user = $this->getLoggedUser();
 
         $isAdminUser = $this->authChecker->isGranted(User::ROLE_ADMIN);
-        $isAdUser = $this->authChecker->isGranted(User::ROLE_AD);
         $isLayDeputy = $this->authChecker->isGranted(User::ROLE_LAY_DEPUTY);
         $isDeputyOrg = !is_null($user) && $user->isDeputyOrg();
-        $inPasswordCreateContext = 'password-create' === $session->get('login-context');
+        $inPasswordCreateContext = $session->get('login-context') === 'password-create';
 
-        if ($inPasswordCreateContext && ($isAdminUser || $isAdUser || $isDeputyOrg)) {
+        if ($inPasswordCreateContext && ($isAdminUser || $isDeputyOrg)) {
             return $this->router->generate('user_details');
         }
 
         if ($isAdminUser) {
             return $this->router->generate('admin_homepage');
-        }
-
-        if ($isAdUser) {
-            return $this->router->generate('ad_homepage');
         }
 
         if ($isDeputyOrg) {
@@ -75,7 +70,7 @@ class Redirector
         return $this->router->generate('access_denied');
     }
 
-    public function getCorrectRouteIfDifferent(User $user, ?string $currentRoute = null): bool|string
+    public function getCorrectRouteIfDifferent(User $user, ?string $currentRoute = null): false|string
     {
         $coDeputySignupRoutes = [User::UNKNOWN_REGISTRATION_ROUTE, User::CO_DEPUTY_INVITE];
 
@@ -83,12 +78,16 @@ class Redirector
         if ($user->hasAdminRole()) {
             return false;
         }
+        // neither do they to new style registration
+        if ($user->getRegistrationRoute() === User::ACCOUNT_REQUEST) {
+            return false;
+        }
 
-        if ($user->getIsCoDeputy() || User::CO_DEPUTY_INVITE === $user->getRegistrationRoute()) {
+        if ($user->getIsCoDeputy() || $user->getRegistrationRoute() === User::CO_DEPUTY_INVITE) {
             $coDeputyClientConfirmed = $user->getCoDeputyClientConfirmed();
 
             // already verified - shouldn't be on verification page
-            if ('codep_verification' === $currentRoute && $coDeputyClientConfirmed) {
+            if ($currentRoute === 'codep_verification' && $coDeputyClientConfirmed) {
                 $route = 'courtorders_for_deputy';
             }
 
@@ -116,7 +115,7 @@ class Redirector
                         "API call getAllClientsByDeputyUid() with deputy UID {$deputyUid} returned null " .
                         '(via Redirector::getCorrectRouteIfDifferent)'
                     );
-                } elseif (0 == count($clients)) {
+                } elseif (count($clients) == 0) {
                     $route = 'client_add';
                 }
             }
@@ -137,14 +136,10 @@ class Redirector
 
     public function getHomepageRedirect(): string
     {
-        if ('admin' === $this->env) {
+        if ($this->env === 'admin') {
             // admin domain: redirect to specific admin/ad homepage, or login page (if not logged)
             if ($this->authChecker->isGranted(User::ROLE_ADMIN)) {
                 return $this->router->generate('admin_homepage');
-            }
-
-            if ($this->authChecker->isGranted(User::ROLE_AD)) {
-                return $this->router->generate('ad_homepage');
             }
 
             return $this->router->generate('login');

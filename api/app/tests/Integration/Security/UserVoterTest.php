@@ -2,46 +2,37 @@
 
 declare(strict_types=1);
 
-namespace App\Security;
+namespace Tests\OPG\Digideps\Backend\Integration\Security;
 
-use App\Entity\User;
-use App\TestHelpers\ClientTestHelper;
-use App\TestHelpers\ReportTestHelper;
-use App\TestHelpers\UserTestHelper;
+use PHPUnit\Framework\Attributes\DataProvider;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Fixture\FixtureService;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use OPG\Digideps\Backend\Security\UserVoter;
+use OPG\Digideps\Backend\TestHelpers\ClientTestHelper;
+use OPG\Digideps\Backend\TestHelpers\UserTestHelper;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 class UserVoterTest extends KernelTestCase
 {
-    private static UserVoter $sut;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-
-        self::$sut = new UserVoter();
-    }
-
     public static function deleteUserProvider(): array
     {
         $userTestHelper = UserTestHelper::create();
         $clientTestHelp = ClientTestHelper::create();
-        $reportTestHelper = ReportTestHelper::create();
 
         self::bootKernel();
         $em = static::getContainer()->get('em');
+        /**
+         * @var FixtureService $fixtureService
+         */
+        $fixtureService = static::getContainer()->get(FixtureService::class);
 
         $layNoReportsOrClients = $userTestHelper->createAndPersistUser($em);
 
         $layNoReportsOneClient = $userTestHelper->createAndPersistUser($em, $clientTestHelp->generateClient($em));
 
-        $client = $clientTestHelp->generateClient($em);
-        $report = $reportTestHelper->generateReport($em, $client);
-        $em->persist($client);
-        $em->persist($report);
-        $em->flush();
-
-        $layReportOneClient = $userTestHelper->createAndPersistUser($em, $client);
+        ['persons' => ['users' => ['lay1' => $layReportOneClient]]] = $fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
 
         $admin = $userTestHelper->createAndPersistUser($em, null, User::ROLE_ADMIN);
         $admin2 = $userTestHelper->createAndPersistUser($em, null, User::ROLE_ADMIN);
@@ -50,8 +41,8 @@ class UserVoterTest extends KernelTestCase
         $adminManager = $userTestHelper->createAndPersistUser($em, null, User::ROLE_ADMIN_MANAGER);
         $adminManager2 = $userTestHelper->createAndPersistUser($em, null, User::ROLE_ADMIN_MANAGER);
 
-        $pa = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PA);
-        $pa2 = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PA);
+        $pa = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PA_TEAM_MEMBER);
+        $pa2 = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PA_TEAM_MEMBER);
         $paNamed = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PA_NAMED);
         $paNamed2 = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PA_NAMED);
         $paAdmin = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PA_ADMIN);
@@ -59,8 +50,8 @@ class UserVoterTest extends KernelTestCase
         $paTeamMember = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PA_TEAM_MEMBER);
         $paTeamMember2 = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PA_TEAM_MEMBER);
 
-        $prof = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PROF);
-        $prof2 = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PROF);
+        $prof = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PROF_TEAM_MEMBER);
+        $prof2 = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PROF_TEAM_MEMBER);
         $profNamed = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PROF_NAMED);
         $profNamed2 = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PROF_NAMED);
         $profAdmin = $userTestHelper->createAndPersistUser($em, null, User::ROLE_PROF_ADMIN);
@@ -116,10 +107,10 @@ class UserVoterTest extends KernelTestCase
             'PA Named Deputy deletes PA Team Member' => [$paNamed, $paTeamMember, 1],
             'PA Named Deputy deletes PA Named Deputy' => [$paNamed, $paNamed2, 1],
             'PA Named Deputy deletes PA Admin Deputy' => [$paNamed, $paAdmin, 1],
-            'PA Named Deputy deletes Prof Deputy' => [$paNamed, $prof, 1],
-            'PA Named Deputy deletes Prof Team Member' => [$paNamed, $profTeamMember, 1],
-            'PA Named Deputy deletes Prof Named Deputy' => [$paNamed, $profNamed, 1],
-            'PA Named Deputy deletes Prof Admin Deputy' => [$paNamed, $profAdmin, 1],
+            'PA Named Deputy deletes Prof Deputy' => [$paNamed, $prof, -1],
+            'PA Named Deputy deletes Prof Team Member' => [$paNamed, $profTeamMember, -1],
+            'PA Named Deputy deletes Prof Named Deputy' => [$paNamed, $profNamed, -1],
+            'PA Named Deputy deletes Prof Admin Deputy' => [$paNamed, $profAdmin, -1],
             'PA Named Deputy deletes Admin user' => [$paNamed, $admin, -1],
             'PA Named Deputy deletes Super Admin user' => [$paNamed, $superAdmin, -1],
             'PA Named Deputy deletes Admin Manager user' => [$paNamed, $adminManager, -1],
@@ -130,10 +121,10 @@ class UserVoterTest extends KernelTestCase
             'PA Admin Deputy deletes PA Team Member' => [$paAdmin, $paTeamMember, 1],
             'PA Admin Deputy deletes PA Named Deputy' => [$paAdmin, $paNamed, 1],
             'PA Admin Deputy deletes PA Admin Deputy' => [$paAdmin, $paAdmin2, 1],
-            'PA Admin Deputy deletes Prof Deputy' => [$paAdmin, $prof, 1],
-            'PA Admin Deputy deletes Prof Team Member' => [$paAdmin, $profTeamMember, 1],
-            'PA Admin Deputy deletes Prof Named Deputy' => [$paAdmin, $profNamed, 1],
-            'PA Admin Deputy deletes Prof Admin Deputy' => [$paAdmin, $profAdmin, 1],
+            'PA Admin Deputy deletes Prof Deputy' => [$paAdmin, $prof, -1],
+            'PA Admin Deputy deletes Prof Team Member' => [$paAdmin, $profTeamMember, -1],
+            'PA Admin Deputy deletes Prof Named Deputy' => [$paAdmin, $profNamed, -1],
+            'PA Admin Deputy deletes Prof Admin Deputy' => [$paAdmin, $profAdmin, -1],
             'PA Admin Deputy deletes Admin user' => [$paAdmin, $admin, -1],
             'PA Admin Deputy deletes Super Admin user' => [$paAdmin, $superAdmin, -1],
             'PA Admin Deputy deletes Admin Manager user' => [$paAdmin, $adminManager, -1],
@@ -168,10 +159,10 @@ class UserVoterTest extends KernelTestCase
             'Prof Team Member deletes self' => [$profTeamMember, $profTeamMember, -1],
 
             'Prof Named Deputy deletes Lay Deputy' => [$profNamed, $layNoReportsOneClient, -1],
-            'Prof Named Deputy deletes PA Deputy' => [$profNamed, $pa, 1],
-            'Prof Named Deputy deletes PA Team Member' => [$profNamed, $paTeamMember, 1],
-            'Prof Named Deputy deletes PA Named Deputy' => [$profNamed, $paNamed, 1],
-            'Prof Named Deputy deletes PA Admin Deputy' => [$profNamed, $paAdmin, 1],
+            'Prof Named Deputy deletes PA Deputy' => [$profNamed, $pa, -1],
+            'Prof Named Deputy deletes PA Team Member' => [$profNamed, $paTeamMember, -1],
+            'Prof Named Deputy deletes PA Named Deputy' => [$profNamed, $paNamed, -1],
+            'Prof Named Deputy deletes PA Admin Deputy' => [$profNamed, $paAdmin, -1],
             'Prof Named Deputy deletes Prof Deputy' => [$profNamed, $prof, 1],
             'Prof Named Deputy deletes Prof Team Member' => [$profNamed, $profTeamMember, 1],
             'Prof Named Deputy deletes Prof Named Deputy' => [$profNamed, $profNamed2, 1],
@@ -182,10 +173,10 @@ class UserVoterTest extends KernelTestCase
             'Prof Named Deputy deletes self' => [$profNamed, $profNamed, -1],
 
             'Prof Admin Deputy deletes Lay Deputy' => [$profAdmin, $layNoReportsOneClient, -1],
-            'Prof Admin Deputy deletes PA Deputy' => [$profAdmin, $pa, 1],
-            'Prof Admin Deputy deletes PA Team Member' => [$profAdmin, $paTeamMember, 1],
-            'Prof Admin Deputy deletes PA Named Deputy' => [$profAdmin, $paNamed, 1],
-            'Prof Admin Deputy deletes PA Admin Deputy' => [$profAdmin, $paAdmin, 1],
+            'Prof Admin Deputy deletes PA Deputy' => [$profAdmin, $pa, -1],
+            'Prof Admin Deputy deletes PA Team Member' => [$profAdmin, $paTeamMember, -1],
+            'Prof Admin Deputy deletes PA Named Deputy' => [$profAdmin, $paNamed, -1],
+            'Prof Admin Deputy deletes PA Admin Deputy' => [$profAdmin, $paAdmin, -1],
             'Prof Admin Deputy deletes Prof Deputy' => [$profAdmin, $prof, 1],
             'Prof Admin Deputy deletes Prof Team Member' => [$profAdmin, $profTeamMember, 1],
             'Prof Admin Deputy deletes Prof Named Deputy' => [$profAdmin, $profNamed, 1],
@@ -246,12 +237,12 @@ class UserVoterTest extends KernelTestCase
     }
 
     /**
-     * @dataProvider deleteUserProvider
      */
+    #[DataProvider('deleteUserProvider')]
     public function testDetermineDeletePermission(User $deletor, User $deletee, int $expectedPermission): void
     {
         $token = new UsernamePasswordToken($deletor, 'private-firewall');
-        self::assertEquals($expectedPermission, self::$sut->vote($token, $deletee, [UserVoter::DELETE_USER]));
+        self::assertEquals($expectedPermission, new UserVoter()->vote($token, $deletee, [UserVoter::DELETE_USER]));
     }
 
     public static function addEditUserProvider(): array
@@ -461,12 +452,11 @@ class UserVoterTest extends KernelTestCase
     }
 
     /**
-     * @dataProvider addEditUserProvider
      */
+    #[DataProvider('addEditUserProvider')]
     public function testDetermineAddEditPermission(User $editor, User $editee, int $expectedPermission): void
     {
         $sut = new UserVoter();
-
         $token = new UsernamePasswordToken($editor, 'private-firewall');
 
         self::assertEquals($expectedPermission, $sut->vote($token, $editee, [UserVoter::EDIT_USER]));

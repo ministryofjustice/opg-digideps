@@ -1,70 +1,47 @@
 <?php
 
-namespace App\Entity\Traits;
+declare(strict_types=1);
+
+namespace OPG\Digideps\Backend\Entity\Traits;
+
+use Doctrine\ORM\Mapping as ORM;
+use JMS\Serializer\Annotation as JMS;
 
 trait AddressTrait
 {
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user", "team", "report-submitted-by"})
-     *
-     * @ORM\Column(name="address1", type="string", length=200, nullable=true)
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user', 'team', 'report-submitted-by'])]
+    #[ORM\Column(name: 'address1', type: 'string', length: 200, nullable: true)]
     private ?string $address1 = null;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user", "team", "report-submitted-by"})
-     *
-     * @ORM\Column(name="address2", type="string", length=200, nullable=true)
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user', 'team', 'report-submitted-by'])]
+    #[ORM\Column(name: 'address2', type: 'string', length: 200, nullable: true)]
     private ?string $address2 = null;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user", "team", "report-submitted-by"})
-     *
-     * @ORM\Column(name="address3", type="string", length=200, nullable=true)
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user', 'team', 'report-submitted-by'])]
+    #[ORM\Column(name: 'address3', type: 'string', length: 200, nullable: true)]
     private ?string $address3 = null;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user", "team", "report-submitted-by"})
-     *
-     * @ORM\Column(name="address4", type="string", length=200, nullable=true)
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user', 'team', 'report-submitted-by'])]
+    #[ORM\Column(name: 'address4', type: 'string', length: 200, nullable: true)]
     private ?string $address4 = null;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user", "team", "report-submitted-by"})
-     *
-     * @ORM\Column(name="address5", type="string", length=200, nullable=true)
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user', 'team', 'report-submitted-by'])]
+    #[ORM\Column(name: 'address5', type: 'string', length: 200, nullable: true)]
     private ?string $address5 = null;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user", "team", "report-submitted-by"})
-     *
-     * @ORM\Column(name="address_postcode", type="string", length=10, nullable=true)
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user', 'team', 'report-submitted-by'])]
+    #[ORM\Column(name: 'address_postcode', type: 'string', length: 10, nullable: true)]
     private ?string $addressPostcode = null;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user", "team", "report-submitted-by"})
-     *
-     * @ORM\Column(name="address_country", type="string", length=10, nullable=true)
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user', 'team', 'report-submitted-by'])]
+    #[ORM\Column(name: 'address_country', type: 'string', length: 10, nullable: true)]
     private ?string $addressCountry = null;
 
     public function getAddress1(): ?string
@@ -72,7 +49,7 @@ trait AddressTrait
         return $this->address1;
     }
 
-    public function setAddress1(?string $address1): self
+    public function setAddress1(?string $address1): static
     {
         $this->address1 = $address1;
 
@@ -84,7 +61,7 @@ trait AddressTrait
         return $this->address2;
     }
 
-    public function setAddress2(?string $address2): self
+    public function setAddress2(?string $address2): static
     {
         $this->address2 = $address2;
 
@@ -96,7 +73,7 @@ trait AddressTrait
         return $this->address3;
     }
 
-    public function setAddress3(?string $address3): self
+    public function setAddress3(?string $address3): static
     {
         $this->address3 = $address3;
 
@@ -108,7 +85,7 @@ trait AddressTrait
         return $this->addressPostcode;
     }
 
-    public function setAddressPostcode(?string $addressPostcode): self
+    public function setAddressPostcode(?string $addressPostcode): static
     {
         $this->addressPostcode = $addressPostcode;
 
@@ -120,7 +97,7 @@ trait AddressTrait
         return $this->addressCountry;
     }
 
-    public function setAddressCountry(?string $addressCountry): self
+    public function setAddressCountry(?string $addressCountry): static
     {
         $this->addressCountry = $addressCountry;
 
@@ -132,7 +109,7 @@ trait AddressTrait
         return $this->address4;
     }
 
-    public function setAddress4(?string $address4): self
+    public function setAddress4(?string $address4): static
     {
         $this->address4 = $address4;
 
@@ -144,7 +121,7 @@ trait AddressTrait
         return $this->address5;
     }
 
-    public function setAddress5(?string $address5): self
+    public function setAddress5(?string $address5): static
     {
         $this->address5 = $address5;
 

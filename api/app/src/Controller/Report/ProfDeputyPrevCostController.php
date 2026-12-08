@@ -1,14 +1,12 @@
 <?php
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Backend\Controller\Report;
 
-use App\Controller\RestController;
-use App\Entity\Report\ProfDeputyPreviousCost;
-use App\Entity\Report\Report;
-use App\Service\Formatter\RestFormatter;
-use DateTime;
+use OPG\Digideps\Backend\Controller\RestController;
+use OPG\Digideps\Backend\Entity\Report\ProfDeputyPreviousCost;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use Doctrine\ORM\EntityManagerInterface;
-use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -31,7 +29,7 @@ class ProfDeputyPrevCostController extends RestController
         $report = $this->findEntityBy(Report::class, $reportId);
         $this->denyAccessIfReportDoesNotBelongToUser($report);
         if (!array_key_exists('amount', $data)) {
-            throw new InvalidArgumentException('Missing amount');
+            throw new \InvalidArgumentException('Missing amount');
         }
         $cost = new ProfDeputyPreviousCost($report, $data['amount']);
         $this->updateEntity($data, $cost);
@@ -72,7 +70,7 @@ class ProfDeputyPrevCostController extends RestController
             ? $request->query->all('groups') : ['prof-deputy-costs-prev'];
         $this->formatter->setJmsSerialiserGroups($serialiseGroups);
 
-        $cost = $this->findEntityBy(ProfDeputyPreviousCost::class, $id, 'Prof Service Fee with id:'.$id.' not found');
+        $cost = $this->findEntityBy(ProfDeputyPreviousCost::class, $id, 'Prof Service Fee with id:' . $id . ' not found');
         $this->denyAccessIfReportDoesNotBelongToUser($cost->getReport());
 
         return $cost;
@@ -83,13 +81,13 @@ class ProfDeputyPrevCostController extends RestController
     public function deleteProfDeputyPreviousCost(int $id): array
     {
         $cost = $this->findEntityBy(ProfDeputyPreviousCost::class, $id, 'Prof Service fee not found');
-        $report = $cost->getReport(); /* @var $report \App\Entity\Report\Report */
+        $report = $cost->getReport();
         $this->denyAccessIfReportDoesNotBelongToUser($cost->getReport());
 
         $this->em->remove($cost);
         $this->em->flush();
 
-        if (0 === count($report->getProfDeputyPreviousCosts())) {
+        if (count($report->getProfDeputyPreviousCosts()) === 0) {
             $report->setProfDeputyCostsHasPrevious(null);
         }
 
@@ -104,11 +102,11 @@ class ProfDeputyPrevCostController extends RestController
     private function updateEntity(array $data, ProfDeputyPreviousCost $cost): ProfDeputyPreviousCost
     {
         if (array_key_exists('start_date', $data)) {
-            $cost->setStartDate(new DateTime($data['start_date']));
+            $cost->setStartDate(new \DateTime($data['start_date']));
         }
 
         if (array_key_exists('end_date', $data)) {
-            $cost->setEndDate(new DateTime($data['end_date']));
+            $cost->setEndDate(new \DateTime($data['end_date']));
         }
 
         if (array_key_exists('amount', $data)) {

@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
-use InvalidArgumentException;
-use RuntimeException;
-use App\Tests\Behat\BehatException;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 use Behat\Mink\Element\NodeElement;
 
 trait ElementSelectionTrait
 {
     // Bring back list of items based on css selector with error handling
-    public function findAllCssElements($elementType)
+    public function findAllCssElements($elementType): array
     {
         $listOfElements = $this->getSession()->getPage()->findAll('css', $elementType);
 
@@ -24,7 +22,7 @@ trait ElementSelectionTrait
     }
 
     // Bring back list of items based on xpath selector with error handling
-    public function findAllXpathElements($xpath)
+    public function findAllXpathElements($xpath): array
     {
         $listOfElements = $this->getSession()->getPage()->findAll('xpath', $xpath);
 
@@ -36,7 +34,7 @@ trait ElementSelectionTrait
     }
 
     // Click on a specified occurrence of an href based on a regex you specify
-    public function iClickOnNthElementBasedOnRegex(string $regex, int $elementIndex)
+    public function iClickOnNthElementBasedOnRegex(string $regex, int $elementIndex): void
     {
         $linksArray = [];
         $links = $this->getSession()->getPage()->findAll('css', 'a');
@@ -59,14 +57,14 @@ trait ElementSelectionTrait
             $session->getSelectorsHandler()->selectorToXpath('xpath', $xpath)
         );
 
-        if (null === $element) {
-            throw new InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
+        if ($element === null) {
+            throw new \InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
         }
 
         $element->click();
     }
 
-    public function clickBasedOnText($text)
+    public function clickBasedOnText($text): void
     {
         $xpath = sprintf('//a[text()[contains(., \'%s\')]]', $text);
         $link = $this->getSession()->getPage()->find('xpath', $xpath);
@@ -82,7 +80,7 @@ trait ElementSelectionTrait
         $sectionLocator = sprintf("//*[text()[contains(., '%s')]]", $sectionText);
         $foundElements = $this->getSession()->getPage()->findAll('xpath', $sectionLocator);
 
-        if (0 === count($foundElements)) {
+        if (count($foundElements) === 0) {
             throw new BehatException(sprintf('No elements found on the page that contain the text "%s"', $sectionText));
         }
 
@@ -96,7 +94,7 @@ trait ElementSelectionTrait
             }
         }
 
-        if (0 === count($nodeElements)) {
+        if (count($nodeElements) === 0) {
             throw new BehatException(sprintf('No links found on the page that have the text "%s"', $linkText));
         }
 
@@ -108,7 +106,7 @@ trait ElementSelectionTrait
     }
 
     // Click on a link (a or button css ref for example) based on the value of it's attribute type.
-    public function iClickBasedOnAttributeTypeAndValue(string $elementType, string $attributeType, string $attributeValue)
+    public function iClickBasedOnAttributeTypeAndValue(string $elementType, string $attributeType, string $attributeValue): void
     {
         $xpath = sprintf("//%s[@%s='%s']", $elementType, $attributeType, $attributeValue);
 
@@ -117,15 +115,15 @@ trait ElementSelectionTrait
             $xpath
         );
 
-        if (null === $element) {
-            throw new InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
+        if ($element === null) {
+            throw new \InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
         }
 
         $element->click();
     }
 
     // Returns True if a particular element exists on a page based on parameters we pass in
-    public function elementExistsOnPage(string $elementType, string $attributeType, string $attributeValue)
+    public function elementExistsOnPage(string $elementType, string $attributeType, string $attributeValue): bool
     {
         $xpath = sprintf("//%s[@%s='%s']", $elementType, $attributeType, $attributeValue);
         $session = $this->getSession();
@@ -134,7 +132,7 @@ trait ElementSelectionTrait
             $session->getSelectorsHandler()->selectorToXpath('xpath', $xpath)
         );
 
-        if (null === $element) {
+        if ($element === null) {
             return false;
         }
 
@@ -151,8 +149,8 @@ trait ElementSelectionTrait
             $session->getSelectorsHandler()->selectorToXpath('xpath', $xpath)
         );
 
-        if (null === $element) {
-            throw new InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
+        if ($element === null) {
+            throw new \InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
         }
 
         $values = $element->findAll('css', 'option');
@@ -169,7 +167,7 @@ trait ElementSelectionTrait
     }
 
     // Select radio dialogue based on name
-    public function iSelectRadioBasedOnName(string $elementType, string $attributeType, string $attributeValue, string $name)
+    public function iSelectRadioBasedOnName(string $elementType, string $attributeType, string $attributeValue, string $name): void
     {
         $xpath = sprintf("//%s[@%s='%s']//input", $elementType, $attributeType, $attributeValue);
         $session = $this->getSession();
@@ -178,8 +176,8 @@ trait ElementSelectionTrait
             $session->getSelectorsHandler()->selectorToXpath('xpath', $xpath)
         );
 
-        if (null === $values) {
-            throw new InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
+        if ($values === null) {
+            throw new \InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
         }
 
         foreach ($values as $value) {
@@ -193,7 +191,7 @@ trait ElementSelectionTrait
     }
 
     // Select radio dialogue based on choice number
-    public function iSelectRadioBasedOnChoiceNumber(string $elementType, string $attributeType, string $attributeValue, int $choiceNumber)
+    public function iSelectRadioBasedOnChoiceNumber(string $elementType, string $attributeType, string $attributeValue, int $choiceNumber): void
     {
         $xpath = sprintf("//%s[@%s='%s']//input", $elementType, $attributeType, $attributeValue);
         $session = $this->getSession();
@@ -202,8 +200,8 @@ trait ElementSelectionTrait
             $session->getSelectorsHandler()->selectorToXpath('xpath', $xpath)
         );
 
-        if (null === $values) {
-            throw new InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
+        if ($values === null) {
+            throw new \InvalidArgumentException(sprintf('Could not evaluate XPath: "%s"', $xpath));
         }
 
         $select = trim($values[$choiceNumber]->getAttribute('name'));
@@ -212,83 +210,15 @@ trait ElementSelectionTrait
         $this->getSession()->getPage()->selectFieldOption($select, $option);
     }
 
-    // Sets fields in a way that we can use in our cross browser tests
-    public function iFillFieldForCrossBrowser($field, $value)
-    {
-        $driver = $this->getSession()->getDriver();
-        $field = str_replace('\\"', '"', $field);
-        $value = str_replace('\\"', '"', $value);
-
-        if ('.' != substr($field, 0, 1) && '#' != substr($field, 0, 1)) {
-            $field = '#' . $field;
-        }
-
-        if ('Behat\Mink\Driver\Selenium2Driver' == get_class($driver)) {
-            $this->scrollToElement($field);
-
-            $javascript = <<<EOT
-            var field = $('$field');
-            var value = '$value';
-
-            $(':focus').trigger('blur').trigger('change');
-            var tag = field.prop('tagName');
-
-            if (field.prop('type') === 'checkbox' ||
-                field.prop('type') === 'radio')
-            {
-
-                field.prop('checked', true);
-
-            } else if (tag === 'SELECT') {
-
-                field.focus().val(value).trigger('change');
-
-            } else {
-                var pos = 0,
-                    length = value.length,
-                    character, charCode;
-
-                for (;pos < length; pos += 1) {
-
-                    character = value[pos];
-                    charCode = character.charCodeAt(0);
-
-                    var keyPressEvent = $.Event('keypress', {which: charCode}),
-                        keyDownEvent = $.Event('keydown', {which: charCode}),
-                        keyUpEvent = $.Event('keyup', {which: charCode});
-
-                    field
-                        .focus()
-                        .trigger(keyDownEvent)
-                        .trigger(keyPressEvent)
-                        .val(value.substr(0,pos+1))
-                        .trigger(keyUpEvent);
-                }
-            }
-
-EOT;
-
-            $this->getSession()->executeScript($javascript);
-        } else {
-            $elementsFound = $this->getSession()->getPage()->findAll('css', $field);
-
-            if (empty($elementsFound)) {
-                throw new RuntimeException("Element $field not found");
-            }
-
-            $elementsFound[0]->setValue($value);
-        }
-    }
-
     // Can be used for cross browser tests to scroll so element is in viewport
-    public function scrollToElement($element)
+    public function scrollToElement($element): void
     {
-        if ('.' != substr($element, 0, 1) && '#' != substr($element, 0, 1)) {
+        if (substr($element, 0, 1) != '.' && substr($element, 0, 1) != '#') {
             $element = '#' . $element;
         }
 
         $driver = $this->getSession()->getDriver();
-        if ('Behat\Mink\Driver\Selenium2Driver' == get_class($driver)) {
+        if (get_class($driver) == 'Behat\Mink\Driver\Selenium2Driver') {
             $javascript =
                 "var el = $('$element');"
                 . 'var elOffset = el.offset().top;'

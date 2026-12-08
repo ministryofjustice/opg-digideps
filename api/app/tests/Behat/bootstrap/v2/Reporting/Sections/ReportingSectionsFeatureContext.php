@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Reporting\Sections;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Reporting\Sections;
 
-use App\Tests\Behat\v2\Common\BaseFeatureContext;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Common\Report\ReportType;
+use Tests\OPG\Digideps\Backend\Behat\v2\Common\BaseFeatureContext;
 
 class ReportingSectionsFeatureContext extends BaseFeatureContext
 {
@@ -30,7 +34,28 @@ class ReportingSectionsFeatureContext extends BaseFeatureContext
     use ReportOverviewTrait;
     use ReportingSectionsTrait;
     use VisitsCareSectionTrait;
-    use IncomeBenefitsSectionTrait;
 
-    public const REPORT_SECTION_ENDPOINT = '/%s/%s/%s';
+    public const string REPORT_SECTION_ENDPOINT = '/%s/%s/%s';
+
+    public function createSubmittedReportForClient(int $clientId, string $type, \DateTime $submitDate): Report
+    {
+        $client = $this->em->getRepository(Client::class)->find($clientId);
+        $user = $this->em->getRepository(User::class)->find($this->loggedInUserDetails?->getUserId() ?? 0);
+        $deputy = $user->getDeputy() ?? $this->fixtureHelper->createDeputy($user->getEmail(), user: $user);
+        $this->em->persist($deputy);
+
+        $courtOrder = $this->fixtureHelper->createAndPersistCourtOrder(ReportType::from($type), $client, $deputy);
+        $report = $this->reportTestHelper->generateReport(
+            $courtOrder,
+            dateChecks: false,
+        );
+
+        $report->setSubmitted(true);
+        $report->setSubmitDate($submitDate);
+
+        $this->em->persist($report);
+        $this->em->flush();
+
+        return $report;
+    }
 }

@@ -1,321 +1,193 @@
 <?php
 
-namespace App\Entity\Report;
+declare(strict_types=1);
+
+namespace OPG\Digideps\Backend\Entity\Report;
 
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
 
-/**
- * @ORM\Table(name="safeguarding")
- *
- * @ORM\Entity
- */
+#[ORM\Table(name: 'safeguarding')]
+#[ORM\Entity]
 class VisitsCare
 {
-    /**
-     * @var int
-     *
-     * @JMS\Groups({"visits-care"})
-     *
-     * @JMS\Type("integer")
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="safeguarding_id_seq", allocationSize=1, initialValue=1)
-     */
-    private $id;
+    #[JMS\Groups(['visits-care'])]
+    #[JMS\Type('integer')]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'safeguarding_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
+
+    #[ORM\JoinColumn(name: 'report_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\OneToOne(inversedBy: 'visitsCare', targetEntity: Report::class)]
+    private Report $report;
 
     /**
-     * @ORM\OneToOne(targetEntity="App\Entity\Report\Report", inversedBy="visitsCare")
-     *
-     * @ORM\JoinColumn(name="report_id", referencedColumnName="id", onDelete="CASCADE")
+     * yes|no|null
      */
-    private $report;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['visits-care'])]
+    #[ORM\Column(name: 'do_you_live_with_client', type: 'string', length: 4, nullable: true)]
+    private ?string $doYouLiveWithClient = null;
+
+    #[JMS\Type('string')]
+    #[JMS\Groups(['visits-care'])]
+    #[ORM\Column(name: 'how_often_contact_client', type: 'text', nullable: true)]
+    private ?string $howOftenDoYouContactClient = null;
 
     /**
-     * @var string yes|no|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"visits-care"})
-     *
-     * @ORM\Column(name="do_you_live_with_client", type="string", length=4, nullable=true)
+     * yes|no|null
      */
-    private $doYouLiveWithClient;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['visits-care'])]
+    #[ORM\Column(name: 'does_client_receive_paid_care', type: 'text', nullable: true)]
+    private ?string $doesClientReceivePaidCare = null;
 
     /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"visits-care"})
-     *
-     * @ORM\Column(name="how_often_contact_client", type="text", nullable=true)
+     * client_pays_for_all | client_gets_financial_help | all_care_is_paid_by_someone_else
      */
-    private $howOftenDoYouContactClient;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['visits-care'])]
+    #[ORM\Column(name: 'how_is_care_funded', type: 'string', length: 255, nullable: true)]
+    private ?string $howIsCareFunded = null;
+
+    #[JMS\Type('string')]
+    #[JMS\Groups(['visits-care'])]
+    #[ORM\Column(name: 'who_is_doing_the_caring', type: 'text', nullable: true)]
+    private ?string $whoIsDoingTheCaring = null;
 
     /**
-     * @var string yes|no|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"visits-care"})
-     *
-     * @ORM\Column( name="does_client_receive_paid_care", type="text", nullable=true)
+     * yes|no|null
      */
-    private $doesClientReceivePaidCare;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['visits-care'])] // Setting this due to JMS bug that returned a name of does_client_have_acare_plan
+    #[JMS\SerializedName('does_client_have_a_care_plan')]
+    #[ORM\Column(name: 'does_client_have_a_care_plan', type: 'string', length: 4, nullable: true)]
+    private ?string $doesClientHaveACarePlan = null;
 
-    /**
-     * @var string client_pays_for_all | client_gets_financial_help | all_care_is_paid_by_someone_else
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"visits-care"})
-     *
-     * @ORM\Column(name="how_is_care_funded", length=255, type="string", nullable=true)
-     */
-    private $howIsCareFunded;
+    #[JMS\Type("DateTime<'Y-m-d'>")]
+    #[JMS\Groups(['visits-care'])]
+    #[ORM\Column(name: 'when_was_care_plan_last_reviewed', type: 'date', nullable: true, options: ['default' => null])]
+    private ?\DateTime $whenWasCarePlanLastReviewed = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"visits-care"})
-     *
-     * @ORM\Column( name="who_is_doing_the_caring", type="text", nullable=true)
-     */
-    private $whoIsDoingTheCaring;
-
-    /**
-     * @var string yes|no|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"visits-care"})
-     * Setting this due to JMS bug that returned a name of does_client_have_acare_plan
-     *
-     * @JMS\SerializedName("does_client_have_a_care_plan")
-     *
-     * @ORM\Column( name="does_client_have_a_care_plan", type="string", length=4, nullable=true)
-     */
-    private $doesClientHaveACarePlan;
-
-    /**
-     * @var DateTime
-     *
-     * @JMS\Type("DateTime<'Y-m-d'>")
-     *
-     * @JMS\Groups({"visits-care"})
-     *
-     * @ORM\Column(name="when_was_care_plan_last_reviewed", type="date", nullable=true, options={ "default": null })
-     */
-    private $whenWasCarePlanLastReviewed;
-
-    /**
-     * Get id.
-     *
-     * @return int
-     */
-    public function getId()
+    public function __construct(Report $report)
     {
-        return $this->id;
+        $this->report = $report;
     }
 
-    /**
-     * Set report.
-     *
-     * @return Contact
-     */
-    public function setReport(?Report $report = null)
+
+    public function getId(): int
+    {
+        return $this->id ?? 0;
+    }
+
+    public function setId(int $id): static
+    {
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
+
+        return $this;
+    }
+
+    public function setReport(Report $report): static
     {
         $this->report = $report;
 
         return $this;
     }
 
-    /**
-     * Get report.
-     *
-     * @return Report
-     */
-    public function getReport()
+    public function getReport(): Report
     {
         return $this->report;
     }
 
-    /**
-     * Set doYouLiveWithClient.
-     *
-     * @param string $doYouLiveWithClient
-     *
-     * @return Report
-     */
-    public function setDoYouLiveWithClient($doYouLiveWithClient)
+    public function setDoYouLiveWithClient(?string $doYouLiveWithClient): static
     {
         $this->doYouLiveWithClient = $doYouLiveWithClient;
 
         return $this;
     }
 
-    /**
-     * Get doYouLiveWithClient.
-     *
-     * @return string
-     */
-    public function getDoYouLiveWithClient()
+    public function getDoYouLiveWithClient(): ?string
     {
         return $this->doYouLiveWithClient;
     }
 
-    /**
-     * Set doesClientReceivePaidCare.
-     *
-     * @param string $doesClientReceivePaidCare
-     *
-     * @return Report
-     */
-    public function setDoesClientReceivePaidCare($doesClientReceivePaidCare)
+    public function setDoesClientReceivePaidCare(?string $doesClientReceivePaidCare): static
     {
         $this->doesClientReceivePaidCare = $doesClientReceivePaidCare;
 
         return $this;
     }
 
-    /**
-     * Get doesClientReceivePaidCare.
-     *
-     * @return string
-     */
-    public function getDoesClientReceivePaidCare()
+    public function getDoesClientReceivePaidCare(): ?string
     {
         return $this->doesClientReceivePaidCare;
     }
 
-    /**
-     * Set whoIsDoingTheCaring.
-     *
-     * @param string $whoIsDoingTheCaring
-     *
-     * @return Report
-     */
-    public function setWhoIsDoingTheCaring($whoIsDoingTheCaring)
+    public function setWhoIsDoingTheCaring(?string $whoIsDoingTheCaring): static
     {
         $this->whoIsDoingTheCaring = $whoIsDoingTheCaring;
 
         return $this;
     }
 
-    /**
-     * Get whoIsDoingTheCaring.
-     *
-     * @return string
-     */
-    public function getWhoIsDoingTheCaring()
+    public function getWhoIsDoingTheCaring(): ?string
     {
         return $this->whoIsDoingTheCaring;
     }
 
-    /**
-     * Set doesClientHaveACarePlan.
-     *
-     * @param string $doesClientHaveACarePlan
-     *
-     * @return Report
-     */
-    public function setDoesClientHaveACarePlan($doesClientHaveACarePlan)
+    public function setDoesClientHaveACarePlan(?string $doesClientHaveACarePlan): static
     {
         $this->doesClientHaveACarePlan = $doesClientHaveACarePlan;
 
         return $this;
     }
 
-    /**
-     * Get doesClientHaveACarePlan.
-     *
-     * @return string
-     */
-    public function getDoesClientHaveACarePlan()
+    public function getDoesClientHaveACarePlan(): ?string
     {
         return $this->doesClientHaveACarePlan;
     }
 
-    /**
-     * Set whenWasCarePlanLastReviewed.
-     *
-     * @param \DateTime $whenWasCarePlanLastReviewed
-     *
-     * @return Report
-     */
-    public function setWhenWasCarePlanLastReviewed($whenWasCarePlanLastReviewed)
+    public function setWhenWasCarePlanLastReviewed(?\DateTime $whenWasCarePlanLastReviewed): static
     {
         $this->whenWasCarePlanLastReviewed = $whenWasCarePlanLastReviewed;
 
         return $this;
     }
 
-    /**
-     * Get whenWasCarePlanLastReviewed.
-     *
-     * @return \DateTime
-     */
-    public function getWhenWasCarePlanLastReviewed()
+    public function getWhenWasCarePlanLastReviewed(): ?\DateTime
     {
         return $this->whenWasCarePlanLastReviewed;
     }
 
-    /**
-     * Set howIsCareFunded.
-     *
-     * @param string $howIsCareFunded
-     *
-     * @return Report
-     */
-    public function setHowIsCareFunded($howIsCareFunded)
+    public function setHowIsCareFunded(?string $howIsCareFunded): static
     {
         $this->howIsCareFunded = $howIsCareFunded;
 
         return $this;
     }
 
-    /**
-     * Get howIsCareFunded.
-     *
-     * @return string
-     */
-    public function getHowIsCareFunded()
+    public function getHowIsCareFunded(): ?string
     {
         return $this->howIsCareFunded;
     }
 
-    public function getHowOftenDoYouContactClient()
+    public function getHowOftenDoYouContactClient(): ?string
     {
         return $this->howOftenDoYouContactClient;
     }
 
-    public function setHowOftenDoYouContactClient($howOftenDoYouContactClient)
+    public function setHowOftenDoYouContactClient(?string $howOftenDoYouContactClient): static
     {
         $this->howOftenDoYouContactClient = $howOftenDoYouContactClient;
 
         return $this;
-    }
-
-    /**
-     * checks if report is missing visits care
-     * information.
-     *
-     * @return bool
-     */
-    public function missingInfo()
-    {
-        if (empty($this->doYouLiveWithClient) || empty($this->doesClientReceivePaidCare) || empty($this->whoIsDoingTheCaring) || empty($this->doesClientHaveACarePlan)) {
-            return true;
-        }
-
-        return false;
     }
 }

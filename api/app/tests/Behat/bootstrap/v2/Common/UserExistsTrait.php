@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
-use App\Tests\Behat\BehatException;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait UserExistsTrait
 {
@@ -13,7 +13,7 @@ trait UserExistsTrait
      *
      * @throws BehatException
      */
-    public function aLayDeputyExists()
+    public function aLayDeputyExists(): void
     {
         if (empty($this->layDeputyNotStartedHealthWelfareDetails)) {
             throw new BehatException('It looks like fixtures are not loaded - missing $layDeputyNotStartedHealthWelfareDetails');
@@ -27,7 +27,7 @@ trait UserExistsTrait
      *
      * @throws BehatException
      */
-    public function aLayDeputyExistsWithLegacyPasswordHash()
+    public function aLayDeputyExistsWithLegacyPasswordHash(): void
     {
         if (empty($this->layDeputyNotStartedPfaHighAssetsDetails)) {
             throw new BehatException('It looks like fixtures are not loaded - missing $layDeputyNotStartedPfaHighAssetsDetails');
@@ -39,7 +39,7 @@ trait UserExistsTrait
     /**
      * @Given /^a Professional Admin Deputy exists$/
      */
-    public function aProfessionalAdminDeputyExists()
+    public function aProfessionalAdminDeputyExists(): void
     {
         if (empty($this->profAdminCombinedHighNotStartedDetails)) {
             throw new BehatException('It looks like fixtures are not loaded - missing $profAdminCombinedHighNotStartedDetails');
@@ -51,40 +51,12 @@ trait UserExistsTrait
     /**
      * @Given /^a Professional Team Deputy exists$/
      */
-    public function aProfessionalTeamDeputyExists()
+    public function aProfessionalTeamDeputyExists(): void
     {
         if (empty($this->profTeamDeputyNotStartedHealthWelfareDetails)) {
             throw new BehatException('It looks like fixtures are not loaded - missing $profTeamDeputyNotStartedHealthWelfareDetails');
         }
 
         $this->interactingWithUserDetails = $this->profTeamDeputyNotStartedHealthWelfareDetails;
-    }
-
-    /**
-     * @Given a Multi-client Lay Deputy exists and I select the non-primary user
-     *
-     * @throws BehatException
-     */
-    public function aMultiClientLayDeputyExists()
-    {
-        if (empty($this->layPfaHighNotStartedMultiClientDeputyNonPrimaryUser)) {
-            throw new BehatException('It looks like fixtures are not loaded - missing $layPfaHighNotStartedMultiClientDeputyNonPrimaryUser');
-        }
-
-        $this->interactingWithUserDetails = $this->layPfaHighNotStartedMultiClientDeputyNonPrimaryUser;
-    }
-
-    /**
-     * @Given a Multi-client Lay Deputy exists and I select the primary user with NDR
-     *
-     * @throws BehatException
-     */
-    public function aMultiClientLayDeputyExistsWithNDR()
-    {
-        if (empty($this->layPfaHighNotStartedMultiClientDeputyPrimaryUser)) {
-            throw new BehatException('It looks like fixtures are not loaded - missing $layPfaHighNotStartedMultiClientDeputyPrimaryUser');
-        }
-
-        $this->interactingWithUserDetails = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser;
     }
 }

@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Frontend\Service;
 
-use App\Entity\User;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Exception\RestClientException;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
@@ -38,10 +39,10 @@ class DeputyProvider implements UserProviderInterface
 
             return $user;
         } catch (\Throwable $e) {
-            $this->logger->info(__METHOD__.': '.$e);
+            $this->logger->info(__METHOD__ . ': ' . $e);
 
             // rethrow 423 (brute-force/locked to grab timestamp)
-            if (423 == $e->getCode()) {
+            if ($e->getCode() == 423) {
                 throw $e;
             }
 
@@ -51,11 +52,24 @@ class DeputyProvider implements UserProviderInterface
 
     public function loadUserByIdentifier(string $identifier): User
     {
+        try {
+            $user = $this->loadUserByIdentifierUnsafe($identifier);
+        } catch (RestClientException $exception) {
+            $this->logger->warning("Retrying fetching user entity with id {$identifier} during authentication. Reason: {$exception->getMessage()}");
+            $user = $this->loadUserByIdentifierUnsafe($identifier);
+        }
+
+        return $user;
+    }
+
+    private function loadUserByIdentifierUnsafe(string $identifier): User
+    {
         return $this->restClient
             // the userId needs to be told to the RestClient, as the user is not logged in yet
             ->setLoggedUserId(intval($identifier))
             ->get(
-                'user/'.$identifier, 'User',
+                'user/' . $identifier,
+                'User',
                 ['user', 'role', 'user-login', 'team-names', 'user-teams', 'team', 'user-organisations']
             );
     }
@@ -63,7 +77,7 @@ class DeputyProvider implements UserProviderInterface
     /**
      * @codeCoverageIgnore
      *
-     * @return \App\Entity\User
+     * @return User
      *
      *@throws UnsupportedUserException
      */
@@ -79,6 +93,6 @@ class DeputyProvider implements UserProviderInterface
 
     public function supportsClass(string $class): bool
     {
-        return User::class === $class;
+        return $class === User::class;
     }
 }

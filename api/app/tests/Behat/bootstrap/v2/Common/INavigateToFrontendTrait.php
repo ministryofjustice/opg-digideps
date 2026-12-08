@@ -2,32 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
 trait INavigateToFrontendTrait
 {
     /**
      * @When /^I navigate to my user settings page$/
      */
-    public function iNavigateToMyUserSettingsPage()
+    public function iNavigateToMyUserSettingsPage(): void
     {
         $this->clickLink('Settings');
         $this->iAmOnOrgSettingsPage();
     }
 
     /**
-     * @When /^the Lay deputy navigates to the Choose a client page$/
-     */
-    public function theLayDeputyNavigatesToTheChooseAClientPage()
-    {
-        $this->visitPath('/choose-a-client');
-        $this->iAmOnChooseAClientMainPage();
-    }
-
-    /**
      * @When /^the Lay deputy navigates to the report overview page$/
      */
-    public function theLayDeputyNavigatesToTheReportOverviewPage()
+    public function theLayDeputyNavigatesToTheReportOverviewPage(): void
     {
         $this->clickLink('Continue');
         $this->iAmOnReportsOverviewPage();
@@ -36,7 +27,7 @@ trait INavigateToFrontendTrait
     /**
      * @When the Lay Deputy navigates back to the Client dashboard using the breadcrumb
      */
-    public function theLayDeputynavigatesBackToTheClientDashboardUsingTheBreadcrumb()
+    public function theLayDeputynavigatesBackToTheClientDashboardUsingTheBreadcrumb(): void
     {
         $this->clickBasedOnText($this->layPfaHighNotStartedMultiClientDeputyPrimaryUser->getClientFirstName());
     }
@@ -44,7 +35,7 @@ trait INavigateToFrontendTrait
     /**
      * @When /^the Lay deputy navigates to your details page$/
      */
-    public function theLayDeputyNavigatesToTheYourDetailsPage()
+    public function theLayDeputyNavigatesToTheYourDetailsPage(): void
     {
         $this->clickLink('Your details');
         $this->iAmOnYourDetailsPage();
@@ -53,7 +44,7 @@ trait INavigateToFrontendTrait
     /**
      * @When /^the Lay deputy navigates to client details page$/
      */
-    public function theLayDeputyNavigatesToTheClientDetailsPage()
+    public function theLayDeputyNavigatesToTheClientDetailsPage(): void
     {
         $this->clickLink('Client details');
         $this->iAmOnClientDetailsPage();

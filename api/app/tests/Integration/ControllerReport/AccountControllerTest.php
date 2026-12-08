@@ -1,51 +1,35 @@
 <?php
 
-namespace App\Tests\Integration\ControllerReport;
+namespace Tests\OPG\Digideps\Backend\Integration\ControllerReport;
 
-use App\Entity\Report\BankAccount;
-use App\Entity\Report\Report;
-use App\Tests\Integration\Controller\AbstractTestController;
+use OPG\Digideps\Backend\Entity\Report\BankAccount;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use Tests\OPG\Digideps\Backend\Integration\Controller\AbstractTestController;
 
 class AccountControllerTest extends AbstractTestController
 {
-    private static $deputy1;
-    private static $report1;
-    private static $account1;
-    private static $deputy2;
-    private static $report2;
-    private static $account2;
-    private static $account3;
-    private static $expense1;
-    private static $tokenAdmin;
-    private static $tokenDeputy;
+    private static Report $report1;
+    private static BankAccount $account1;
+    private static Report $report2;
+    private static BankAccount $account2;
+    private static BankAccount $account3;
+    private static string $tokenAdmin;
+    private static string $tokenDeputy;
 
     public function setUp(): void
     {
         parent::setUp();
 
-        if (null === self::$tokenAdmin) {
-            self::$tokenAdmin = $this->loginAsAdmin();
-            self::$tokenDeputy = $this->loginAsDeputy();
-        }
+        ['persons' => ['users' => ['lay1' => $user1]], 'orders' => [['pfa' => ['reports' => [self::$report1]]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
+        ['orders' => [['pfa' => ['reports' => [self::$report2]]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
 
-        self::$deputy1 = self::fixtures()->getRepo('User')->findOneByEmail('deputy@example.org');
-
-        $client1 = self::fixtures()->createClient(self::$deputy1);
-        self::fixtures()->flush();
-
-        self::$report1 = self::fixtures()->createReport($client1);
         self::$account1 = self::fixtures()->createAccount(self::$report1, ['setBank' => 'bank1']);
-
-        // deputy 2
-        self::$deputy2 = self::fixtures()->createUser();
-        $client2 = self::fixtures()->createClient(self::$deputy2);
-        self::$report2 = self::fixtures()->createReport($client2);
         self::$account2 = self::fixtures()->createAccount(self::$report2, ['setBank' => 'bank2']);
-
-        // create an expense attached to account1 meaning account 1 cannot be removed
         self::$account3 = self::fixtures()->createAccount(self::$report1, ['setBank' => 'bank3']);
 
-        self::$expense1 = self::fixtures()->createReportExpense(
+        // create an expense attached to account1 meaning account 1 cannot be removed
+        self::fixtures()->createReportExpense(
             'other',
             self::$report1,
             [
@@ -56,6 +40,9 @@ class AccountControllerTest extends AbstractTestController
         );
 
         self::fixtures()->flush()->clear();
+
+        self::$tokenAdmin = $this->loginAsAdmin();
+        self::$tokenDeputy = $this->loginAsDeputy($user1->getEmail());
     }
 
     /**
@@ -68,7 +55,7 @@ class AccountControllerTest extends AbstractTestController
         self::fixtures()->clear();
     }
 
-    public function testaddAccount()
+    public function testAddAccount()
     {
         $url = '/report/' . self::$report1->getId() . '/account';
         $this->assertEndpointNeedsAuth('POST', $url);
@@ -89,8 +76,8 @@ class AccountControllerTest extends AbstractTestController
         self::fixtures()->clear();
 
         // assert account created with transactions
-        /* @var $account \App\Entity\Report\BankAccount */
-        $account = self::fixtures()->getRepo('Report\BankAccount')->find($return['data']['id']);
+        /* @var $account BankAccount */
+        $account = self::fixtures()->getRepo(BankAccount::class)->find($return['data']['id']) ?? throw new \LogicException('Bad fixture setup');
         $this->assertNull($account->getUpdatedAt(), 'account.updatedAt must be null on creation');
         $this->assertFalse($account->getIsClosed());
         $this->assertNull($account->getIsJointAccount());
@@ -105,10 +92,11 @@ class AccountControllerTest extends AbstractTestController
     }
 
     /**
-     * @depends testaddAccount
+     * @depends testAddAccount
      */
-    public function testgetAccounts()
+    public function testGetAccounts()
     {
+        /** @var array<int, array<string, mixed>> $data */
         $data = $this->assertJsonRequest(
             'GET',
             sprintf('/report/%s?%s', self::$report1->getId(), http_build_query(['groups' => ['account']])),
@@ -121,7 +109,7 @@ class AccountControllerTest extends AbstractTestController
         $this->assertArrayHasKey('bank', $data[1]);
     }
 
-    public function testgetOneById()
+    public function testGetOneById()
     {
         $url = '/report/account/' . self::$account1->getId();
         $this->assertEndpointNeedsAuth('GET', $url);
@@ -142,7 +130,7 @@ class AccountControllerTest extends AbstractTestController
     }
 
     /**
-     * @depends testgetOneById
+     * @depends testGetOneById
      */
     public function testEdit()
     {
@@ -162,7 +150,8 @@ class AccountControllerTest extends AbstractTestController
             ],
         ])['data'];
 
-        $account = self::fixtures()->clear()->getRepo('Report\BankAccount')->find(self::$account1->getId());
+        $account = self::fixtures()->clear()->getRepo(BankAccount::class)->find(self::$account1->getId());
+        $this->assertNotNull($account);
         $this->assertEquals('bank1-modified', $account->getBank());
         $this->assertTrue($account->getIsClosed());
         $this->assertEquals('yes', $account->getIsJointAccount());
@@ -177,11 +166,12 @@ class AccountControllerTest extends AbstractTestController
     /**
      * @depends testEdit
      */
-    public function testaccountDelete()
+    public function testAccountDelete()
     {
         $account1Id = self::$account1->getId();
-        $account = self::fixtures()->getRepo('Report\BankAccount')->find(self::$account1->getId()); /* @var $account BankAccount */
-        $report = $account->getReport();
+        $account = self::fixtures()->getRepo(BankAccount::class)->find(self::$account1->getId());
+        $report = $account?->getReport();
+        $this->assertNotNull($report);
         $report->setSectionStatusesCached([]);
         $url = '/account/' . $account1Id;
         $url2 = '/account/' . self::$account2->getId();
@@ -199,7 +189,7 @@ class AccountControllerTest extends AbstractTestController
             'AuthToken' => self::$tokenDeputy,
         ]);
 
-        $freshAccount = self::fixtures()->clear()->getRepo('Report\BankAccount')->find(self::$account3->getId());
+        $freshAccount = self::fixtures()->clear()->getRepo(BankAccount::class)->find(self::$account3->getId());
         $this->assertNotInstanceOf(BankAccount::class, $freshAccount);
 
         $this->assertEquals('incomplete', self::fixtures()->getReportFreshSectionStatus(self::$report1, Report::SECTION_BANK_ACCOUNTS)['state']);

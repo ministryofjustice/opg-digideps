@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Entity\Report;
+namespace OPG\Digideps\Frontend\Entity\Report;
 
-use App\Entity\Report\Traits\HasBankAccountTrait;
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\Report\Traits\HasBankAccountTrait;
+use OPG\Digideps\Frontend\Entity\User;
 use JMS\Serializer\Annotation as JMS;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -33,9 +33,10 @@ class MoneyTransaction
      * Possible refactor would be moving some entities data into a shared library
      * ORDER is deprecated, re-order moving elements in the code.
      *
-     * @JMS\Exclude
+     * @var array<array{string, bool, string, string}> $categories
      */
-    public static $categories = [
+    #[JMS\Exclude]
+    public static array $categories = [
         // category | hasMoreDetails | order | group | type (in/out) | allowed users (optional)
 
         // Money In
@@ -125,47 +126,37 @@ class MoneyTransaction
         ['anything-else-paid-out', true, 'moneyout-other', 'out'],
     ];
 
-    /**
-     * @JMS\Type("string")
-     * @JMS\Groups({"transaction"})
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['transaction'])]
     private $id;
 
-    /**
-     * @JMS\Type("string")
-     * @Assert\NotBlank(message="moneyTransaction.form.category.notBlank", groups={"transaction-group"})
-     */
+    #[JMS\Type('string')]
+    #[Assert\NotBlank(message: 'moneyTransaction.form.category.notBlank', groups: ['transaction-group'])]
     private $group;
 
-    /**
-     * @JMS\Type("string")
-     * @JMS\Groups({"transaction"})
-     * @Assert\NotBlank(message="moneyTransaction.form.category.notBlank", groups={"transaction-category"})
-     */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['transaction'])]
+    #[Assert\NotBlank(message: 'moneyTransaction.form.category.notBlank', groups: ['transaction-category'])]
     private $category;
 
-    /**
-     * @JMS\Type("string")
-     */
+    #[JMS\Type('string')]
     private $type;
 
     /**
-     * @var array
-     *
-     * @JMS\Type("string")
-     * @JMS\Groups({"transaction"})
-     * @Assert\NotBlank(message="moneyTransaction.form.amount.notBlank", groups={"transaction-amount"})
-     * @Assert\Range(min=0.01, max=100000000000, notInRangeMessage = "moneyTransaction.form.amount.notInRangeMessage", groups={"transaction-amount"})
+     * @var ?string
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['transaction'])]
+    #[Assert\NotBlank(message: 'moneyTransaction.form.amount.notBlank', groups: ['transaction-amount'])]
+    #[Assert\Range(notInRangeMessage: 'moneyTransaction.form.amount.notInRangeMessage', min: 0.01, max: 100000000000, groups: ['transaction-amount'])]
     private $amount;
 
     /**
      * @var string
-     *
-     * @JMS\Groups({"transaction"})
-     * @Assert\NotBlank(message="moneyTransaction.form.description.notBlank", groups={"transaction-description"})
-     * @JMS\Type("string")
      */
+    #[JMS\Type('string')]
+    #[JMS\Groups(['transaction'])]
+    #[Assert\NotBlank(message: 'moneyTransaction.form.description.notBlank', groups: ['transaction-description'])]
     private $description;
 
     /**
@@ -179,7 +170,7 @@ class MoneyTransaction
     /**
      * @param mixed $id
      */
-    public function setId($id)
+    public function setId($id): static
     {
         $this->id = $id;
 
@@ -197,9 +188,11 @@ class MoneyTransaction
     /**
      * @param mixed $group
      */
-    public function setGroup($group)
+    public function setGroup($group): static
     {
         $this->group = $group;
+
+        return $this;
     }
 
     /**
@@ -213,7 +206,7 @@ class MoneyTransaction
     /**
      * @param mixed $category
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         if (MoneyTransaction::isValidCategory($category)) {
             $this->category = $category;
@@ -223,7 +216,7 @@ class MoneyTransaction
     }
 
     /**
-     * @return array
+     * @return ?string
      */
     public function getAmount()
     {
@@ -231,9 +224,9 @@ class MoneyTransaction
     }
 
     /**
-     * @param array $amount
+     * @param ?string $amount
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
 
@@ -251,19 +244,14 @@ class MoneyTransaction
     /**
      * @param mixed $description
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
+
+        return $this;
     }
 
-    /**
-     * Checks category is valid.
-     *
-     * @param string $category
-     *
-     * @return bool
-     */
-    public static function isValidCategory($category = '')
+    public static function isValidCategory(string $category = ''): bool
     {
         foreach (self::$categories as $cat) {
             list($categoryId, $hasDetails, $groupId, $type) = $cat;
@@ -275,18 +263,16 @@ class MoneyTransaction
                 return true;
             }
         }
-        throw new \RuntimeException('Invalid category: '.$category);
+        throw new \RuntimeException('Invalid category: ' . $category);
     }
 
     /**
      * Get the type (in/out) based on the category.
-     *
-     * @JMS\VirtualProperty
-     * @JMS\SerializedName("type")
-     * @JMS\Groups({"transaction", "transactionsIn", "transactionsOut"})
-     *
      * @return string in/out
      */
+    #[JMS\VirtualProperty]
+    #[JMS\SerializedName('type')]
+    #[JMS\Groups(['transaction', 'transactionsIn', 'transactionsOut'])]
     public function getType()
     {
         foreach (self::$categories as $cat) {

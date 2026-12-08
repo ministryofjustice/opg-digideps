@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Reporting\Sections;
-
-use Throwable;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Reporting\Sections;
 
 trait AssetsSectionTrait
 {
@@ -28,7 +26,7 @@ trait AssetsSectionTrait
     /**
      * @When I visit and start the assets report section
      */
-    public function iViewAndStartAssetsSection()
+    public function iViewAndStartAssetsSection(): void
     {
         $this->iVisitAssetsSection();
         $this->clickLink('Start assets');
@@ -37,7 +35,7 @@ trait AssetsSectionTrait
     /**
      * @When I confirm the client has no assets
      */
-    public function iChooseNoOnAssetsExistSection()
+    public function iChooseNoOnAssetsExistSection(): void
     {
         $this->iAmOnAssetsExistPage();
 
@@ -48,7 +46,7 @@ trait AssetsSectionTrait
     /**
      * @When I confirm the client has assets
      */
-    public function iChooseYesOnAssetsExistSection()
+    public function iChooseYesOnAssetsExistSection(): void
     {
         $this->iAmOnAssetsExistPage();
 
@@ -59,7 +57,7 @@ trait AssetsSectionTrait
     /**
      * @When I add :numberOfAssets asset(s)
      */
-    public function iAddNumberOfAssets(int $numberOfAssets)
+    public function iAddNumberOfAssets(int $numberOfAssets): void
     {
         $this->iAmOnAssetTypePage();
 
@@ -68,7 +66,7 @@ trait AssetsSectionTrait
         foreach ($assetRange as $propertyNumber) {
             $assetType = $this->assetDictionary[$propertyNumber];
 
-            if ('Property' === $assetType) {
+            if ($assetType === 'Property') {
                 continue;
             }
 
@@ -77,28 +75,18 @@ trait AssetsSectionTrait
             if (in_array($assetType, $this->combinedAssetTypes)) {
                 $formSectionName = 'assetTypeArtworkAntiquesJewellery';
 
-                if ('ndr' == $this->reportUrlPrefix) {
-                    $this->chooseOption('ndr_asset_title[title]', $assetType, $formSectionName, 'Artwork, antiques and jewellery');
-                } else {
-                    $this->chooseOption('asset_title[title]', $assetType, $formSectionName, 'Artwork, antiques and jewellery');
-                }
+                $this->chooseOption('asset_title[title]', $assetType, $formSectionName, 'Artwork, antiques and jewellery');
                 // Artwork, antiques and jewellery are grouped under one section on summary page
             } else {
-                if ('ndr' == $this->reportUrlPrefix) {
-                    $this->chooseOption('ndr_asset_title[title]', $assetType, $formSectionName);
-                } else {
-                    $this->chooseOption('asset_title[title]', $assetType, $formSectionName);
-                }
+                $this->chooseOption('asset_title[title]', $assetType, $formSectionName);
             }
 
             $this->pressButton('Save and continue');
 
             $this->iFillAssetDescriptionAndValue($assetType);
 
-            $this->iAmOnAddAnotherAssetPage();
-
-            $this->selectOption('add_another[addAnother]', $numberOfAssets === $propertyNumber ? 'no' : 'yes');
-            $this->pressButton('Continue');
+            $this->selectOption('asset[addAnother]', $numberOfAssets === $propertyNumber ? 'no' : 'yes');
+            $this->pressButton('Save and continue');
         }
 
         // We only need to assert on the combined section title once so removing the duplicates
@@ -107,27 +95,20 @@ trait AssetsSectionTrait
         }
     }
 
-    private function iFillAssetDescriptionAndValue(string $assetType)
+    private function iFillAssetDescriptionAndValue(string $assetType): void
     {
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->fillInFieldTrackTotal('ndr_asset[value]', mt_rand(5, 2000), 'asset-' . $assetType);
-            $this->fillInField('ndr_asset[description]', $this->faker->sentence(5, 25), 'asset-' . $assetType);
-        } else {
-            $this->fillInFieldTrackTotal('asset[value]', mt_rand(5, 2000), 'asset-' . $assetType);
-            $this->fillInField('asset[description]', $this->faker->sentence(5, 25), 'asset-' . $assetType);
-        }
-
-        $this->pressButton('Save and continue');
+        $this->fillInFieldTrackTotal('asset[value]', mt_rand(5, 2000), 'asset-' . $assetType);
+        $this->fillInField('asset[description]', $this->faker->sentence(5, 25), 'asset-' . $assetType);
     }
 
     /**
      * @When I add :numberOfProperties property asset(s)
      */
-    public function iAddNumberOfPropertyAsset(int $numberOfProperties)
+    public function iAddNumberOfPropertyAsset(int $numberOfProperties): void
     {
         try {
             $this->iAmOnAssetTypePage();
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             $this->clickLink('Add an asset');
             $this->iAmOnAssetTypePage();
         }
@@ -137,104 +118,50 @@ trait AssetsSectionTrait
         foreach ($propertyRange as $propertyNumber) {
             $assetType = $this->assetDictionary[7];
 
-            if ('ndr' == $this->reportUrlPrefix) {
-                $this->chooseOption('ndr_asset_title[title]', $assetType, 'assetType' . $assetType, $assetType . ' ' . $propertyNumber);
-            } else {
-                $this->chooseOption('asset_title[title]', $assetType, 'assetType' . $assetType, $assetType . ' ' . $propertyNumber);
-            }
+            $this->chooseOption('asset_title[title]', $assetType, 'assetType' . $assetType, $assetType . ' ' . $propertyNumber);
 
             $this->pressButton('Save and continue');
 
             $this->iFillPropertyDetailsAndValue();
 
-            $this->iAmOnAddAnotherAssetPage();
-
-            $this->selectOption('add_another[addAnother]', $numberOfProperties === $propertyNumber ? 'no' : 'yes');
-            $this->pressButton('Continue');
+            $this->selectOption('asset[addAnother]', $numberOfProperties === $propertyNumber ? 'no' : 'yes');
+            $this->pressButton('Save and continue');
         }
     }
 
-    private function iFillPropertyDetailsAndValue()
+    private function iFillPropertyDetailsAndValue(): void
     {
         $streetAddress = $this->faker->streetAddress;
         $streetAddress = str_replace(["\n", "\r"], ' ', $streetAddress);
         $postcode = $this->faker->postcode();
 
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->fillInField('ndr_asset[address]', $streetAddress, 'assetDetailsPropertyAddress');
-            $this->fillInField('ndr_asset[postcode]', $postcode, 'assetDetailsPropertyAddress');
-        } else {
-            $this->fillInField('asset[address]', $streetAddress, 'assetDetailsPropertyAddress');
-            $this->fillInField('asset[postcode]', $postcode, 'assetDetailsPropertyAddress');
-        }
+        $this->fillInField('asset[address]', $streetAddress, 'assetDetailsPropertyAddress');
+        $this->fillInField('asset[postcode]', $postcode, 'assetDetailsPropertyAddress');
+        $this->fillInField('asset[occupants]', $this->faker->text(50), 'assetDetailsPropertyOccupants');
+        $this->chooseOption('asset[owned]', 'partly', 'assetDetailsPropertyPercentage', 'Partly owned');
+        $percentage = mt_rand(1, 99);
+        $this->fillInField('asset[ownedPercentage]', $percentage, 'assetDetailsPropertyPercentage', $percentage . '%');
+        $this->chooseOption('asset[hasMortgage]', 'yes', 'assetDetailsPropertyMortgage');
+        $this->fillInField('asset[mortgageOutstandingAmount]', mt_rand(10000, 100000));
+        $this->fillInFieldTrackTotal('asset[value]', mt_rand(100000, 200000), 'assetDetailsPropertyValue');
         $this->pressButton('Save and continue');
 
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->fillInField('ndr_asset[occupants]', $this->faker->text(50), 'assetDetailsPropertyOccupants');
-        } else {
-            $this->fillInField('asset[occupants]', $this->faker->text(50), 'assetDetailsPropertyOccupants');
-        }
-
+        $this->chooseOption('asset_isSubjectToEquityRelease_1', 'no', 'assetDetailsPropertyEquityRelease');
         $this->pressButton('Save and continue');
 
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->chooseOption('ndr_asset[owned]', 'partly', 'assetDetailsPropertyPercentage', 'Partly owned');
-            $percentage = mt_rand(1, 99);
-            $this->fillInField('ndr_asset[ownedPercentage]', $percentage, 'assetDetailsPropertyPercentage', $percentage . '%');
-        } else {
-            $this->chooseOption('asset[owned]', 'partly', 'assetDetailsPropertyPercentage', 'Partly owned');
-            $percentage = mt_rand(1, 99);
-            $this->fillInField('asset[ownedPercentage]', $percentage, 'assetDetailsPropertyPercentage', $percentage . '%');
-            $this->chooseOption('asset[hasMortgage]', 'yes', 'assetDetailsPropertyMortgage');
-            $this->fillInField('asset[mortgageOutstandingAmount]', mt_rand(10000, 100000));
-        }
-
+        $this->chooseOption('asset[hasCharges]', 'no', 'assetDetailsPropertyCharges');
         $this->pressButton('Save and continue');
 
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->ChooseOption('ndr_asset[hasMortgage]', 'yes', 'assetDetailsPropertyMortgage');
-            $this->fillInField('ndr_asset[mortgageOutstandingAmount]', mt_rand(10000, 100000));
-            $this->pressButton('Save and continue');
-        }
 
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->fillInFieldTrackTotal('ndr_asset[value]', mt_rand(100000, 200000), 'assetDetailsPropertyValue');
-        } else {
-            $this->fillInFieldTrackTotal('asset[value]', mt_rand(100000, 200000), 'assetDetailsPropertyValue');
-        }
-        $this->pressButton('Save and continue');
-
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->chooseOption('ndr_asset_isSubjectToEquityRelease_1', 'no', 'assetDetailsPropertyEquityRelease');
-        } else {
-            $this->chooseOption('asset_isSubjectToEquityRelease_1', 'no', 'assetDetailsPropertyEquityRelease');
-        }
-        $this->pressButton('Save and continue');
-
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->chooseOption('ndr_asset[hasCharges]', 'no', 'assetDetailsPropertyCharges');
-        } else {
-            $this->chooseOption('asset[hasCharges]', 'no', 'assetDetailsPropertyCharges');
-        }
-        $this->pressButton('Save and continue');
-
-        if ('ndr' == $this->reportUrlPrefix) {
-            $this->chooseOption('ndr_asset[isRentedOut]', 'yes', 'assetDetailsPropertyRented');
-            $this->fillInDateFields('ndr_asset[rentAgreementEndDate]', null, mt_rand(1, 12), mt_rand(2018, 2028), 'assetDetailsPropertyRented');
-            $this->fillInField('ndr_asset_rentIncomeMonth', mt_rand(100, 1000), 'assetDetailsPropertyRented');
-        } else {
-            $this->chooseOption('asset[isRentedOut]', 'yes', 'assetDetailsPropertyRented');
-            $this->fillInDateFields('asset[rentAgreementEndDate]', null, mt_rand(1, 12), mt_rand(2018, 2028), 'assetDetailsPropertyRented');
-            $this->fillInField('asset_rentIncomeMonth', mt_rand(100, 1000), 'assetDetailsPropertyRented');
-        }
-
-        $this->pressButton('Save and continue');
+        $this->chooseOption('asset[isRentedOut]', 'yes', 'assetDetailsPropertyRented');
+        $this->fillInDateFields('asset[rentAgreementEndDate]', null, mt_rand(1, 12), mt_rand(2018, 2028), 'assetDetailsPropertyRented');
+        $this->fillInField('asset_rentIncomeMonth', mt_rand(100, 1000), 'assetDetailsPropertyRented');
     }
 
     /**
      * @Then I should see the expected assets report section responses
      */
-    public function iSeeExpectedAssetsSectionResponses()
+    public function iSeeExpectedAssetsSectionResponses(): void
     {
         $this->iAmOnAssetsSummaryPage();
 
@@ -243,7 +170,7 @@ trait AssetsSectionTrait
         foreach ($properties as $index => $propertyPercentageAnswers) {
             $propertyPercentage = $this->getSectionAnswers('assetDetailsPropertyPercentage')[$index];
 
-            if (isset($propertyPercentage['asset[owned]']) && 'Partly owned' === $propertyPercentage['asset[owned]']) {
+            if (isset($propertyPercentage['asset[owned]']) && $propertyPercentage['asset[owned]'] === 'Partly owned') {
                 if ($this->getSectionAnswers('assetDetailsPropertyValue')) {
                     $propertyValue = $this->getSectionAnswers('assetDetailsPropertyValue')[$index]['asset[value]'];
                     $ownedPercentage = $this->getSectionAnswers('assetDetailsPropertyPercentage')[$index]['asset[ownedPercentage]'];

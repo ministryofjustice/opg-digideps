@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
-use App\Tests\Behat\BehatException;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait ErrorsTrait
 {
-    public function assertOnErrorMessage(string $errorMessage)
+    public function assertOnErrorMessage(string $errorMessage): void
     {
         $errorDiv = $this->getSession()->getPage()->find('css', 'div#error-summary');
         $flashDiv = $this->getSession()->getPage()->find('css', 'div.opg-alert--error');

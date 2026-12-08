@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\User;
-use App\Entity\UserResearch\UserResearchResponse;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Entity\UserResearch\UserResearchResponse;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\OptimisticLockException;
-use Doctrine\ORM\ORMException;
+use Doctrine\ORM\Exception\ORMException;
 use Doctrine\Persistence\ManagerRegistry;
 
 class UserResearchResponseRepository extends ServiceEntityRepository
@@ -29,20 +29,15 @@ class UserResearchResponseRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
-    /**
-     * @param \DateTime|null $from
-     * @param \DateTime|null $to
-     *
-     * @return int|mixed|string
-     */
-    public function getAllFilteredByDate(\DateTime $from, \DateTime $to)
+    public function getAllFilteredByDate(\DateTime $from, \DateTime $to): array
     {
         $qb = $this
             ->createQueryBuilder('urr')
-            ->select('urr', 'u', 's', 'rt')
+            ->select('urr', 'u', 's', 'rt', 'edt')
             ->leftJoin('urr.satisfaction', 's')
             ->leftJoin('urr.user', 'u')
             ->leftJoin('urr.researchType', 'rt')
+            ->leftJoin('urr.electronicDeviceType', 'edt')
             ->where('urr.created > :from')->setParameter('from', $from)
             ->andWhere('urr.created < :to')->setParameter('to', $to);
 

@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Entity;
+namespace OPG\Digideps\Frontend\Entity;
 
-use App\Entity\Ndr\Ndr;
-use App\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\Report;
 use JMS\Serializer\Annotation as JMS;
 
 /**
@@ -11,70 +10,43 @@ use JMS\Serializer\Annotation as JMS;
  */
 class CourtOrder
 {
-    public const HEALTH_AND_WELFARE_REPORT = 'Health and Welfare Report';
-    public const PROPERTY_AND_AFFAIRS_REPORT = 'Property & Affairs Report';
-    public const PROPERTY_AND_AFFAIRS_WITH_HEALTH_AND_WELFARE_REPORT = 'Property & Affairs with Health & Welfare Report';
+    public const string HEALTH_AND_WELFARE_REPORT = 'Health and Welfare Report';
+    public const string PROPERTY_AND_AFFAIRS_REPORT = 'Property & Affairs Report';
+    public const string PROPERTY_AND_AFFAIRS_WITH_HEALTH_AND_WELFARE_REPORT = 'Property & Affairs with Health & Welfare Report';
+
+    #[JMS\Type('integer')]
+    private int $id;
+
+    #[JMS\Type('string')]
+    private string $courtOrderUid;
+
+    #[JMS\Type('string')]
+    private string $orderType;
+
+    #[JMS\Type('string')]
+    private string $status;
 
     /**
-     * @var int
-     *
-     * @JMS\Type("integer")
-     */
-    private $id;
-
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     */
-    private $courtOrderUid;
-
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     */
-    private $orderType;
-
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     */
-    private $status;
-
-    /**
-     * @JMS\Type("array<App\Entity\Deputy>")
-     *
      * @var Deputy[]
      */
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Deputy>')]
     private array $activeDeputies = [];
 
     /**
-     * @JMS\Type("array<App\Entity\Report\Report>")
-     *
      * @var Report[]
      */
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Report\Report>')]
     private array $reports = [];
 
-    /**
-     * @JMS\Type("App\Entity\Client")
-     *
-     * @phpstan-ignore property.onlyRead (Deserialized from API response)
-     */
+    #[JMS\Type('OPG\Digideps\Frontend\Entity\Client')]
     private Client $client;
-
-    /**
-     * @JMS\Type("App\Entity\Ndr\Ndr")
-     */
-    private ?Ndr $ndr = null;
 
     public function getId(): int
     {
         return $this->id;
     }
 
-    public function setId(int $id): CourtOrder
+    public function setId(int $id): static
     {
         $this->id = $id;
 
@@ -86,7 +58,7 @@ class CourtOrder
         return $this->courtOrderUid;
     }
 
-    public function setCourtOrderUid(string $courtOrderUid): CourtOrder
+    public function setCourtOrderUid(string $courtOrderUid): static
     {
         $this->courtOrderUid = $courtOrderUid;
 
@@ -98,7 +70,7 @@ class CourtOrder
         return $this->orderType;
     }
 
-    public function setOrderType(string $orderType): CourtOrder
+    public function setOrderType(string $orderType): static
     {
         $this->orderType = $orderType;
 
@@ -110,7 +82,7 @@ class CourtOrder
         return $this->status;
     }
 
-    public function setStatus(string $status): CourtOrder
+    public function setStatus(string $status): static
     {
         $this->status = $status;
 
@@ -128,7 +100,7 @@ class CourtOrder
     /**
      * @param Report[] $reports
      */
-    public function setReports(array $reports): CourtOrder
+    public function setReports(array $reports): static
     {
         $this->reports = $reports;
 
@@ -146,7 +118,7 @@ class CourtOrder
     /**
      * @param Deputy[] $activeDeputies
      */
-    public function setActiveDeputies(array $activeDeputies): CourtOrder
+    public function setActiveDeputies(array $activeDeputies): static
     {
         $this->activeDeputies = $activeDeputies;
 
@@ -180,7 +152,7 @@ class CourtOrder
      */
     public function getSubmittedReports(): array
     {
-        return array_values(array_filter($this->reports, fn ($report) => $report->isSubmitted()));
+        return array_values(array_filter($this->reports, fn (Report $report): bool => $report->isSubmitted()));
     }
 
     public function getClient(): Client
@@ -202,7 +174,7 @@ class CourtOrder
     {
         $deputies = $this->activeDeputies;
 
-        uasort($deputies, fn ($deputyA, $deputyB) => strcmp($deputyA->getFirstName(), $deputyB->getFirstName()));
+        uasort($deputies, fn ($deputyA, $deputyB): int => strcmp($deputyA->getFirstName(), $deputyB->getFirstName()));
 
         return array_values($deputies);
     }
@@ -213,15 +185,15 @@ class CourtOrder
             return match ($this->getOrderType()) {
                 'hw' => self::HEALTH_AND_WELFARE_REPORT,
                 'pfa' => self::PROPERTY_AND_AFFAIRS_REPORT,
-                default => throw new \UnhandledMatchError('Unknown order type'.$this->getOrderType()),
+                default => throw new \UnhandledMatchError('Unknown order type' . $this->getOrderType()),
             };
         }
 
         return self::PROPERTY_AND_AFFAIRS_WITH_HEALTH_AND_WELFARE_REPORT;
     }
 
-    public function getNdr(): ?Ndr
+    public function isActive(): bool
     {
-        return $this->ndr;
+        return $this->status === 'ACTIVE';
     }
 }

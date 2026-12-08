@@ -1,84 +1,61 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\Contact;
-use App\Entity\Report\Report;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Report\Contact;
+use OPG\Digideps\Backend\Entity\Report\Report;
 
 trait ContactTrait
 {
     /**
-     * @JMS\Groups({"contact"})
-     *
-     * @JMS\Type("ArrayCollection<App\Entity\Report\Contact>")
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\Contact", mappedBy="report", cascade={"persist", "remove"})
+     * @var Collection<int,Contact>
      */
-    private $contacts;
+    #[JMS\Groups(['contact'])]
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\Contact>')]
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: Contact::class, cascade: ['persist', 'remove'])]
+    private Collection $contacts;
 
     /**
-     * @var string deputy reason for not having contacts. Required if no contacts are added
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report"})
-     *
-     * @ORM\Column(name="reason_for_no_contacts", type="text", nullable=true)
+     * Deputy reason for not having contacts. Required if no contacts are added.
      */
-    private $reasonForNoContacts;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report'])]
+    #[ORM\Column(name: 'reason_for_no_contacts', type: 'text', nullable: true)]
+    private ?string $reasonForNoContacts = null;
 
-    /**
-     * Add contacts.
-     *
-     * @return Report
-     */
-    public function addContact(Contact $contacts)
+    public function addContact(Contact $contacts): Report
     {
         $this->contacts[] = $contacts;
 
         return $this;
     }
 
-    /**
-     * Remove contacts.
-     */
-    public function removeContact(Contact $contacts)
+    public function removeContact(Contact $contacts): void
     {
         $this->contacts->removeElement($contacts);
     }
 
     /**
-     * Get contacts.
-     *
-     * @return \Doctrine\Common\Collections\Collection
+     * @return Collection<int,Contact>
      */
-    public function getContacts()
+    public function getContacts(): Collection
     {
         return $this->contacts;
     }
 
-    /**
-     * Set reasonForNoContact.
-     *
-     * @param string $reasonForNoContacts
-     *
-     * @return Report
-     */
-    public function setReasonForNoContacts($reasonForNoContacts)
+    public function setReasonForNoContacts(?string $reasonForNoContacts): Report
     {
         $this->reasonForNoContacts = $reasonForNoContacts;
 
         return $this;
     }
 
-    /**
-     * Get reasonForNoContacts.
-     *
-     * @return string
-     */
-    public function getReasonForNoContacts()
+    public function getReasonForNoContacts(): ?string
     {
         return $this->reasonForNoContacts;
     }

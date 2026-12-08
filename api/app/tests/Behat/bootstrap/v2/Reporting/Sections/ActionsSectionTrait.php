@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Reporting\Sections;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Reporting\Sections;
 
 trait ActionsSectionTrait
 {
     /**
      * @Given I view the actions report section
      */
-    public function iViewActionsSection()
+    public function iViewActionsSection(): void
     {
         $activeReportId = $this->loggedInUserDetails->getCurrentReportId();
         $reportSectionUrl = sprintf(self::REPORT_SECTION_ENDPOINT, $this->reportUrlPrefix, $activeReportId, 'actions');
@@ -19,7 +19,7 @@ trait ActionsSectionTrait
     /**
      * @Given I view and start the actions report section
      */
-    public function iViewAndStartActionsSection()
+    public function iViewAndStartActionsSection(): void
     {
         $this->iViewActionsSection();
         $this->clickLink('Start actions');
@@ -28,7 +28,7 @@ trait ActionsSectionTrait
     /**
      * @Given I choose no and save on financial decision actions section
      */
-    public function iChooseNoOnFinancialDecisionActionsSection1()
+    public function iChooseNoOnFinancialDecisionActionsSection1(): void
     {
         $this->fillInActionsForm(
             'no',
@@ -39,7 +39,7 @@ trait ActionsSectionTrait
     /**
      * @Given I choose yes and save on financial decision actions section
      */
-    public function iChooseYesOnFinancialDecisionActionsSection1()
+    public function iChooseYesOnFinancialDecisionActionsSection1(): void
     {
         $this->fillInActionsForm(
             'yes',
@@ -52,7 +52,7 @@ trait ActionsSectionTrait
     /**
      * @Given I choose no and save on concerns actions section
      */
-    public function iChooseNoOnDoYouHaveConcernsActionsSection()
+    public function iChooseNoOnDoYouHaveConcernsActionsSection(): void
     {
         $this->fillInActionsForm(
             'no',
@@ -63,7 +63,7 @@ trait ActionsSectionTrait
     /**
      * @Given I choose yes and save on concerns actions section
      */
-    public function iChooseYesOnDoYouHaveConcernsActionsSection()
+    public function iChooseYesOnDoYouHaveConcernsActionsSection(): void
     {
         $this->fillInActionsForm(
             'yes',
@@ -76,7 +76,7 @@ trait ActionsSectionTrait
     /**
      * @Given I choose no and save on gifts actions section
      */
-    public function iChooseNoAndSaveOnGiftsActionsSection()
+    public function iChooseNoAndSaveOnGiftsActionsSection(): void
     {
         $this->fillInActionsForm(
             'no',
@@ -84,45 +84,11 @@ trait ActionsSectionTrait
         );
     }
 
-    /**
-     * @Given I choose yes and fill in details about the gifts and then save on gifts actions section
-     */
-    public function iChooseYesAndSaveOnGiftsActionsSection()
-    {
-        $this->chooseOption(
-            'actions[actionGiveGiftsToClient]',
-            'yes'
-        );
-
-        $this->fillField(
-            'actions[actionGiveGiftsToClientDetails]',
-            'Lorem Ipsum'
-        );
-
-        $this->pressButton('Save and continue');
-    }
-
-    /**
-     * @Given I choose :yesNo and save on the :ndrActionsPage page
-     */
-    public function iChooseYesNoAndSaveOnTheNDRActionsPage(string $yesNo, string $ndrActionsPage)
-    {
-        // Make ndrActionPage value the form field name
-        $value = str_replace('-', ' ', $ndrActionsPage);
-        $value = ucwords($value);
-        $value = str_replace(' ', '', $value);
-
-        $this->fillInActionsForm(
-            $yesNo,
-            "actions[action$value]"
-        );
-    }
-
-    public function fillInActionsForm($answer, $actionName, $comment = null, $commentName = null)
+    public function fillInActionsForm($answer, $actionName, $comment = null, $commentName = null): void
     {
         $this->chooseOption($actionName, $answer, 'actions');
 
-        if (null != $comment) {
+        if ($comment != null) {
             $this->fillInField($commentName, $comment, 'actions');
         }
 
@@ -132,7 +98,7 @@ trait ActionsSectionTrait
     /**
      * @Then I should see the expected action report section responses
      */
-    public function iSeeExpectedActionSectionResponses()
+    public function iSeeExpectedActionSectionResponses(): void
     {
         $this->expectedResultsDisplayedSimplified();
     }
@@ -140,11 +106,11 @@ trait ActionsSectionTrait
     /**
      * @Then I follow edit link on concerns question
      */
-    public function iFollowEditLinkConcernActionsPage()
+    public function iFollowEditLinkConcernActionsPage(): void
     {
         // this should be replaced with actual link click but could not identify it properly
         $activeReportId = $this->loggedInUserDetails->getCurrentReportId();
-        $reportConcernsUrl = 'report/'.$activeReportId.'/actions/step/2?from=summary';
+        $reportConcernsUrl = 'report/' . $activeReportId . '/actions/step/2?from=summary';
         $this->visitPath($reportConcernsUrl);
     }
 }

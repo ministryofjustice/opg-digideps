@@ -2,18 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Repository;
+namespace Tests\OPG\Digideps\Backend\Integration\Entity\Repository;
 
-use App\Tests\Integration\ApiIntegrationTestCase;
-use DateTime;
-use DateTimeZone;
-use DateInterval;
-use App\Entity\Client;
-use App\Entity\Report\Checklist;
-use App\Entity\Report\Report;
-use App\Entity\Report\ReportSubmission;
-use App\Entity\User;
-use App\Repository\ChecklistRepository;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
+use OPG\Digideps\Backend\Entity\Report\Checklist;
+use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\ChecklistRepository;
 
 class ChecklistRepositoryIntegrationTest extends ApiIntegrationTestCase
 {
@@ -30,28 +26,14 @@ class ChecklistRepositoryIntegrationTest extends ApiIntegrationTestCase
 
     private function createAndSubmitReportWithChecklist($status, $error): Checklist
     {
-        $firstJulyAm = DateTime::createFromFormat('d/m/Y', '01/07/2020', new DateTimeZone('UTC'));
+        $firstJulyAm = \DateTime::createFromFormat('d/m/Y', '01/07/2020', new \DateTimeZone('UTC')) ?: throw new \LogicException('Bad Fixture');
+        ['orders' => [['pfa' => ['reports' => [$report]]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
 
-        // Create Client
-        $client = (new Client())->setCaseNumber('abc-123');
-        self::$entityManager->persist($client);
-
-        // Create report
-        $report = (
-            new Report(
-                $client,
-                Report::TYPE_PROPERTY_AND_AFFAIRS_HIGH_ASSETS,
-                $firstJulyAm,
-                $firstJulyAm->add(new DateInterval('P364D'))
-            )
-        );
-
-        self::$entityManager->persist($report);
 
         // Submit Report
         $submittedOn = $firstJulyAm;
         $report->setSubmitDate($submittedOn);
-        $reportSubmission = (new ReportSubmission($report, $this->generateAndPersistUser()))->setCreatedOn($submittedOn);
+        $reportSubmission = new ReportSubmission($report, $this->generateAndPersistUser())->setCreatedOn($submittedOn);
         self::$entityManager->persist($reportSubmission);
 
         // Create Checklist
@@ -68,13 +50,13 @@ class ChecklistRepositoryIntegrationTest extends ApiIntegrationTestCase
 
     private function generateAndPersistUser(): User
     {
-        $user = (new User())
-            ->setFirstname('Test')
-            ->setLastname('User')
+        $datePostFix = (string) new \DateTime()->getTimestamp();
+        $user = new User(
+            'Test',
+            'User',
+            sprintf('test-user%s%s@test.com', $datePostFix, rand(0, 100000))
+        )
             ->setPassword('password123');
-
-        $datePostFix = (string) (new DateTime())->getTimestamp();
-        $user->setEmail(sprintf('test-user%s%s@test.com', $datePostFix, rand(0, 100000)));
 
         self::$entityManager->persist($user);
 
@@ -95,7 +77,7 @@ class ChecklistRepositoryIntegrationTest extends ApiIntegrationTestCase
         self::$entityManager->refresh($checklistSuccess);
         self::$entityManager->refresh($checklistPermanentWrongError);
 
-        self::assertEquals(count($checklists), 1);
+        self::assertCount(1, $checklists);
         self::assertEquals(Checklist::SYNC_STATUS_QUEUED, $checklistPermanent->getSynchronisationStatus());
         self::assertEquals(Checklist::SYNC_STATUS_SUCCESS, $checklistSuccess->getSynchronisationStatus());
         self::assertEquals(Checklist::SYNC_STATUS_PERMANENT_ERROR, $checklistPermanentWrongError->getSynchronisationStatus());

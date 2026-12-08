@@ -1,37 +1,29 @@
 <?php
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Backend\Controller\Report;
 
-use App\Controller\RestController;
-use App\Entity\Client;
-use App\Entity\PreRegistration;
-use App\Entity\Report\Checklist;
-use App\Entity\Report\ChecklistInformation;
-use App\Entity\Report\Debt;
-use App\Entity\Report\Fee;
-use App\Entity\Report\MoneyShortCategory;
-use App\Entity\Report\ProfDeputyOtherCost;
-use App\Entity\Report\Report;
-use App\Entity\Report\ReviewChecklist;
-use App\Entity\User;
-use App\Exception\UnauthorisedException;
-use App\Repository\PreRegistrationRepository;
-use App\Repository\ReportRepository;
-use App\Service\Auth\AuthService;
-use App\Service\Formatter\RestFormatter;
-use App\Service\ReportService;
-use DateInterval;
-use DateTime;
+use OPG\Digideps\Backend\Controller\RestController;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Report\Checklist;
+use OPG\Digideps\Backend\Entity\Report\ChecklistInformation;
+use OPG\Digideps\Backend\Entity\Report\Debt;
+use OPG\Digideps\Backend\Entity\Report\Fee;
+use OPG\Digideps\Backend\Entity\Report\MoneyShortCategory;
+use OPG\Digideps\Backend\Entity\Report\ProfDeputyOtherCost;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Report\ReviewChecklist;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Exception\UnauthorisedException;
+use OPG\Digideps\Backend\Repository\ReportRepository;
+use OPG\Digideps\Backend\Service\Auth\AuthService;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
+use OPG\Digideps\Backend\Service\ReportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Exception;
 use Gedmo\SoftDeleteable\Filter\SoftDeleteableFilter;
-use InvalidArgumentException;
-use RuntimeException;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -64,57 +56,8 @@ class ReportController extends RestController
         private readonly EntityManagerInterface $em,
         private readonly AuthService $authService,
         private readonly RestFormatter $formatter,
-        private readonly PreRegistrationRepository $preRegRepository,
     ) {
         parent::__construct($em);
-    }
-
-    /**
-     * Add a report
-     * Currently only used by Lay deputy during registration steps
-     * Pa report are instead created via OrgService::createReport().
-     */
-    #[Route(path: '', methods: ['POST'])]
-    #[IsGranted(attribute: 'ROLE_DEPUTY')]
-    public function add(Request $request): array
-    {
-        $reportData = $this->formatter->deserializeBodyContent($request);
-
-        if (empty($reportData['client']['id'])) {
-            throw new InvalidArgumentException('Missing client.id');
-        }
-        /** @var Client $client */
-        $client = $this->findEntityBy(Client::class, $reportData['client']['id']);
-        $this->denyAccessIfClientDoesNotBelongToUser($client);
-
-        /** @var PreRegistration[] $preRegistrationRecord */
-        $preRegistrationRecord = $this->preRegRepository->findByCaseNumber($client->getCaseNumber());
-        $orderStartDate = $preRegistrationRecord[0]->getOrderDate();
-
-        if (is_null($orderStartDate)) {
-            throw new UnprocessableEntityHttpException(sprintf('OrderDate (made_date) is missing for Preregistration record: %s', $preRegistrationRecord[0]->getId()));
-        }
-
-        $today = new DateTime();
-        // Day and month from order made date combined with current year
-        $amendedOrderStartDate = new DateTime(date('d M ', $orderStartDate->getTimestamp()) . date('Y'));
-        if ($today < $amendedOrderStartDate) {
-            $amendedOrderStartDate->modify('-1 year');
-        }
-
-        $endDate = clone $amendedOrderStartDate;
-
-        // report type is taken from Sirius. In case that's not available (shouldn't happen unless pre registration table is dropped), use a 102
-        $reportType = $this->reportService->getReportTypeBasedOnSirius($client) ?: Report::LAY_PFA_HIGH_ASSETS_TYPE;
-        $report = new Report($client, $reportType, $amendedOrderStartDate, $endDate->add(new DateInterval('P12M'))->sub(new DateInterval('P1D')));
-        $report->setReportSeen(true);
-
-        $report->updateSectionsStatusCache($report->getAvailableSections());
-
-        $this->em->persist($report);
-        $this->em->flush();
-
-        return ['report' => $report->getId()];
     }
 
     #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
@@ -151,29 +94,34 @@ class ReportController extends RestController
         $data = $this->formatter->deserializeBodyContent($request);
 
         if (empty($data['submit_date'])) {
-            throw new InvalidArgumentException('Missing submit_date');
+            throw new \InvalidArgumentException('Missing submit_date');
         }
 
         if (empty($data['agreed_behalf_deputy'])) {
-            throw new InvalidArgumentException('Missing agreed_behalf_deputy');
+            throw new \InvalidArgumentException('Missing agreed_behalf_deputy');
         }
 
         /** @var User $user */
         $user = $this->getUser();
-        if ('not_deputy' === $data['agreed_behalf_deputy'] && $user->isLayDeputy()) {
-            throw new InvalidArgumentException('\'not_deputy\' is invalid option of agreed_behalf_deputy for lay deputies');
+        if ($data['agreed_behalf_deputy'] === 'not_deputy' && $user->isLayDeputy()) {
+            throw new \InvalidArgumentException('\'not_deputy\' is invalid option of agreed_behalf_deputy for lay deputies');
         }
 
-        $currentReport->setAgreedBehalfDeputy($data['agreed_behalf_deputy']);
-        $xplanation = ('more_deputies_not_behalf' === $data['agreed_behalf_deputy'])
+        /** @var string $agreedBehalfDeputy */
+        $agreedBehalfDeputy = $data['agreed_behalf_deputy'];
+
+        $currentReport->setAgreedBehalfDeputy($agreedBehalfDeputy);
+
+        $explanation = ($data['agreed_behalf_deputy'] === 'more_deputies_not_behalf')
             ? $data['agreed_behalf_deputy_explanation'] : null;
-        $currentReport->setAgreedBehalfDeputyExplanation($xplanation);
+
+        $currentReport->setAgreedBehalfDeputyExplanation($explanation);
 
         /** @var User $user */
         $user = $this->getUser();
 
         /** @var Report|null $nextYearReport */
-        $nextYearReport = $this->reportService->submit($currentReport, $user, new DateTime($data['submit_date']));
+        $nextYearReport = $this->reportService->submit($currentReport, $user, new \DateTime($data['submit_date']));
 
         return $nextYearReport?->getId();
     }
@@ -206,7 +154,7 @@ class ReportController extends RestController
                 $this->em->flush($debt);
             }
             // set debts as per "debts" key
-            if ('yes' == $data['has_debts']) {
+            if ($data['has_debts'] == 'yes') {
                 foreach ($data['debts'] as $row) {
                     $debt = $report->getDebtByTypeId($row['debt_type_id']);
                     if (!$debt instanceof Debt) {
@@ -285,8 +233,11 @@ class ReportController extends RestController
         }
 
         if (array_key_exists('reason_for_no_fees', $data)) {
-            $report->setReasonForNoFees($data['reason_for_no_fees']);
-            if ($data['reason_for_no_fees']) {
+            /** @var ?string $reasonForNoFees */
+            $reasonForNoFees = $data['reason_for_no_fees'];
+
+            $report->setReasonForNoFees($reasonForNoFees);
+            if (!is_null($reasonForNoFees)) {
                 foreach ($report->getFees() as $fee) {
                     $fee->setAmount(null)
                         ->setMoreDetails(null);
@@ -300,7 +251,7 @@ class ReportController extends RestController
         }
 
         if (array_key_exists('paid_for_anything', $data)) {
-            if ('no' === $data['paid_for_anything']) { // remove existing expenses
+            if ($data['paid_for_anything'] === 'no') { // remove existing expenses
                 foreach ($report->getExpenses() as $e) {
                     $this->em->remove($e);
                 }
@@ -314,8 +265,8 @@ class ReportController extends RestController
         }
 
         if (array_key_exists('gifts_exist', $data)) {
-            if ('no' === $data['gifts_exist']) { // remove existing gift
-                foreach ($report->getGifts() as $e) {
+            if ($data['gifts_exist'] === 'no') { // remove existing gift
+                foreach (($report->getGifts() ?? []) as $e) {
                     $this->em->remove($e);
                 }
             }
@@ -326,23 +277,19 @@ class ReportController extends RestController
             ]);
         }
 
-        if (array_key_exists('due_date', $data)) {
-            $report->setDueDate(new DateTime($data['due_date']));
-        }
-
         if (array_key_exists('start_date', $data)) {
-            $report->setStartDate(new DateTime($data['start_date']));
+            $report->setStartDate(new \DateTime($data['start_date']));
         }
 
         if (array_key_exists('end_date', $data)) {
-            $report->setEndDate(new DateTime($data['end_date']));
+            $report->setEndDate(new \DateTime($data['end_date']));
             // end date could be updated automatically with a listener, but better not to overload
             // the default behaviour until the logic is 100% clear
             $report->updateDueDateBasedOnEndDate();
         }
 
-        if (array_key_exists('report_seen', $data)) {
-            $report->setReportSeen((bool) $data['report_seen']);
+        if (array_key_exists('due_date', $data)) {
+            $report->setDueDate(new \DateTime($data['due_date']));
         }
 
         if (array_key_exists('reason_for_no_contacts', $data)) {
@@ -353,7 +300,10 @@ class ReportController extends RestController
         }
 
         if (array_key_exists('no_asset_to_add', $data)) {
-            $report->setNoAssetToAdd($data['no_asset_to_add']);
+            /** @var ?bool $noAssetToAdd */
+            $noAssetToAdd = $data['no_asset_to_add'];
+            $report->setNoAssetToAdd($noAssetToAdd);
+
             if ($report->getNoAssetToAdd()) {
                 foreach ($report->getAssets() as $asset) {
                     $this->em->remove($asset);
@@ -366,13 +316,16 @@ class ReportController extends RestController
         }
 
         if (array_key_exists('no_transfers_to_add', $data)) {
-            if (true === $data['no_transfers_to_add']) {
+            if ($data['no_transfers_to_add'] === true) {
                 // true here means "no", so remove existing transfers
                 foreach ($report->getMoneyTransfers() as $e) {
                     $this->em->remove($e);
                 }
             }
-            $report->setNoTransfersToAdd($data['no_transfers_to_add']);
+
+            /** @var ?bool $noTransfersToAdd */
+            $noTransfersToAdd = $data['no_transfers_to_add'];
+            $report->setNoTransfersToAdd($noTransfersToAdd);
             $report->updateSectionsStatusCache([
                 Report::SECTION_MONEY_TRANSFERS,
             ]);
@@ -401,11 +354,10 @@ class ReportController extends RestController
 
         if (array_key_exists('action_more_info', $data)) {
             $report->setActionMoreInfo($data['action_more_info']);
-            if (array_key_exists('action_more_info_details', $data)) {
-                $report->setActionMoreInfoDetails(
-                    'yes' == $data['action_more_info'] ? $data['action_more_info_details'] : null
-                );
+            if ($data['action_more_info'] === 'yes' && array_key_exists('action_more_info_details', $data)) {
+                $report->setActionMoreInfoDetails($data['action_more_info_details']);
             }
+
             $report->updateSectionsStatusCache([
                 Report::SECTION_OTHER_INFO,
             ]);
@@ -443,8 +395,8 @@ class ReportController extends RestController
             foreach ($data['money_short_categories_in'] as $row) {
                 $e = $report->getMoneyShortCategoryByTypeId($row['type_id']);
                 if ($e instanceof MoneyShortCategory) {
-                    $e
-                        ->setPresent($row['present']);
+                    $row['present'] = ($row['present'] ?? null) === null ? null : !empty($row['present']);
+                    $e->setPresent($row['present']);
                     $this->em->flush($e);
                 }
             }
@@ -459,8 +411,8 @@ class ReportController extends RestController
             foreach ($data['money_short_categories_out'] as $row) {
                 $e = $report->getMoneyShortCategoryByTypeId($row['type_id']);
                 if ($e instanceof MoneyShortCategory) {
-                    $e
-                        ->setPresent($row['present']);
+                    $row['present'] = ($row['present'] ?? null) === null ? null : !empty($row['present']);
+                    $e->setPresent($row['present']);
                     $this->em->flush($e);
                 }
             }
@@ -472,12 +424,16 @@ class ReportController extends RestController
         }
 
         if (array_key_exists('money_transactions_short_in_exist', $data)) {
-            if ('no' === $data['money_transactions_short_in_exist']) { // remove existing
+            if ($data['money_transactions_short_in_exist'] === 'no') { // remove existing
                 foreach ($report->getMoneyTransactionsShortIn() as $e) {
                     $this->em->remove($e);
                 }
             }
-            $report->setMoneyTransactionsShortInExist($data['money_transactions_short_in_exist']);
+
+            /** @var string $moneyTransactionsShortInExist */
+            $moneyTransactionsShortInExist = $data['money_transactions_short_in_exist'];
+
+            $report->setMoneyTransactionsShortInExist($moneyTransactionsShortInExist);
             $this->em->flush();
             $report->updateSectionsStatusCache([
                 Report::SECTION_MONEY_IN_SHORT,
@@ -486,7 +442,7 @@ class ReportController extends RestController
         }
 
         if (array_key_exists('money_transactions_short_out_exist', $data)) {
-            if ('no' === $data['money_transactions_short_out_exist']) { // remove existing
+            if ($data['money_transactions_short_out_exist'] === 'no') { // remove existing
                 foreach ($report->getMoneyTransactionsShortOut() as $e) {
                     $this->em->remove($e);
                 }
@@ -501,7 +457,7 @@ class ReportController extends RestController
 
         if (array_key_exists('wish_to_provide_documentation', $data)) {
             $report->setWishToProvideDocumentation($data['wish_to_provide_documentation']);
-            if ('no' === $data['wish_to_provide_documentation']) {
+            if ($data['wish_to_provide_documentation'] === 'no') {
                 $report->setWishToProvideDocumentation($data['wish_to_provide_documentation']);
             }
             $this->em->flush();
@@ -510,40 +466,14 @@ class ReportController extends RestController
             ]);
         }
 
-        if (array_key_exists('previous_prof_fees_estimate_given', $data)) {
-            $report->setPreviousProfFeesEstimateGiven($data['previous_prof_fees_estimate_given']);
-            if ('no' === $data['previous_prof_fees_estimate_given']) {
-                $report->setProfFeesEstimateSccoReason(null);
-            } else {
-                $report->setProfFeesEstimateSccoReason($data['prof_fees_estimate_scco_reason']);
-            }
-            $this->em->flush();
-            $report->updateSectionsStatusCache([
-                Report::SECTION_PROF_CURRENT_FEES,
-            ]);
-        }
-
-        if (array_key_exists('current_prof_payments_received', $data)) {
-            if ('no' == $data['current_prof_payments_received']) { // reset whole section
-                foreach ($report->getCurrentProfServiceFees() as $f) {
-                    $this->em->remove($f);
-                }
-                $report->setPreviousProfFeesEstimateGiven(null);
-                $report->setProfFeesEstimateSccoReason(null);
-            }
-            $report->setCurrentProfPaymentsReceived($data['current_prof_payments_received']);
-            $this->em->flush();
-            $report->updateSectionsStatusCache([
-                Report::SECTION_PROF_CURRENT_FEES,
-            ]);
-        }
-
         if (array_key_exists('submitted', $data)) {
             $report->setSubmitted($data['submitted']);
         }
 
         if (array_key_exists('unsubmit_date', $data)) {
-            $report->setUnSubmitDate($data);
+            /** @var ?\DateTime $unsubmitDate */
+            $unsubmitDate = $data['unsubmit_date'];
+            $report->setUnSubmitDate($unsubmitDate);
         }
 
         foreach ($this->updateHandlers as $updateHandler) {
@@ -562,7 +492,7 @@ class ReportController extends RestController
         /** @var Report $report */
         $report = $this->findEntityBy(Report::class, $id, 'Report not found');
         if (!$report->getSubmitted()) {
-            throw new RuntimeException('Cannot unsubmit an active report');
+            throw new \RuntimeException('Cannot unsubmit an active report');
         }
 
         $data = $this->formatter->deserializeBodyContent($request, [
@@ -575,10 +505,10 @@ class ReportController extends RestController
 
         $this->reportService->unSubmit(
             $report,
-            new DateTime($data['un_submit_date']),
-            new DateTime($data['due_date']),
-            new DateTime($data['start_date']),
-            new DateTime($data['end_date']),
+            new \DateTime($data['un_submit_date']),
+            new \DateTime($data['due_date']),
+            new \DateTime($data['start_date']),
+            new \DateTime($data['end_date']),
             $data['unsubmitted_sections_list']
         );
 
@@ -594,26 +524,23 @@ class ReportController extends RestController
     #[IsGranted(attribute: 'ROLE_ORG')]
     public function getAllByUser(Request $request): array
     {
-        /** @var User $user */
-        $user = $this->getUser();
-
-        return $this->getResponseByDeterminant($request, $user->getId(), ReportRepository::USER_DETERMINANT);
+        return $this->getResponseByUser($request);
     }
 
     /**
      * @throws NonUniqueResultException
      */
-    private function getResponseByDeterminant(Request $request, int|array $orgIdsOrUserId, int $determinant): array
+    private function getResponseByUser(Request $request): array
     {
         /** @var User $user */
         $user = $this->getUser();
 
-        $data = $this->repository->getAllByDeterminant($orgIdsOrUserId, $determinant, $request->query, 'reports', $request->query->get('status'));
+        $data = $this->repository->getAllByUserId($user->getId(), $request->query, $request->query->getString('status'));
         $this->updateReportStatusCache($user->getId());
 
         $result = [];
-        $result['reports'] = (null === $data) ? [] : $this->transformReports($data);
-        $result['counts'] = $this->getReportCountsByStatus($request, $orgIdsOrUserId, $determinant);
+        $result['reports'] = $this->transformReports($data);
+        $result['counts'] = $this->getReportCountsByStatus($request, $user->getId());
 
         return $result;
     }
@@ -654,7 +581,7 @@ class ReportController extends RestController
             $reports[] = [
                 'id' => $reportDatum['id'],
                 'type' => $reportDatum['type'],
-                'un_submit_date' => $reportDatum['unSubmitDate'] instanceof DateTime ?
+                'un_submit_date' => $reportDatum['unSubmitDate'] instanceof \DateTime ?
                     $reportDatum['unSubmitDate']->format('Y-m-d') : null,
                 'status' => [
                     // adjust report status cached using end date
@@ -667,7 +594,7 @@ class ReportController extends RestController
                     'lastname' => $reportDatum['client']['lastname'],
                     'case_number' => $reportDatum['client']['caseNumber'],
                     'organisation' => [
-                        'name' => $reportDatum['client']['organisation']['name'],
+                        'name' => $reportDatum['client']['organisation']['name'] ?? '',
                     ],
                 ],
             ];
@@ -677,14 +604,14 @@ class ReportController extends RestController
     }
 
     /**
-     * @throws Exception
+     * @throws \Exception
      */
-    private function getReportCountsByStatus(Request $request, int|array $orgIdsOrUserId, int $determinant): array
+    private function getReportCountsByStatus(Request $request, int $userId): array
     {
         $counts = [
-            Report::STATUS_NOT_STARTED => $this->getCountOfReportsByStatus(Report::STATUS_NOT_STARTED, $orgIdsOrUserId, $determinant, $request),
-            Report::STATUS_NOT_FINISHED => $this->getCountOfReportsByStatus(Report::STATUS_NOT_FINISHED, $orgIdsOrUserId, $determinant, $request),
-            Report::STATUS_READY_TO_SUBMIT => $this->getCountOfReportsByStatus(Report::STATUS_READY_TO_SUBMIT, $orgIdsOrUserId, $determinant, $request),
+            Report::STATUS_NOT_STARTED => $this->getCountOfReportsByStatus(Report::STATUS_NOT_STARTED, $userId, $request),
+            Report::STATUS_NOT_FINISHED => $this->getCountOfReportsByStatus(Report::STATUS_NOT_FINISHED, $userId, $request),
+            Report::STATUS_READY_TO_SUBMIT => $this->getCountOfReportsByStatus(Report::STATUS_READY_TO_SUBMIT, $userId, $request),
         ];
 
         $counts['total'] = array_sum($counts);
@@ -695,15 +622,15 @@ class ReportController extends RestController
     /**
      * @throws NonUniqueResultException
      */
-    private function getCountOfReportsByStatus(string $status, int|array $id, int $determinant, Request $request): mixed
+    private function getCountOfReportsByStatus(string $status, int $userId, Request $request): int
     {
         return $this
             ->repository
-            ->getAllByDeterminant($id, $determinant, $request->query, 'count', $status);
+            ->getAllByUserIdCount($userId, $request->query, $status);
     }
 
     /**
-     * @throws Exception
+     * @throws \Exception
      */
     #[Route(path: '/get-all-by-orgs', methods: ['GET'])]
     #[IsGranted(attribute: 'ROLE_ORG')]
@@ -717,12 +644,12 @@ class ReportController extends RestController
             throw new NotFoundHttpException('No organisations found for user');
         }
 
-        return $this->getResponseByDeterminant($request, $organisationIds, ReportRepository::ORG_DETERMINANT);
+        return $this->getResponseByUser($request);
     }
 
     #[Route(path: '/{id}/submit-documents', requirements: ['id' => '\d+'], methods: ['PUT'])]
     #[IsGranted(attribute: 'ROLE_DEPUTY')]
-    public function submitDocuments(int $id)
+    public function submitDocuments(int $id): array
     {
         /* @var Report $currentReport */
         $currentReport = $this->findEntityBy(Report::class, $id, 'Report not found');
@@ -731,7 +658,7 @@ class ReportController extends RestController
         /** @var User $user */
         $user = $this->getUser();
 
-        $this->reportService->submitAdditionalDocuments($currentReport, $user, new DateTime());
+        $this->reportService->submitAdditionalDocuments($currentReport, $user, new \DateTime());
 
         return ['reportId' => $currentReport->getId()];
     }
@@ -759,9 +686,9 @@ class ReportController extends RestController
             $this->em->persist($info);
         }
 
-        if ('submitAndContinue' == $checklistData['button_clicked']) {
+        if ($checklistData['button_clicked'] == 'submitAndContinue') {
             $checklist->setSubmittedBy($user);
-            $checklist->setSubmittedOn(new DateTime());
+            $checklist->setSubmittedOn(new \DateTime());
         }
         $checklist->setLastModifiedBy($user);
 
@@ -771,8 +698,15 @@ class ReportController extends RestController
         return ['checklist' => $checklist->getId()];
     }
 
-    private function populateChecklistEntity($checklist, $checklistData)
+    private function populateChecklistEntity(Checklist $checklist, array $checklistData): Checklist
     {
+        if (($checklistData['contact_details_upto_date'] ?? null) !== null) {
+            $checklistData['contact_details_upto_date'] = $checklistData['contact_details_upto_date'] ? 'yes' : 'no';
+        }
+        if (($checklistData['deputy_full_name_accurate_in_sirius'] ?? null) !== null) {
+            $checklistData['deputy_full_name_accurate_in_sirius'] = $checklistData['deputy_full_name_accurate_in_sirius'] ? 'yes' : 'no';
+        }
+
         $this->hydrateEntityWithArrayData($checklist, $checklistData, [
             'accounts_balance' => 'setAccountsBalance',
             'assets_declared_and_managed' => 'setAssetsDeclaredAndManaged',
@@ -812,7 +746,7 @@ class ReportController extends RestController
      */
     #[Route(path: '/{report_id}/checked', requirements: ['report_id' => '\d+'], methods: ['PUT'])]
     #[IsGranted(attribute: 'ROLE_ADMIN')]
-    public function updateChecklist(Request $request, int $report_id)
+    public function updateChecklist(Request $request, int $report_id): array
     {
         /** @var User $user */
         $user = $this->getUser();
@@ -833,9 +767,9 @@ class ReportController extends RestController
             $this->em->persist($info);
         }
 
-        if (isset($checklistData['button_clicked']) && 'submitAndContinue' == $checklistData['button_clicked']) {
+        if (isset($checklistData['button_clicked']) && $checklistData['button_clicked'] == 'submitAndContinue') {
             $checklist->setSubmittedBy($user);
-            $checklist->setSubmittedOn(new DateTime());
+            $checklist->setSubmittedOn(new \DateTime());
         }
 
         $checklist->setLastModifiedBy($user);
@@ -851,7 +785,7 @@ class ReportController extends RestController
      */
     #[Route(path: '/{report_id}/checklist', requirements: ['report_id' => '\d+'], methods: ['GET'])]
     #[IsGranted(attribute: 'ROLE_ADMIN')]
-    public function getChecklist(int $report_id)
+    public function getChecklist(int $report_id): ?ReviewChecklist
     {
         $this->formatter->setJmsSerialiserGroups(['checklist', 'last-modified', 'user']);
 
@@ -865,7 +799,7 @@ class ReportController extends RestController
      */
     #[Route(path: '/{report_id}/checklist', requirements: ['report_id' => '\d+'], methods: ['POST', 'PUT'])]
     #[IsGranted(attribute: 'ROLE_ADMIN')]
-    public function upsertChecklist(Request $request, int $report_id)
+    public function upsertChecklist(Request $request, int $report_id): array
     {
         /** @var User $user */
         $user = $this->getUser();
@@ -890,7 +824,7 @@ class ReportController extends RestController
 
         if ($checklistData['is_submitted']) {
             $checklist->setSubmittedBy($user);
-            $checklist->setSubmittedOn(new DateTime());
+            $checklist->setSubmittedOn(new \DateTime());
         }
 
         $checklist->setLastModifiedBy($user);
@@ -908,7 +842,6 @@ class ReportController extends RestController
             throw new UnauthorisedException('client secret not accepted.');
         }
 
-        /** @var array $data */
         $data = $this->formatter->deserializeBodyContent($request);
 
         /** @var ReportRepository $reportRepo */
@@ -929,23 +862,24 @@ class ReportController extends RestController
     }
 
     #[Route(path: '/{reportId}/refresh-cache', name: 'refresh_report_cache', methods: ['POST'])]
-    public function refreshReportCache(Request $request, int $reportId)
+    public function refreshReportCache(Request $request, int $reportId): Report
     {
         $groups = $request->query->has('groups')
             ? $request->query->all('groups') : ['report', 'client', 'client-report'];
 
         $this->formatter->setJmsSerialiserGroups($groups);
 
-        /** @var array $data */
         $data = $this->formatter->deserializeBodyContent($request);
 
         if (!isset($data['sectionIds']) || empty($data['sectionIds'])) {
-            throw new InvalidArgumentException('SectionIds are required to refresh the Report cache');
+            throw new \InvalidArgumentException('SectionIds are required to refresh the Report cache');
         }
 
-        /** @var ReportRepository $reportRepo */
         $reportRepo = $this->em->getRepository(Report::class);
         $report = $reportRepo->find($reportId);
+        if ($report === null) {
+            throw new \InvalidArgumentException('Invalid reportId');
+        }
 
         $report->updateSectionsStatusCache($data['sectionIds']);
 

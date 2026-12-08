@@ -1,12 +1,11 @@
 <?php
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Backend\Controller\Report;
 
-use App\Controller\RestController;
-use App\Entity\Report\Report;
-use App\Entity\Report\VisitsCare;
-use App\Service\Formatter\RestFormatter;
-use DateTime;
+use OPG\Digideps\Backend\Controller\RestController;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Report\VisitsCare;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -26,13 +25,12 @@ class VisitsCareController extends RestController
     #[IsGranted(attribute: 'ROLE_DEPUTY')]
     public function add(Request $request): array
     {
-        $visitsCare = new VisitsCare();
         $data = $this->formatter->deserializeBodyContent($request);
 
         $report = $this->findEntityBy(Report::class, $data['report_id']);
         $this->denyAccessIfReportDoesNotBelongToUser($report);
 
-        $visitsCare->setReport($report);
+        $visitsCare = new VisitsCare($report);
         $this->updateInfo($data, $visitsCare);
 
         $this->em->persist($visitsCare);
@@ -82,7 +80,7 @@ class VisitsCareController extends RestController
             ? $request->query->all('groups') : ['visits-care'];
         $this->formatter->setJmsSerialiserGroups($serialiseGroups);
 
-        $visitsCare = $this->findEntityBy(VisitsCare::class, $id, 'VisitsCare with id:'.$id.' not found');
+        $visitsCare = $this->findEntityBy(VisitsCare::class, $id, 'VisitsCare with id:' . $id . ' not found');
         $this->denyAccessIfReportDoesNotBelongToUser($visitsCare->getReport());
 
         return $visitsCare;
@@ -132,7 +130,7 @@ class VisitsCareController extends RestController
 
         if (array_key_exists('when_was_care_plan_last_reviewed', $data)) {
             if (!empty($data['when_was_care_plan_last_reviewed'])) {
-                $visitsCare->setWhenWasCarePlanLastReviewed(new DateTime($data['when_was_care_plan_last_reviewed']));
+                $visitsCare->setWhenWasCarePlanLastReviewed(new \DateTime($data['when_was_care_plan_last_reviewed']));
             } else {
                 $visitsCare->setWhenWasCarePlanLastReviewed(null);
             }

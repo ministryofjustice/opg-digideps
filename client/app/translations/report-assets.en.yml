@@ -28,6 +28,13 @@ typePage:
   formstartButton: Save and continue
   backLink: Back
 
+stepPageProperty:
+  editHtmlTitle: "Edit an asset: property - Complete the deputy report | GOV.UK"
+  editPageTitle: "Edit an asset: property"
+  htmlTitle: "Add an asset: property - Complete the deputy report | GOV.UK"
+  pageTitle: "Add an asset: property"
+  supportTitle: Assets
+
 addPage:
   htmlTitle: "Add an asset: %assetTitle% - Complete the deputy report | GOV.UK"
   pageTitle: "Add an asset: %assetTitle%"
@@ -38,21 +45,6 @@ editPage:
   pageTitle: Edit %assetTitle%
   supportTitle: Assets
 
-addAnotherPage:
-  htmlTitle: "Assets - Complete the deputy report | GOV.UK"
-  pageTitle: Assets
-  form:
-    addAnother:
-      label: The asset has been saved. Would you like to add another now?
-      hint: If you prefer, you can come back to this section later to add more assets
-    save:
-      label: Continue
-
-stepPageProperty:
-  htmlTitle: "Add an asset: property - Complete the deputy report | GOV.UK"
-  pageTitle: "Add an asset: property"
-  supportTitle: Assets
-
 summaryPage:
   htmlTitle: "Assets - Complete the deputy report | GOV.UK"
   pageTitle: Assets
@@ -61,7 +53,12 @@ summaryPage:
   listOfAssets: List of assets
   property: Property
   addButton: Add an asset
+  totalValueOfPreviousAssets: Total value of assets %previousStartDate% to %previousEndDate%
+  totalValueOfAssetsWithDates: Total value of assets %startDate% to %endDate%
   totalValueOfAssets: Total value of assets
+  prevNoAssetToAdd:
+    label: Does %client% own any assets in %previousStartDate% to %previousEndDate%?
+  assetsPrevReportMissing: No previous reports on record to show previous assets balance
 
 deletePage:
   htmlTitle: "Remove asset - Complete the deputy report | GOV.UK"
@@ -75,6 +72,7 @@ deletePage:
     valuationDate: Valuation date
 
 form:
+  thing: asset
   clientAssets.label: "%client%'s assets"
   doesClientHaveAssets:
     label: Does %client% own any assets?
@@ -107,7 +105,7 @@ form:
     label: "Description of asset"
     hint: ""
   valuationDate:
-    legend: Valuation date (optional)
+    legend: Valuation date
     hint: For example, 31 3 2010
     label: Valuation date
   property:
@@ -157,3 +155,16 @@ form:
       hint: ""
   save:
     label: Save and continue
+
+review:
+  yes: Yes
+  no: No
+  notEntered: Not entered
+  fully: Fully
+  partly: Partly
+  description: Description
+  amount: Amount
+  totalAmount: Total amount
+  question: Question
+  answer: Answer
+  artworkAntiquesJewellery: "Artwork, antiques and jewellery"

@@ -2,21 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\v2\Registration\DeputyshipProcessing;
+namespace Tests\OPG\Digideps\Backend\Unit\v2\Registration\DeputyshipProcessing;
 
-use ArrayIterator;
-use App\Entity\StagingDeputyship;
-use App\Entity\StagingSelectedCandidate;
-use App\Repository\StagingDeputyshipRepository;
-use App\Repository\StagingSelectedCandidateRepository;
-use App\v2\Registration\DeputyshipProcessing\CourtOrderAndDeputyCandidatesFactory;
-use App\v2\Registration\DeputyshipProcessing\CourtOrderReportCandidatesFactory;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipsCandidatesSelector;
-use App\v2\Registration\Enum\DeputyshipCandidateAction;
-use Doctrine\DBAL\Exception;
-use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\EntityManagerInterface;
+use OPG\Digideps\Backend\Entity\Staging\StagingDeputyship;
+use OPG\Digideps\Backend\Entity\Staging\StagingSelectedCandidate;
+use OPG\Digideps\Backend\Repository\StagingDeputyshipRepository;
+use OPG\Digideps\Backend\Repository\StagingSelectedCandidateRepository;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\CourtOrderAndDeputyCandidatesFactory;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCandidatesSelector;
+use OPG\Digideps\Backend\v2\Registration\Enum\DeputyshipCandidateAction;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -25,9 +23,8 @@ final class DeputyshipsCandidatesSelectorTest extends TestCase
     private EntityManagerInterface&MockObject $mockEntityManager;
     private StagingDeputyshipRepository&MockObject $mockStagingDeputyshipRepository;
     private CourtOrderAndDeputyCandidatesFactory&MockObject $mockCourtOrderAndDeputyCandidatesFactory;
-    private CourtOrderReportCandidatesFactory&MockObject $mockCourtOrderReportCandidatesFactory;
     private StagingSelectedCandidateRepository&MockObject $mockStagingSelectedCandidateRepository;
-    private LoggerInterface&MockObject $mockLogger;
+    private LoggerInterface&Stub $stubLogger;
     private DeputyshipsCandidatesSelector $sut;
 
     public function setUp(): void
@@ -35,38 +32,16 @@ final class DeputyshipsCandidatesSelectorTest extends TestCase
         $this->mockEntityManager = $this->createMock(EntityManagerInterface::class);
         $this->mockStagingDeputyshipRepository = $this->createMock(StagingDeputyshipRepository::class);
         $this->mockCourtOrderAndDeputyCandidatesFactory = $this->createMock(CourtOrderAndDeputyCandidatesFactory::class);
-        $this->mockCourtOrderReportCandidatesFactory = $this->createMock(CourtOrderReportCandidatesFactory::class);
         $this->mockStagingSelectedCandidateRepository = $this->createMock(StagingSelectedCandidateRepository::class);
-        $this->mockLogger = $this->createMock(LoggerInterface::class);
+        $this->stubLogger = $this->createStub(LoggerInterface::class);
 
         $this->sut = new DeputyshipsCandidatesSelector(
             $this->mockEntityManager,
             $this->mockStagingDeputyshipRepository,
             $this->mockCourtOrderAndDeputyCandidatesFactory,
-            $this->mockCourtOrderReportCandidatesFactory,
             $this->mockStagingSelectedCandidateRepository,
-            $this->mockLogger,
+            $this->stubLogger,
         );
-    }
-
-    public function testSelectDbException(): void
-    {
-        // so that the test will run: we check all of this in the successful test
-        $mockQuery = $this->createMock(AbstractQuery::class);
-        $this->mockEntityManager->method('createQuery')->willReturn($mockQuery);
-        $this->mockStagingDeputyshipRepository->method('findAll')->willReturn([]);
-
-        // thrown an exception when calling a method on the report candidates factory
-        $expectedException = new Exception('unexpected db exception');
-        $this->mockCourtOrderReportCandidatesFactory->expects($this->once())
-            ->method('createCompatibleReportCandidates')
-            ->willThrowException($expectedException);
-
-        $result = $this->sut->select();
-
-        $this->assertFalse($result->success());
-        $this->assertEquals([], iterator_to_array($result->candidates));
-        $this->assertEquals($expectedException, $result->exception);
     }
 
     public function testSelect(): void
@@ -75,31 +50,32 @@ final class DeputyshipsCandidatesSelectorTest extends TestCase
             ->expects($this->once())
             ->method('beginTransaction');
 
-        $mockQuery = $this->createMock(AbstractQuery::class);
+        $mockQuery = $this->createMock(Query::class);
         $mockQuery->expects($this->once())
             ->method('execute');
 
+        $qualified = StagingSelectedCandidate::class;
         $this->mockEntityManager
             ->expects($this->once())
             ->method('createQuery')
-            ->with('DELETE FROM App\Entity\StagingSelectedCandidate sc')
+            ->with("DELETE FROM {$qualified} sc")
             ->willReturn($mockQuery);
 
         $this->mockEntityManager
-            ->expects($this->exactly(4))
+            ->expects($this->exactly(3))
             ->method('flush');
 
         $this->mockEntityManager
             ->expects($this->once())
             ->method('commit');
 
-        $mockStagingDeputyship1 = $this->createMock(StagingDeputyship::class);
-        $mockStagingDeputyship2 = $this->createMock(StagingDeputyship::class);
+        $stubStagingDeputyship1 = $this->createStub(StagingDeputyship::class);
+        $stubStagingDeputyship2 = $this->createStub(StagingDeputyship::class);
 
         $this->mockStagingDeputyshipRepository
             ->expects($this->once())
             ->method('findAllPaged')
-            ->willReturn(new ArrayIterator([$mockStagingDeputyship1, $mockStagingDeputyship2]));
+            ->willReturn(new \ArrayIterator([$stubStagingDeputyship1, $stubStagingDeputyship2]));
 
         $this->mockCourtOrderAndDeputyCandidatesFactory
             ->expects($this->once())
@@ -115,11 +91,6 @@ final class DeputyshipsCandidatesSelectorTest extends TestCase
             ->method('create')
             ->willReturnOnConsecutiveCalls([$mockCandidate1], [$mockCandidate2, $mockCandidate3]);
 
-        $this->mockCourtOrderReportCandidatesFactory
-            ->expects($this->once())
-            ->method('createCompatibleReportCandidates')
-            ->willReturn(new ArrayIterator([$mockCandidate4]));
-
         $mockCandidates = [
             $mockCandidate1,
             $mockCandidate2,
@@ -128,7 +99,7 @@ final class DeputyshipsCandidatesSelectorTest extends TestCase
         ];
 
         $this->mockEntityManager
-            ->expects($this->exactly(4))
+            ->expects($this->exactly(3))
             ->method('persist')
             ->willReturnCallback(function ($entity) use ($mockCandidates): void {
                 self::assertContains($entity, $mockCandidates);
@@ -136,7 +107,7 @@ final class DeputyshipsCandidatesSelectorTest extends TestCase
 
         $this->mockStagingSelectedCandidateRepository->expects($this->once())
             ->method('getDistinctOrderedCandidates')
-            ->willReturn(new ArrayIterator($mockCandidates));
+            ->willReturn(new \ArrayIterator($mockCandidates));
 
         $result = $this->sut->select();
 

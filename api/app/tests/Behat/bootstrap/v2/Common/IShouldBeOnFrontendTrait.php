@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
-use App\Tests\Behat\BehatException;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait IShouldBeOnFrontendTrait
 {
-    public function iAmOnPage(string $urlRegex)
+    public function iAmOnPage(string $urlRegex): true
     {
         $currentUrl = $this->getCurrentUrl();
         $onExpectedPage = preg_match($urlRegex, $currentUrl);
@@ -29,14 +29,6 @@ trait IShouldBeOnFrontendTrait
     }
 
     /**
-     * @Then I should be on the ndr review page
-     */
-    public function iAmOnNdrReviewPage(): bool
-    {
-        return $this->iAmOnPage('/ndr\/.*\/review$/');
-    }
-
-    /**
      * @Then I should be on the confirm your details page
      */
     public function iAmOnReportConfirmDetailsPage(): bool
@@ -53,27 +45,11 @@ trait IShouldBeOnFrontendTrait
     }
 
     /**
-     * @Then I should be on the ndr declaration page
-     */
-    public function iAmOnNdrDeclarationPage(): bool
-    {
-        return $this->iAmOnPage('/ndr\/.*\/declaration$/');
-    }
-
-    /**
      * @Then I should be on the report submitted page
      */
     public function iAmOnReportSubmittedPage(): bool
     {
         return $this->iAmOnPage('/report\/.*\/submitted$/');
-    }
-
-    /**
-     * @Then I should be on the ndr submitted page
-     */
-    public function iAmOnNdrSubmittedPage(): bool
-    {
-        return $this->iAmOnPage('/ndr\/.*\/submitted$/');
     }
 
     /**
@@ -106,14 +82,6 @@ trait IShouldBeOnFrontendTrait
     public function iAmOnAddAContactPage(): bool
     {
         return $this->iAmOnPage('/report\/.*\/contacts\/add/');
-    }
-
-    /**
-     * @Then I should be on the contacts add another page
-     */
-    public function iAmOnContactsAddAnotherPage(): bool
-    {
-        return $this->iAmOnPage('/report\/.*\/contacts\/add_another$/');
     }
 
     /**
@@ -181,14 +149,6 @@ trait IShouldBeOnFrontendTrait
     public function iAmOnReportsOverviewPage(): bool
     {
         return $this->iAmOnPage(sprintf('/%s\/.*\/overview$/', $this->reportUrlPrefix));
-    }
-
-    /**
-     * @Then I should be on the documents summary page
-     */
-    public function iAmOnDocumentsSummaryPage(): bool
-    {
-        return $this->iAmOnPage('/report\/.*\/documents\/summary/');
     }
 
     /**
@@ -640,14 +600,6 @@ trait IShouldBeOnFrontendTrait
     }
 
     /**
-     * @Then I should be on the add another asset page
-     */
-    public function iAmOnAddAnotherAssetPage(): bool
-    {
-        return $this->iAmOnPage(sprintf('/%s\/.*\/assets\/add_another/', $this->reportUrlPrefix));
-    }
-
-    /**
      * @Then I should be on the assets summary page
      */
     public function iAmOnAssetsSummaryPage(): bool
@@ -690,15 +642,15 @@ trait IShouldBeOnFrontendTrait
     /**
      * @Then I should be on client login page
      */
-    public function iAmOnClientLoginPage()
+    public function iAmOnClientLoginPage(): true
     {
-        return $this->iAmOnPage('/login$/');
+        return $this->iAmOnPage('/login.*$/');
     }
 
     /**
      * @Then I am on state benefits page
      */
-    public function iAmOnStateBenefitsPage()
+    public function iAmOnStateBenefitsPage(): true
     {
         return $this->iAmOnPage(sprintf('/%s\/.*\/income-benefits\/step\/1.*$/', $this->reportUrlPrefix));
     }
@@ -706,7 +658,7 @@ trait IShouldBeOnFrontendTrait
     /**
      * @Then I am on pensions and other income page
      */
-    public function iAmOnStatePensionPage()
+    public function iAmOnStatePensionPage(): true
     {
         return $this->iAmOnPage(sprintf('/%s\/.*\/income-benefits\/step\/2.*$/', $this->reportUrlPrefix));
     }
@@ -714,7 +666,7 @@ trait IShouldBeOnFrontendTrait
     /**
      * @Then I am on other regular income page
      */
-    public function iAmOnOtherRegularIncomePage()
+    public function iAmOnOtherRegularIncomePage(): true
     {
         return $this->iAmOnPage(sprintf('/%s\/.*\/income-benefits\/step\/3.*$/', $this->reportUrlPrefix));
     }
@@ -722,7 +674,7 @@ trait IShouldBeOnFrontendTrait
     /**
      * @Then I am on damages and compensation page
      */
-    public function iAmOnDamagesAndCompensationPage()
+    public function iAmOnDamagesAndCompensationPage(): true
     {
         return $this->iAmOnPage(sprintf('/%s\/.*\/income-benefits\/step\/4.*$/', $this->reportUrlPrefix));
     }
@@ -730,7 +682,7 @@ trait IShouldBeOnFrontendTrait
     /**
      * @Then I am on one off payments page
      */
-    public function iAmOnOneOffPaymentsPage()
+    public function iAmOnOneOffPaymentsPage(): true
     {
         return $this->iAmOnPage(sprintf('/%s\/.*\/income-benefits\/step\/5.*$/', $this->reportUrlPrefix));
     }
@@ -815,17 +767,17 @@ trait IShouldBeOnFrontendTrait
         return $this->iAmOnPage(sprintf('/%s\/.*\/decisions\/summary.*$/', $this->reportUrlPrefix));
     }
 
-    public function iAmOnOrgSettingsPage()
+    public function iAmOnOrgSettingsPage(): true
     {
         return $this->iAmOnPage('/org\/settings.*$/');
     }
 
-    public function iAmOnOrgUserAccountsPage()
+    public function iAmOnOrgUserAccountsPage(): true
     {
         return $this->iAmOnPage('/org\/settings\/organisation.*$/');
     }
 
-    public function iAmOnOrgSettingsEditAnotherUserPage()
+    public function iAmOnOrgSettingsEditAnotherUserPage(): true
     {
         return $this->iAmOnPage('/org\/settings\/organisation\/.*\/edit\/.*.*$/');
     }
@@ -860,22 +812,12 @@ trait IShouldBeOnFrontendTrait
         return $this->iAmOnPage(sprintf('/%s\/.*\/money-out-short\/oneOffPaymentsExist.*$/', $this->reportUrlPrefix));
     }
 
-    /**
-     * @Then I/they should be on the Choose a Client homepage
-     */
-    public function iAmOnChooseAClientMainPage(): bool
-    {
-        $this->assertPageContainsText('Select which client you want to manage a report for.');
-
-        return $this->iAmOnPage('/choose-a-client$/');
-    }
-
-    public function iAmOnYourDetailsPage()
+    public function iAmOnYourDetailsPage(): true
     {
         return $this->iAmOnPage('/deputyship-details/');
     }
 
-    public function iAmOnClientDetailsPage()
+    public function iAmOnClientDetailsPage(): true
     {
         return $this->iAmOnPage('#deputyship-details/client#');
     }
@@ -883,7 +825,7 @@ trait IShouldBeOnFrontendTrait
     /**
      * @Then /^they should be on the add your client page$/
      */
-    public function theyShouldBeOnTheAddYourClientPage()
+    public function theyShouldBeOnTheAddYourClientPage(): true
     {
         return $this->iAmOnPage('#client/add$#');
     }
@@ -891,8 +833,8 @@ trait IShouldBeOnFrontendTrait
     /**
      * @Then /^I should be on the court order page$/
      */
-    public function iShouldBeOnTheCourtOrderPage()
+    public function iShouldBeOnTheCourtOrderPage(): true
     {
-        return $this->iAmOnPage('/courtorder\/.*/');
+        return $this->iAmOnPage('|/courtorder/\d+$|');
     }
 }

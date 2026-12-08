@@ -1,20 +1,13 @@
 <?php
 
-namespace App\v2\Transformer;
+namespace OPG\Digideps\Backend\v2\Transformer;
 
-use App\v2\DTO\ReportDto;
-use App\v2\DTO\StatusDto;
+use OPG\Digideps\Backend\v2\DTO\ReportDto;
+use OPG\Digideps\Backend\v2\DTO\StatusDto;
 
 class ReportTransformer
 {
-    public function __construct(private readonly StatusTransformer $statusTransformer)
-    {
-    }
-
-    /**
-     * @return array
-     */
-    public function transform(ReportDto $dto)
+    public function transform(ReportDto $dto): array
     {
         $transformed = [
             'id' => $dto->getId(),
@@ -27,18 +20,20 @@ class ReportTransformer
             'end_date' => $this->transformDate($dto, 'endDate', 'Y-m-d'),
         ];
 
-        if (null !== $dto->getAvailableSections()) {
+        if ($dto->getAvailableSections() !== null) {
             $transformed['available_sections'] = $dto->getAvailableSections();
         }
 
         if ($dto->getStatus() instanceof StatusDto) {
-            $transformed['status'] = $this->statusTransformer->transform($dto->getStatus());
+            $transformed['status'] = $dto->getStatus();
         }
+
+        $transformed['court_orders'] = $dto->getCourtOrders();
 
         return $transformed;
     }
 
-    private function transformDate(ReportDto $dto, $property, $format)
+    private function transformDate(ReportDto $dto, string $property, string $format)
     {
         $getter = sprintf('get%s', ucfirst($property));
 

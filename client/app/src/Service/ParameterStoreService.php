@@ -2,25 +2,21 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace OPG\Digideps\Frontend\Service;
 
+use Aws\Result;
 use Aws\Ssm\SsmClient;
 
 class ParameterStoreService
 {
-    public const PARAMETER_CHECKLIST_SYNC_ROW_LIMIT = 'checklist-sync-row-limit';
-    public const PARAMETER_DOCUMENT_SYNC_ROW_LIMIT = 'document-sync-row-limit';
-    public const FLAG_CHECKLIST_SYNC = 'checklist-sync';
-    public const FLAG_DOCUMENT_SYNC = 'document-sync';
+    public const string PARAMETER_CHECKLIST_SYNC_ROW_LIMIT = 'checklist-sync-row-limit';
+    public const string PARAMETER_DOCUMENT_SYNC_ROW_LIMIT = 'document-sync-row-limit';
+    public const string FLAG_CHECKLIST_SYNC = 'checklist-sync';
+    public const string FLAG_DOCUMENT_SYNC = 'document-sync';
 
-    /** @var SsmClient */
-    private $ssmClient;
-
-    /** @var string */
-    private $parameterPrefix;
-
-    /** @var string */
-    private $flagPrefix;
+    private SsmClient $ssmClient;
+    private string $parameterPrefix;
+    private string $flagPrefix;
 
     public function __construct(SsmClient $ssmClient, string $parameterPrefix, string $flagPrefix)
     {
@@ -31,7 +27,7 @@ class ParameterStoreService
 
     public function getParameter(string $parameterKey)
     {
-        $parameterKey = $this->parameterPrefix.$parameterKey;
+        $parameterKey = $this->parameterPrefix . $parameterKey;
         $parameter = $this->ssmClient->getParameter(['Name' => $parameterKey]);
 
         return $parameter['Parameter']['Value'];
@@ -39,21 +35,15 @@ class ParameterStoreService
 
     public function getFeatureFlag(string $flagKey)
     {
-        $flagName = $this->flagPrefix.$flagKey;
+        $flagName = $this->flagPrefix . $flagKey;
         $flag = $this->ssmClient->getParameter(['Name' => $flagName]);
 
         return $flag['Parameter']['Value'];
     }
 
-    public function putParameter(string $parameterName, string $parameterValue)
+    public function putFeatureFlag(string $flagName, string $flagValue): Result
     {
-        $parameterName = $this->parameterPrefix.$parameterName;
-        $this->ssmClient->putParameter(['Name' => $parameterName, 'Value' => $parameterValue, 'Overwrite' => true]);
-    }
-
-    public function putFeatureFlag(string $flagName, string $flagValue)
-    {
-        $flagName = $this->flagPrefix.$flagName;
-        $this->ssmClient->putParameter(['Name' => $flagName, 'Value' => $flagValue, 'Overwrite' => true]);
+        $flagName = $this->flagPrefix . $flagName;
+        return $this->ssmClient->putParameter(['Name' => $flagName, 'Value' => $flagValue, 'Overwrite' => true]);
     }
 }

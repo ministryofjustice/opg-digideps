@@ -1,192 +1,107 @@
 <?php
 
-namespace App\Entity\Report;
+declare(strict_types=1);
 
-use App\Entity\Ndr\Ndr;
-use App\Entity\ReportInterface;
-use App\Entity\Traits\CreationAudit;
-use App\Entity\User;
+namespace OPG\Digideps\Backend\Entity\Report;
+
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Traits\CreationAudit;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\ReportSubmissionRepository;
 
-/**
- * @ORM\Table(name="report_submission",
- *     indexes={
- *
- *     @ORM\Index(name="rs_created_on_idx", columns={"created_on"})
- *  })
- *
- * @ORM\Entity(repositoryClass="App\Repository\ReportSubmissionRepository")
- */
+#[ORM\Table(name: 'report_submission')]
+#[ORM\Index(name: 'rs_created_on_idx', columns: ['created_on'])]
+#[ORM\Entity(repositoryClass: ReportSubmissionRepository::class)]
 class ReportSubmission
 {
     // createdBy is the user who submitted the report
     // createdOn = date where the report (or documents-only) get submitted
     use CreationAudit;
-    public const REMOVE_FILES_WHEN_OLDER_THAN = '-500 days';
+
+    public const string REMOVE_FILES_WHEN_OLDER_THAN = '-500 days';
+
+    #[JMS\Type('integer')]
+    #[JMS\Groups(['report-submission', 'report-submission-id'])]
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'report_submission_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
+
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\Report')]
+    #[JMS\Groups(['report-submission'])]
+    #[ORM\JoinColumn(name: 'report_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\ManyToOne(targetEntity: Report::class, cascade: ['persist'], inversedBy: 'reportSubmissions')]
+    private Report $report;
 
     /**
-     * @var int
-     *
-     * @JMS\Type("integer")
-     *
-     * @JMS\Groups({"report-submission", "report-submission-id"})
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="report_submission_id_seq", allocationSize=1, initialValue=1)
+     * @var Collection<int, Document>
      */
-    private $id;
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\Document>')]
+    #[JMS\Groups(['report-submission', 'report-submission-documents'])]
+    #[ORM\JoinColumn(name: 'report_submission_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\OneToMany(targetEntity: Document::class, mappedBy: 'reportSubmission', cascade: ['persist'])]
+    #[ORM\OrderBy(['createdBy' => 'ASC'])]
+    private Collection $documents;
 
-    /**
-     * @var Report
-     *
-     * @JMS\Type("App\Entity\Report\Report")
-     *
-     * @JMS\Groups({"report-submission"})
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Report\Report", inversedBy="reportSubmissions", cascade={"persist"})
-     *
-     * @ORM\JoinColumn(name="report_id", referencedColumnName="id", onDelete="CASCADE")
-     */
-    private $report;
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['report-submission'])]
+    #[ORM\Column(name: 'archived', type: 'boolean', nullable: false, options: ['default' => false])]
+    private bool $archived = false;
 
-    /**
-     * @var Ndr
-     *
-     * @JMS\Type("App\Entity\Ndr\Ndr")
-     *
-     * @JMS\Groups({"report-submission"})
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Ndr\Ndr")
-     *
-     * @ORM\JoinColumn(name="ndr_id", referencedColumnName="id", onDelete="CASCADE")
-     */
-    private $ndr;
+    #[JMS\Type('OPG\Digideps\Backend\Entity\User')]
+    #[JMS\Groups(['report-submission'])]
+    #[ORM\JoinColumn(name: 'archived_by', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: User::class, fetch: 'EAGER')]
+    private ?User $archivedBy = null;
 
-    /**
-     * @var ArrayCollection<int, Document>
-     *
-     * @JMS\Type("ArrayCollection<App\Entity\Report\Document>")
-     *
-     * @JMS\Groups({"report-submission", "report-submission-documents"})
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\Document", mappedBy="reportSubmission", cascade={"persist"})
-     *
-     * @ORM\JoinColumn(name="report_submission_id", referencedColumnName="id", onDelete="CASCADE")
-     *
-     * @ORM\OrderBy({"createdBy"="ASC"})
-     */
-    private $documents;
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['report-submission'])]
+    #[ORM\Column(name: 'downloadable', type: 'boolean', nullable: false, options: ['default' => true])]
+    private bool $downloadable;
 
-    /**
-     * @var bool
-     *
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"report-submission"})
-     *
-     * @ORM\Column(name="archived", type="boolean", options={"default": false}, nullable=false)
-     */
-    private $archived = false;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report-submission', 'report-submission-uuid'])]
+    #[ORM\Column(name: 'opg_uuid', type: 'string', length: 36, nullable: true)]
+    private ?string $uuid;
 
-    /**
-     * @var User|null
-     *
-     * @JMS\Type("App\Entity\User")
-     *
-     * @JMS\Groups({"report-submission"})
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\User", fetch="EAGER")
-     *
-     * @ORM\JoinColumn(name="archived_by", referencedColumnName="id", onDelete="SET NULL")
-     */
-    private $archivedBy;
-
-    /**
-     * @var bool
-     *
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"report-submission"})
-     *
-     * @ORM\Column(name="downloadable", type="boolean", options={ "default": true}, nullable=false)
-     */
-    private $downloadable;
-
-    /**
-     * @var string|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report-submission", "report-submission-uuid"})
-     *
-     * @ORM\Column(name="opg_uuid", type="string", length=36, nullable=true)
-     */
-    private $uuid;
-
-    /**
-     * ReportSubmission constructor.
-     */
-    public function __construct(ReportInterface $report, User $createdBy)
+    public function __construct(Report $report, ?User $createdBy)
     {
-        if ($report instanceof Report) {
-            $this->report = $report;
-            $this->report->addReportSubmission($this); // double-link for UNIT test purposes
-        } elseif ($report instanceof Ndr) {
-            $this->ndr = $report;
-        }
-
+        $this->report = $report;
+        $this->report->addReportSubmission($this); // double-link for UNIT test purposes
         $this->documents = new ArrayCollection();
         $this->createdBy = $createdBy;
         $this->downloadable = true;
+        $this->uuid = null;
     }
 
-    /**
-     * @return int
-     */
-    public function getId()
+    public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    /**
-     * @param int $id
-     *
-     * @return ReportSubmission
-     */
-    public function setId($id)
+    public function setId(int $id): static
     {
-        $this->id = $id;
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
 
         return $this;
     }
 
-    /**
-     * @return Report
-     */
-    public function getReport()
+    public function getReport(): Report
     {
         return $this->report;
     }
 
-    /**
-     * @return Ndr
-     */
-    public function getNdr()
-    {
-        return $this->ndr;
-    }
-
-    /**
-     * @return ReportSubmission
-     */
-    public function setReport(Report $report)
+    public function setReport(Report $report): static
     {
         $this->report = $report;
 
@@ -194,17 +109,14 @@ class ReportSubmission
     }
 
     /**
-     * @return ArrayCollection<int, Document>
+     * @return Collection<int, Document>
      */
-    public function getDocuments()
+    public function getDocuments(): Collection
     {
         return $this->documents;
     }
 
-    /**
-     * @return $this
-     */
-    public function addDocument(Document $document)
+    public function addDocument(Document $document): static
     {
         if (!$this->documents->contains($document)) {
             $this->documents->add($document);
@@ -218,63 +130,43 @@ class ReportSubmission
         return $this->archived;
     }
 
-    public function setArchived(bool $archived): ReportSubmission
+    public function setArchived(bool $archived): static
     {
         $this->archived = $archived;
 
         return $this;
     }
 
-    /**
-     * @return User|null
-     */
-    public function getArchivedBy()
+    public function getArchivedBy(): ?User
     {
         return $this->archivedBy;
     }
 
-    /**
-     * @return ReportSubmission
-     */
-    public function setArchivedBy(?User $archivedBy = null)
+    public function setArchivedBy(?User $archivedBy = null): static
     {
         $this->archivedBy = $archivedBy;
 
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getDownloadable()
+    public function getDownloadable(): bool
     {
         return $this->downloadable;
     }
 
-    /**
-     * @param mixed $downloadable
-     *
-     * @return ReportSubmission
-     */
-    public function setDownloadable($downloadable)
+    public function setDownloadable(bool $downloadable): static
     {
         $this->downloadable = $downloadable;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getUuid(): ?string
     {
         return $this->uuid;
     }
 
-    /**
-     * @return $this
-     */
-    public function setUuid(?string $uuid)
+    public function setUuid(?string $uuid): static
     {
         $this->uuid = $uuid;
 

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\FixtureFactory;
+namespace OPG\Digideps\Backend\FixtureFactory;
 
-use App\Entity\Client;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\v2\Fixture\ReportSection;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\v2\Fixture\ReportSection;
 
 class ReportFactory
 {
@@ -16,24 +16,25 @@ class ReportFactory
     /**
      * @throws \Exception
      */
-    public function create(array $data, Client $client): Report
+    public function create(array $data, CourtOrder $courtOrder): Report
     {
+        $client = $courtOrder->getClient();
         $type = '';
 
-        if (User::TYPE_LAY === $data['deputyType']) {
+        if ($data['deputyType'] === User::TYPE_LAY) {
             $type = $data['reportType'];
         } elseif (in_array($data['deputyType'], ['PA', 'PA_ADMIN', 'PA_TEAM_MEMBER'])) {
-            $type = $data['reportType'].'-6';
+            $type = $data['reportType'] . '-6';
         } elseif (in_array($data['deputyType'], ['PROF', 'PROF_ADMIN', 'PROF_TEAM_MEMBER'])) {
-            $type = $data['reportType'].'-5';
+            $type = $data['reportType'] . '-5';
         }
 
-        $startDate = $client->getExpectedReportStartDate($client->getCourtDate()->format('Y'));
-        $endDate = $client->getExpectedReportEndDate($client->getCourtDate()->format('Y'));
+        $startDate = $client->getExpectedReportStartDate((int)$client->getCourtDate()->format('Y'));
+        $endDate = $client->getExpectedReportEndDate((int)$client->getCourtDate()->format('Y'));
 
-        $report = new Report($client, $type, $startDate, $endDate);
+        $report = new Report($courtOrder, $type, $startDate, $endDate);
 
-        if (isset($data['reportStatus']) && Report::STATUS_READY_TO_SUBMIT === $data['reportStatus']) {
+        if (isset($data['reportStatus']) && $data['reportStatus'] === Report::STATUS_READY_TO_SUBMIT) {
             $this->reportSection->completeReport($report);
             $report->updateSectionsStatusCache($report->getAvailableSections());
         }

@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\v2\Service;
+namespace Tests\OPG\Digideps\Backend\Integration\v2\Service;
 
-use App\Entity\CourtOrderDeputy;
-use App\Repository\CourtOrderDeputyRepository;
-use App\Tests\Integration\ApiIntegrationTestCase;
-use App\Tests\Integration\Fixtures;
-use App\v2\Service\CourtOrderService;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Backend\Domain\CourtOrder\CourtOrderService;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use OPG\Digideps\Backend\Entity\CourtOrderDeputy;
+use OPG\Digideps\Backend\Repository\CourtOrderDeputyRepository;
+use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
+use Tests\OPG\Digideps\Backend\Integration\Fixtures;
 
 class CourtOrderServiceIntegrationTest extends ApiIntegrationTestCase
 {
@@ -32,7 +34,7 @@ class CourtOrderServiceIntegrationTest extends ApiIntegrationTestCase
     public function testAssociateDeputyWithCourtOrderStatusUpdate(): void
     {
         $deputy = self::$fixtures->createDeputy(['setDeputyUid' => '123456']);
-        $courtOrder = self::$fixtures->createCourtOrder('123567', 'pfa', 'ACTIVE');
+        $courtOrder = self::$fixtures->createCourtOrder('123567', CourtOrderType::PFA, CourtOrderKind::Single, 'ACTIVE');
         $deputy->associateWithCourtOrder($courtOrder);
         self::$entityManager->persist($deputy);
         self::$entityManager->flush();
@@ -52,7 +54,7 @@ class CourtOrderServiceIntegrationTest extends ApiIntegrationTestCase
     public function testAssociateDeputyWithCourtOrderSuccess(): void
     {
         $deputy = self::$fixtures->createDeputy(['setDeputyUid' => 'x123456']);
-        $courtOrder = self::$fixtures->createCourtOrder('x123567', 'pfa', 'ACTIVE');
+        $courtOrder = self::$fixtures->createCourtOrder('x123567', CourtOrderType::PFA, CourtOrderKind::Single, 'ACTIVE');
         self::$entityManager->persist($courtOrder);
         self::$entityManager->flush();
 

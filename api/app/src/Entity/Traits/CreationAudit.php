@@ -1,76 +1,46 @@
 <?php
 
-namespace App\Entity\Traits;
+declare(strict_types=1);
 
-use App\Entity\User;
+namespace OPG\Digideps\Backend\Entity\Traits;
+
+use OPG\Digideps\Backend\Entity\User;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
+use JMS\Serializer\Annotation as JMS;
 
-/**
- * CreationAudit Trait, usable with PHP >= 5.4.
- */
 trait CreationAudit
 {
-    /**
-     * Created by.
-     *
-     * @var \App\Entity\User
-     *
-     * @JMS\Type("App\Entity\User")
-     *
-     * @JMS\Groups({"notes", "documents", "report-submission", "checklist-information"})
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\User", fetch="EAGER", cascade={"persist"})
-     *
-     * @ORM\JoinColumn(name="created_by", referencedColumnName="id", nullable=true, onDelete="SET NULL")
-     */
-    protected $createdBy;
+    #[JMS\Type('OPG\Digideps\Backend\Entity\User')]
+    #[JMS\Groups(['notes', 'documents', 'report-submission', 'checklist-information'])]
+    #[ORM\JoinColumn(name: 'created_by', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: User::class, cascade: ['persist'], fetch: 'EAGER')]
+    protected ?User $createdBy = null;
 
-    /**
-     * Created on.
-     *
-     * @var \DateTime
-     *
-     * @JMS\Type("DateTime")
-     *
-     * @JMS\Groups({"notes", "documents", "checklist-information"})
-     *
-     * @ORM\Column(type="datetime", name="created_on", nullable=true)
-     *
-     * @Gedmo\Timestampable(on="create")
-     */
-    protected $createdOn;
+    #[JMS\Type('DateTime')]
+    #[JMS\Groups(['notes', 'documents', 'checklist-information'])]
+    #[ORM\Column(name: 'created_on', type: 'datetime', nullable: true)]
+    #[Gedmo\Timestampable(on: 'create')]
+    protected ?\DateTime $createdOn = null;
 
-    /**
-     * @return \App\Entity\User
-     */
-    public function getCreatedBy()
+    public function getCreatedBy(): ?User
     {
         return $this->createdBy;
     }
 
-    /**
-     * @return $this
-     */
-    public function setCreatedBy(User $createdBy)
+    public function setCreatedBy(?User $createdBy): static
     {
         $this->createdBy = $createdBy;
 
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
-    public function getCreatedOn()
+    public function getCreatedOn(): ?\DateTime
     {
         return $this->createdOn;
     }
 
-    /**
-     * @return $this
-     */
-    public function setCreatedOn(\DateTime $createdOn)
+    public function setCreatedOn(?\DateTime $createdOn): static
     {
         $this->createdOn = $createdOn;
 

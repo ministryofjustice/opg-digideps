@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Security;
+namespace OPG\Digideps\Frontend\Security;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -13,10 +13,10 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  */
 class UserVoter extends Voter
 {
-    public const DELETE_USER = 'delete-user';
-    public const EDIT_USER = 'edit-user';
-    public const ADD_USER = 'add-user';
-    public const CAN_ADD_USER = 'can-add-user';
+    public const string DELETE_USER = 'delete-user';
+    public const string EDIT_USER = 'edit-user';
+    public const string ADD_USER = 'add-user';
+    public const string CAN_ADD_USER = 'can-add-user';
 
     /**
      * Does this voter support the attribute?
@@ -130,7 +130,6 @@ class UserVoter extends Voter
             case User::ROLE_SUPER_ADMIN:
                 return true;
             case User::ROLE_ADMIN:
-            case User::ROLE_AD:
             case User::ROLE_ADMIN_MANAGER:
                 if ($subject->isSuperAdmin() || $subject->isAdminManager()) {
                     return false;
@@ -193,7 +192,6 @@ class UserVoter extends Voter
         switch ($actor->getRoleName()) {
             case User::ROLE_SUPER_ADMIN:
             case User::ROLE_ADMIN:
-            case User::ROLE_AD:
             case User::ROLE_ADMIN_MANAGER:
             case User::ROLE_PA:
             case User::ROLE_PA_NAMED:

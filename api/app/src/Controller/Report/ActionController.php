@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Backend\Controller\Report;
 
-use App\Controller\RestController;
-use App\Entity\Report\Action;
-use App\Entity\Report\Report;
-use App\Service\Formatter\RestFormatter;
+use OPG\Digideps\Backend\Controller\RestController;
+use OPG\Digideps\Backend\Entity\Report\Action;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -47,7 +47,7 @@ class ActionController extends RestController
     #[IsGranted(attribute: 'ROLE_DEPUTY')]
     public function getOneById(Request $request, int $id): Action
     {
-        $action = $this->findEntityBy(Action::class, $id, 'Action with id:'.$id.' not found');
+        $action = $this->findEntityBy(Action::class, $id, 'Action with id:' . $id . ' not found');
         $this->denyAccessIfReportDoesNotBelongToUser($action->getReport());
 
         $serialisedGroups = $request->query->has('groups')
@@ -57,6 +57,9 @@ class ActionController extends RestController
         return $action;
     }
 
+    /**
+     * @param array<string, ?string> $data
+     */
     private function updateEntity(array $data, Action $action): void
     {
         if (array_key_exists('do_you_expect_financial_decisions', $data)) {

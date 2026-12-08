@@ -13,12 +13,20 @@
     '%giftsPath%': path('gifts', {reportId: report.id})
 }) %}
 
-{% block htmlTitle %}{{ 'stepPage.moneyOut.htmlTitle' | trans(transOptions) }}{% endblock %}
+{% set categoryString = ('form.category.entries.' ~ transaction.category ~ '.label') | trans(clientTransOptions) %}
+{% set categoryString2ndStep = ('form.category.entries.' ~ transaction.category ~ '.label2ndStep') | trans(clientTransOptions) %}
+
+{% block htmlTitle %}
+    {% if step == 2 and transactionId %}
+        {{ 'stepPage.moneyOut.editHtmlTitle' | trans(transOptions) }}
+    {% else %}
+        {{ 'stepPage.moneyOut.htmlTitle' | trans(transOptions) }}
+    {% endif %}
+{% endblock %}
+
 {% block pageTitle %}
-    {% if step == 2 %}
-        {% set categoryString = ('form.category.entries.' ~ transaction.category ~ '.label') | trans(clientTransOptions) %}
-        {% set categoryString2ndStep = ('form.category.entries.' ~ transaction.category ~ '.label2ndStep') | trans(clientTransOptions) %}
-        {{ 'stepPage.moneyOut.pageTitle' | trans(transOptions) }}: {{ '.entries.' in categoryString2ndStep ? (categoryString | lcfirst) : categoryString2ndStep }}
+    {% if step == 2 and transactionId %}
+        {{ 'stepPage.moneyOut.editPageTitle' | trans(transOptions) }}: {{ '.entries.' in categoryString2ndStep ? (categoryString | lcfirst) : categoryString2ndStep }}
     {% else %}
         {{ 'stepPage.moneyOut.pageTitle' | trans(transOptions) }}
     {% endif %}
@@ -39,8 +47,11 @@
     {% if step == 1 %}
         <div id="form-group-account_category" class="govuk-form-group push--top {% if not form.category.vars.valid %}govuk-form-group--error{% endif %}">
         {% for group, categories in categoriesGrouped %}
-            <fieldset class="push--top">
-                <legend class="govuk-label--s text push-half--bottom">{{ ('form.group.entries.' ~ group) | trans(clientTransOptions, translationDomain) }}</legend>
+            <fieldset class="govuk-fieldset push--top">
+                <div class="govuk-label--s govuk-hint">
+                    {{ ('form.group.entries.' ~ group) | trans(clientTransOptions, translationDomain) }}
+                </div>
+
                 {% for category in categories %}
                     {% for el in form.category %}
                         {% if el.vars.value == category %}
@@ -68,9 +79,16 @@
         }) }}
 
         {% if report.bankAccounts is not empty and report.canLinkToBankAccounts %}
-            {{ form_select(form.bankAccountId, 'form.bankAccount', {'labelText': form.bankAccountId.vars.label | trans}) }}
+            {{ form_select(form.bankAccountId, 'form.bankAccount', {'labelText': form.bankAccountId.vars.label | trans, required: false }) }}
         {% endif %}
 
+        {% if form.addAnother %}
+            {{ form_add_another({
+                'addAnother': form.addAnother,
+                'thingTranslationKey': 'form.thing',
+                'translationDomain': translationDomain
+            }) }}
+        {% endif %}
     {% endif %}
 
     {{ macros.saveAndContinueButton(form.save) }}

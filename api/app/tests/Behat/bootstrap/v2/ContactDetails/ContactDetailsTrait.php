@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\ContactDetails;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\ContactDetails;
 
-use App\Tests\Behat\BehatException;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait ContactDetailsTrait
 {
     /**
      * @Then the support footer should show :text
      */
-    public function supportFooterShouldShowEmail(string $text)
+    public function supportFooterShouldShowEmail(string $text): void
     {
         $supportFooter = $this->getSession()->getPage()->find('xpath', '//main/../details');
 
@@ -29,7 +29,7 @@ trait ContactDetailsTrait
     /**
      * @Then the support footer should not be visible
      */
-    public function supportFooterShouldNotBeVisible()
+    public function supportFooterShouldNotBeVisible(): void
     {
         $supportFooter = $this->getSession()->getPage()->find('xpath', '//div/details');
 

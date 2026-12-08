@@ -1,19 +1,20 @@
 <?php
 
-namespace App\Controller;
+declare(strict_types=1);
 
-use App\Entity\Client;
-use App\Entity\Deputy;
-use App\Entity\Ndr\Ndr;
-use App\Entity\User;
-use App\Event\ClientArchivedEvent;
-use App\EventDispatcher\ObservableEventDispatcher;
-use App\Repository\ClientRepository;
-use App\Service\Audit\AuditEvents;
-use App\Service\Formatter\RestFormatter;
-use DateTime;
+namespace OPG\Digideps\Backend\Controller;
+
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
+use OPG\Digideps\Backend\Domain\Report\ReportAccessService;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Event\ClientArchivedEvent;
+use OPG\Digideps\Backend\EventDispatcher\ObservableEventDispatcher;
+use OPG\Digideps\Backend\Exception\UnauthorisedException;
+use OPG\Digideps\Backend\Repository\ClientRepository;
+use OPG\Digideps\Backend\Service\Audit\AuditEvents;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -29,6 +30,7 @@ class ClientController extends RestController
         private readonly RestFormatter $formatter,
         private readonly ObservableEventDispatcher $eventDispatcher,
         private readonly TokenStorageInterface $tokenStorage,
+        private readonly ReportAccessService $reportAccessService,
     ) {
         parent::__construct($em);
     }
@@ -42,17 +44,18 @@ class ClientController extends RestController
     public function upsert(Request $request): array
     {
         $data = $this->formatter->deserializeBodyContent($request);
-        /** @var User|null $user */
+
+        /** @var ?User $user */
         $user = $this->getUser();
 
         // truncate case number if length is 10 digits long before persisting
         if (isset($data['case_number']) && is_string($data['case_number'])) {
-            $data['case_number'] = (10 == strlen($data['case_number'])) ? substr($data['case_number'], 0, -2) : $data['case_number'];
+            $data['case_number'] = (strlen($data['case_number']) == 10) ? substr($data['case_number'], 0, -2) : $data['case_number'];
         } else {
             $data['case_number'] = ''; // Set a default value if missing
         }
 
-        if ($user && 'POST' == $request->getMethod()) {
+        if (!is_null($user) && $request->getMethod() === 'POST') {
             $client = new Client();
             $client->addUser($user);
         } else {
@@ -79,16 +82,10 @@ class ClientController extends RestController
         ]);
 
         if ($user && $user->isLayDeputy()) {
-            // We come to this route from either editing or creating a client - need to support
-            // both routes as an NDR needs to exist for the add client route for Lays
-            $ndrRequired = ((array_key_exists('ndr_enabled', $data) && $data['ndr_enabled']) || $user->getNdrEnabled());
-
-            if ($ndrRequired && !$client->getNdr()) {
-                $ndr = new Ndr($client);
-                $this->em->persist($ndr);
+            // We come to this route from either editing or creating a client
+            if ($data['court_date'] !== null) {
+                $client->setCourtDate(new \DateTime($data['court_date']));
             }
-
-            $client->setCourtDate(new DateTime($data['court_date']));
             $this->hydrateEntityWithArrayData($client, $data, [
                 'case_number' => 'setCaseNumber',
                 'deputy' => 'setDeputy',
@@ -96,7 +93,7 @@ class ClientController extends RestController
         }
 
         if (array_key_exists('date_of_birth', $data)) {
-            $dob = $data['date_of_birth'] ? new DateTime($data['date_of_birth']) : null;
+            $dob = $data['date_of_birth'] ? new \DateTime($data['date_of_birth']) : null;
             $client->setDateOfBirth($dob);
         }
 
@@ -112,9 +109,11 @@ class ClientController extends RestController
     {
         $serialisedGroups = $request->query->has('groups')
             ? $request->query->all('groups') : ['client'];
+
         $this->formatter->setJmsSerialiserGroups($serialisedGroups);
 
         $client = $this->findEntityBy(Client::class, $id);
+
         if ($client->getArchivedAt()) {
             throw $this->createAccessDeniedException('Cannot access archived reports');
         }
@@ -124,6 +123,8 @@ class ClientController extends RestController
                 throw $this->createAccessDeniedException('Client does not belong to user');
             }
         }
+
+        $this->filterClientReports($client);
 
         return $client;
     }
@@ -140,8 +141,6 @@ class ClientController extends RestController
                 'client-users',
                 'user',
                 'client-reports',
-                'client-ndr',
-                'ndr',
                 'report',
                 'status',
                 'client-organisations',
@@ -151,7 +150,9 @@ class ClientController extends RestController
 
         $this->formatter->setJmsSerialiserGroups($serialisedGroups);
 
-        return $this->findEntityBy(Client::class, $id);
+        $client = $this->findEntityBy(Client::class, $id);
+        $this->filterClientReports($client);
+        return $client;
     }
 
     #[Route(path: '/{id}/archive', name: 'client_archive', requirements: ['id' => '\d+'], methods: ['PUT'])]
@@ -166,11 +167,14 @@ class ClientController extends RestController
             }
         }
 
-        $client->setArchivedAt(new DateTime());
+        $client->setArchivedAt(new \DateTime());
         $this->em->flush($client);
 
         $trigger = AuditEvents::TRIGGER_USER_ARCHIVED_CLIENT;
+
+        /** @var User $currentUser */
         $currentUser = $this->tokenStorage->getToken()->getUser();
+
         $clientArchivedEvent = new ClientArchivedEvent(
             $client,
             $currentUser,
@@ -190,11 +194,11 @@ class ClientController extends RestController
         $this->formatter->setJmsSerialiserGroups(['client', 'active-period']);
 
         return $this->repository->searchClients(
-            $request->get('q'),
-            $request->get('order_by'),
-            $request->get('sort_order'),
-            $request->get('limit'),
-            $request->get('offset')
+            $request->query->getString('q'),
+            $request->query->getString('order_by', 'lastname'),
+            $request->query->getString('sort_order', 'ASC'),
+            $request->query->getInt('limit', 100),
+            $request->query->getInt('offset')
         );
     }
 
@@ -202,11 +206,12 @@ class ClientController extends RestController
     #[IsGranted(attribute: 'ROLE_ADMIN_MANAGER')]
     public function delete(int $id): array
     {
-        /* @var $client \App\Entity\Client */
+        /** @var Client $client */
         $client = $this->findEntityBy(Client::class, $id);
 
-        $client->setDeletedAt(new DateTime());
-        $this->em->flush($client);
+        $client->setDeletedAt(new \DateTime());
+        $this->em->flush();
+        $this->em->clear();
 
         return [];
     }
@@ -242,7 +247,7 @@ class ClientController extends RestController
     /**
      * Endpoint for getting the clients for a deputy uid.
      *
-     * @throws Exception
+     * @throws \Exception
      */
     #[Route(path: '/get-all-clients-by-deputy-uid/{deputyUid}', methods: ['GET'])]
     public function getAllClientsByDeputyUid(Request $request, int $deputyUid): mixed
@@ -252,5 +257,16 @@ class ClientController extends RestController
         $this->formatter->setJmsSerialiserGroups($serialisedGroups);
 
         return $this->repository->getAllClientsAndReportsByDeputyUid($deputyUid);
+    }
+
+    public function filterClientReports(Client $client): void
+    {
+        $user = $this->getUser();
+        if (!($user instanceof User)) {
+            throw new UnauthorisedException("No user where there should be one");
+        } elseif (!$user->hasAdminRole()) {
+            $reportIds = $this->reportAccessService->getVisibleReportIdsGivenUserId($user->getId());
+            $client->filterReports(...$reportIds);
+        }
     }
 }

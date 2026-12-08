@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
-use App\Entity\Client;
-use App\Entity\Organisation;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\TestHelpers\UserTestHelper;
-use App\Tests\Behat\BehatException;
-use App\Tests\Behat\v2\Helpers\FixtureHelper;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Organisation;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\TestHelpers\UserTestHelper;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 use Behat\Gherkin\Node\TableNode;
+use Tests\OPG\Digideps\Backend\Behat\v2\Helpers\FixtureHelperBuilder;
 
 trait FixturesTrait
 {
@@ -26,7 +26,7 @@ trait FixturesTrait
     /**
      * @Given the following court orders exist:
      */
-    public function theFollowingCourtOrdersExist(TableNode $table)
+    public function theFollowingCourtOrdersExist(TableNode $table): void
     {
         $this->loginToAdminAs($this->superAdminDetails->getUserEmail());
 
@@ -34,13 +34,13 @@ trait FixturesTrait
             $queryString = http_build_query([
                 'case-number' => $row['client'],
                 'court-date' => $row['court_date'],
-                'deputy-email' => $row['deputy'].'@behat-test.com',
+                'deputy-email' => $row['deputy'] . '@behat-test.com',
             ]);
 
             $url = sprintf('/admin/fixtures/court-orders?%s', $queryString);
             $this->visitAdminPath($url);
 
-            $activated = is_null($row['activated']) || 'true' == $row['activated'];
+            $activated = is_null($row['activated']) || $row['activated'] == 'true';
             $this->fillField('court_order_fixture_activated', $activated);
             $this->fillField('court_order_fixture_deputyType', $row['deputy_type']);
             $this->fillField('court_order_fixture_reportType', $this->resolveReportType($row));
@@ -67,8 +67,6 @@ trait FixturesTrait
                 return '102-4';
             case 'low assets with health and welfare':
                 return '103-4';
-            case 'ndr':
-                return 'ndr';
             default:
                 return '102';
         }
@@ -77,7 +75,7 @@ trait FixturesTrait
     /**
      * @Given two clients have the same :whichName name
      */
-    public function twoClientsHaveSameNames(string $whichName)
+    public function twoClientsHaveSameNames(string $whichName): void
     {
         $sameFirstname = in_array(strtolower($whichName), ['first', 'full']);
         $sameLastname = in_array(strtolower($whichName), ['last', 'full']);
@@ -89,21 +87,21 @@ trait FixturesTrait
     /**
      * @Given two submitted reports with clients sharing the same :whichName name exist
      */
-    public function twoClientsExistWithTheSameFirstName(string $whichName)
+    public function twoClientsExistWithTheSameFirstName(string $whichName): void
     {
-        $userDetails1 = $this->createLayCombinedHighSubmitted(null, $this->testRunId.mt_rand(1, 10000));
+        $userDetails1 = $this->createLayCombinedHighSubmitted(null, $this->testRunId . mt_rand(1, 10000));
         $client1 = $this->em->getRepository(Client::class)->find($userDetails1->getClientId());
 
-        $firstName = $client1->getFirstname().time();
-        $lastName = $client1->getLastname().time();
+        $firstName = $client1->getFirstname() . time();
+        $lastName = $client1->getLastname() . time();
 
         $client1->setFirstname($firstName);
         $client1->setLastname($lastName);
 
-        $userDetails2 = $this->createLayCombinedHighSubmitted(null, $this->testRunId.mt_rand(1, 10000));
+        $userDetails2 = $this->createLayCombinedHighSubmitted(null, $this->testRunId . mt_rand(1, 10000));
         $client2 = $this->em->getRepository(Client::class)->find($userDetails2->getClientId());
 
-        if ('first' === $whichName) {
+        if ($whichName === 'first') {
             $userDetails1->setClientFirstName($firstName);
             $userDetails2->setClientFirstName($firstName);
             $client2->setFirstname($firstName);
@@ -123,9 +121,9 @@ trait FixturesTrait
     /**
      * @Given a client has submitted two reports
      */
-    public function aClientHasSubmittedTwoReports()
+    public function aClientHasSubmittedTwoReports(): void
     {
-        $userDetails = $this->twoReportsUserDetails = $this->createLayCombinedHighSubmitted(null, $this->testRunId.'A');
+        $userDetails = $this->twoReportsUserDetails = $this->createLayCombinedHighSubmitted(null, $this->testRunId . 'A');
         $newReport = $this->em->getRepository(Report::class)->find($userDetails->getCurrentReportId());
         $this->reportTestHelper->submitReport($newReport, $this->em);
     }
@@ -133,42 +131,42 @@ trait FixturesTrait
     /**
      * @Given another/a client has submitted one report
      */
-    public function anotherClientHasSubmittedOneReport()
+    public function anotherClientHasSubmittedOneReport(): void
     {
-        $this->oneReportsUserDetails = $this->createLayCombinedHighSubmitted(null, $this->testRunId.'B');
+        $this->oneReportsUserDetails = $this->createLayCombinedHighSubmitted(null, $this->testRunId . 'B');
     }
 
     /**
      * @Given another super admin user exists
      */
-    public function anotherSuperAdminUserExists()
+    public function anotherSuperAdminUserExists(): void
     {
         $user = $this->createAdditionalAdminUser(User::ROLE_SUPER_ADMIN);
-        $this->interactingWithUserDetails = new UserDetails(FixtureHelper::buildAdminUserDetails($user));
+        $this->interactingWithUserDetails = new UserDetails(FixtureHelperBuilder::buildAdminUserDetails($user));
     }
 
     /**
      * @Given another admin manager user exists
      */
-    public function anotherAdminManagerUserExists()
+    public function anotherAdminManagerUserExists(): void
     {
         $user = $this->createAdditionalAdminUser(User::ROLE_ADMIN_MANAGER);
-        $this->interactingWithUserDetails = new UserDetails(FixtureHelper::buildAdminUserDetails($user));
+        $this->interactingWithUserDetails = new UserDetails(FixtureHelperBuilder::buildAdminUserDetails($user));
     }
 
     /**
      * @Given another admin user exists
      */
-    public function anotherAdminUserExists()
+    public function anotherAdminUserExists(): void
     {
         $user = $this->createAdditionalAdminUser(User::ROLE_ADMIN);
-        $this->interactingWithUserDetails = new UserDetails(FixtureHelper::buildAdminUserDetails($user));
+        $this->interactingWithUserDetails = new UserDetails(FixtureHelperBuilder::buildAdminUserDetails($user));
     }
 
     /**
      * @Given the Lay deputy user with deputy UID :deputyUid, email :email, first name :firstName, and last name :lastName exists
      */
-    public function theLayDeputyUserWithEmailNamedExists($deputyUid, $email, $firstName, $lastName)
+    public function theLayDeputyUserWithEmailNamedExists($deputyUid, $email, $firstName, $lastName): User
     {
         return $this->fixtureHelper->createAndPersistUser(User::ROLE_LAY_DEPUTY, $email, intval($deputyUid), $firstName, $lastName);
     }
@@ -176,33 +174,33 @@ trait FixturesTrait
     /**
      * @Given the Lay deputy user with deputy UID :deputyUid and email :email exists
      */
-    public function theLayDeputyUserWithEmailExists($deputyUid, $email)
+    public function theLayDeputyUserWithEmailExists($deputyUid, $email): User
     {
         return $this->fixtureHelper->createAndPersistUser(User::ROLE_LAY_DEPUTY, $email, intval($deputyUid));
     }
 
-    private function createAdditionalAdminUser(string $roleName)
+    private function createAdditionalAdminUser(string $roleName): User
     {
         $email = sprintf('%s@t.uk', rand(0, 999999999));
 
         return $this->fixtureHelper->createAndPersistUser($roleName, $email);
     }
 
-    public function assertInteractingWithUserIsSet()
+    public function assertInteractingWithUserIsSet(): void
     {
         if (is_null($this->interactingWithUserDetails)) {
             throw new BehatException('An interacting with User has not been set. Ensure a previous step in the scenario has set this User and try again.');
         }
     }
 
-    public function assertLoggedInUserIsSet()
+    public function assertLoggedInUserIsSet(): void
     {
         if (is_null($this->loggedInUserDetails)) {
             throw new BehatException('An logged in User has not been set. Ensure a previous step in the scenario has set this User and try again.');
         }
     }
 
-    public function assertLoggedInUserHasOrgRole()
+    public function assertLoggedInUserHasOrgRole(): void
     {
         if (!in_array($this->loggedInUserDetails->getUserRole(), User::$orgRoles)) {
             $message = sprintf('The logged in user role is "%s"/ Expected one of "%s".', $this->loggedInUserDetails->getUserRole(), implode(', ', User::$orgRoles));
@@ -216,14 +214,14 @@ trait FixturesTrait
         $users = [];
 
         for ($i = 0; $i < $numberOfUsers; ++$i) {
-            $userDetails = $this->fixtureHelper->createProfNamedHealthWelfareNotStarted($this->testRunId.'-f'.$i);
+            $userDetails = $this->fixtureHelper->createProfNamedHealthWelfareNotStarted($this->testRunId . '-f' . $i);
             $users[] = new UserDetails($userDetails);
         }
 
         return $users;
     }
 
-    public function changeCaseNumber(int $clientId, string $newCaseNumber)
+    public function changeCaseNumber(int $clientId, string $newCaseNumber): void
     {
         $this->fixtureHelper->changeCaseNumber($clientId, $newCaseNumber);
     }
@@ -231,7 +229,7 @@ trait FixturesTrait
     /**
      * @Given /^the user has \'([^\']*)\' permissions and another user exists within the same organisation$/
      */
-    public function theUserHasPermissionsAndAnotherUserExistsWithinTheSameOrganisation(string $adminPermissions)
+    public function theUserHasPermissionsAndAnotherUserExistsWithinTheSameOrganisation(string $adminPermissions): void
     {
         $setExistingUserFixture = $this->setExistingUser($adminPermissions);
 
@@ -250,9 +248,9 @@ trait FixturesTrait
         $this->em->flush();
     }
 
-    private function setExistingUser(string $adminPermissions)
+    private function setExistingUser(string $adminPermissions): UserDetails
     {
-        if ('admin' === $adminPermissions) {
+        if ($adminPermissions === 'admin') {
             return $this->profAdminCombinedHighNotStartedDetails;
         } else {
             return $this->profTeamDeputyNotStartedHealthWelfareDetails;

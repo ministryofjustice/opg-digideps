@@ -1,0 +1,246 @@
+contact:
+  digideps:
+    emailAddress: customerservices@publicguardian.gov.uk
+    telephoneNumber: 0300 456 0300
+    textphoneNumber: 0115 934 2778
+    openingHours: Monday, Tuesday, Thursday, Friday 9:30am to 5pm, and Wednesday 10am to 5pm
+  opg:
+    customerServiceEmail: customerservices@publicguardian.gov.uk
+gov:
+  skipLink: Skip to main content
+  backLink: Back
+  errorMessage.aria: Error
+  footer:
+    license:
+      pre: All content is available under the
+      link: Open Government Licence v3.0
+      post: ", except where otherwise stated"
+    copyright: "© Crown copyright"
+    built:
+      by: Built by the
+      opg: Office of the Public Guardian
+    links:
+      heading: Support links
+      terms: Terms of use
+      privacy: Privacy notice
+      cookies: Cookies
+      accessibility: Accessibility
+  form:
+    label:
+      optional: "(optional)"
+opg:
+  accessibility:
+    statement:
+      content: |
+        This accessibility statement applies to the Complete the deputy report service. This website is run by the [Office of the Public Guardian](https://www.gov.uk/government/organisations/office-of-the-public-guardian). We want as many people as possible to be able to use this service.
+
+        For example, that means you should be able to:
+
+        - change colours, contrast levels and fonts using accessibility software you have installed on your computer
+        - zoom in up to 300% without the text spilling off the screen
+        - navigate most of the website using just a keyboard
+        - navigate most of the website using speech recognition software
+        - listen to most of the website using a screen reader (including the most recent versions of JAWS, NVDA and VoiceOver)
+
+        We’ve also made the service text as simple as possible to understand.
+
+        [AbilityNet](https://mcmw.abilitynet.org.uk/) has advice on making your device easier to use if you have a disability.
+
+        # Feedback and contact information
+
+        We’re always looking to improve the accessibility of this service. If you find any problems not listed on this page or think we’re not meeting accessibility requirements, contact:
+
+        - Email: [%emailAddress%](mailto:%emailAddress%)
+        - Telephone: %telephoneNumber%
+        - Textphone: %textphoneNumber%
+
+        We are available %openingHours%.
+
+        If you cannot use this service, you can [complete your deputy report using a paper form](https://www.gov.uk/government/publications/deputy-annual-report-accounting-for-your-actions).
+
+        If you need the form in a more accessible format, email [%customerServiceEmail%](mailto:%customerServiceEmail%) and tell us which format you need.
+
+        # Enforcement procedure
+
+        The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the ‘accessibility regulations’). If you’re not happy with how we respond to your complaint, [contact the Equality Advisory and Support Service (EASS)](https://www.equalityadvisoryservice.com/).
+
+        # Technical information about this website’s accessibility
+
+        The Office of the Public Guardian is committed to making its online services accessible, in accordance with the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.
+
+        # Compliance status
+
+        The website has been tested against the Web Content Accessibility Guidelines (WCAG) 2.2 AA standard.
+
+        This website is fully compliant with the [Web Content Accessibility Guidelines version 2.2](https://www.w3.org/TR/WCAG22/) AA standard.
+
+        # Preparation of this accessibility statement
+
+        This statement was prepared on 26 October 2026. It was last reviewed on 26 October 2026.
+
+        This website was last tested on 06 February 2026 against the WCAG 2.2 AA standard.
+
+        The test was carried out by Uservision. You can [read the full accessibility test report](https://uv3327-moj-digideps-spotcheck.uservisionaccessibility.co.uk/index.html). All WCAG failures identified in this test have been resolved and the website is currently awaiting a further test.
+      header: Accessibility statement for the Complete the deputy report service
+      title: Accessibility Statement | GOV.UK
+  account:
+    request:
+      deputyFirstName:
+        label: Your first name
+      deputyLastName:
+        label: Your last name
+      deputyEmail:
+        first:
+          label: Your email address
+        second:
+          label: Confirm your email address
+      deputyPostCode:
+        label: Your post code
+      clientLastName:
+        label: Client's last name
+      caseNumber:
+        label: Case number
+        help: This is 8 or 10 characters long and can be found on your court order
+      signUp:
+        label: Sign up
+      content: |
+        Enter your details to create your secure deputy account.
+
+        # If you already have an account
+
+        If you already have an account, please [%signIn%](%signInPath%).
+
+        # Get help
+
+        For help registering or signing in, contact the Office of the Public Guardian (OPG) on %telephoneNumber%.
+      signIn: sign in
+    created:
+      notice: Set a password to activate your account with the Complete the deputy report service.
+      content: |
+        # What happens next
+
+        To activate your account, you must set a password. The Office of the Public Guardian (OPG) has emailed you a link to set your password. This link will remain valid for 1 hour.
+
+        If you don’t receive an email or the link expires, you can [return to the registration page](%registrationPath%) to request a new link.
+    password:
+      content: |-
+        To %action% your password, type your %quality% password in the box below and then confirm the password in the second box.
+        Your password must have:
+        - at least 14 characters
+        - at least 1 uppercase letter
+        - at least 1 lowercase letter
+        - at least 1 number
+      reset:
+        action: reset
+        quality: new
+      set:
+        action: set
+        quality: desired
+        notice: "Email sent to %email%."
+      form:
+        notBlank: "You cannot leave this blank: please enter a password"
+        doesNotMatch: The passwords you entered do not match.
+        tooShort: The password must have at least 14 characters
+        tooLong: The password cannot be longer than 50 characters
+        tooCommon: Your password is too easy for someone to guess. Please choose a different password.
+        noLowercase: The password must have at least one lowercase letter
+        noUppercase: The password must have at least one capital letter
+        noNumber: The password must have at least one number
+        label:
+          first: Password
+          second: Confirm password
+        submit: Save password
+    accept:
+      title: Read and agree to our terms of use
+      content: |-
+        To use the ‘Complete the deputy report’ service, you must agree to our terms of use.
+        # Seeing this page for the second time?
+        Our terms of use have changed. You must agree to our updated terms before you use the service.
+        # Next steps
+        [Read our terms of use](terms) and check the box on this page to confirm you agree.
+      checkbox:
+        label: I have read and agree to the ‘Complete the deputy report’ terms of use
+        required: You must check the box to show you agree to the terms of use before continuing.
+        submit: Continue
+    errors:
+      AccountTaken: |
+        Our records show that an account already exists for this deputyship.
+        Please sign in using your registered email address. Please call %telephoneNumber% if you are unable to sign in.
+      EmailError: An error occurred while setting up your account. Please try again later.
+      MatchingError: |
+        The information you've given us does not match our records.
+        Please call %telephoneNumber% to make sure we have a record of your deputyship.
+      NetworkError: An error occurred while setting up your account. Please try again later.
+      TokenExpired: The link we emailed you to set your password has expired. To get a new link, please re-enter your details in the registration form on this page.
+      TokenInvalid: This link is no longer valid. Please wait at least one minute, then try again using the most recent link the Office of the Public Guardian (OPG) emailed you.
+      UnknownEmail: We don’t recognise that email address. Please enter the email you used to set up your ‘Complete the deputy report’ account.
+      UnknownUser: An error occurred. Please try again later.
+    reset:
+      content: |-
+        To reset your password, enter your email address and check your email for confirmation.
+      email:
+        label: Your email address
+        hint: We sent your registration link to this email address
+        submit: Reset your password
+        notBlank: Enter an email address
+        tooLong: The email cannot be longer than 60 characters
+        invalidFormat: This email is not valid
+      returnLink: Return to sign in
+  admin:
+    clientDetails:
+      actions:
+        checklist: Checklist
+        viewSummary: View report
+        manage: Manage
+      actionsHeader: Actions
+      dueDate: Due
+      period: Period
+      report: report
+      reportsHeading: Reports
+      reportStatus:
+        active: active
+        submitted: submitted
+        incomplete: incomplete
+        closed: unsubmitted (closed court orders)
+      submitted: Submitted
+      type: Type
+  optional: (optional)
+  renderable:
+    bankAccount:
+      sortCode: Sort code
+      number: Account number
+      joint: Joint account
+      closed: Closed
+  review:
+    reportHeader:
+      title: Deputy report for %reportTypeHeading% decisions
+      header: Deputy and client information
+      reportInformation: Report information
+      deputyDetails: Deputy details
+      noDeputy: Could not determine deputy. This can happen if the report has not yet been submitted.
+      clientDetails: Client details
+      firstname: First names
+      lastname: Last name
+      address: Address
+      phone: Phone
+      caseNumber: Case number
+      reportingStart: Reporting start date
+      reportingEnd: Reporting end date
+    reportFooter:
+      header: Deputy's declaration
+      declaration: Declaration
+      declarationTime: Declaration time
+      submittedBy: Submitted by
+      not_deputy: "I am submitting on behalf of the deputy"
+      only_deputy: "I am the only deputy"
+      more_deputies_behalf: "There is more than one deputy, and I'm signing on everyone's behalf"
+      more_deputies_not_behalf: "There is more than one deputy, but I'm not signing on everyone's behalf"
+      whyNot: Tell us why you are not signing on behalf of all deputies
+      notEntered: Not entered
+      info: |-
+        I confirm the information I have given in this report is true and correct to the best of my knowledge and belief.
+        I understand I have obligations to the Court of Protection and the Office of the Public Guardian, and that if I knowingly provide false or misleading information there may be legal consequences.
+        I am submitting this report as either:
+        - a deputy, and on behalf of any other deputies named in the court order (unless I have stated otherwise and provided reasons)
+        - someone authorised by the named deputies, and confirm they are aware of the contents of this report
+        I confirm I have had regard to the Mental Capacity Act 2005, its Code of Practice, the [Deputy standards (opens in new tab)](https://www.gov.uk/government/publications/opg-deputy-standards-guidance-for-lay-deputies/guidance-for-lay-deputies), and the court order in this case. I understand the duties and obligations placed on me.

@@ -1,892 +1,503 @@
 <?php
 
-namespace App\Entity\Report;
+declare(strict_types=1);
 
-use App\Entity\ReportInterface;
-use App\Entity\SynchronisableInterface;
-use App\Entity\SynchronisableTrait;
-use App\Entity\Traits\ModifyAudit;
-use App\Entity\User;
-use App\Repository\ChecklistRepository;
+namespace OPG\Digideps\Backend\Entity\Report;
+
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\SynchronisableInterface;
+use OPG\Digideps\Backend\Entity\SynchronisableTrait;
+use OPG\Digideps\Backend\Entity\Traits\ModifyAudit;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\ChecklistRepository;
 
-/**
- * Checklist.
- *
- * @ORM\Table(name="checklist")
- *
- * @ORM\Entity(repositoryClass=ChecklistRepository::class)
- */
+#[ORM\Table(name: 'checklist')]
+#[ORM\Entity(repositoryClass: ChecklistRepository::class)]
 class Checklist implements SynchronisableInterface
 {
     use ModifyAudit;
     use SynchronisableTrait;
 
-    /**
-     * @var int
-     *
-     * @JMS\Type("integer")
-     *
-     * @JMS\Groups({"report-checklist", "checklist-id"})
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="checklist_id_seq", allocationSize=1, initialValue=1)
-     */
-    private $id;
+    #[JMS\Type('integer')]
+    #[JMS\Groups(['report-checklist', 'checklist-id'])]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'checklist_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
+
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\Report')]
+    #[JMS\Groups(['checklist-report'])]
+    #[ORM\JoinColumn(name: 'report_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\OneToOne(inversedBy: 'checklist', targetEntity: Report::class)]
+    private Report $report;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'reporting_period_accurate', type: 'string', length: 3, nullable: true)]
+    private ?string $reportingPeriodAccurate = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'contact_details_upto_date', type: 'string', length: 3, nullable: true)]
+    private ?string $contactDetailsUptoDate = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'deputy_full_name_accurate_in_sirius', type: 'string', length: 3, nullable: true)]
+    private ?string $deputyFullNameAccurateInSirius = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'decisions_satisfactory', type: 'string', length: 3, nullable: true)]
+    private ?string $decisionsSatisfactory = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'consultations_satisfactory', type: 'string', length: 3, nullable: true)]
+    private ?string $consultationsSatisfactory = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'care_arrangements', type: 'string', length: 3, nullable: true)]
+    private ?string $careArrangements = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'assets_declared_and_managed', type: 'string', length: 3, nullable: true)]
+    private ?string $assetsDeclaredAndManaged = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'debts_managed', type: 'string', length: 3, nullable: true)]
+    private ?string $debtsManaged = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'open_closing_balances_match', type: 'string', length: 3, nullable: true)]
+    private ?string $openClosingBalancesMatch = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'accounts_balance', type: 'string', length: 3, nullable: true)]
+    private ?string $accountsBalance = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'money_movements_acceptable', type: 'string', length: 3, nullable: true)]
+    private ?string $moneyMovementsAcceptable = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'deputy_charge_allowed_by_court', type: 'string', length: 3, nullable: true)]
+    private ?string $deputyChargeAllowedByCourt = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'satisfied_with_pa_expenses', type: 'string', length: 3, nullable: true)]
+    private ?string $satisfiedWithPaExpenses = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'satisfied_with_health_and_lifestyle', type: 'string', length: 3, nullable: true)]
+    private ?string $satisfiedWithHealthAndLifestyle = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'bond_adequate', type: 'string', length: 3, nullable: true)]
+    private ?string $bondAdequate = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'bond_order_match_sirius', type: 'string', length: 3, nullable: true)]
+    private ?string $bondOrderMatchSirius = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'future_significant_decisions', type: 'string', length: 3, nullable: true)]
+    private ?string $futureSignificantDecisions = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'has_deputy_raised_concerns', type: 'string', length: 3, nullable: true)]
+    private ?string $hasDeputyRaisedConcerns = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'case_worker_satisified', type: 'string', length: 3, nullable: true)]
+    private ?string $caseWorkerSatisified = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'payments_match_cost_certificate', type: 'string', length: 3, nullable: true)]
+    private ?string $paymentsMatchCostCertificate = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'prof_costs_reasonable_and_proportionate', type: 'string', length: 3, nullable: true)]
+    private ?string $profCostsReasonableAndProportionate = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'has_deputy_overcharged_from_previous_estimates', type: 'string', length: 3, nullable: true)]
+    private ?string $hasDeputyOverchargedFromPreviousEstimates = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'next_billing_estimate_satisfactory', type: 'string', length: 3, nullable: true)]
+    private ?string $nextBillingEstimatesSatisfactory = null;
+
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'lodging_summary', type: 'text', nullable: true)]
+    private ?string $lodgingSummary = null;
+
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'final_decision', type: 'string', length: 30, nullable: true)]
+    private ?string $finalDecision = null;
 
     /**
-     * @var Report
-     *
-     * @JMS\Type("App\Entity\Report\Report")
-     *
-     * @ORM\OneToOne(targetEntity="App\Entity\Report\Report", inversedBy="checklist")
-     *
-     * @ORM\JoinColumn(name="report_id", referencedColumnName="id", onDelete="CASCADE", nullable=false)
-     *
-     * @JMS\Groups({"checklist-report"})
+     * @var Collection<int, ChecklistInformation>
      */
-    private $report;
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\ChecklistInformation>')]
+    #[JMS\Groups(['checklist-information'])]
+    #[ORM\OneToMany(mappedBy: 'checklist', targetEntity: ChecklistInformation::class, cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['createdOn' => 'DESC'])]
+    private Collection $checklistInformation;
 
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="reporting_period_accurate", type="string", length=3, nullable=true)
-     */
-    private $reportingPeriodAccurate;
+    #[JMS\Groups(['checklist-information'])]
+    private ?string $furtherInformationReceived = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="contact_details_upto_date", type="string", length=3, nullable=true)
-     */
-    private $contactDetailsUptoDate;
+    #[JMS\Type('OPG\Digideps\Backend\Entity\User')]
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\JoinColumn(name: 'submitted_by', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: User::class, fetch: 'EAGER')]
+    private ?User $submittedBy = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="deputy_full_name_accurate_in_sirius", type="string", length=3, nullable=true)
-     */
-    private $deputyFullNameAccurateInSirius;
+    #[JMS\Type('DateTime')]
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'submitted_on', type: 'datetime', nullable: true)]
+    private ?\DateTime $submittedOn = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="decisions_satisfactory", type="string", length=3, nullable=true)
-     */
-    private $decisionsSatisfactory;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report-checklist'])]
+    private ?string $buttonClicked = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="consultations_satisfactory", type="string", length=3, nullable=true)
-     */
-    private $consultationsSatisfactory;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['report-submission', 'report-checklist', 'checklist-uuid'])]
+    #[ORM\Column(name: 'opg_uuid', type: 'string', length: 36, nullable: true)]
+    private ?string $uuid = null;
 
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="care_arrangements", type="string", length=3, nullable=true)
-     */
-    private $careArrangements;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="assets_declared_and_managed", type="string", length=3, nullable=true)
-     */
-    private $assetsDeclaredAndManaged;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="debts_managed", type="string", length=3, nullable=true)
-     */
-    private $debtsManaged;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="open_closing_balances_match", type="string", length=3, nullable=true)
-     */
-    private $openClosingBalancesMatch;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="accounts_balance", type="string", length=3, nullable=true)
-     */
-    private $accountsBalance;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="money_movements_acceptable", type="string", length=3, nullable=true)
-     */
-    private $moneyMovementsAcceptable;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="deputy_charge_allowed_by_court", type="string", length=3, nullable=true)
-     */
-    private $deputyChargeAllowedByCourt;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="satisfied_with_pa_expenses", type="string", length=3, nullable=true)
-     */
-    private $satisfiedWithPaExpenses;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="satisfied_with_health_and_lifestyle", type="string", length=3, nullable=true)
-     */
-    private $satisfiedWithHealthAndLifestyle;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="bond_adequate", type="string", length=3, nullable=true)
-     */
-    private $bondAdequate;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="bond_order_match_sirius", type="string", length=3, nullable=true)
-     */
-    private $bondOrderMatchSirius;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="future_significant_decisions", type="string", length=3, nullable=true)
-     */
-    private $futureSignificantDecisions;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="has_deputy_raised_concerns", type="string", length=3, nullable=true)
-     */
-    private $hasDeputyRaisedConcerns;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="case_worker_satisified", type="string", length=3, nullable=true)
-     */
-    private $caseWorkerSatisified;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="payments_match_cost_certificate", type="string", length=3, nullable=true)
-     */
-    private $paymentsMatchCostCertificate;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="prof_costs_reasonable_and_proportionate", type="string", length=3, nullable=true)
-     */
-    private $profCostsReasonableAndProportionate;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="has_deputy_overcharged_from_previous_estimates", type="string", length=3, nullable=true)
-     */
-    private $hasDeputyOverchargedFromPreviousEstimates;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="next_billing_estimate_satisfactory", type="string", length=3, nullable=true)
-     */
-    private $nextBillingEstimatesSatisfactory;
-
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="lodging_summary", type="text", nullable=true)
-     */
-    private $lodgingSummary;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="final_decision", type="string", length=30, nullable=true)
-     */
-    private $finalDecision;
-
-    /**
-     * @var ArrayCollection
-     *
-     * @JMS\Type("ArrayCollection<App\Entity\Report\ChecklistInformation>")
-     *
-     * @JMS\Groups({"checklist-information"})
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\ChecklistInformation", mappedBy="checklist", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"createdOn"="DESC"})
-     */
-    private $checklistInformation;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"checklist-information"})
-     */
-    private $furtherInformationReceived;
-
-    /**
-     * Submitted by.
-     *
-     * @var User
-     *
-     * @JMS\Type("App\Entity\User")
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\User", fetch="EAGER")
-     *
-     * @ORM\JoinColumn(name="submitted_by", referencedColumnName="id", nullable=true, onDelete="SET NULL")
-     */
-    protected $submittedBy;
-
-    /**
-     * Submitted on.
-     *
-     * @var \DateTime
-     *
-     * @JMS\Type("DateTime")
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(type="datetime", name="submitted_on", nullable=true)
-     */
-    protected $submittedOn;
-
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report-checklist"})
-     */
-    private $buttonClicked;
-
-    /**
-     * @var string|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"report-submission", "report-checklist", "checklist-uuid"})
-     *
-     * @ORM\Column(name="opg_uuid", type="string", length=36, nullable=true)
-     */
-    private $uuid;
-
-    /**
-     * @var string
-     *
-     * @JMS\Groups({"report-checklist"})
-     *
-     * @ORM\Column(name="client_benefits_checked", type="string", length=3, nullable=true)
-     */
-    private $clientBenefitsChecked;
+    #[JMS\Groups(['report-checklist'])]
+    #[ORM\Column(name: 'client_benefits_checked', type: 'string', length: 3, nullable: true)]
+    private ?string $clientBenefitsChecked = null;
 
     public function __construct(Report $report)
     {
-        $this->setReport($report);
+        $this->checklistInformation = new ArrayCollection();
+        $this->report = $report;
     }
 
-    /**
-     * @return int
-     */
-    public function getId()
+    public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    /**
-     * @param int $id
-     *
-     * @return $this
-     */
-    public function setId($id)
+    public function setId(int $id): static
     {
-        $this->id = $id;
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
 
         return $this;
     }
 
-    /**
-     * @return ReportInterface
-     */
-    public function getReport()
+    public function getReport(): Report
     {
         return $this->report;
     }
 
-    /**
-     * @return $this
-     */
-    public function setReport(Report $report)
+    public function setReport(Report $report): static
     {
         $this->report = $report;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getReportingPeriodAccurate()
+    public function getReportingPeriodAccurate(): ?string
     {
         return $this->reportingPeriodAccurate;
     }
 
-    /**
-     * @param string $reportingPeriodAccurate
-     *
-     * @return $this
-     */
-    public function setReportingPeriodAccurate($reportingPeriodAccurate)
+    public function setReportingPeriodAccurate(?string $reportingPeriodAccurate): static
     {
         $this->reportingPeriodAccurate = $reportingPeriodAccurate;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getContactDetailsUptoDate()
+    public function getContactDetailsUptoDate(): ?string
     {
         return $this->contactDetailsUptoDate;
     }
 
-    /**
-     * @param string $contactDetailsUptoDate
-     *
-     * @return $this
-     */
-    public function setContactDetailsUptoDate($contactDetailsUptoDate)
+    public function setContactDetailsUptoDate(?string $contactDetailsUptoDate): static
     {
         $this->contactDetailsUptoDate = $contactDetailsUptoDate;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getDeputyFullNameAccurateInSirius()
+    public function getDeputyFullNameAccurateInSirius(): ?string
     {
         return $this->deputyFullNameAccurateInSirius;
     }
 
-    /**
-     * @param string $deputyFullNameAccurateInSirius
-     *
-     * @return $this
-     */
-    public function setDeputyFullNameAccurateInSirius($deputyFullNameAccurateInSirius)
+    public function setDeputyFullNameAccurateInSirius(?string $deputyFullNameAccurateInSirius): static
     {
         $this->deputyFullNameAccurateInSirius = $deputyFullNameAccurateInSirius;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getDecisionsSatisfactory()
+    public function getDecisionsSatisfactory(): ?string
     {
         return $this->decisionsSatisfactory;
     }
 
-    /**
-     * @param string $decisionsSatisfactory
-     *
-     * @return $this
-     */
-    public function setDecisionsSatisfactory($decisionsSatisfactory)
+    public function setDecisionsSatisfactory(?string $decisionsSatisfactory): static
     {
         $this->decisionsSatisfactory = $decisionsSatisfactory;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getConsultationsSatisfactory()
+    public function getConsultationsSatisfactory(): ?string
     {
         return $this->consultationsSatisfactory;
     }
 
-    /**
-     * @param string $consultationsSatisfactory
-     *
-     * @return $this
-     */
-    public function setConsultationsSatisfactory($consultationsSatisfactory)
+    public function setConsultationsSatisfactory(?string $consultationsSatisfactory): static
     {
         $this->consultationsSatisfactory = $consultationsSatisfactory;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getCareArrangements()
+    public function getCareArrangements(): ?string
     {
         return $this->careArrangements;
     }
 
-    /**
-     * @param string $careArrangements
-     *
-     * @return $this
-     */
-    public function setCareArrangements($careArrangements)
+    public function setCareArrangements(?string $careArrangements): static
     {
         $this->careArrangements = $careArrangements;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getAssetsDeclaredAndManaged()
+    public function getAssetsDeclaredAndManaged(): ?string
     {
         return $this->assetsDeclaredAndManaged;
     }
 
-    /**
-     * @param string $assetsDeclaredAndManaged
-     *
-     * @return $this
-     */
-    public function setAssetsDeclaredAndManaged($assetsDeclaredAndManaged)
+    public function setAssetsDeclaredAndManaged(?string $assetsDeclaredAndManaged): static
     {
         $this->assetsDeclaredAndManaged = $assetsDeclaredAndManaged;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getDebtsManaged()
+    public function getDebtsManaged(): ?string
     {
         return $this->debtsManaged;
     }
 
-    /**
-     * @param string $debtsManaged
-     *
-     * @return $this
-     */
-    public function setDebtsManaged($debtsManaged)
+    public function setDebtsManaged(?string $debtsManaged): static
     {
         $this->debtsManaged = $debtsManaged;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getOpenClosingBalancesMatch()
+    public function getOpenClosingBalancesMatch(): ?string
     {
         return $this->openClosingBalancesMatch;
     }
 
-    /**
-     * @param string $openClosingBalancesMatch
-     *
-     * @return $this
-     */
-    public function setOpenClosingBalancesMatch($openClosingBalancesMatch)
+    public function setOpenClosingBalancesMatch(?string $openClosingBalancesMatch): static
     {
         $this->openClosingBalancesMatch = $openClosingBalancesMatch;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getAccountsBalance()
+    public function getAccountsBalance(): ?string
     {
         return $this->accountsBalance;
     }
 
-    /**
-     * @param string $accountsBalance
-     *
-     * @return $this
-     */
-    public function setAccountsBalance($accountsBalance)
+    public function setAccountsBalance(?string $accountsBalance): static
     {
         $this->accountsBalance = $accountsBalance;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getMoneyMovementsAcceptable()
+    public function getMoneyMovementsAcceptable(): ?string
     {
         return $this->moneyMovementsAcceptable;
     }
 
-    /**
-     * @param string $moneyMovementsAcceptable
-     *
-     * @return $this
-     */
-    public function setMoneyMovementsAcceptable($moneyMovementsAcceptable)
+    public function setMoneyMovementsAcceptable(?string $moneyMovementsAcceptable): static
     {
         $this->moneyMovementsAcceptable = $moneyMovementsAcceptable;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getDeputyChargeAllowedByCourt()
+    public function getDeputyChargeAllowedByCourt(): ?string
     {
         return $this->deputyChargeAllowedByCourt;
     }
 
-    /**
-     * @param string $deputyChargeAllowedByCourt
-     */
-    public function setDeputyChargeAllowedByCourt($deputyChargeAllowedByCourt)
+    public function setDeputyChargeAllowedByCourt(?string $deputyChargeAllowedByCourt): void
     {
         $this->deputyChargeAllowedByCourt = $deputyChargeAllowedByCourt;
     }
 
-    /**
-     * @return string
-     */
-    public function getSatisfiedWithPaExpenses()
+    public function getSatisfiedWithPaExpenses(): ?string
     {
         return $this->satisfiedWithPaExpenses;
     }
 
-    /**
-     * @param string $satisfiedWithPaExpenses
-     */
-    public function setSatisfiedWithPaExpenses($satisfiedWithPaExpenses)
+    public function setSatisfiedWithPaExpenses(?string $satisfiedWithPaExpenses): void
     {
         $this->satisfiedWithPaExpenses = $satisfiedWithPaExpenses;
     }
 
-    /**
-     * @return string
-     */
-    public function getSatisfiedWithHealthAndLifestyle()
+    public function getSatisfiedWithHealthAndLifestyle(): ?string
     {
         return $this->satisfiedWithHealthAndLifestyle;
     }
 
-    /**
-     * @param string $satisfiedWithHealthAndLifestyle
-     *
-     * @return $this
-     */
-    public function setSatisfiedWithHealthAndLifestyle($satisfiedWithHealthAndLifestyle)
+    public function setSatisfiedWithHealthAndLifestyle(?string $satisfiedWithHealthAndLifestyle): static
     {
         $this->satisfiedWithHealthAndLifestyle = $satisfiedWithHealthAndLifestyle;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getBondAdequate()
+    public function getBondAdequate(): ?string
     {
         return $this->bondAdequate;
     }
 
-    /**
-     * @param string $bondAdequate
-     *
-     * @return $this
-     */
-    public function setBondAdequate($bondAdequate)
+    public function setBondAdequate(?string $bondAdequate): static
     {
         $this->bondAdequate = $bondAdequate;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getBondOrderMatchSirius()
+    public function getBondOrderMatchSirius(): ?string
     {
         return $this->bondOrderMatchSirius;
     }
 
-    /**
-     * @param string $bondOrderMatchSirius
-     *
-     * @return $this
-     */
-    public function setBondOrderMatchSirius($bondOrderMatchSirius)
+    public function setBondOrderMatchSirius(?string $bondOrderMatchSirius): static
     {
         $this->bondOrderMatchSirius = $bondOrderMatchSirius;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getFutureSignificantDecisions()
+    public function getFutureSignificantDecisions(): ?string
     {
         return $this->futureSignificantDecisions;
     }
 
-    /**
-     * @param string $futureSignificantDecisions
-     *
-     * @return $this
-     */
-    public function setFutureSignificantDecisions($futureSignificantDecisions)
+    public function setFutureSignificantDecisions(?string $futureSignificantDecisions): static
     {
         $this->futureSignificantDecisions = $futureSignificantDecisions;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getHasDeputyRaisedConcerns()
+    public function getHasDeputyRaisedConcerns(): ?string
     {
         return $this->hasDeputyRaisedConcerns;
     }
 
-    /**
-     * @param string $hasDeputyRaisedConcerns
-     *
-     * @return $this
-     */
-    public function setHasDeputyRaisedConcerns($hasDeputyRaisedConcerns)
+    public function setHasDeputyRaisedConcerns(?string $hasDeputyRaisedConcerns): static
     {
         $this->hasDeputyRaisedConcerns = $hasDeputyRaisedConcerns;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getCaseWorkerSatisified()
+    public function getCaseWorkerSatisified(): ?string
     {
         return $this->caseWorkerSatisified;
     }
 
-    /**
-     * @param string $caseWorkerSatisified
-     *
-     * @return $this
-     */
-    public function setCaseWorkerSatisified($caseWorkerSatisified)
+    public function setCaseWorkerSatisified(?string $caseWorkerSatisified): static
     {
         $this->caseWorkerSatisified = $caseWorkerSatisified;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getPaymentsMatchCostCertificate()
+    public function getPaymentsMatchCostCertificate(): ?string
     {
         return $this->paymentsMatchCostCertificate;
     }
 
-    /**
-     * @param string $paymentsMatchCostCertificate
-     *
-     * @return $this
-     */
-    public function setPaymentsMatchCostCertificate($paymentsMatchCostCertificate)
+    public function setPaymentsMatchCostCertificate(?string $paymentsMatchCostCertificate): static
     {
         $this->paymentsMatchCostCertificate = $paymentsMatchCostCertificate;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getProfCostsReasonableAndProportionate()
+    public function getProfCostsReasonableAndProportionate(): ?string
     {
         return $this->profCostsReasonableAndProportionate;
     }
 
-    /**
-     * @param string $profCostsReasonableAndProportionate
-     *
-     * @return $this
-     */
-    public function setProfCostsReasonableAndProportionate($profCostsReasonableAndProportionate)
+    public function setProfCostsReasonableAndProportionate(?string $profCostsReasonableAndProportionate): static
     {
         $this->profCostsReasonableAndProportionate = $profCostsReasonableAndProportionate;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getHasDeputyOverchargedFromPreviousEstimates()
+    public function getHasDeputyOverchargedFromPreviousEstimates(): ?string
     {
         return $this->hasDeputyOverchargedFromPreviousEstimates;
     }
 
-    /**
-     * @param string $hasDeputyOverchargedFromPreviousEstimates
-     *
-     * @return $this
-     */
-    public function setHasDeputyOverchargedFromPreviousEstimates($hasDeputyOverchargedFromPreviousEstimates)
+    public function setHasDeputyOverchargedFromPreviousEstimates(?string $hasDeputyOverchargedFromPreviousEstimates): static
     {
         $this->hasDeputyOverchargedFromPreviousEstimates = $hasDeputyOverchargedFromPreviousEstimates;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getNextBillingEstimatesSatisfactory()
+    public function getNextBillingEstimatesSatisfactory(): ?string
     {
         return $this->nextBillingEstimatesSatisfactory;
     }
 
-    /**
-     * @param string $nextBillingEstimatesSatisfactory
-     *
-     * @return $this
-     */
-    public function setNextBillingEstimatesSatisfactory($nextBillingEstimatesSatisfactory)
+    public function setNextBillingEstimatesSatisfactory(?string $nextBillingEstimatesSatisfactory): static
     {
         $this->nextBillingEstimatesSatisfactory = $nextBillingEstimatesSatisfactory;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getLodgingSummary()
+    public function getLodgingSummary(): ?string
     {
         return $this->lodgingSummary;
     }
 
-    /**
-     * @param string $lodgingSummary
-     *
-     * @return $this
-     */
-    public function setLodgingSummary($lodgingSummary)
+    public function setLodgingSummary(?string $lodgingSummary): static
     {
         $this->lodgingSummary = $lodgingSummary;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getFinalDecision()
+    public function getFinalDecision(): ?string
     {
         return $this->finalDecision;
     }
 
-    /**
-     * @param string $finalDecision
-     *
-     * @return $this
-     */
-    public function setFinalDecision($finalDecision)
+    public function setFinalDecision(?string $finalDecision): static
     {
         $this->finalDecision = $finalDecision;
 
@@ -894,86 +505,63 @@ class Checklist implements SynchronisableInterface
     }
 
     /**
-     * @return ArrayCollection
+     * @return Collection<int, ChecklistInformation>
      */
-    public function getChecklistInformation()
+    public function getChecklistInformation(): Collection
     {
         return $this->checklistInformation;
     }
 
     /**
-     * @param ArrayCollection $checklistInformation
+     * @param Collection<int, ChecklistInformation> $checklistInformation
      */
-    public function setChecklistInformation($checklistInformation)
+    public function setChecklistInformation(Collection $checklistInformation): static
     {
         $this->checklistInformation = $checklistInformation;
+
+        return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getFurtherInformationReceived()
+    public function getFurtherInformationReceived(): ?string
     {
         return $this->furtherInformationReceived;
     }
 
-    public function setFurtherInformationReceived(string $furtherInformationReceived)
+    public function setFurtherInformationReceived(?string $furtherInformationReceived): void
     {
         $this->furtherInformationReceived = $furtherInformationReceived;
     }
 
-    /**
-     * @return User
-     */
-    public function getSubmittedBy()
+    public function getSubmittedBy(): ?User
     {
         return $this->submittedBy;
     }
 
-    /**
-     * @return $this
-     */
-    public function setSubmittedBy(User $submittedBy)
+    public function setSubmittedBy(?User $submittedBy): static
     {
         $this->submittedBy = $submittedBy;
 
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
-    public function getSubmittedOn()
+    public function getSubmittedOn(): ?\DateTime
     {
         return $this->submittedOn;
     }
 
-    /**
-     * @param \DateTime $submittedOn
-     *
-     * @return $this
-     */
-    public function setSubmittedOn($submittedOn)
+    public function setSubmittedOn(?\DateTime $submittedOn): static
     {
         $this->submittedOn = $submittedOn;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getButtonClicked()
+    public function getButtonClicked(): ?string
     {
         return $this->buttonClicked;
     }
 
-    /**
-     * @param string $buttonClicked
-     *
-     * @return $this
-     */
-    public function setButtonClicked($buttonClicked)
+    public function setButtonClicked(?string $buttonClicked): static
     {
         $this->buttonClicked = $buttonClicked;
 
@@ -985,10 +573,7 @@ class Checklist implements SynchronisableInterface
         return $this->uuid;
     }
 
-    /**
-     * @return $this
-     */
-    public function setUuid(?string $uuid)
+    public function setUuid(?string $uuid): static
     {
         $this->uuid = $uuid;
 

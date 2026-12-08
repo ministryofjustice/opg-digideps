@@ -2,17 +2,20 @@
 
 declare(strict_types=1);
 
-namespace app\tests\Integration\v2\Registration\DeputyshipProcessing;
+namespace Tests\OPG\Digideps\Backend\Integration\v2\Registration\DeputyshipProcessing;
 
-use App\Entity\Client;
-use App\Entity\CourtOrder;
-use App\Entity\CourtOrderDeputy;
-use App\Entity\Deputy;
-use App\Entity\Ndr\Ndr;
-use App\Tests\Integration\ApiIntegrationTestCase;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipCandidatesGroup;
-use App\v2\Registration\Enum\DeputyshipCandidateAction;
-use App\v2\Service\DeputyshipCandidatesConverter;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Backend\Domain\Deputyship\DeputyshipCandidatesConverter;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\CourtOrderDeputy;
+use OPG\Digideps\Backend\Entity\Deputy;
+use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipCandidatesGroup;
+use OPG\Digideps\Backend\v2\Registration\Enum\DeputyshipCandidateAction;
 use Doctrine\ORM\Query\Expr\Join;
 
 class DeputyshipCandidateConverterIntegrationIntegrationTest extends ApiIntegrationTestCase
@@ -39,7 +42,8 @@ class DeputyshipCandidateConverterIntegrationIntegrationTest extends ApiIntegrat
             ->innerJoin(CourtOrder::class, 'co', Join::WITH, 'co = cod.courtOrder')
             ->where('cod.deputy = :deputy')
             ->andWhere('co.courtOrderUid = :courtOrderUid')
-            ->setParameters(['deputy' => $deputy, 'courtOrderUid' => $orderUid])
+            ->setParameter('deputy', $deputy)
+            ->setParameter('courtOrderUid', $orderUid)
             ->getQuery()
             ->getSingleScalarResult();
 
@@ -57,11 +61,14 @@ class DeputyshipCandidateConverterIntegrationIntegrationTest extends ApiIntegrat
         $client->setCaseNumber($caseNumber);
         self::$entityManager->persist($client);
 
-        $deputy = new Deputy();
-        $deputy->setFirstname('Alf');
-        $deputy->setLastname('Alf');
+        $deputy = new Deputy(
+            '14235674',
+            DeputyType::LAY,
+            'Alf',
+            'Alf'
+        );
+        $deputy->setOrganisation(null);
         $deputy->setEmail1('alf@notarealemail.com');
-        $deputy->setDeputyUid('14235674');
         self::$entityManager->persist($deputy);
 
         self::$entityManager->flush();
@@ -75,6 +82,8 @@ class DeputyshipCandidateConverterIntegrationIntegrationTest extends ApiIntegrat
             'status' => 'ACTIVE',
             'orderMadeDate' => '2025-06-10',
             'clientId' => $client->getId(),
+            'courtOrderKind' => CourtOrderKind::Single->value,
+            'reportType' => CourtOrderReportType::OPG102->value,
         ];
         $candidatesGroup->insertOthers = [
             [
@@ -87,8 +96,9 @@ class DeputyshipCandidateConverterIntegrationIntegrationTest extends ApiIntegrat
 
         $result = self::$sut->convert($candidatesGroup, dryRun: false);
 
-        self::assertEquals(2, $result->getNumCandidatesApplied(), 'two candidates should be applied');
         self::assertCount(0, $result->getErrors(), 'candidate group should have no errors');
+        self::assertStringContainsString('failed candidates = 0', $result->getMessage());
+        self::assertStringContainsString('applied candidates = 2', $result->getMessage());
         self::assertTrue($this->hasCourtOrderDeputyAssociationBeenAdded($deputy, $orderUid));
     }
 
@@ -102,19 +112,24 @@ class DeputyshipCandidateConverterIntegrationIntegrationTest extends ApiIntegrat
         $client->setCaseNumber($caseNumber);
         self::$entityManager->persist($client);
 
-        $courtOrder = new CourtOrder();
-        $courtOrder->setCourtOrderUid($orderUid);
-        $courtOrder->setStatus('ACTIVE');
-        $courtOrder->setClient($client);
-        $courtOrder->setOrderType('pfa');
-        $courtOrder->setOrderMadeDate(new \DateTime());
+        $courtOrder = new CourtOrder(
+            $orderUid,
+            CourtOrderType::PFA,
+            CourtOrderReportType::OPG102,
+            CourtOrderKind::Single,
+            new \DateTime(),
+            $client
+        );
         self::$entityManager->persist($courtOrder);
 
-        $deputy = new Deputy();
-        $deputy->setFirstname('Vev');
-        $deputy->setLastname('Alfome');
+        $deputy = new Deputy(
+            '14235678',
+            DeputyType::LAY,
+            'Vev',
+            'Alfonse',
+        );
+        $deputy->setOrganisation(null);
         $deputy->setEmail1('vev@notarealemail.com');
-        $deputy->setDeputyUid('14235678');
         self::$entityManager->persist($deputy);
 
         self::$entityManager->flush();
@@ -133,8 +148,9 @@ class DeputyshipCandidateConverterIntegrationIntegrationTest extends ApiIntegrat
 
         $result = self::$sut->convert($candidatesGroup, dryRun: false);
 
-        self::assertEquals(1, $result->getNumCandidatesApplied(), 'one candidate should be applied');
         self::assertCount(0, $result->getErrors(), 'candidate group should have no errors');
+        self::assertStringContainsString('failed candidates = 0', $result->getMessage());
+        self::assertStringContainsString('applied candidates = 1', $result->getMessage());
         self::assertTrue($this->hasCourtOrderDeputyAssociationBeenAdded($deputy, $orderUid));
     }
 }

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Deputyship;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Deputyship;
 
-use App\Entity\User;
-use App\Tests\Behat\v2\Common\BaseFeatureContext;
+use OPG\Digideps\Backend\Entity\User;
+use Tests\OPG\Digideps\Backend\Behat\v2\Common\BaseFeatureContext;
 use Faker\Core\Uuid;
 
 class DeputyshipFeatureContext extends BaseFeatureContext
@@ -13,7 +13,7 @@ class DeputyshipFeatureContext extends BaseFeatureContext
     private User $user;
     private int $deputyHasASingleClient_id;
     private string $deputyHasASingleClient_familyName;
-    private const FIRST_NAMES = ['Zardome', 'Ablent', 'Giga'];
+    private const array FIRST_NAMES = ['Zardome', 'Ablent', 'Giga'];
 
     /**
      * @AfterScenario @deputyship-details-client-list
@@ -29,7 +29,7 @@ class DeputyshipFeatureContext extends BaseFeatureContext
      */
     public function deputyWithSurnameExists(string $surname): void
     {
-        $email = (new Uuid())->uuid3().'@opg-testing.gov.uk';
+        $email = new Uuid()->uuid3() . '@opg-testing.gov.uk';
         $this->user = $this->fixtureHelper->createAndPersistUser(
             roleName: User::ROLE_LAY_DEPUTY,
             email: $email,
@@ -121,7 +121,7 @@ class DeputyshipFeatureContext extends BaseFeatureContext
         $clientDivs = $this->findAllCssElements('th.govuk-table__header');
         assert(
             count($clientDivs) === count(self::FIRST_NAMES),
-            'Expected '.count(self::FIRST_NAMES).' clients, but found '.count($clientDivs)
+            'Expected ' . count(self::FIRST_NAMES) . ' clients, but found ' . count($clientDivs)
         );
 
         // extract the first names
@@ -147,9 +147,9 @@ class DeputyshipFeatureContext extends BaseFeatureContext
     /**
      * @Then they should be redirected to the page for their single client
      */
-    public function deputyIsRedirectedToTheirSingleClient()
+    public function deputyIsRedirectedToTheirSingleClient(): void
     {
-        assert(str_contains($this->getCurrentUrl(), '/deputyship-details/client/'.$this->deputyHasASingleClient_id));
+        assert(str_contains($this->getCurrentUrl(), '/deputyship-details/client/' . $this->deputyHasASingleClient_id));
 
         $this->assertPageContainsText($this->deputyHasASingleClient_familyName);
     }

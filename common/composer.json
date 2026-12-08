@@ -1,0 +1,47 @@
+{
+  "name": "digideps/common",
+  "description": "Code shared between frontend and backend",
+  "type": "library",
+  "license": "MIT",
+  "minimum-stability": "stable",
+  "config": {
+    "platform": {
+      "php": "8.4.28"
+    }
+  },
+  "require": {
+    "jms/serializer-bundle": "^5.5.2",
+    "symfony/form": "^6.4.48",
+    "symfony/uid": "^6.4.48",
+    "symfony/validator": "^6.4.49",
+    "monolog/monolog": "^3.13.0",
+    "symfony/security-core": "^6.4.50"
+  },
+  "require-dev": {
+    "symfony/http-kernel": "^6.4.43",
+    "dg/bypass-finals": "^1.11.0",
+    "phpstan/phpstan": "^2.2.6",
+    "phpunit/phpunit": "^13.2.5",
+    "phpstan/phpstan-phpunit": "^2.0.18"
+  },
+  "extra": {
+    "symfony": {
+      "require": "6.4.*"
+    }
+  },
+  "scripts": {
+    "lint:phpstan": "phpstan --memory-limit=512M",
+    "tests:unit": "phpunit --testsuite=unit",
+    "tests:serialise": "phpunit --testsuite=serialise"
+  },
+  "autoload": {
+    "psr-4": {
+      "OPG\\Digideps\\Common\\": "src"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\OPG\\Digideps\\Common\\": "tests"
+    }
+  }
+}

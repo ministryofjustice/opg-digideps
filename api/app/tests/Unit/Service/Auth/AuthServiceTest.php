@@ -2,23 +2,21 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Service\Auth;
+namespace Tests\OPG\Digideps\Backend\Unit\Service\Auth;
 
-use InvalidArgumentException;
-use Mockery\MockInterface;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\Service\Auth\AuthService;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Test;
-use App\Repository\UserRepository;
-use App\Service\Auth\AuthService;
-use App\Service\JWT\JWTService;
-use Mockery;
-use MockeryStub as m;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\Role\RoleHierarchy;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AuthServiceTest extends TestCase
 {
     private AuthService $authService;
@@ -33,17 +31,15 @@ final class AuthServiceTest extends TestCase
     ];
 
     private RoleHierarchy $roleHierarchy;
-    private MockInterface|UserRepository $userRepo;
-    private MockInterface|LoggerInterface $logger;
-    private MockInterface|UserPasswordHasherInterface $passwordHasher;
-    private MockInterface|JWTService $JWTService;
+    private UserRepository&MockObject $userRepo;
+    private LoggerInterface&MockObject $logger;
+    private UserPasswordHasherInterface&MockObject $passwordHasher;
 
     public function setUp(): void
     {
-        $this->userRepo = m::stub(UserRepository::class);
-        $this->logger = m::mock(LoggerInterface::class);
-        $this->passwordHasher = m::stub(UserPasswordHasherInterface::class);
-        $this->JWTService = m::mock(JWTService::class);
+        $this->userRepo = $this->createMock(UserRepository::class);
+        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->passwordHasher = $this->createMock(UserPasswordHasherInterface::class);
 
         $hierarchy = [
             'ROLE_SUPER_ADMIN' => ['ROLE_ADMIN'],
@@ -57,20 +53,19 @@ final class AuthServiceTest extends TestCase
             $this->userRepo,
             $this->roleHierarchy,
             $this->clientPermissions,
-            $this->JWTService,
             $this->passwordHasher,
         );
     }
 
     public function testMissingSecrets(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
-        $this->authService = new AuthService($this->logger,
+        $this->authService = new AuthService(
+            $this->logger,
             $this->userRepo,
             $this->roleHierarchy,
             [],
-            $this->JWTService,
             $this->passwordHasher
         );
     }
@@ -95,51 +90,55 @@ final class AuthServiceTest extends TestCase
         $this->assertEquals($expectedValidity, $this->authService->isSecretValid($request));
     }
 
-    public function testgetUserByEmailAndPasswordUserNotFound(): void
+    public function testGetUserByEmailAndPasswordUserNotFound(): void
     {
-        $this->userRepo->shouldReceive('findOneBy')->with(['email' => 'email@example.org'])->andReturn(null);
-        $this->logger->shouldReceive('info')->with(Mockery::pattern('/not found/'))->once();
+        $this->userRepo->expects($this->once())->method('findOneBy')->with(['email' => 'email@example.org'])->willReturn(null);
+        $this->logger->expects($this->once())->method('info')->with($this->matchesRegularExpression('/not found/'));
 
-        $this->assertEquals(false, $this->authService->getUserByEmailAndPassword('email@example.org', 'plainPassword'));
+        $this->assertFalse($this->authService->getUserByEmailAndPassword('email@example.org', 'plainPassword'));
     }
 
-    public function testgetUserByEmailAndPasswordMismatchPassword(): void
+    public function testGetUserByEmailAndPasswordMismatchPassword(): void
     {
-        $user = m::stub('App\Entity\User', [
-                'getSalt' => 'salt',
-                'getPassword' => 'encodedPassword',
-        ]);
-        $this->userRepo->shouldReceive('findOneBy')->with(['email' => 'email@example.org'])->andReturn($user);
+        $user = $this->createStub(User::class);
+        $user->method('getPassword')->willReturn('encodedPassword');
 
-        $this->passwordHasher->shouldReceive('isPasswordValid')->with($user, 'plainPassword')->andReturn(false);
-
-        $this->logger->shouldReceive('info')->with(Mockery::pattern('/password mismatch/'))->once();
+        $this->userRepo->expects($this->once())->method('findOneBy')->with(['email' => 'email@example.org'])->willReturn($user);
+        $this->passwordHasher->expects($this->once())->method('isPasswordValid')->with($user, 'plainPassword')->willReturn(false);
+        $this->logger->expects($this->once())->method('info')->with($this->matchesRegularExpression('/password mismatch/'));
 
         $this->assertEquals(null, $this->authService->getUserByEmailAndPassword('email@example.org', 'plainPassword'));
     }
 
-    public function testgetUserByEmailAndPasswordCorrect(): void
+    public function testGetUserByEmailAndPasswordCorrect(): void
     {
-        $user = m::stub('App\Entity\User', [
-                'getSalt' => 'salt',
-                'getPassword' => 'encodedPassword',
-        ]);
-        $this->userRepo->shouldReceive('findOneBy')->with(['email' => 'email@example.org'])->andReturn($user);
+        $user = $this->createStub(User::class);
+        $user->method('getPassword')->willReturn('encodedPassword');
 
-        $this->passwordHasher->shouldReceive('isPasswordValid')->with($user, 'plainPassword')->andReturn(true);
+        $this->userRepo->expects($this->once())->method('findOneBy')->with(['email' => 'email@example.org'])->willReturn($user);
+        $this->passwordHasher->expects($this->once())->method('isPasswordValid')->with($user, 'plainPassword')->willReturn(true);
 
         $this->assertEquals($user, $this->authService->getUserByEmailAndPassword('email@example.org', 'plainPassword'));
     }
 
-    public function testgetUserByToken(): void
+    public function testGetUserByToken(): void
     {
-        $user = m::mock('App\Entity\User');
+        $user = $this->createStub(User::class);
 
-        $this->userRepo->shouldReceive('findOneBy')->with(['registrationToken' => 'token'])->andReturn($user);
+        $this->userRepo->expects($this->once())
+            ->method('findOneBy')
+            ->with(['registrationToken' => 'token'])
+            ->willReturn($user);
 
         $this->assertEquals($user, $this->authService->getUserByToken('token'));
+    }
 
-        $this->userRepo->shouldReceive('findOneBy')->with(['registrationToken' => 'wrongtoken'])->andReturn(null);
+    public function testGetUserByInvalidToken(): void
+    {
+        $this->userRepo->expects($this->once())
+            ->method('findOneBy')
+            ->with(['registrationToken' => 'wrongtoken'])
+            ->willReturn(null);
 
         $this->assertEquals(null, $this->authService->getUserByToken('wrongtoken'));
     }
@@ -172,41 +171,5 @@ final class AuthServiceTest extends TestCase
         $request->headers->set(AuthService::HEADER_CLIENT_SECRET, $clientSecret);
 
         $this->assertEquals($expectedResult, $this->authService->isSecretValidForRole($role, $request));
-    }
-
-    #[Test]
-    public function jWTIsValid(): void
-    {
-        $this->JWTService->shouldReceive('verify')->with('not-a.real-jwt')->andReturn(true);
-
-        $request = new Request();
-        $request->headers->set(AuthService::HEADER_JWT, 'not-a.real-jwt');
-
-        $this->assertEquals(true, $this->authService->JWTIsValid($request));
-    }
-
-    #[DataProvider('JWTValidFailureProvider')]
-    #[Test]
-    public function jWTIsValidFailures(Request $request): void
-    {
-        $this->assertEquals(false, $this->authService->JWTIsValid($request));
-    }
-
-    public static function JWTValidFailureProvider(): array
-    {
-        $requestNoHeader = new Request();
-
-        $requestHeaderNull = new Request();
-        $requestHeaderNull->headers->set(AuthService::HEADER_JWT, null);
-
-        return [
-            'JWT header does not exist' => [$requestNoHeader],
-            'JWT header exists but is null' => [$requestHeaderNull],
-        ];
-    }
-
-    public function tearDown(): void
-    {
-        m::close();
     }
 }

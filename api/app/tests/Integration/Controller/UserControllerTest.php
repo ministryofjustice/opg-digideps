@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
-use DateTime;
-use App\Entity\User;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Doctrine\Common\Collections\ArrayCollection;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Repository\UserRepository;
 
 class UserControllerTest extends AbstractTestController
 {
@@ -20,14 +24,19 @@ class UserControllerTest extends AbstractTestController
     {
         parent::setUp();
 
-        if (null === self::$tokenAdmin) {
+        if (self::$tokenAdmin === null) {
             self::$tokenSuperAdmin = $this->loginAsSuperAdmin();
             self::$tokenAdmin = $this->loginAsAdmin();
             self::$tokenDeputy = $this->loginAsDeputy();
         }
 
-        self::$deputy1 = self::fixtures()->getRepo('User')->findOneByEmail('deputy@example.org');
-        self::$admin1 = self::fixtures()->getRepo('User')->findOneByEmail('admin@example.org');
+        /**
+         * @var UserRepository $repository
+         */
+        $repository = self::fixtures()->getRepo(User::class);
+
+        self::$deputy1 = $repository->findOneByEmail('deputy@example.org') ?? throw new \LogicException('Improper fixture setup');
+        self::$admin1 = $repository->findOneByEmail('admin@example.org') ?? throw new \LogicException('Improper fixture setup');
         self::$deputy2 = self::fixtures()->createUser();
 
         self::fixtures()->flush()->clear();
@@ -40,7 +49,7 @@ class UserControllerTest extends AbstractTestController
         self::fixtures()->clear();
     }
 
-    public function testAddAuth()
+    public function testAddAuth(): void
     {
         $url = '/user';
 
@@ -49,7 +58,7 @@ class UserControllerTest extends AbstractTestController
         $this->assertEndpointNotAllowedFor('POST', $url, self::$tokenDeputy);
     }
 
-    public function testAddMissingParams()
+    public function testAddMissingParams(): void
     {
         $url = '/user';
 
@@ -67,7 +76,7 @@ class UserControllerTest extends AbstractTestController
         $this->assertStringContainsString('lastname', $errorMessage);
     }
 
-    public function testAdd()
+    public function testAdd(): void
     {
         self::$tokenAdmin = $this->loginAsAdmin();
 
@@ -82,24 +91,25 @@ class UserControllerTest extends AbstractTestController
             'AuthToken' => self::$tokenAdmin,
         ]);
 
-        $user = $this->fixtures()->clear()->getRepo('User')->find($return['data']['id']);
-        $loggedInUser = $this->fixtures()->clear()->getRepo('User')->find($this->loggedInUserId);
-
+        $user = $this->fixtures()->clear()->getRepo(User::class)->find($return['data']['id']);
+        $loggedInUser = $this->fixtures()->clear()->getRepo(User::class)->find($this->loggedInUserId);
+        $this->assertNotNull($user);
+        $this->assertNotNull($loggedInUser);
         $this->assertEquals('n', $user->getFirstname());
         $this->assertEquals('s', $user->getLastname());
         $this->assertEquals('n.s@example.org', $user->getEmail());
-        $this->assertEquals($loggedInUser->getId(), $user->getCreatedBy()->getId(), sprintf('The User that created this user was not as expected. Wanted user with ID: %s, Got: %g', $this->loggedInUserId, $user->getCreatedBy() ? $user->getCreatedBy()->getId() : null));
+        $this->assertEquals($loggedInUser->getId(), $user->getCreatedBy()?->getId(), sprintf('The User that created this user was not as expected. Wanted user with ID: %s, Got: %g', $this->loggedInUserId, $user->getCreatedBy()?->getId()));
         $this->assertEquals(User::ADMIN_INVITE, $user->getRegistrationRoute());
     }
 
-    public function testUpdateAuth()
+    public function testUpdateAuth(): void
     {
         $url = '/user/' . self::$deputy1->getId();
 
         $this->assertEndpointNeedsAuth('PUT', $url);
     }
 
-    public function testUpdateAcl()
+    public function testUpdateAcl(): void
     {
         $url = '/user/' . self::$deputy1->getId();
         $url2 = '/user/' . self::$deputy2->getId();
@@ -112,7 +122,7 @@ class UserControllerTest extends AbstractTestController
         $this->assertEndpointAllowedFor('PUT', $url2, self::$tokenAdmin);
     }
 
-    public function testUpdate()
+    public function testUpdate(): void
     {
         $deputyId = self::$deputy1->getId();
         $url = '/user/' . $deputyId;
@@ -128,7 +138,8 @@ class UserControllerTest extends AbstractTestController
             ],
         ]);
 
-        $user = self::fixtures()->clear()->getRepo('User')->find($deputyId); /* @var $user \App\Entity\User */
+        $user = self::fixtures()->clear()->getRepo(User::class)->find($deputyId);
+        $this->assertNotNull($user);
 
         $this->assertEquals(self::$deputy1->getLastname() . '-modified', $user->getLastname());
         $this->assertEquals(self::$deputy1->getEmail() . '-modified', $user->getEmail());
@@ -137,12 +148,12 @@ class UserControllerTest extends AbstractTestController
         // restore previous data
         $user->setLastname(str_replace('-modified', '', $user->getLastname()));
         $user->setEmail(str_replace('-modified', '', $user->getEmail()));
-        $user->setAddress1(str_replace('-modified', '', $user->getAddress1()));
+        $user->setAddress1(str_replace('-modified', '', $user->getAddress1() ?? ''));
 
         self::fixtures()->flush($user);
     }
 
-    public function testUpdateNotPermittedToChangeType()
+    public function testUpdateNotPermittedToChangeType(): void
     {
         $deputyId = self::$deputy1->getId();
         $url = '/user/' . $deputyId;
@@ -161,41 +172,41 @@ class UserControllerTest extends AbstractTestController
         $this->assertEquals('Cannot change realm of user\'s role', $output['message']);
     }
 
-    public function testIsPasswordCorrectAuth()
+    public function testIsPasswordCorrectAuth(): void
     {
         $url = '/user/' . self::$deputy2->getId() . '/is-password-correct';
 
         $this->assertEndpointNeedsAuth('POST', $url);
     }
 
-    public function testIsPasswordCorrectAcl()
+    public function testIsPasswordCorrectAcl(): void
     {
         $url = '/user/' . self::$deputy2->getId() . '/is-password-correct';
 
         $this->assertEndpointNotAllowedFor('POST', $url, self::$tokenDeputy);
     }
 
-    public function testIsPasswordCorrect()
+    public function testIsPasswordCorrect(): void
     {
         $url = '/user/' . self::$deputy1->getId() . '/is-password-correct';
         $this->assertEndpointNeedsAuth('POST', $url);
     }
 
-    public function testChangePasswordAuth()
+    public function testChangePasswordAuth(): void
     {
         $url = '/user/' . self::$deputy1->getId() . '/set-password';
 
         $this->assertEndpointNeedsAuth('PUT', $url, ['password' => 'adfikhdbfsk']);
     }
 
-    public function testChangePasswordAcl()
+    public function testChangePasswordAcl(): void
     {
         $url = '/user/' . self::$deputy2->getId() . '/set-password';
 
         $this->assertEndpointNotAllowedFor('PUT', $url, self::$tokenDeputy, ['password' => 'ashjbasdfjhb']);
     }
 
-    public function testChangePasswordMissingParams()
+    public function testChangePasswordMissingParams(): void
     {
         $url = '/user/' . self::$deputy1->getId() . '/set-password';
 
@@ -208,7 +219,7 @@ class UserControllerTest extends AbstractTestController
         $this->assertStringContainsString('password', $errorMessage);
     }
 
-    public function testChangePasswordNoEmail()
+    public function testChangePasswordNoEmail(): void
     {
         $url = '/user/' . self::$deputy1->getId() . '/set-password';
 
@@ -220,13 +231,13 @@ class UserControllerTest extends AbstractTestController
             ],
         ]);
 
-        $this->login('deputy@example.org', 'DigidepsPass1234ne', API_TOKEN_DEPUTY);
+        $this->login('deputy@example.org', 'DigidepsPass1234ne', self::$deputySecret);
     }
 
     /**
      * @depends testChangePasswordNoEmail
      */
-    public function testChangePasswordEmailActivate()
+    public function testChangePasswordEmailActivate(): void
     {
         $url = '/user/' . self::$deputy1->getId() . '/set-password';
 
@@ -239,13 +250,13 @@ class UserControllerTest extends AbstractTestController
             ],
         ]);
 
-        $this->login('deputy@example.org', 'DigidepsPass1234pa', API_TOKEN_DEPUTY);
+        $this->login('deputy@example.org', 'DigidepsPass1234pa', self::$deputySecret);
     }
 
     /**
      * @depends testChangePasswordEmailActivate
      */
-    public function testChangePasswordEmailReset()
+    public function testChangePasswordEmailReset(): void
     {
         $url = '/user/' . self::$deputy1->getId() . '/set-password';
 
@@ -259,28 +270,28 @@ class UserControllerTest extends AbstractTestController
         ]);
     }
 
-    public function testChangeEmailAuth()
+    public function testChangeEmailAuth(): void
     {
         $url = '/user/' . self::$deputy1->getId() . '/update-email';
 
         $this->assertEndpointNeedsAuth('PUT', $url);
     }
 
-    public function testChangeEmailAcl()
+    public function testChangeEmailAcl(): void
     {
         $url = '/user/' . self::$deputy2->getId() . '/update-email';
 
         $this->assertEndpointNotAllowedFor('PUT', $url, self::$tokenDeputy);
     }
 
-    public function testGetOneByIdAuth()
+    public function testGetOneByIdAuth(): void
     {
         $url = '/user/' . self::$deputy1->getId();
 
         $this->assertEndpointNeedsAuth('GET', $url);
     }
 
-    public function testGetOneByIdAcl()
+    public function testGetOneByIdAcl(): void
     {
         $url1 = '/user/' . self::$deputy1->getId();
         $url2 = '/user/' . self::$deputy2->getId();
@@ -297,7 +308,7 @@ class UserControllerTest extends AbstractTestController
         $this->assertEndpointAllowedFor('GET', $url3, self::$tokenAdmin);
     }
 
-    public function testGetOneById()
+    public function testGetOneById(): void
     {
         $url = '/user/' . self::$deputy1->getId();
 
@@ -311,28 +322,28 @@ class UserControllerTest extends AbstractTestController
         $this->assertEquals('deputy@example.org', $return['data']['email']);
     }
 
-    public function testDeleteAuth()
+    public function testDeleteAuth(): void
     {
         $url = '/user/' . self::$deputy1->getId();
 
         $this->assertEndpointNeedsAuth('DELETE', $url);
     }
 
-    public function testDeleteAcl()
+    public function testDeleteAcl(): void
     {
         $url = '/user/' . self::$deputy1->getId();
 
         $this->assertEndpointNotAllowedFor('DELETE', $url, self::$tokenDeputy);
     }
 
-    public function testDeletePermittedForSuperAdmin()
+    public function testDeletePermittedForSuperAdmin(): void
     {
         $deputy3 = self::fixtures()->createUser();
         $deputy3->setRoleName(User::ROLE_LAY_DEPUTY);
         self::fixtures()->flush();
 
         $client = self::fixtures()->createClient();
-        $client->setUsers([$deputy3]);
+        $client->setUsers(new ArrayCollection([$deputy3]));
         self::fixtures()->flush();
 
         $userToDeleteId = $deputy3->getId();
@@ -344,11 +355,11 @@ class UserControllerTest extends AbstractTestController
             'AuthToken' => self::$tokenSuperAdmin,
         ]);
 
-        $this->assertTrue(null === self::fixtures()->clear()->getRepo('User')->find($userToDeleteId));
-        $this->assertTrue(null === $client->getDeletedAt());
+        $this->assertTrue(self::fixtures()->clear()->getRepo(User::class)->find($userToDeleteId) === null);
+        $this->assertTrue($client->getDeletedAt() === null);
     }
 
-    public function testDeleteNotPermittedForAdmin()
+    public function testDeleteNotPermittedForAdmin(): void
     {
         $deputy3 = self::fixtures()->createUser();
         $deputy3->setRoleName(User::ROLE_LAY_DEPUTY);
@@ -366,7 +377,7 @@ class UserControllerTest extends AbstractTestController
     }
 
     // DDLS-860 - deleting a user with associated court orders via admin UI, which calls DELETE /user/<id>
-    public function testDeleteWithAssociatedCourtOrders()
+    public function testDeleteWithAssociatedCourtOrders(): void
     {
         $user = self::fixtures()->createUser();
         $user->setRoleName(User::ROLE_LAY_DEPUTY);
@@ -377,9 +388,10 @@ class UserControllerTest extends AbstractTestController
         ]);
 
         $courtOrder = self::fixtures()->createCourtOrder(
-            uid: '9944938281',
-            type: 'pfa',
-            status: 'ACTIVE',
+            '9944938281',
+            CourtOrderType::PFA,
+            CourtOrderKind::Single,
+            'ACTIVE',
         );
 
         $deputy->associateWithCourtOrder($courtOrder);
@@ -395,21 +407,21 @@ class UserControllerTest extends AbstractTestController
         ]);
     }
 
-    public function testGetAllAuth()
+    public function testGetAllAuth(): void
     {
         $url = '/user/get-all';
 
         $this->assertEndpointNeedsAuth('GET', $url);
     }
 
-    public function testGetAllAcl()
+    public function testGetAllAcl(): void
     {
         $url = '/user/get-all';
 
         $this->assertEndpointNotAllowedFor('GET', $url, self::$tokenDeputy);
     }
 
-    public function testGetAll()
+    public function testGetAll(): void
     {
         $url = '/user/get-all';
 
@@ -421,7 +433,7 @@ class UserControllerTest extends AbstractTestController
         $this->assertTrue(count($return['data']) > 2);
     }
 
-    public function testRecreateTokenMissingClientSecret()
+    public function testRecreateTokenMissingClientSecret(): void
     {
         $url = '/user/recreate-token/mail@example.org';
 
@@ -432,7 +444,7 @@ class UserControllerTest extends AbstractTestController
         ]);
     }
 
-    public static function recreateTokenProvider()
+    public static function recreateTokenProvider(): array
     {
         return [
             ['activate', 'activate your account'],
@@ -440,7 +452,7 @@ class UserControllerTest extends AbstractTestController
         ];
     }
 
-    public function testRecreateTokenWrongClientSecret()
+    public function testRecreateTokenWrongClientSecret(): void
     {
         $this->assertJsonRequest('PUT', '/user/recreate-token/mail@example.org', [
             'mustFail' => true,
@@ -449,7 +461,7 @@ class UserControllerTest extends AbstractTestController
         ]);
     }
 
-    public function testRecreateTokenUserNotFound()
+    public function testRecreateTokenUserNotFound(): void
     {
         $this->assertJsonRequest('PUT', '/user/recreate-token/WRONGUSER@example.org', [
             'mustFail' => true,
@@ -462,7 +474,7 @@ class UserControllerTest extends AbstractTestController
      *
      * @return array
      */
-    public static function recreateTokenProviderForRole()
+    public static function recreateTokenProviderForRole(): array
     {
         return [
             [API_TOKEN_ADMIN, 'admin@example.org', true],
@@ -480,13 +492,18 @@ class UserControllerTest extends AbstractTestController
     }
 
     /**
-     * @dataProvider recreateTokenProviderForRole
      */
-    public function testRecreateTokenAcceptsClientSecret($secret, $email, $passOrFail)
+    #[DataProvider('recreateTokenProviderForRole')]
+    public function testRecreateTokenAcceptsClientSecret($secret, string $email, bool $passOrFail): void
     {
-        $deputy = self::fixtures()->clear()->getRepo('User')->findOneByEmail($email);
+        /**
+         * @var UserRepository $repository
+         */
+        $repository = self::fixtures()->clear()->getRepo(User::class);
+        $deputy = $repository->findOneByEmail($email);
+        $this->assertNotNull($deputy);
         $deputy->setRegistrationToken(null);
-        $deputy->setTokenDate(new DateTime('2014-12-30'));
+        $deputy->setTokenDate(new \DateTime('2014-12-30'));
         self::fixtures()->flush($deputy);
 
         $url = '/user/recreate-token/' . $email;
@@ -504,14 +521,19 @@ class UserControllerTest extends AbstractTestController
         }
     }
 
-    public function testRecreateTokenEmailActivate()
+    public function testRecreateTokenEmailActivate(): void
     {
         $url = '/user/recreate-token/deputy@example.org';
 
-        $deputy = self::fixtures()->clear()->getRepo('User')->findOneByEmail('deputy@example.org');
-        $deputy->setRegistrationToken(null);
-        $deputy->setTokenDate(new DateTime('2014-12-30'));
-        self::fixtures()->flush($deputy);
+        /**
+         * @var UserRepository $repository
+         */
+        $repository = self::fixtures()->clear()->getRepo(User::class);
+        $user = $repository->findOneByEmail('deputy@example.org');
+        $this->assertNotNull($user);
+        $user->setRegistrationToken(null);
+        $user->setTokenDate(new \DateTime('2014-12-30'));
+        self::fixtures()->flush($user);
 
         $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
@@ -519,12 +541,14 @@ class UserControllerTest extends AbstractTestController
         ]);
 
         // refresh deputy from db and chack token has been reset
-        $deputyRefreshed = self::fixtures()->clear()->getRepo('User')->findOneByEmail('deputy@example.org');
-        $this->assertTrue(strlen($deputyRefreshed->getRegistrationToken()) > 5);
-        $this->assertEquals(0, $deputyRefreshed->getTokenDate()->diff(new DateTime())->format('%a'));
+        self::fixtures()->clear();
+        $userRefreshed = $repository->findOneByEmail('deputy@example.org');
+        $this->assertNotNull($userRefreshed);
+        $this->assertTrue(strlen($userRefreshed->getRegistrationToken() ?? '') > 5);
+        $this->assertSame('0', $userRefreshed->getTokenDate()?->diff(new \DateTime())?->format('%a'));
     }
 
-    public function testGetByToken()
+    public function testGetByToken(): void
     {
         $this->assertJsonRequest('GET', '/user/get-by-token/123abcd', [
             'mustFail' => true,
@@ -537,11 +561,16 @@ class UserControllerTest extends AbstractTestController
             'ClientSecret' => 'WRONG-CLIENT_SECRET',
         ]);
 
-        $deputy = self::fixtures()->clear()->getRepo('User')->findOneByEmail('deputy@example.org');
-        $deputy->recreateRegistrationToken();
-        self::fixtures()->flush($deputy);
+        /**
+         * @var UserRepository $repository
+         */
+        $repository = self::fixtures()->clear()->getRepo(User::class);
+        $user = $repository->findOneByEmail('deputy@example.org');
+        $this->assertNotNull($user);
+        $user->recreateRegistrationToken();
+        self::fixtures()->flush($user);
 
-        $url = '/user/get-by-token/' . $deputy->getRegistrationToken();
+        $url = '/user/get-by-token/' . $user->getRegistrationToken();
 
         $data = $this->assertJsonRequest('GET', $url, [
             'mustSucceed' => true,
@@ -550,13 +579,20 @@ class UserControllerTest extends AbstractTestController
         $this->assertEquals('deputy@example.org', $data['email']);
     }
 
-    public function testAgreeTermsUse()
+    public function testAgreeTermsUse(): void
     {
+        /**
+         * @var UserRepository $repository
+         */
+        $repository = self::fixtures()->getRepo(User::class);
+
         // recreate reg token
-        $deputy = self::fixtures()->clear()->getRepo('User')->findOneByEmail('deputy@example.org');
-        $deputy->recreateRegistrationToken();
-        self::fixtures()->flush($deputy);
-        $url = '/user/agree-terms-use/' . $deputy->getRegistrationToken();
+        self::fixtures()->clear();
+        $user = $repository->findOneByEmail('deputy@example.org');
+        $this->assertNotNull($user);
+        $user->recreateRegistrationToken();
+        self::fixtures()->flush($user);
+        $url = '/user/agree-terms-use/' . $user->getRegistrationToken();
 
         $this->assertJsonRequest('PUT', $url, [
             'mustFail' => true,
@@ -568,17 +604,19 @@ class UserControllerTest extends AbstractTestController
             'ClientSecret' => 'WRONG-CLIENT_SECRET',
         ]);
 
-        $data = $this->assertJsonRequest('PUT', $url, [
+        $this->assertJsonRequest('PUT', $url, [
             'mustSucceed' => true,
             'ClientSecret' => API_TOKEN_DEPUTY,
         ])['data'];
 
-        $deputy = self::fixtures()->clear()->getRepo('User')->findOneByEmail('deputy@example.org');
-        $this->assertTrue($deputy->getAgreeTermsUse());
-        $this->assertEquals(date('Y-m-d'), $deputy->getAgreeTermsUseDate()->format('Y-m-d'));
+        self::fixtures()->clear();
+        $user = $repository->findOneByEmail('deputy@example.org');
+        $this->assertNotNull($user);
+        $this->assertTrue($user->getAgreeTermsUse());
+        $this->assertEquals(date('Y-m-d'), $user->getAgreeTermsUseDate()?->format('Y-m-d'));
     }
 
-    public function testGetPrimaryAccount()
+    public function testGetPrimaryAccount(): void
     {
         $url = '/user/get-primary-user-account/567890098765';
 
@@ -590,7 +628,6 @@ class UserControllerTest extends AbstractTestController
 
         $this->assertEquals('multi-client-primary-deputy', $data['lastname']);
         $this->assertEquals('multi-client-primary-deputy@example.org', $data['email']);
-        $this->assertTrue($data['is_primary']);
     }
 
     public function testGetPrimaryEmailNoUser(): void
@@ -608,18 +645,11 @@ class UserControllerTest extends AbstractTestController
 
     public function testGetPrimaryEmailMultiplePrimaryUsers(): void
     {
-        $deputyUid = 8364689421;
+        $deputyUid = random_int(1000000, 99999999);
 
         self::fixtures()->createUser(
             email: 'mrfake1@fakeland.fake',
             deputyUid: $deputyUid,
-            isPrimary: true
-        );
-
-        self::fixtures()->createUser(
-            email: 'mrfake2@fakeland.fake',
-            deputyUid: $deputyUid,
-            isPrimary: true
         );
 
         self::fixtures()->flush()->clear();
@@ -632,18 +662,17 @@ class UserControllerTest extends AbstractTestController
             'AuthToken' => self::$tokenAdmin,
         ])['data'];
 
-        self::assertNull($data);
+        self::assertSame('mrfake1@fakeland.fake', $data);
     }
 
     public function testGetPrimaryEmail(): void
     {
-        $deputyUid = 9975467801;
+        $deputyUid = random_int(1000000, 99999999);
         $expectedEmail = 'fakenotrealperson@fake.fake';
 
         self::fixtures()->createUser(
             email: $expectedEmail,
             deputyUid: $deputyUid,
-            isPrimary: true
         );
 
         self::fixtures()->flush()->clear();

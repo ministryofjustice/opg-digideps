@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Frontend\Event;
 
-use App\Entity\Report\Report;
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class ReportSubmittedEvent extends Event
 {
-    public const NAME = 'report.submitted';
+    public const string NAME = 'report.submitted';
 
     /** @var Report */
     private $submittedReport;

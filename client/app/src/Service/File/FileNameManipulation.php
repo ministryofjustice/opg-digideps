@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service\File;
+namespace OPG\Digideps\Frontend\Service\File;
 
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -42,7 +42,7 @@ class FileNameManipulation extends FileUtility
         // lowercase file extension
         $originalFileExtension = $uploadedFile->getClientOriginalExtension();
 
-        if ('' == $originalFileExtension) {
+        if ($originalFileExtension == '') {
             return $uploadedFile;
         }
 

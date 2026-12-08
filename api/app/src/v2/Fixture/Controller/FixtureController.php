@@ -1,26 +1,29 @@
 <?php
 
-namespace App\v2\Fixture\Controller;
+namespace OPG\Digideps\Backend\v2\Fixture\Controller;
 
-use App\Entity\Client;
-use App\Entity\CourtOrder;
-use App\Entity\Deputy;
-use App\Entity\Ndr\Ndr;
-use App\Entity\Organisation;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\Factory\OrganisationFactory;
-use App\FixtureFactory\ClientFactory;
-use App\FixtureFactory\PreRegistrationFactory;
-use App\FixtureFactory\ReportFactory;
-use App\FixtureFactory\UserFactory;
-use App\Repository\DeputyRepository;
-use App\Repository\NdrRepository;
-use App\Repository\OrganisationRepository;
-use App\Repository\ReportRepository;
-use App\Repository\UserRepository;
-use App\v2\Controller\ControllerTrait;
-use App\v2\Fixture\ReportSection;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\Organisation;
+use OPG\Digideps\Backend\Entity\PreRegistration;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Factory\OrganisationFactory;
+use OPG\Digideps\Backend\FixtureFactory\ClientFactory;
+use OPG\Digideps\Backend\FixtureFactory\PreRegistrationFactory;
+use OPG\Digideps\Backend\FixtureFactory\ReportFactory;
+use OPG\Digideps\Backend\FixtureFactory\UserFactory;
+use OPG\Digideps\Backend\Repository\DeputyRepository;
+use OPG\Digideps\Backend\Repository\OrganisationRepository;
+use OPG\Digideps\Backend\Repository\ReportRepository;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use OPG\Digideps\Backend\v2\Controller\ControllerTrait;
+use OPG\Digideps\Backend\v2\Fixture\ReportSection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -46,7 +49,6 @@ class FixtureController extends AbstractController
         private readonly ReportSection $reportSection,
         private readonly OrganisationRepository $organisationRepository,
         private readonly UserRepository $userRepository,
-        private readonly NdrRepository $ndrRepository,
         private readonly PreRegistrationFactory $preRegistrationFactory,
         private readonly DeputyRepository $deputyRepository,
         private readonly bool $fixturesEnabled,
@@ -54,7 +56,8 @@ class FixtureController extends AbstractController
     }
 
     /** * @throws \Exception */
-    #[Route(path: '/court-order', methods: ['POST'])] #[IsGranted(attribute: 'ROLE_SUPER_ADMIN')]
+    #[Route(path: '/court-order', methods: ['POST'])]
+    #[IsGranted(attribute: 'ROLE_SUPER_ADMIN')]
     public function createCourtOrder(Request $request): JsonResponse
     {
         if (!$this->fixturesEnabled) {
@@ -62,8 +65,18 @@ class FixtureController extends AbstractController
         }
         $fromRequest = (array) json_decode($request->getContent(), true);
         $fromRequest['courtDate'] = (new \DateTime('-366 days'))->format('Y-m-d');
-        $client = $this->generateClient($fromRequest);
-        $user = new User();
+
+        if (!$this->deputyRepository->findOneBy(['email1' => $fromRequest['deputyEmail']])) {
+            $client = $this->generateClient($fromRequest);
+        } else {
+            /** @var string $deputyEmail */
+            $deputyEmail = $fromRequest['deputyEmail'];
+            /** @var Organisation $org */
+            $org = $this->organisationRepository->findByEmailIdentifier($deputyEmail);
+            /** @var Client $client */
+            $client = $org->getClients()->first();
+        }
+        $user = new User('', '', '');
 
         $multiClientDeputy = [];
         if (!$fromRequest['multiClientEnabled']) {
@@ -76,7 +89,7 @@ class FixtureController extends AbstractController
         }
 
         $this->em->flush();
-        $deputyIds = !$fromRequest['multiClientEnabled'] ? ['originalDeputy' => $user->getId()] : $multiClientDeputy['deputyIds'];
+        $deputyIds = ['originalDeputy' => $user->getId()];
         if (!$fromRequest['multiClientEnabled'] && isset($coDeputy)) {
             $deputyIds['coDeputy'] = $coDeputy->getId();
         }
@@ -88,20 +101,67 @@ class FixtureController extends AbstractController
     }
 
     /** * @throws \Exception */
+    #[Route(path: '/create-additional-clients', methods: ['POST'])]
+    #[IsGranted(attribute: 'ROLE_SUPER_ADMIN')]
+    public function createAdditionalClients(Request $request): void
+    {
+        if (!$this->fixturesEnabled) {
+            throw $this->createNotFoundException();
+        }
+
+        $fromRequest = (array) json_decode($request->getContent(), true);
+        $fromRequest['courtDate'] = new \DateTime('-366 days')->format('Y-m-d');
+
+        /** @var Deputy $deputy */
+        $deputy = $this->deputyRepository->findOneBy(['email1' => $fromRequest['deputyEmail']]);
+
+        /** @var string $deputyEmail */
+        $deputyEmail = $fromRequest['deputyEmail'];
+        /** @var Organisation $organisation */
+        $organisation = $this->organisationRepository->findByEmailIdentifier($deputyEmail);
+
+        foreach (range(1, $fromRequest['orgSizeClients']) as $number) {
+            $orgClient = $this->clientFactory->createGenericOrgClient($deputy, $organisation, $fromRequest['courtDate']);
+            $this->em->persist($orgClient);
+
+            /** @var string $reportType */
+            $reportType = $fromRequest['reportType'];
+            $courtOrder = $this->generateCourtOrder($orgClient, strtolower($reportType));
+            $deputy->associateWithCourtOrder($courtOrder);
+            $this->em->persist($deputy);
+
+            $report = $this->generateReport($fromRequest, $courtOrder);
+            $courtOrder->addReport($report);
+            $this->em->persist($courtOrder);
+            $this->em->persist($report);
+            if ($number % 100 === 0) {
+                $this->em->flush();
+            }
+        }
+
+        $this->em->flush();
+        $this->em->clear();
+    }
+
+    /** * @throws \Exception */
     private function createSingleClientDeputy(mixed $fromRequest, Client $client): User
     {
         if (!is_array($fromRequest)) {
             throw new \InvalidArgumentException('Invalid request payload: expected array.');
         }
 
-        // Validate 'deputyEmail'
         if (!isset($fromRequest['deputyEmail']) || !is_string($fromRequest['deputyEmail'])) {
             throw new \InvalidArgumentException('Missing or invalid "deputyEmail" field in request.');
         }
 
-        $email = strtolower($fromRequest['deputyEmail']);
+        if (!isset($fromRequest['reportType']) || !is_string($fromRequest['reportType'])) {
+            throw new \InvalidArgumentException('Missing or invalid "reportType" field in request.');
+        }
 
-        // Check if user already exists
+        $email = strtolower($fromRequest['deputyEmail']);
+        $reportType = strtolower($fromRequest['reportType']);
+
+        $courtOrder = $this->generateCourtOrder($client, $reportType);
         $user = $this->userRepository->findOneBy(['email' => $email]);
 
         if (!$user instanceof User) {
@@ -110,25 +170,27 @@ class FixtureController extends AbstractController
             $this->em->persist($deputyPreRegistration);
         }
 
-        if (!isset($fromRequest['reportType']) || !is_string($fromRequest['reportType'])) {
-            throw new \InvalidArgumentException('Missing or invalid "reportType" field in request.');
+        if (in_array($fromRequest['deputyType'], [User::TYPE_LAY, User::TYPE_PROF, User::TYPE_PA])) {
+            $deputy = $this->generateDeputy($user);
+            $deputy->associateWithCourtOrder($courtOrder);
+            $this->em->persist($deputy);
         }
 
-        $reportType = strtolower($fromRequest['reportType']);
-
-        if ('ndr' === $reportType) {
-            $this->createNdr($fromRequest, $client);
-            $user->setNdrEnabled(true);
-        } else {
-            $report = $this->generateReport($fromRequest, $client);
+        $report = $this->reportRepository->findOneBy(['client' => $client]);
+        if (is_null($report)) {
+            $report = $this->generateReport($fromRequest, $courtOrder);
             $this->em->persist($report);
+
+            if ($fromRequest['deputyType'] === User::TYPE_LAY) {
+                $courtOrder->addReport($report);
+                $this->em->persist($courtOrder);
+            }
         }
 
-        if (User::TYPE_LAY === $fromRequest['deputyType']) {
-            $user->setIsPrimary(true);
+        if ($fromRequest['deputyType'] === User::TYPE_LAY) {
             $user->addClient($client);
         } else {
-            $this->createOrgAndAttachParticipants($fromRequest, $user, $client);
+            $this->createOrgAndAttachParticipants($fromRequest, $user, $client, $report);
         }
 
         return $user;
@@ -145,18 +207,20 @@ class FixtureController extends AbstractController
         // Generate primary user - update email to clearly show it's a multi-client
         $fromRequest['deputyEmail'] = str_replace(['original-lay-deputy'], 'lay-multi-client-deputy-primary', $fromRequest['deputyEmail']);
         $user = $this->generateUser($fromRequest);
-        $user->setIsPrimary(true);
         $user->addClient($client);
 
         // Generate initial deputy from the user
         $deputy = $this->generateDeputy($user);
 
         $deputyPreRegistration = $this->generatePreRegistration($fromRequest, $client, $user);
-        $courtOrder = $this->generateCourtOrder($client);
+        /** @var string $reportType */
+        $reportType = $fromRequest['reportType'];
+        $reportType = strtolower($reportType);
+        $courtOrder = $this->generateCourtOrder($client, $reportType);
 
         $deputy->associateWithCourtOrder($courtOrder);
         $this->em->persist($deputy);
-        $report = $this->generateReport($fromRequest, $client);
+        $report = $this->generateReport($fromRequest, $courtOrder);
         $this->em->persist($report);
         $courtOrder->addReport($report);
         $this->em->persist($courtOrder);
@@ -173,14 +237,14 @@ class FixtureController extends AbstractController
         // update case number for second client
         $fromRequest['caseNumber'] = substr($fromRequest['caseNumber'], 0, -3) . rand(100, 999);
         $secondClient = $this->generateClient($fromRequest);
-        $secondCourtOrder = $this->generateCourtOrder($secondClient);
+        $secondCourtOrder = $this->generateCourtOrder($secondClient, $reportType);
         $secondDeputyPreRegistration = $this->generatePreRegistration($fromRequest, $secondClient, $secondUser);
         $secondUser->addClient($secondClient);
 
         // Associate second deputy to original court order
         $deputy->associateWithCourtOrder($secondCourtOrder);
         $this->em->persist($deputy);
-        $secondReport = $this->generateReport($fromRequest, $secondClient);
+        $secondReport = $this->generateReport($fromRequest, $secondCourtOrder);
         $this->em->persist($secondReport);
         $secondCourtOrder->addReport($secondReport);
         $this->em->persist($secondCourtOrder);
@@ -211,7 +275,7 @@ class FixtureController extends AbstractController
         return $client;
     }
 
-    private function generatePreRegistration(mixed $fromRequest, Client $client, User $user): \App\Entity\PreRegistration
+    private function generatePreRegistration(mixed $fromRequest, Client $client, User $user): PreRegistration
     {
         if (!is_array($fromRequest)) {
             throw new \InvalidArgumentException('Invalid request payload: expected array.');
@@ -236,23 +300,64 @@ class FixtureController extends AbstractController
             throw new \InvalidArgumentException('Deputy UID is missing for user ' . $user->getId());
         }
 
-        return (new Deputy())
-            ->setDeputyUid((string) $uid)
+        $deputyType = $user->deriveDeputyType() ?? DeputyType::LAY;
+        $organisation = null;
+        if ($deputyType !== DeputyType::LAY) {
+            /**
+             * @var OrganisationRepository $repository
+             */
+            $repository = $this->em->getRepository(Organisation::class);
+            $organisation = $repository->findByEmailIdentifier($user->getEmail());
+        }
+
+        return new Deputy((string) $uid, $user->deriveDeputyType() ?? DeputyType::LAY, $user->getFirstname(), $user->getLastname())
             ->setUser($user)
             ->setEmail1($user->getEmail())
-            ->setFirstname($user->getFirstname())
-            ->setLastname($user->getLastname());
+            ->setOrganisation($organisation);
     }
 
-    private function generateCourtOrder(Client $client): CourtOrder
+    private function generateCourtOrder(Client $client, string $reportType): CourtOrder
     {
-        $courtOrder = new CourtOrder();
 
-        $courtOrder->setCourtOrderUid(strval(rand(100000000000, 999999999999)));
-        $courtOrder->setOrderType('hw');
-        $courtOrder->setStatus('ACTIVE');
-        $courtOrder->setOrderMadeDate(new \DateTime('2020-06-14'));
-        $courtOrder->setClient($client);
+
+        switch ($reportType) {
+            case '104':
+                $orderType = CourtOrderType::HW;
+                $orderReportType = CourtOrderReportType::OPG104;
+                $orderKind = CourtOrderKind::Single;
+                break;
+            case '102':
+                $orderType = CourtOrderType::PFA;
+                $orderReportType = CourtOrderReportType::OPG102;
+                $orderKind = CourtOrderKind::Single;
+                break;
+            case '102-4':
+                $orderType = CourtOrderType::PFA;
+                $orderReportType = CourtOrderReportType::OPG102;
+                $orderKind = CourtOrderKind::Hybrid;
+                break;
+            case '103':
+                $orderType = CourtOrderType::PFA;
+                $orderReportType = CourtOrderReportType::OPG103;
+                $orderKind = CourtOrderKind::Single;
+                break;
+            case '103-4':
+                $orderType = CourtOrderType::PFA;
+                $orderReportType = CourtOrderReportType::OPG103;
+                $orderKind = CourtOrderKind::Hybrid;
+                break;
+            default:
+                throw new \InvalidArgumentException('Invalid report type provided: ' . $reportType);
+        }
+
+        $courtOrder = new CourtOrder(
+            strval(rand(100000000000, 999999999999)),
+            $orderType,
+            $orderReportType,
+            $orderKind,
+            new \DateTime('2020-06-14'),
+            $client
+        );
         $courtOrder->setCreatedAt(new \DateTime());
         $courtOrder->setUpdatedAt(new \DateTime());
 
@@ -272,8 +377,8 @@ class FixtureController extends AbstractController
             'deputyType' => $fromRequest['deputyType'],
             'email' => $fromRequest['deputyEmail'],
             'activated' => $fromRequest['activated'],
-            'coDeputyEnabled' => $fromRequest['coDeputyEnabled'],
-            'deputyUid' => $fromRequest['deputyUid'],
+            'coDeputyEnabled' => array_key_exists('coDeputyEnabled', $fromRequest) ? $fromRequest['coDeputyEnabled'] : false,
+            'deputyUid' => $fromRequest['deputyUid'] ?? null,
         ]);
 
         $this->em->persist($user);
@@ -281,25 +386,10 @@ class FixtureController extends AbstractController
         return $user;
     }
 
-    private function createNdr(array $fromRequest, Client $client): void
-    {
-        $ndr = new Ndr($client);
-        $client->setNdr($ndr);
-
-        $this->em->persist($ndr);
-        $this->em->persist($client);
-
-        if (isset($fromRequest['reportStatus']) && Report::STATUS_READY_TO_SUBMIT === $fromRequest['reportStatus']) {
-            foreach (['visits_care', 'expenses', 'income_benefits', 'bank_accounts', 'assets', 'debts', 'actions', 'other_info', 'client_benefits_check'] as $section) {
-                $this->reportSection->completeSection($ndr, $section);
-            }
-        }
-    }
-
     /**
      * @throws \Exception
      */
-    private function generateReport(mixed $fromRequest, Client $client): Report
+    private function generateReport(mixed $fromRequest, CourtOrder $courtOrder): Report
     {
         if (!is_array($fromRequest)) {
             throw new \InvalidArgumentException('Invalid request payload: expected array.');
@@ -308,74 +398,80 @@ class FixtureController extends AbstractController
             'deputyType' => $fromRequest['deputyType'],
             'reportType' => $fromRequest['reportType'],
             'reportStatus' => $fromRequest['reportStatus'],
-        ], $client);
+        ], $courtOrder);
     }
 
-    private function createOrgAndAttachParticipants($fromRequest, User $deputy, Client $client): void
+    private function createOrgAndAttachParticipants(array $fromRequest, User $user, Client $client, Report $report): void
     {
         $uniqueOrgNameSegment = (preg_match('/\d+/', $fromRequest['deputyEmail'], $matches)) ? $matches[0] : rand(0, 9999);
         $orgName = sprintf('Org %s Ltd', $uniqueOrgNameSegment);
 
-        if (null === ($organisation = $this->organisationRepository->findOneBy(['name' => $orgName]))) {
-            $organisation = $this->organisationFactory->createFromEmailIdentifier($orgName, $fromRequest['deputyEmail'], true);
+        /** @var Organisation $organisation */
+        $organisation = $this->organisationRepository->findOneBy(['name' => $orgName]);
+        if ($organisation === null) {
+            $organisation = $this->organisationFactory->createFromEmailIdentifier(
+                $orgName,
+                $fromRequest['deputyEmail'],
+                true
+            );
         }
 
-        $organisation->addUser($deputy);
+        $organisation->addUser($user);
 
         if ($fromRequest['orgSizeUsers'] > 1 && !empty($fromRequest['orgSizeUsers'])) {
             foreach (range(1, $fromRequest['orgSizeUsers']) as $number) {
-                $orgUser = $this->userFactory->createGenericOrgUser($organisation);
+                $orgUser = $this->userFactory->createGenericOrgUser($organisation, $number);
                 $organisation->addUser($orgUser);
                 $this->em->persist($orgUser);
+                if ($number % 100 === 0) {
+                    $this->em->flush();
+                }
             }
         }
 
-        $deputy = $this->buildDeputy($deputy, $fromRequest);
+        $this->em->persist($organisation);
+        $this->em->flush();
 
-        $client->setDeputy($deputy);
+        if (!$this->deputyRepository->findOneBy(['email1' => $user->getEmail()])) {
+            $deputy = $this->buildDeputy($user, $fromRequest);
+            $courtOrder = $this->generateCourtOrder($client, strtolower($fromRequest['reportType']));
+
+            $deputy->associateWithCourtOrder($courtOrder);
+            $deputy->setOrganisation($organisation);
+
+            $this->em->persist($deputy);
+
+            $courtOrder->addReport($report);
+            $this->em->persist($courtOrder);
+            $this->em->flush();
+            $client->setDeputy($deputy);
+        }
+
         $client->setOrganisation($organisation);
 
-        // if the org size is 1 but we want 10 clients still then create the clients but
-        // we return so we don't create another 10 clients on top if we have a org size > 1
-        if (1 === $fromRequest['orgSizeUsers'] && $fromRequest['orgSizeClients'] > 1 && !empty($fromRequest['orgSizeClients'])) {
-            foreach (range(1, $fromRequest['orgSizeClients']) as $number) {
-                $orgClient = $this->clientFactory->createGenericOrgClient($deputy, $organisation, $fromRequest['courtDate']);
-                $this->em->persist($orgClient);
-
-                $report = $this->generateReport($fromRequest, $orgClient);
-                $this->em->persist($report);
-            }
-
-            $this->em->persist($client);
-            $this->em->persist($organisation);
-
-            return;
-        }
-
-        if ($fromRequest['orgSizeUsers'] > 1 && !empty($fromRequest['orgSizeUsers'])) {
-            foreach (range(1, $fromRequest['orgSizeClients']) as $number) {
-                $orgClient = $this->clientFactory->createGenericOrgClient($deputy, $organisation, $fromRequest['courtDate']);
-                $this->em->persist($orgClient);
-
-                $report = $this->generateReport($fromRequest, $orgClient);
-                $this->em->persist($report);
-            }
-        }
-
         $this->em->persist($client);
-        $this->em->persist($organisation);
+        $this->em->flush();
+        $this->em->clear();
     }
 
     private function buildDeputy(User $deputy, array $fromRequest): Deputy
     {
-        $deputy = (new Deputy())
-            ->setFirstname($deputy->getFirstname())
-            ->setLastname($deputy->getLastname())
+        $deputyType = $deputy->deriveDeputyType() ?? DeputyType::LAY;
+        $organisation = null;
+        if ($deputyType !== DeputyType::LAY) {
+            /**
+             * @var OrganisationRepository $repository
+             */
+            $repository = $this->em->getRepository(Organisation::class);
+            $organisation = $repository->findByEmailIdentifier($deputy->getEmail());
+        }
+
+        $deputy = new Deputy('70' . str_pad($fromRequest['caseNumber'] . mt_rand(1, 100), 10), $deputyType, $deputy->getFirstname(), $deputy->getLastname())
             ->setEmail1($deputy->getEmail())
-            ->setDeputyUid('70' . str_pad($fromRequest['caseNumber'] . mt_rand(1, 100), 10))
             ->setAddress1($deputy->getAddress1())
             ->setAddressPostcode($deputy->getAddressPostcode())
-            ->setPhoneMain($deputy->getPhoneMain());
+            ->setPhoneMain($deputy->getPhoneMain())
+            ->setOrganisation($organisation);
 
         $this->em->persist($deputy);
 
@@ -385,17 +481,15 @@ class FixtureController extends AbstractController
     /**
      * @throws \Exception
      */
-    #[Route(path: '/complete-sections/{reportType}/{reportId}', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    #[Route(path: '/complete-sections/report/{reportId}', requirements: ['id' => '\d+'], methods: ['PUT'])]
     #[IsGranted(attribute: 'ROLE_ADMIN')]
-    public function completeReportSections(Request $request, string $reportType, int $reportId): JsonResponse
+    public function completeReportSections(Request $request, int $reportId): JsonResponse
     {
         if (!$this->fixturesEnabled) {
             throw $this->createNotFoundException();
         }
 
-        $repository = 'ndr' === $reportType ? $this->ndrRepository : $this->reportRepository;
-
-        if (null === $report = $repository->find($reportId)) {
+        if (null === $report = $this->reportRepository->find($reportId)) {
             throw new NotFoundHttpException(sprintf('Report id %s not found', $reportId));
         }
 
@@ -407,9 +501,7 @@ class FixtureController extends AbstractController
             $this->reportSection->completeSection($report, $section);
         }
 
-        if ('report' === $reportType) {
-            $report->updateSectionsStatusCache($report->getAvailableSections());
-        }
+        $report->updateSectionsStatusCache($report->getAvailableSections());
 
         $this->em->flush();
 
@@ -417,7 +509,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/createAdmin', methods: ['POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_ADMIN')"))]
     public function createAdmin(Request $request): JsonResponse
     {
         if (!$this->fixturesEnabled) {
@@ -429,7 +521,6 @@ class FixtureController extends AbstractController
         $deputy = $this->userFactory->createAdmin([
             'adminType' => $fromRequest['adminType'],
             'email' => $fromRequest['email'],
-            'ndr' => $fromRequest['ndr'],
             'firstName' => $fromRequest['firstName'],
             'lastName' => $fromRequest['lastName'],
             'activated' => $fromRequest['activated'],
@@ -442,7 +533,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/getUserIDByEmail/{email}', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_ADMIN') or is_granted('ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_SUPER_ADMIN') or is_granted('ROLE_ADMIN')"))]
     public function getUserIDByEmail(string $email): JsonResponse
     {
         if (!$this->fixturesEnabled) {
@@ -451,7 +542,7 @@ class FixtureController extends AbstractController
 
         $user = $this->userRepository->findOneBy(['email' => $email]);
 
-        if (null !== $user && $user instanceof User) {
+        if ($user !== null && $user instanceof User) {
             return $this->buildSuccessResponse(['id' => $user->getId()], 'User found');
         } else {
             return $this->buildNotFoundResponse("Could not find user with email address '$email'");
@@ -462,7 +553,7 @@ class FixtureController extends AbstractController
      * Used for creating non-prof/pa users only as Org ID is required for those types.
      */
     #[Route(path: '/createUser', methods: ['POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN', 'ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function createUser(Request $request): JsonResponse
     {
         if (!$this->fixturesEnabled) {
@@ -478,7 +569,6 @@ class FixtureController extends AbstractController
             'id' => $fromRequest['deputyEmail'],
             'deputyType' => $fromRequest['deputyType'],
             'email' => $fromRequest['deputyEmail'],
-            'ndr' => $fromRequest['ndr'],
             'firstName' => $fromRequest['firstName'],
             'lastName' => $fromRequest['lastName'],
             'postCode' => $fromRequest['postCode'],
@@ -513,7 +603,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/createClientAttachDeputy', methods: ['POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN', 'ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function createClientAndAttachToDeputy(Request $request): JsonResponse
     {
         if (!$this->fixturesEnabled) {
@@ -536,7 +626,7 @@ class FixtureController extends AbstractController
         /** @var User $deputy */
         $deputy = $this->userRepository->findOneBy(['email' => $fromRequest['deputyEmail']]);
 
-        if (null === $deputy) {
+        if ($deputy === null) {
             return $this->buildNotFoundResponse(sprintf("Could not find user with email address '%s'", $fromRequest['deputyEmail']));
         }
 
@@ -549,7 +639,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/createClientAttachOrgs', methods: ['POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN', 'ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function createClientAndAttachToOrgs(Request $request): JsonResponse
     {
         if (!$this->fixturesEnabled) {
@@ -600,14 +690,25 @@ class FixtureController extends AbstractController
         $deputy = $this->deputyRepository->findOneBy(['email1' => $userEmail]);
 
         if (is_null($deputy)) {
+            /**
+             * @var User|null $user
+             */
             $user = $this->userRepository->findOneBy(['email' => $userEmail]);
 
             if ($user) {
-                $deputy = (new Deputy())
-                    ->setDeputyUid(rand(8, 8))
+                $deputyType = $user->deriveDeputyType() ?? DeputyType::LAY;
+                $organisation = null;
+                if ($deputyType !== DeputyType::LAY) {
+                    /**
+                     * @var OrganisationRepository $repository
+                     */
+                    $repository = $this->em->getRepository(Organisation::class);
+                    $organisation = $repository->findByEmailIdentifier($user->getEmail());
+                }
+
+                $deputy = new Deputy((string)rand(10000000, 99999999), $deputyType, $user->getFirstname(), $user->getLastname())
                     ->setEmail1($user->getEmail())
-                    ->setFirstname($user->getFirstname())
-                    ->setLastname($user->getLastname());
+                    ->setOrganisation($organisation);
 
                 $this->em->persist($deputy);
 
@@ -625,7 +726,7 @@ class FixtureController extends AbstractController
     }
 
     #[Route(path: '/create-pre-registration', methods: ['POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN', 'ROLE_AD')"))]
+    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function createPreRegistration(Request $request): JsonResponse
     {
         if (!$this->fixturesEnabled) {
@@ -757,6 +858,23 @@ class FixtureController extends AbstractController
 
         $this->em->persist($coDeputyPreRegistration);
         $this->em->persist($coDeputy);
+        $this->em->flush();
+
+        $coDeputyRecord = $this->generateDeputy($coDeputy);
+
+        $deputyRecord = $this->deputyRepository->findOneBy(['email1' => $deputy->getEmail()]);
+        if (!$deputyRecord instanceof Deputy) {
+            throw new \RuntimeException('No deputy found with email: ' . $deputy->getEmail());
+        }
+
+        $courtOrder = $deputyRecord->getCourtOrdersWithStatus()[0]['courtOrder'] ?? null;
+        if (empty($courtOrder)) {
+            throw new \RuntimeException('No court order found for deputy with email ' . $deputy->getEmail());
+        }
+
+        $coDeputyRecord->associateWithCourtOrder($courtOrder);
+        $this->em->persist($coDeputyRecord);
+        $this->em->flush();
 
         return $coDeputy;
     }

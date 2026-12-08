@@ -1,23 +1,20 @@
 <?php
 
-namespace App\Security;
+namespace OPG\Digideps\Backend\Security;
 
-use App\Entity\Organisation;
-use App\Entity\User;
+use OPG\Digideps\Backend\Entity\Organisation;
+use OPG\Digideps\Backend\Entity\User;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
-use Symfony\Component\Security\Core\Security;
 
 /**
  * @extends Voter<string, Organisation>
  */
 class OrganisationVoter extends Voter
 {
-    /** @var string */
-    public const VIEW = 'view';
-
-    /** @var string */
-    public const EDIT = 'edit';
+    public const string VIEW = 'view';
+    public const string EDIT = 'edit';
 
     public function __construct(private readonly Security $security)
     {
@@ -40,29 +37,17 @@ class OrganisationVoter extends Voter
             return false;
         }
 
-        switch ($attribute) {
-            case self::VIEW:
-            case self::EDIT:
-                return $this->canManage($subject, $user);
-
-            default:
-                throw new \LogicException('This code should not be reached!');
-        }
+        return match ($attribute) {
+            self::VIEW, self::EDIT => $this->canManage($subject, $user),
+            default => throw new \LogicException('This code should not be reached!'),
+        };
     }
 
-    /**
-     * @return bool
-     */
-    private function canManage(Organisation $organisation, User $user)
+    private function canManage(Organisation $organisation, User $user): bool
     {
-        if ($this->security->isGranted('ROLE_ADMIN')) {
-            return true;
-        }
-
-        if ($organisation->getUsers()->contains($user)) {
-            return true;
-        }
-
-        return false;
+        return
+            $this->security->isGranted('ROLE_ADMIN')
+            || $organisation->getUsers()->contains($user)
+            || $user->getDeputy()?->getOrganisation()?->getId() === $organisation->getId();
     }
 }

@@ -2,131 +2,129 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace Tests\OPG\Digideps\Backend\Unit\Service;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\Report\Action;
+use OPG\Digideps\Backend\Entity\Report\Asset;
+use OPG\Digideps\Backend\Entity\Report\BankAccount;
+use OPG\Digideps\Backend\Entity\Report\Contact;
+use OPG\Digideps\Backend\Entity\Report\Debt;
+use OPG\Digideps\Backend\Entity\Report\Decision;
+use OPG\Digideps\Backend\Entity\Report\Document;
+use OPG\Digideps\Backend\Entity\Report\Lifestyle;
+use OPG\Digideps\Backend\Entity\Report\MentalCapacity;
+use OPG\Digideps\Backend\Entity\Report\MoneyShortCategory;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransactionShort;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransfer;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Report\VisitsCare;
+use OPG\Digideps\Backend\Service\ReportStatusService;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use DateTime;
-use App\Entity\Asset;
-use App\Entity\Client;
-use App\Entity\Contact;
-use App\Entity\Decision;
-use App\Entity\MentalCapacity;
-use App\Entity\Report\Account;
-use App\Entity\Report\Action;
-use App\Entity\Report\Debt;
-use App\Entity\Report\Document;
-use App\Entity\Report\MoneyShortCategory;
-use App\Entity\Report\MoneyTransactionShort;
-use App\Entity\Report\MoneyTransfer;
-use App\Entity\Report\Report;
-use App\Entity\Report\VisitsCare;
-use App\Service\ReportStatusService as StatusService;
-use Mockery as m;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Prophecy\PhpUnit\ProphecyTrait;
 
 final class ReportStatusServiceTest extends TestCase
 {
-    use ProphecyTrait;
-
     private Report&MockObject $report;
 
     #[DataProvider('decisionsProvider')]
     #[Test]
     public function decisions(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getDecisionsState()['state']);
     }
 
-    private function getReportMocked(array $reportMethods = [], $hasBalance = true): Report
+    private function getReportStubbed(array $reportMethods = []): Report&Stub
     {
-        $report = m::mock(Report::class, $reportMethods + [
-                'getSectionStatusesCached' => [],
-                'getBankAccounts' => [],
-                'getBankAccountsIncomplete' => [],
-                'getExpenses' => [],
-                'getPaidForAnything' => null,
-                'expensesSectionCompleted' => null,
-                'getGifts' => [],
-                'giftsSectionCompleted' => null,
-                'getMoneyTransfers' => [],
-                'getNoTransfersToAdd' => null,
-                'getAssets' => [],
-                'getDecisions' => [],
-                'getHasCapacityChanged' => null,
-                'getNoAssetToAdd' => null,
-                'getContacts' => [],
-                'getReasonForNoContacts' => null,
-                'getSignificantDecisionsMade' => null,
-                'getReasonForNoDecisions' => null,
-                'getVisitsCare' => m::mock(VisitsCare::class, [
-                    'getDoYouLiveWithClient' => null,
-                    'getDoesClientReceivePaidCare' => null,
-                    'getWhoIsDoingTheCaring' => null,
-                    'getDoesClientHaveACarePlan' => null,
-                ]),
-                'getLifestyle' => m::mock(VisitsCare::class, [
-                    'getCareAppointments' => null,
-                    'getDoesClientUndertakeSocialActivities' => null,
-                ]),
-                'getAction' => m::mock(Action::class, [
-                    'getDoYouExpectFinancialDecisions' => null,
-                    'getDoYouHaveConcerns' => null,
-                ]),
-                'getActionMoreInfo' => null,
-                'getMentalCapacity' => null,
-                'getMoneyInExists' => null,
-                'hasMoneyIn' => false,
-                'getMoneyTransactionsIn' => [],
-                'getMoneyOutExists' => null,
-                'hasMoneyOut' => false,
-                'getMoneyTransactionsOut' => [],
-                'getHasDebts' => null,
-                'getDebts' => [],
-                'getDebtsWithValidAmount' => [],
-                'getDebtManagement' => null,
-                'getTotalsMatch' => null,
-                'getBalanceMismatchExplanation' => null,
-                'getDocuments' => [],
-                'getDeputyDocuments' => [],
-                'getWishToProvideDocumentation' => null,
-                // 103
-                'getMoneyShortCategoriesIn' => [],
-                'getMoneyShortCategoriesInPresent' => [],
-                'getMoneyTransactionsShortInExist' => null,
-                'getMoneyTransactionsShortIn' => [],
-                'getMoneyShortCategoriesOut' => [],
-                'getMoneyShortCategoriesOutPresent' => [],
-                'getMoneyTransactionsShortOutExist' => null,
-                'getMoneyTransactionsShortOut' => [],
-                'getType' => Report::LAY_PFA_HIGH_ASSETS_TYPE,
-                // 106
-                'has106Flag' => false,
-//                'getFeesWithValidAmount'                           => [],
-//                'getReasonForNoFees'                => null,
-                'paFeesExpensesNotStarted' => null,
-                'paFeesExpensesCompleted' => null,
-                'getProfDeputyCostsHowCharged' => null,
-                'hasProfDeputyCostsHowChargedFixedOnly' => null,
-                'getProfDeputyCostsHasPrevious' => null,
-                'getProfDeputyFixedCost' => null,
-                'getProfDeputyCostsHasInterim' => null,
-                'getProfDeputyCostsAmountToScco' => null,
-                'hasProfDeputyOtherCosts' => null,
-                'isMissingMoneyOrAccountsOrClosingBalance' => true,
-//                'hasSection' => false,
-                // 'getExpenses'                       => [],
-                // 'getPaidForAnything'                => null,
-                'getAvailableSections' => [ // 102 sections
-                    'decisions', 'contacts', 'visitsCare', 'balance', 'bankAccounts',
-                    'moneyTransfers', 'moneyIn', 'moneyOut',
-                    'assets', 'debts', 'gifts', 'actions', 'otherInfo', 'deputyExpenses', ],
-            ]);
+        $report = self::createConfiguredStub(
+            Report::class,
+            $reportMethods + [
+            'getSectionStatusesCached' => [],
+            'getBankAccounts' => new ArrayCollection([]),
+            'getBankAccountsIncomplete' => new ArrayCollection([]),
+            'getExpenses' => new ArrayCollection([]),
+            'getPaidForAnything' => null,
+            'expensesSectionCompleted' => false,
+            'getGifts' => new ArrayCollection([]),
+            'giftsSectionCompleted' => false,
+            'getMoneyTransfers' => new ArrayCollection([]),
+            'getNoTransfersToAdd' => null,
+            'getAssets' => new ArrayCollection([]),
+            'getDecisions' => new ArrayCollection([]),
+            'getNoAssetToAdd' => null,
+            'getContacts' => new ArrayCollection([]),
+            'getReasonForNoContacts' => null,
+            'getSignificantDecisionsMade' => null,
+            'getReasonForNoDecisions' => null,
+            'getVisitsCare' => self::createConfiguredStub(VisitsCare::class, [
+                'getDoYouLiveWithClient' => null,
+                'getDoesClientReceivePaidCare' => null,
+                'getWhoIsDoingTheCaring' => null,
+                'getDoesClientHaveACarePlan' => null,
+            ]),
+            'getLifestyle' => self::createConfiguredStub(Lifestyle::class, [
+                'getCareAppointments' => null,
+                'getDoesClientUndertakeSocialActivities' => null,
+            ]),
+            'getAction' => self::createConfiguredStub(Action::class, [
+                'getDoYouExpectFinancialDecisions' => null,
+                'getDoYouHaveConcerns' => null,
+            ]),
+            'getActionMoreInfo' => null,
+            'getMentalCapacity' => null,
+            'getMoneyInExists' => null,
+            'hasMoneyIn' => false,
+            'getMoneyTransactionsIn' => new ArrayCollection([]),
+            'getMoneyOutExists' => null,
+            'hasMoneyOut' => false,
+            'getMoneyTransactionsOut' => new ArrayCollection([]),
+            'getHasDebts' => null,
+            'getDebts' => new ArrayCollection([]),
+            'getDebtsWithValidAmount' => new ArrayCollection([]),
+            'getDebtManagement' => null,
+            'getTotalsMatch' => false,
+            'getBalanceMismatchExplanation' => null,
+            'getDocuments' => new ArrayCollection([]),
+            'getDeputyDocuments' => new ArrayCollection([]),
+            'getWishToProvideDocumentation' => null,
+            // 103
+            'getMoneyShortCategoriesIn' => new ArrayCollection([]),
+            'getMoneyShortCategoriesInPresent' => new ArrayCollection([]),
+            'getMoneyTransactionsShortInExist' => null,
+            'getMoneyTransactionsShortIn' => new ArrayCollection([]),
+            'getMoneyShortCategoriesOut' => new ArrayCollection([]),
+            'getMoneyShortCategoriesOutPresent' => new ArrayCollection([]),
+            'getMoneyTransactionsShortOutExist' => null,
+            'getMoneyTransactionsShortOut' => new ArrayCollection([]),
+            'getType' => Report::LAY_PFA_HIGH_ASSETS_TYPE,
+            // 106
+            'paFeesExpensesNotStarted' => false,
+            'paFeesExpensesCompleted' => false,
+            'getProfDeputyCostsHowCharged' => null,
+            'hasProfDeputyCostsHowChargedFixedOnly' => false,
+            'getProfDeputyCostsHasPrevious' => null,
+            'getProfDeputyFixedCost' => 'no',
+            'getProfDeputyCostsHasInterim' => 'no',
+            'getProfDeputyCostsAmountToScco' => '0',
+            'hasProfDeputyOtherCosts' => false,
+            'isMissingMoneyOrAccountsOrClosingBalance' => true,
+            'getAvailableSections' => [ // 102 sections
+                'decisions', 'contacts', 'visitsCare', 'balance', 'bankAccounts',
+                'moneyTransfers', 'moneyIn', 'moneyOut',
+                'assets', 'debts', 'gifts', 'actions', 'otherInfo', 'deputyExpenses', ],
+            ]
+        );
 
-        $report->shouldReceive('hasSection')->with('balance')->andReturn($hasBalance);
+        $report->method('hasSection')->willReturn(true);
 
         return $report;
     }
@@ -135,7 +133,7 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function contacts(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getContactsState()['state']);
     }
 
@@ -143,29 +141,29 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function visitsCare(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getVisitsCareState()['state']);
     }
 
     public static function lifestyleProvider(): array
     {
-        $empty = m::mock(VisitsCare::class, [
+        $empty = self::createConfiguredStub(Lifestyle::class, [
             'getCareAppointments' => null,
             'getDoesClientUndertakeSocialActivities' => null,
         ]);
-        $incomplete = m::mock(VisitsCare::class, [
+        $incomplete = self::createConfiguredStub(Lifestyle::class, [
             'getCareAppointments' => 'yes',
             'getDoesClientUndertakeSocialActivities' => null,
         ]);
-        $done = m::mock(VisitsCare::class, [
+        $done = self::createConfiguredStub(Lifestyle::class, [
             'getCareAppointments' => 'yes',
             'getDoesClientUndertakeSocialActivities' => 'yes',
         ]);
 
         return [
-            [['getLifestyle' => $empty], StatusService::STATE_NOT_STARTED],
-            [['getLifestyle' => $incomplete], StatusService::STATE_INCOMPLETE],
-            [['getLifestyle' => $done], StatusService::STATE_DONE],
+            [['getLifestyle' => $empty], ReportStatusService::STATE_NOT_STARTED],
+            [['getLifestyle' => $incomplete], ReportStatusService::STATE_INCOMPLETE],
+            [['getLifestyle' => $done], ReportStatusService::STATE_DONE],
         ];
     }
 
@@ -173,7 +171,7 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function lifestyle(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getLifestyleState()['state']);
     }
 
@@ -181,7 +179,7 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function bankAccount(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getBankAccountsState()['state']);
     }
 
@@ -189,7 +187,7 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function moneyTransfer(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getMoneyTransferState()['state']);
     }
 
@@ -197,7 +195,7 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function moneyIn(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getMoneyInState()['state']);
     }
 
@@ -205,22 +203,26 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function moneyOut(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getMoneyOutState()['state']);
     }
 
     public static function moneyInShortProvider(): array
     {
-        $cat = m::mock(MoneyShortCategory::class);
-        $t = m::mock(MoneyTransactionShort::class);
+        $cat = self::createStub(MoneyShortCategory::class);
+        $t = self::createStub(MoneyTransactionShort::class);
+
+        $oneCategory = new ArrayCollection([$cat]);
+        $emptyCategories = new ArrayCollection([]);
+        $oneTransaction = new ArrayCollection([$t]);
 
         return [
-            [['getMoneyInExists'=> null], StatusService::STATE_NOT_STARTED],
-            [['getMoneyInExists'=> 'No','getReasonForNoMoneyIn' => null], StatusService::STATE_INCOMPLETE],
-            [['getMoneyInExists'=> 'Yes','getMoneyShortCategoriesInPresent' => [],'getMoneyTransactionsShortInExist' => 'no'], StatusService::STATE_INCOMPLETE],
-            [['getMoneyInExists'=> 'Yes','getMoneyShortCategoriesInPresent' => [],'getMoneyTransactionsShortInExist' => 'yes'], StatusService::STATE_INCOMPLETE],
-            [['getMoneyInExists'=> 'Yes','getMoneyShortCategoriesInPresent' => [[$cat]],'getMoneyTransactionsShortInExist' => 'no'], StatusService::STATE_LOW_ASSETS_DONE],
-            [['getMoneyInExists'=> 'Yes','getMoneyShortCategoriesInPresent' => [[$cat]],'getMoneyTransactionsShortInExist' => 'yes', 'getMoneyTransactionsShortIn' => [$t]], StatusService::STATE_DONE],
+            [['getMoneyInExists' => null], ReportStatusService::STATE_NOT_STARTED],
+            [['getMoneyInExists' => 'No','getReasonForNoMoneyIn' => null], ReportStatusService::STATE_INCOMPLETE],
+            [['getMoneyInExists' => 'Yes','getMoneyShortCategoriesInPresent' => $emptyCategories,'getMoneyTransactionsShortInExist' => 'no'], ReportStatusService::STATE_INCOMPLETE],
+            [['getMoneyInExists' => 'Yes','getMoneyShortCategoriesInPresent' => $emptyCategories,'getMoneyTransactionsShortInExist' => 'yes'], ReportStatusService::STATE_INCOMPLETE],
+            [['getMoneyInExists' => 'Yes','getMoneyShortCategoriesInPresent' => $oneCategory,'getMoneyTransactionsShortInExist' => 'no'], ReportStatusService::STATE_LOW_ASSETS_DONE],
+            [['getMoneyInExists' => 'Yes','getMoneyShortCategoriesInPresent' => $oneCategory,'getMoneyTransactionsShortInExist' => 'yes', 'getMoneyTransactionsShortIn' => $oneTransaction], ReportStatusService::STATE_DONE],
         ];
     }
 
@@ -228,22 +230,26 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function moneyInShort(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getMoneyInShortState()['state']);
     }
 
     public static function moneyOutShortProvider(): array
     {
-        $cat = m::mock(MoneyShortCategory::class);
-        $t = m::mock(MoneyTransactionShort::class);
+        $cat = self::createStub(MoneyShortCategory::class);
+        $t = self::createStub(MoneyTransactionShort::class);
+
+        $emptyCategories = new ArrayCollection([]);
+        $oneCategory = new ArrayCollection([$cat]);
+        $oneTransaction = new ArrayCollection([$t]);
 
         return [
-            [['getMoneyOutExists'=> null], StatusService::STATE_NOT_STARTED],
-            [['getMoneyOutExists'=> 'No','getReasonForNoMoneyOut' => null], StatusService::STATE_INCOMPLETE],
-            [['getMoneyOutExists'=> 'Yes','getMoneyShortCategoriesOutPresent' => [],'getMoneyTransactionsShortOutExist' => 'no'], StatusService::STATE_INCOMPLETE],
-            [['getMoneyOutExists'=> 'Yes','getMoneyShortCategoriesOutPresent' => [],'getMoneyTransactionsShortOutExist' => 'yes'], StatusService::STATE_INCOMPLETE],
-            [['getMoneyOutExists'=> 'Yes','getMoneyShortCategoriesOutPresent' => [$cat],'getMoneyTransactionsShortOutExist' => 'no'], StatusService::STATE_LOW_ASSETS_DONE],
-            [['getMoneyOutExists'=> 'Yes','getMoneyShortCategoriesOutPresent' => [[$cat]],'getMoneyTransactionsShortOutExist' => 'yes', 'getMoneyTransactionsShortOut' => [$t]], StatusService::STATE_DONE],
+            [['getMoneyOutExists' => null], ReportStatusService::STATE_NOT_STARTED],
+            [['getMoneyOutExists' => 'No','getReasonForNoMoneyOut' => null], ReportStatusService::STATE_INCOMPLETE],
+            [['getMoneyOutExists' => 'Yes','getMoneyShortCategoriesOutPresent' => $emptyCategories,'getMoneyTransactionsShortOutExist' => 'no'], ReportStatusService::STATE_INCOMPLETE],
+            [['getMoneyOutExists' => 'Yes','getMoneyShortCategoriesOutPresent' => $emptyCategories,'getMoneyTransactionsShortOutExist' => 'yes'], ReportStatusService::STATE_INCOMPLETE],
+            [['getMoneyOutExists' => 'Yes','getMoneyShortCategoriesOutPresent' => $oneCategory,'getMoneyTransactionsShortOutExist' => 'no'], ReportStatusService::STATE_LOW_ASSETS_DONE],
+            [['getMoneyOutExists' => 'Yes','getMoneyShortCategoriesOutPresent' => $oneCategory,'getMoneyTransactionsShortOutExist' => 'yes', 'getMoneyTransactionsShortOut' => $oneTransaction], ReportStatusService::STATE_DONE],
         ];
     }
 
@@ -251,7 +257,7 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function moneyOutShort(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getMoneyOutShortState()['state']);
     }
 
@@ -259,19 +265,17 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function expenses(array $mocks, string $state): void
     {
-        $report = $this->getReportMocked($mocks);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_DEPUTY_EXPENSES)->andReturn(true);
-
-        $object = new StatusService($report);
+        $report = $this->getReportStubbed($mocks);
+        $object = new ReportStatusService($report);
         $this->assertEquals($state, $object->getExpensesState()['state']);
     }
 
     public static function paFeesExpensesProvider(): array
     {
         return [
-            [['paFeesExpensesNotStarted' => true], StatusService::STATE_NOT_STARTED],
-            [['paFeesExpensesNotStarted' => false, 'paFeesExpensesCompleted' => false], StatusService::STATE_INCOMPLETE],
-            [['paFeesExpensesNotStarted' => false, 'paFeesExpensesCompleted' => true], StatusService::STATE_DONE],
+            [['paFeesExpensesNotStarted' => true], ReportStatusService::STATE_NOT_STARTED],
+            [['paFeesExpensesNotStarted' => false, 'paFeesExpensesCompleted' => false], ReportStatusService::STATE_INCOMPLETE],
+            [['paFeesExpensesNotStarted' => false, 'paFeesExpensesCompleted' => true], ReportStatusService::STATE_DONE],
         ];
     }
 
@@ -279,10 +283,8 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function paFeeExpenses(array $mocks, string $state): void
     {
-        $report = $this->getReportMocked(['has106Flag' => true] + $mocks);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_PA_DEPUTY_EXPENSES)->andReturn(true);
-
-        $object = new StatusService($report);
+        $report = $this->getReportStubbed(['isPAreport' => true] + $mocks);
+        $object = new ReportStatusService($report);
         $this->assertEquals($state, $object->getPaFeesExpensesState()['state']);
     }
 
@@ -304,45 +306,45 @@ final class ReportStatusServiceTest extends TestCase
         ];
 
         $prevNo = ['getProfDeputyCostsHasPrevious' => 'no'];
-        $prevYes = ['getProfDeputyCostsHasPrevious' => 'yes', 'getProfDeputyPreviousCosts' => [1, 2]];
+        $prevYes = ['getProfDeputyCostsHasPrevious' => 'yes', 'getProfDeputyPreviousCosts' => new ArrayCollection([1, 2])];
 
         $interimNo = ['getProfDeputyCostsHasInterim' => 'no'];
-        $interimYes = ['getProfDeputyCostsHasInterim' => 'yes', 'getProfDeputyInterimCosts' => [1, 2]];
+        $interimYes = ['getProfDeputyCostsHasInterim' => 'yes', 'getProfDeputyInterimCosts' => new ArrayCollection([1, 2])];
 
-        $fixed = ['getProfDeputyFixedCost' => 1];
-        $scco = ['getProfDeputyCostsAmountToScco' => 1];
+        $fixed = ['getProfDeputyFixedCost' => 'yes'];
+        $scco = ['getProfDeputyCostsAmountToScco' => '1'];
 
         return [
-            [[], StatusService::STATE_NOT_STARTED], // no data at all
+            [[], ReportStatusService::STATE_NOT_STARTED], // no data at all
 
-            [['getProfDeputyCostsHowCharged' => 'fixed'], StatusService::STATE_INCOMPLETE],
-            [['getProfDeputyCostsHowCharged' => 'assessed'], StatusService::STATE_INCOMPLETE],
-            [['getProfDeputyCostsHowCharged' => 'both'], StatusService::STATE_INCOMPLETE],
+            [['getProfDeputyCostsHowCharged' => 'fixed'], ReportStatusService::STATE_INCOMPLETE],
+            [['getProfDeputyCostsHowCharged' => 'assessed'], ReportStatusService::STATE_INCOMPLETE],
+            [['getProfDeputyCostsHowCharged' => 'both'], ReportStatusService::STATE_INCOMPLETE],
 
             // fixed costs: all flows
-            [$onlyFixedCosts + $prevNo + $fixed + $scco + $otherCostsSubmitted, StatusService::STATE_DONE],
-            [$onlyFixedCosts + $prevYes + $fixed + $scco + $otherCostsNotSubmitted, StatusService::STATE_INCOMPLETE],
+            [$onlyFixedCosts + $prevNo + $fixed + $scco + $otherCostsSubmitted, ReportStatusService::STATE_DONE],
+            [$onlyFixedCosts + $prevYes + $fixed + $scco + $otherCostsNotSubmitted, ReportStatusService::STATE_INCOMPLETE],
 
             // same as above, but with some missing
-            [$onlyFixedCosts + $interimNo + $fixed + $scco, StatusService::STATE_INCOMPLETE],
-            [$onlyFixedCosts + $interimNo + $fixed + $scco + $otherCostsSubmitted, StatusService::STATE_INCOMPLETE],
-            [$onlyFixedCosts + $prevNo + $scco, StatusService::STATE_INCOMPLETE],
-            [$onlyFixedCosts + $prevNo + $interimYes, StatusService::STATE_INCOMPLETE],
+            [$onlyFixedCosts + $interimNo + $fixed + $scco, ReportStatusService::STATE_INCOMPLETE],
+            [$onlyFixedCosts + $interimNo + $fixed + $scco + $otherCostsSubmitted, ReportStatusService::STATE_INCOMPLETE],
+            [$onlyFixedCosts + $prevNo + $scco, ReportStatusService::STATE_INCOMPLETE],
+            [$onlyFixedCosts + $prevNo + $interimYes, ReportStatusService::STATE_INCOMPLETE],
 
             // two ticked (equivalent to all ticked): all flows
-            [$bothFixedAndAssessed + $prevNo + $interimYes + $scco + $otherCostsSubmitted, StatusService::STATE_DONE],
-            [$bothFixedAndAssessed + $prevYes + $interimYes + $scco + $otherCostsSubmitted, StatusService::STATE_DONE],
-            [$bothFixedAndAssessed + $prevNo + $interimNo + $fixed + $scco + $otherCostsSubmitted, StatusService::STATE_DONE],
+            [$bothFixedAndAssessed + $prevNo + $interimYes + $scco + $otherCostsSubmitted, ReportStatusService::STATE_DONE],
+            [$bothFixedAndAssessed + $prevYes + $interimYes + $scco + $otherCostsSubmitted, ReportStatusService::STATE_DONE],
+            [$bothFixedAndAssessed + $prevNo + $interimNo + $fixed + $scco + $otherCostsSubmitted, ReportStatusService::STATE_DONE],
 
-            [$bothFixedAndAssessed + $prevNo + $interimYes + $scco + $otherCostsNotSubmitted, StatusService::STATE_INCOMPLETE],
-            [$bothFixedAndAssessed + $prevYes + $interimYes + $scco + $otherCostsNotSubmitted, StatusService::STATE_INCOMPLETE],
-            [$bothFixedAndAssessed + $prevNo + $interimNo + $fixed + $scco + $otherCostsNotSubmitted, StatusService::STATE_INCOMPLETE],
+            [$bothFixedAndAssessed + $prevNo + $interimYes + $scco + $otherCostsNotSubmitted, ReportStatusService::STATE_INCOMPLETE],
+            [$bothFixedAndAssessed + $prevYes + $interimYes + $scco + $otherCostsNotSubmitted, ReportStatusService::STATE_INCOMPLETE],
+            [$bothFixedAndAssessed + $prevNo + $interimNo + $fixed + $scco + $otherCostsNotSubmitted, ReportStatusService::STATE_INCOMPLETE],
 
             // same as above, but with some missing
-            [$bothFixedAndAssessed + $interimYes + $scco, StatusService::STATE_INCOMPLETE],
-            [$bothFixedAndAssessed + $prevYes + $scco, StatusService::STATE_INCOMPLETE],
-            [$bothFixedAndAssessed + $prevNo + $interimNo + $scco, StatusService::STATE_INCOMPLETE], // miss fixed
-            [$bothFixedAndAssessed + $prevNo + $interimNo + $fixed, StatusService::STATE_INCOMPLETE],
+            [$bothFixedAndAssessed + $interimYes + $scco, ReportStatusService::STATE_INCOMPLETE],
+            [$bothFixedAndAssessed + $prevYes + $scco, ReportStatusService::STATE_INCOMPLETE],
+            [$bothFixedAndAssessed + $prevNo + $interimNo + $scco, ReportStatusService::STATE_INCOMPLETE], // miss fixed
+            [$bothFixedAndAssessed + $prevNo + $interimNo + $fixed, ReportStatusService::STATE_INCOMPLETE],
         ];
     }
 
@@ -350,10 +352,8 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function profDeputyCosts(array $mocks, string $state): void
     {
-        $report = $this->getReportMocked([] + $mocks);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_PROF_DEPUTY_COSTS)->andReturn(true);
-
-        $object = new StatusService($report);
+        $report = $this->getReportStubbed([...$mocks]);
+        $object = new ReportStatusService($report);
         $this->assertEquals($state, $object->getProfDeputyCostsState()['state']);
     }
 
@@ -361,37 +361,42 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function getProfDeputyCostsEstimateStateReturnsCurrentState(?string $howCharged, ?string $hasMoreInfo, string $expectedStatus): void
     {
-        $this
-            ->initReport()
+        $this->initReport()
             ->setProfDeputyCostsEstimateHowCharged($howCharged)
             ->setProfDeputyCostsEstimateHasMoreInfo($hasMoreInfo);
 
-        $sut = new StatusService($this->report);
+        $sut = new ReportStatusService($this->report);
         $this->assertEquals($expectedStatus, $sut->getProfDeputyCostsEstimateState()['state']);
     }
 
     private function setProfDeputyCostsEstimateHasMoreInfo(?string $value): static
     {
         $this->report->setProfDeputyCostsEstimateHasMoreInfo($value);
-
         return $this;
     }
 
     private function setProfDeputyCostsEstimateHowCharged(?string $value): static
     {
         $this->report->setProfDeputyCostsEstimateHowCharged($value);
-
         return $this;
     }
 
     private function initReport(): static
     {
         $this->report = $this->getMockBuilder(Report::class)
-            ->setConstructorArgs([new Client(), Report::LAY_PFA_HIGH_ASSETS_TYPE, new DateTime(), new DateTime()])
+            ->setConstructorArgs([new CourtOrder(
+                '',
+                CourtOrderType::PFA,
+                CourtOrderReportType::OPG102,
+                CourtOrderKind::Single,
+                new \DateTime(),
+                new Client()
+            ), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime(), new \DateTime()])
             ->onlyMethods(['hasSection'])
             ->getMock();
 
         $this->report
+            ->expects($this->once())
             ->method('hasSection')
             ->with(Report::SECTION_PROF_DEPUTY_COSTS_ESTIMATE)
             ->willReturn(true);
@@ -439,14 +444,14 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function gifts(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getGiftsState()['state']);
     }
 
     #[DataProvider('documentsProvider')]
     public function testGetDocumentState(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getDocumentsState()['state']);
     }
 
@@ -454,7 +459,7 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function assets(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getAssetsState()['state']);
     }
 
@@ -462,42 +467,16 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function debts(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getDebtsState()['state']);
-    }
-
-    public static function profCurrentFeesProvider(): array
-    {
-        $debt = m::mock(Debt::class);
-
-        return [
-            [['getCurrentProfPaymentsReceived' => null], StatusService::STATE_NOT_STARTED],
-            [['getCurrentProfPaymentsReceived' => 'yes', 'profCurrentFeesSectionCompleted' => false], StatusService::STATE_INCOMPLETE],
-            [['getCurrentProfPaymentsReceived' => 'yes', 'profCurrentFeesSectionCompleted' => true], StatusService::STATE_DONE],
-        ];
-    }
-
-    #[DataProvider('profCurrentFeesProvider')]
-    #[Test]
-    public function profCurrentFeesState(array $mocks, string $state): void
-    {
-        $report = $this->getReportMocked($mocks);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_PROF_CURRENT_FEES)->andReturn(true);
-
-        $object = new StatusService($report);
-        $this->assertEquals($state, $object->getProfCurrentFeesState()['state']);
     }
 
     #[DataProvider('balanceProvider')]
     #[Test]
     public function balance(array $mocks, string $state): void
     {
-        $report = $this->getReportMocked($mocks);
-        // never happening with any report, but simpler to test them in a fake report type with both
-        $report->shouldReceive('hasSection')->with(Report::SECTION_DEPUTY_EXPENSES)->andReturn(true);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_PA_DEPUTY_EXPENSES)->andReturn(true);
-
-        $object = new StatusService($report);
+        $report = $this->getReportStubbed($mocks);
+        $object = new ReportStatusService($report);
         $this->assertEquals($state, $object->getBalanceState()['state']);
     }
 
@@ -505,7 +484,7 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function actions(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getActionsState()['state']);
     }
 
@@ -513,123 +492,65 @@ final class ReportStatusServiceTest extends TestCase
     #[Test]
     public function otherinfo(array $mocks, string $state): void
     {
-        $object = new StatusService($this->getReportMocked($mocks));
+        $object = new ReportStatusService($this->getReportStubbed($mocks));
         $this->assertEquals($state, $object->getOtherInfoState()['state']);
-    }
-
-    public function testGetRemainingSectionsAndStatus(): void
-    {
-        $this->markTestSkipped('not easily testable after use of cache');
-        $mocksCompletingReport = ['getType' => Report::LAY_PFA_HIGH_ASSETS_TYPE]
-            + array_pop($this->decisionsProvider())[0]
-            + array_pop($this->contactsProvider())[0]
-            + array_pop($this->visitsCareProvider())[0]
-            + array_pop($this->actionsProvider())[0]
-            + array_pop($this->otherInfoProvider())[0]
-            + array_pop($this->giftsProvider())[0]
-            + array_pop($this->documentsProvider())[0]
-            + array_pop($this->balanceProvider())[0]
-            + array_pop($this->bankAccountProvider())[0]
-            + array_pop($this->expensesProvider())[0]
-            + array_pop($this->assetsProvider())[0]
-            + array_pop($this->debtsProvider())[0]
-            + array_pop($this->moneyTransferProvider())[0]
-            + array_pop($this->MoneyInProvider())[0]
-            + array_pop($this->MoneyOutProvider())[0];
-
-        // all empty
-        $report = $this->getReportMocked();
-        $report->shouldReceive('isDue')->andReturn(true);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_DEPUTY_EXPENSES)->andReturn(true);
-        $object = new StatusService($report);
-        $this->assertNotEquals([], $object->getRemainingSections());
-        $this->assertEquals('notStarted', $object->getStatus());
-
-        // due, half complete
-        $dp = $this->decisionsProvider();
-        $retPartial = ['getType' => Report::LAY_PFA_HIGH_ASSETS_TYPE]
-            + array_pop($dp)[0];
-        $report = $this->getReportMocked($retPartial);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_DEPUTY_EXPENSES)->andReturn(false);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_PA_DEPUTY_EXPENSES)->andReturn(false);
-        $object = new StatusService($report);
-        $report->shouldReceive('isDue')->andReturn(true);
-        $this->assertEquals('notFinished', $object->getStatus());
-
-        // not due, complete
-        $report = $this->getReportMocked($mocksCompletingReport);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_DEPUTY_EXPENSES)->andReturn(false);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_PA_DEPUTY_EXPENSES)->andReturn(false);
-        $object = new StatusService($report);
-        $this->assertEquals([], $object->getRemainingSections());
-        $report->shouldReceive('isDue')->andReturn(false);
-        $this->assertEquals('notFinished', $object->getStatus());
-
-        // due, complete
-        $report = $this->getReportMocked($mocksCompletingReport);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_DEPUTY_EXPENSES)->andReturn(false);
-        $report->shouldReceive('hasSection')->with(Report::SECTION_PA_DEPUTY_EXPENSES)->andReturn(false);
-        $object = new StatusService($report);
-        $report->shouldReceive('isDue')->andReturn(true);
-        $this->assertEquals('readyToSubmit', $object->getStatus());
     }
 
     public static function decisionsProvider(): array
     {
-        $decision = m::mock(Decision::class);
-        $mcEmpty = m::mock(MentalCapacity::class, [
-            'getHasCapacityChanged' => null,
-            'getMentalAssessmentDate' => null,
-        ]);
-        $mcPartial = m::mock(MentalCapacity::class, [
+        $decision = self::createStub(Decision::class);
+        $mcPartial = self::createConfiguredStub(MentalCapacity::class, [
             'getHasCapacityChanged' => 'no',
             'getMentalAssessmentDate' => null,
         ]);
-        $mcComplete = m::mock(MentalCapacity::class, [
+        $mcComplete = self::createConfiguredStub(MentalCapacity::class, [
             'getHasCapacityChanged' => 'no',
-            'getMentalAssessmentDate' => new DateTime('2016-01-01'),
+            'getMentalAssessmentDate' => new \DateTime('2016-01-01'),
         ]);
 
         return [
-            [[], StatusService::STATE_NOT_STARTED, false],
+            [[], ReportStatusService::STATE_NOT_STARTED],
             // incomplete
-            [['getDecisions' => [$decision]], StatusService::STATE_INCOMPLETE, false],
-            [['getSignificantDecisionsMade' => 'No'], StatusService::STATE_INCOMPLETE, false],
-            [['getMentalCapacity' => $mcComplete], StatusService::STATE_INCOMPLETE, false],
-            [['getMentalCapacity' => $mcPartial, 'getDecisions' => [$decision]], StatusService::STATE_INCOMPLETE, false],
+            [['getDecisions' => new ArrayCollection([$decision])], ReportStatusService::STATE_INCOMPLETE],
+            [['getSignificantDecisionsMade' => 'No'], ReportStatusService::STATE_INCOMPLETE],
+            [['getMentalCapacity' => $mcComplete], ReportStatusService::STATE_INCOMPLETE],
+            [['getMentalCapacity' => $mcPartial, 'getDecisions' => new ArrayCollection([$decision])], ReportStatusService::STATE_INCOMPLETE],
             // done
-            [['getMentalCapacity' => $mcComplete, 'getDecisions' => [$decision]], StatusService::STATE_DONE, true],
-            [['getMentalCapacity' => $mcComplete, 'getReasonForNoDecisions' => 'x'], StatusService::STATE_DONE, true],
+            [['getMentalCapacity' => $mcComplete, 'getDecisions' => new ArrayCollection([$decision])], ReportStatusService::STATE_DONE],
+            [['getMentalCapacity' => $mcComplete, 'getReasonForNoDecisions' => 'x'], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function contactsProvider(): array
     {
-        $contact = m::mock(Contact::class);
+        $contact = self::createStub(Contact::class);
+        $contact->method('getExplanation')->willReturn('X');
+        $badContact = self::createStub(Contact::class);
 
         return [
-            [[], StatusService::STATE_NOT_STARTED, false],
+            [[], ReportStatusService::STATE_NOT_STARTED],
             // done
-            [['getContacts' => [$contact]], StatusService::STATE_DONE, true],
-            [['getReasonForNoContacts' => 'x'], StatusService::STATE_DONE, true],
+            [['getContacts' => new ArrayCollection([$contact])], ReportStatusService::STATE_DONE],
+            [['getContacts' => new ArrayCollection([$badContact])], ReportStatusService::STATE_INCOMPLETE],
+            [['getReasonForNoContacts' => 'x'], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function visitsCareProvider(): array
     {
-        $empty = m::mock(VisitsCare::class, [
+        $empty = self::createConfiguredStub(VisitsCare::class, [
             'getDoYouLiveWithClient' => null,
             'getDoesClientReceivePaidCare' => null,
             'getWhoIsDoingTheCaring' => null,
             'getDoesClientHaveACarePlan' => null,
         ]);
-        $incomplete = m::mock(VisitsCare::class, [
+        $incomplete = self::createConfiguredStub(VisitsCare::class, [
             'getDoYouLiveWithClient' => 'yes',
             'getDoesClientReceivePaidCare' => null,
             'getWhoIsDoingTheCaring' => null,
             'getDoesClientHaveACarePlan' => null,
         ]);
-        $done = m::mock(VisitsCare::class, [
+        $done = self::createConfiguredStub(VisitsCare::class, [
             'getDoYouLiveWithClient' => 'yes',
             'getDoesClientReceivePaidCare' => 'yes',
             'getWhoIsDoingTheCaring' => 'xxx',
@@ -637,61 +558,61 @@ final class ReportStatusServiceTest extends TestCase
         ]);
 
         return [
-            [['getVisitsCare' => $empty], StatusService::STATE_NOT_STARTED],
-            [['getVisitsCare' => $incomplete], StatusService::STATE_INCOMPLETE],
-            [['getVisitsCare' => $done], StatusService::STATE_DONE],
+            [['getVisitsCare' => $empty], ReportStatusService::STATE_NOT_STARTED],
+            [['getVisitsCare' => $incomplete], ReportStatusService::STATE_INCOMPLETE],
+            [['getVisitsCare' => $done], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function actionsProvider(): array
     {
-        $empty = m::mock(Action::class, [
+        $empty = self::createConfiguredStub(Action::class, [
             'getDoYouExpectFinancialDecisions' => null,
             'getDoYouHaveConcerns' => null,
         ]);
 
-        $incomplete = m::mock(Action::class, [
+        $incomplete = self::createConfiguredStub(Action::class, [
             'getDoYouExpectFinancialDecisions' => 'yes',
             'getDoYouHaveConcerns' => null,
         ]);
 
-        $done = m::mock(Action::class, [
+        $done = self::createConfiguredStub(Action::class, [
             'getDoYouExpectFinancialDecisions' => 'yes',
             'getDoYouHaveConcerns' => 'no',
         ]);
 
         return [
-            [['getAction' => $empty], StatusService::STATE_NOT_STARTED],
-            [['getAction' => $incomplete], StatusService::STATE_INCOMPLETE],
-            [['getAction' => $done], StatusService::STATE_DONE],
+            [['getAction' => $empty], ReportStatusService::STATE_NOT_STARTED],
+            [['getAction' => $incomplete], ReportStatusService::STATE_INCOMPLETE],
+            [['getAction' => $done], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function otherInfoProvider(): array
     {
         return [
-            [[], StatusService::STATE_NOT_STARTED],
-            [['getActionMoreInfo' => 'mr'], StatusService::STATE_DONE],
+            [[], ReportStatusService::STATE_NOT_STARTED],
+            [['getActionMoreInfo' => 'mr'], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function giftsProvider(): array
     {
         return [
-            [['giftsSectionCompleted' => false], StatusService::STATE_NOT_STARTED],
-            [['giftsSectionCompleted' => true], StatusService::STATE_DONE],
+            [['giftsSectionCompleted' => false], ReportStatusService::STATE_NOT_STARTED],
+            [['giftsSectionCompleted' => true], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function documentsProvider(): array
     {
-        $document = m::mock(Document::class);
+        $document = self::createStub(Document::class);
 
         return [
-            [['getWishToProvideDocumentation' => 'no'], StatusService::STATE_DONE],
-            [['getDocuments' => []], StatusService::STATE_NOT_STARTED],
-            [['getWishToProvideDocumentation' => 'yes', 'getDeputyDocuments' => []], StatusService::STATE_INCOMPLETE],
-            [['getWishToProvideDocumentation' => 'yes', 'getDeputyDocuments' => [$document]], StatusService::STATE_DONE],
+            [['getWishToProvideDocumentation' => 'no'], ReportStatusService::STATE_DONE],
+            [['getDocuments' => new ArrayCollection([])], ReportStatusService::STATE_NOT_STARTED],
+            [['getWishToProvideDocumentation' => 'yes', 'getDeputyDocuments' => new ArrayCollection([])], ReportStatusService::STATE_INCOMPLETE],
+            [['getWishToProvideDocumentation' => 'yes', 'getDeputyDocuments' => new ArrayCollection([$document])], ReportStatusService::STATE_DONE],
         ];
     }
 
@@ -713,150 +634,152 @@ final class ReportStatusServiceTest extends TestCase
         $paFeesExpensesNotCompleted = ['paFeesExpensesCompleted' => false] + $allComplete;
 
         return [
-            [$banksNotCompleted, StatusService::STATE_NOT_STARTED],
-            [$giftsNotCompleted, StatusService::STATE_NOT_STARTED],
-            [$deputyExpensesNotCompleted, StatusService::STATE_NOT_STARTED],
-            [$paFeesExpensesNotCompleted, StatusService::STATE_NOT_STARTED],
-            [$allComplete + ['getTotalsMatch' => false, 'getBalanceMismatchExplanation' => ''], StatusService::STATE_NOT_MATCHING],
-            [$allComplete + ['getTotalsMatch' => false, 'getBalanceMismatchExplanation' => 'reason'], StatusService::STATE_EXPLAINED],
-            [$allComplete + ['getTotalsMatch' => true], StatusService::STATE_DONE],
+            [$banksNotCompleted, ReportStatusService::STATE_NOT_STARTED],
+            [$giftsNotCompleted, ReportStatusService::STATE_NOT_STARTED],
+            [$deputyExpensesNotCompleted, ReportStatusService::STATE_NOT_STARTED],
+            [$paFeesExpensesNotCompleted, ReportStatusService::STATE_NOT_STARTED],
+            [$allComplete + ['getTotalsMatch' => false, 'getBalanceMismatchExplanation' => ''], ReportStatusService::STATE_NOT_MATCHING],
+            [$allComplete + ['getTotalsMatch' => false, 'getBalanceMismatchExplanation' => 'reason'], ReportStatusService::STATE_EXPLAINED],
+            [$allComplete + ['getTotalsMatch' => true], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function bankAccountProvider(): array
     {
-        $account = m::mock(Account::class);
+        $accounts = new ArrayCollection([self::createStub(BankAccount::class)]);
+        $emptyAccounts = new ArrayCollection([]);
 
         return [
-            [['getBankAccounts' => [], 'getBankAccountsIncomplete' => []], StatusService::STATE_NOT_STARTED],
-            [['getBankAccounts' => [$account], 'getBankAccountsIncomplete' => [$account]], StatusService::STATE_INCOMPLETE],
-            [['getBankAccounts' => [$account], 'getBankAccountsIncomplete' => []], StatusService::STATE_DONE],
+            [['getBankAccounts' => $emptyAccounts, 'getBankAccountsIncomplete' => $emptyAccounts], ReportStatusService::STATE_NOT_STARTED],
+            [['getBankAccounts' => $accounts, 'getBankAccountsIncomplete' => $accounts], ReportStatusService::STATE_INCOMPLETE],
+            [['getBankAccounts' => $accounts, 'getBankAccountsIncomplete' => $emptyAccounts], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function expensesProvider(): array
     {
-        $expense = m::mock(Expense::class);
-
         return [
-            [['expensesSectionCompleted' => false], StatusService::STATE_NOT_STARTED],
-            [['expensesSectionCompleted' => true], StatusService::STATE_DONE],
+            [['expensesSectionCompleted' => false], ReportStatusService::STATE_NOT_STARTED],
+            [['expensesSectionCompleted' => true], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function assetsProvider(): array
     {
-        $asset = m::mock(Asset::class);
+        $asset = self::createStub(Asset::class);
 
         return [
-            [['getAssets' => [], 'getNoAssetToAdd' => null], StatusService::STATE_NOT_STARTED],
-            [['getAssets' => [$asset], 'getNoAssetToAdd' => null], StatusService::STATE_DONE],
-            [['getAssets' => [$asset], 'getNoAssetToAdd' => true], StatusService::STATE_DONE],
-            [['getAssets' => [], 'getNoAssetToAdd' => true], StatusService::STATE_DONE],
+            [['getAssets' => new ArrayCollection([]), 'getNoAssetToAdd' => null], ReportStatusService::STATE_NOT_STARTED],
+            [['getAssets' => new ArrayCollection([$asset]), 'getNoAssetToAdd' => null], ReportStatusService::STATE_DONE],
+            [['getAssets' => new ArrayCollection([$asset]), 'getNoAssetToAdd' => true], ReportStatusService::STATE_DONE],
+            [['getAssets' => new ArrayCollection([]), 'getNoAssetToAdd' => true], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function debtsProvider(): array
     {
-        $debt = m::mock(Debt::class);
+        $debt = self::createStub(Debt::class);
 
         return [
-            [['getHasDebts' => false], StatusService::STATE_NOT_STARTED],
-            [['getHasDebts' => 'yes'], StatusService::STATE_INCOMPLETE],
-            [['getHasDebts' => 'yes', 'getDebtsWithValidAmount' => [$debt]], StatusService::STATE_INCOMPLETE],
-            [['getHasDebts' => 'yes', 'getDebtsWithValidAmount' => [$debt], 'getDebtManagement' => ''], StatusService::STATE_INCOMPLETE],
-            [['getHasDebts' => 'yes', 'getDebtsWithValidAmount' => [$debt], 'getDebtManagement' => 'Payment plan'], StatusService::STATE_DONE],
-            [['getHasDebts' => 'no'], StatusService::STATE_DONE],
+            [['getHasDebts' => null], ReportStatusService::STATE_NOT_STARTED],
+            [['getHasDebts' => 'yes'], ReportStatusService::STATE_INCOMPLETE],
+            [['getHasDebts' => 'yes', 'getDebtsWithValidAmount' => new ArrayCollection([$debt])], ReportStatusService::STATE_INCOMPLETE],
+            [['getHasDebts' => 'yes', 'getDebtsWithValidAmount' => new ArrayCollection([$debt]), 'getDebtManagement' => ''], ReportStatusService::STATE_INCOMPLETE],
+            [['getHasDebts' => 'yes', 'getDebtsWithValidAmount' => new ArrayCollection([$debt]), 'getDebtManagement' => 'Payment plan'], ReportStatusService::STATE_DONE],
+            [['getHasDebts' => 'no'], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function moneyTransferProvider(): array
     {
-        $account1 = m::mock(Account::class);
-        $account2 = m::mock(Account::class);
-        $mt1 = m::mock(MoneyTransfer::class);
+        $account1 = self::createStub(BankAccount::class);
+        $account2 = self::createStub(BankAccount::class);
+        $mt1 = self::createStub(MoneyTransfer::class);
+
+        $bothAccounts = new ArrayCollection([$account1, $account2]);
+        $noAccounts = new ArrayCollection([]);
 
         return [
-            [['getBankAccounts' => [$account1, $account2], 'getMoneyTransfers' => [], 'getNoTransfersToAdd' => null], StatusService::STATE_NOT_STARTED],
-            [['getBankAccounts' => [$account1, $account2], 'getMoneyTransfers' => [$mt1], 'getNoTransfersToAdd' => null], StatusService::STATE_DONE],
-            [['getBankAccounts' => [$account1, $account2], 'getMoneyTransfers' => [], 'getNoTransfersToAdd' => true], StatusService::STATE_DONE],
+            [['getBankAccounts' => $bothAccounts, 'getMoneyTransfers' => new ArrayCollection([]), 'getNoTransfersToAdd' => null], ReportStatusService::STATE_NOT_STARTED],
+            [['getBankAccounts' => $bothAccounts, 'getMoneyTransfers' => new ArrayCollection([$mt1]), 'getNoTransfersToAdd' => null], ReportStatusService::STATE_DONE],
+            [['getBankAccounts' => $bothAccounts, 'getMoneyTransfers' => new ArrayCollection([]), 'getNoTransfersToAdd' => true], ReportStatusService::STATE_DONE],
             // less than 2 accounts => done
-            [['getBankAccounts' => []], StatusService::STATE_DONE],
-            [['getBankAccounts' => [$account1]], StatusService::STATE_DONE],
+            [['getBankAccounts' => $noAccounts], ReportStatusService::STATE_DONE],
+            [['getBankAccounts' => new ArrayCollection([$account1])], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function moneyInProvider(): array
     {
         return [
-            [['hasMoneyIn' => false], StatusService::STATE_NOT_STARTED],
-            [['hasMoneyIn' => true], StatusService::STATE_DONE],
+            [['hasMoneyIn' => false], ReportStatusService::STATE_NOT_STARTED],
+            [['hasMoneyIn' => true], ReportStatusService::STATE_DONE],
         ];
     }
 
     public static function moneyOutProvider(): array
     {
         return [
-            [['hasMoneyOut' => false], StatusService::STATE_NOT_STARTED],
-            [['hasMoneyOut' => true], StatusService::STATE_DONE],
+            [['hasMoneyOut' => false], ReportStatusService::STATE_NOT_STARTED],
+            [['hasMoneyOut' => true], ReportStatusService::STATE_DONE],
         ];
     }
 
     public function testGetStatusReadyToSubmit(): void
     {
-        $report = $this->prophesize(Report::class);
+        $report = self::createMock(Report::class);
 
-        $report->getAvailableSections()->shouldBeCalled()->willReturn([Report::SECTION_GIFTS]);
-        $report->getSectionStatusesCached()->shouldBeCalled()->willReturn([]);
-        $report->giftsSectionCompleted()->shouldBeCalled()->willReturn(true);
-        $report->getGifts()->shouldBeCalled()->willReturn(['a gift']);
+        $report->method('getAvailableSections')->willReturn([Report::SECTION_GIFTS]);
+        $report->method('getSectionStatusesCached')->willReturn([]);
+        $report->method('giftsSectionCompleted')->willReturn(true);
+        $report->method('getGifts')->willReturn(new ArrayCollection(['a gift']));
 
-        $report->isDue()->shouldBeCalled()->willReturn(true);
+        $report->expects(self::once())->method('isDue')->willReturn(true);
 
-        $sut = new ReportStatusService($report->reveal());
+        $sut = new ReportStatusService($report);
         $status = $sut->getStatus();
         self::assertEquals(Report::STATUS_READY_TO_SUBMIT, $status);
     }
 
     public function testGetStatusNotFinished(): void
     {
-        $report = $this->prophesize(Report::class);
+        $report = self::createMock(Report::class);
 
-        $report->getAvailableSections()->shouldBeCalled()->willReturn([Report::SECTION_GIFTS]);
-        $report->getSectionStatusesCached()->shouldBeCalled()->willReturn([]);
-        $report->giftsSectionCompleted()->shouldBeCalled()->willReturn(true);
-        $report->getGifts()->shouldBeCalled()->willReturn(['a gift']);
+        $report->expects(self::once())->method('getAvailableSections')->willReturn([Report::SECTION_GIFTS]);
+        $report->expects(self::once())->method('getSectionStatusesCached')->willReturn([]);
+        $report->expects(self::once())->method('giftsSectionCompleted')->willReturn(true);
+        $report->expects(self::once())->method('getGifts')->willReturn(new ArrayCollection(['a gift']));
 
-        $report->isDue()->shouldBeCalled()->willReturn(false);
+        $report->expects(self::once())->method('isDue')->willReturn(false);
 
-        $sut = new ReportStatusService($report->reveal());
+        $sut = new ReportStatusService($report);
         $status = $sut->getStatus();
         self::assertEquals(Report::STATUS_NOT_FINISHED, $status);
     }
 
     public function testGetStatusNotStarted(): void
     {
-        $report = $this->prophesize(Report::class);
+        $report = self::createMock(Report::class);
 
-        $report->getAvailableSections()->shouldBeCalled()->willReturn([Report::SECTION_GIFTS]);
-        $report->getSectionStatusesCached()->shouldBeCalled()->willReturn([]);
-        $report->giftsSectionCompleted()->shouldBeCalled()->willReturn(false);
+        $report->expects(self::once())->method('getAvailableSections')->willReturn([Report::SECTION_GIFTS]);
+        $report->expects(self::once())->method('getSectionStatusesCached')->willReturn([]);
+        $report->expects(self::once())->method('giftsSectionCompleted')->willReturn(false);
 
-        $sut = new ReportStatusService($report->reveal());
+        $sut = new ReportStatusService($report);
         $status = $sut->getStatus();
         self::assertEquals(Report::STATUS_NOT_STARTED, $status);
     }
 
     public function testGetStatusIgnoringDueDateReadyToSubmit(): void
     {
-        $report = $this->prophesize(Report::class);
+        $report = self::createStub(Report::class);
 
-        $report->getAvailableSections()->shouldBeCalled()->willReturn([Report::SECTION_GIFTS]);
-        $report->getSectionStatusesCached()->shouldBeCalled()->willReturn([]);
-        $report->giftsSectionCompleted()->shouldBeCalled()->willReturn(true);
-        $report->getGifts()->shouldBeCalled()->willReturn(['a gift']);
+        $report->method('getAvailableSections')->willReturn([Report::SECTION_GIFTS]);
+        $report->method('getSectionStatusesCached')->willReturn([]);
+        $report->method('giftsSectionCompleted')->willReturn(true);
+        $report->method('getGifts')->willReturn(new ArrayCollection(['a gift']));
 
-        $sut = new ReportStatusService($report->reveal());
+        $sut = new ReportStatusService($report);
         $status = $sut->getStatusIgnoringDueDate();
         self::assertEquals(Report::STATUS_READY_TO_SUBMIT, $status);
     }

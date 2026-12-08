@@ -2,124 +2,73 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
-use DateTime;
-use App\Entity\Ndr\ClientBenefitsCheck as NdrClientBenefitsCheck;
-use App\Entity\Ndr\MoneyReceivedOnClientsBehalf as NdrMoneyReceivedOnClientsBehalf;
-use App\Entity\Report\ClientBenefitsCheck;
-use App\Entity\Report\MoneyReceivedOnClientsBehalf;
-use App\TestHelpers\ClientTestHelper;
-use App\TestHelpers\ReportTestHelper;
-use App\TestHelpers\UserTestHelper;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Report\ClientBenefitsCheck;
+use OPG\Digideps\Backend\Entity\Report\MoneyReceivedOnClientsBehalf;
+use OPG\Digideps\Backend\Fixture\CourtOrderDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputyDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputySet;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use OPG\Digideps\Common\Deputy\DeputyType;
 
 class MoneyReceivedOnOthersBehalfControllerTest extends AbstractTestController
 {
-    private static $tokenAdmin;
-    private static $tokenDeputy;
-    private static $tokenProf;
-    private static $tokenPa;
-
-    public function setUp(): void
+    public function testDeleteHasSuitablePermissionsAllowed(): void
     {
-        parent::setUp();
-
-        if (null === self::$tokenAdmin) {
-            self::$tokenAdmin = $this->loginAsAdmin();
-            self::$tokenDeputy = $this->loginAsDeputy();
-            self::$tokenProf = $this->loginAsProf();
-            self::$tokenPa = $this->loginAsPa();
-        }
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        parent::tearDownAfterClass();
-
-        self::fixtures()->clear();
-    }
-
-    /** @test */
-    public function deleteHasSuitablePermissionsAllowed()
-    {
-        $deputyTokens = [self::$tokenDeputy, self::$tokenPa, self::$tokenProf];
-
-        foreach ($deputyTokens as $deputyToken) {
-            $report = $this->prepareReport('report', true);
-            $ndr = $this->prepareReport('ndr', true);
+        foreach (DeputyType::cases() as $deputyType) {
+            [$report, $email] = $this->prepareReport($deputyType);
 
             $reportUrl = sprintf(
                 '/report/money-type/delete/%s',
                 $report->getClientBenefitsCheck()->getTypesOfMoneyReceivedOnClientsBehalf()->first()->getId()
             );
 
-            $ndrUrl = sprintf(
-                '/ndr/money-type/delete/%s',
-                $ndr->getClientBenefitsCheck()->getTypesOfMoneyReceivedOnClientsBehalf()->first()->getId()
-            );
 
-            $this->assertEndpointAllowedFor('DELETE', $reportUrl, $deputyToken);
-            $this->assertEndpointAllowedFor('DELETE', $ndrUrl, $deputyToken);
+            $this->assertEndpointAllowedFor('DELETE', $reportUrl, $this->loginAsDeputy($email));
         }
     }
 
-    /** @test */
-    public function deleteHasSuitablePermissionsNotAllowed()
+    public function testDeleteHasSuitablePermissionsNotAllowed(): void
     {
-        $report = $this->prepareReport('report', true);
-        $ndr = $this->prepareReport('ndr', true);
+        [$report] = $this->prepareReport(DeputyType::LAY);
 
         $reportUrl = sprintf(
             '/report/money-type/delete/%s',
             $report->getClientBenefitsCheck()->getTypesOfMoneyReceivedOnClientsBehalf()->first()->getId()
         );
 
-        $ndrUrl = sprintf(
-            '/ndr/money-type/delete/%s',
-            $ndr->getClientBenefitsCheck()->getTypesOfMoneyReceivedOnClientsBehalf()->first()->getId()
-        );
-
-        $this->assertEndpointNotAllowedFor('DELETE', $reportUrl, self::$tokenAdmin);
-        $this->assertEndpointNotAllowedFor('DELETE', $ndrUrl, self::$tokenAdmin);
+        $this->assertEndpointNotAllowedFor('DELETE', $reportUrl, $this->loginAsAdmin());
     }
 
-    private function prepareReport(string $reportOrNdr, bool $withClientBenefitsCheck = false)
+    /**
+     * @return array{Report, string}
+     */
+    private function prepareReport(DeputyType $deputyType): array
     {
-        $em = static::getContainer()->get('em');
-        $reportTestHelper = ReportTestHelper::create();
+        ['persons' => ['users' => ['deputy' => $user]], 'orders' => [['pfa' => ['reports' => [$report]]]]] = self::$fixtureService->instantiateScenario(new Scenario(new CourtOrderDescriptor(new DeputySet(new DeputyDescriptor('deputy', $deputyType)))), flush: false);
 
-        $user = (UserTestHelper::create())->createAndPersistUser($em);
-        $client = (ClientTestHelper::create())->generateClient($em);
+        $typeOfMoney = self::$fixtureService->persist(new MoneyReceivedOnClientsBehalf());
+        $clientBenefitsCheck = self::$fixtureService->persist(new ClientBenefitsCheck());
 
-        $report = 'ndr' === $reportOrNdr ? $reportTestHelper->generateNdr($em, $user, $client) : $reportTestHelper->generateReport($em);
-        $report->setClient($client);
+        $typeOfMoney->setCreated(new \DateTime())
+            ->setAmount(100.50)
+            ->setMoneyType('Universal Credit')
+            ->setWhoReceivedMoney('Some org');
 
-        if ($withClientBenefitsCheck) {
-            $typeOfMoney = 'ndr' === $reportOrNdr ? new NdrMoneyReceivedOnClientsBehalf() : new MoneyReceivedOnClientsBehalf();
-            $clientBenefitsCheck = 'ndr' === $reportOrNdr ? new NdrClientBenefitsCheck() : new ClientBenefitsCheck();
+        $clientBenefitsCheck->setReport($report)
+            ->setWhenLastCheckedEntitlement(ClientBenefitsCheck::WHEN_CHECKED_I_HAVE_CHECKED)
+            ->setDateLastCheckedEntitlement(new \DateTime())
+            ->setCreated(new \DateTime())
+            ->setDoOthersReceiveMoneyOnClientsBehalf('yes')
+            ->addTypeOfMoneyReceivedOnClientsBehalf($typeOfMoney);
 
-            $typeOfMoney
-                ->setCreated(new DateTime())
-                ->setAmount(100.50)
-                ->setMoneyType('Universal Credit')
-                ->setWhoReceivedMoney('Some org');
+        $typeOfMoney->setClientBenefitsCheck($clientBenefitsCheck);
+        $report->setClientBenefitsCheck($clientBenefitsCheck);
 
-            $clientBenefitsCheck->setReport($report)
-                ->setWhenLastCheckedEntitlement(ClientBenefitsCheck::WHEN_CHECKED_I_HAVE_CHECKED)
-                ->setDateLastCheckedEntitlement(new DateTime())
-                ->setCreated(new DateTime())
-                ->setDoOthersReceiveMoneyOnClientsBehalf('yes')
-                ->addTypeOfMoneyReceivedOnClientsBehalf($typeOfMoney)
-            ;
+        self::$fixtureService->flush();
 
-            $typeOfMoney->setClientBenefitsCheck($clientBenefitsCheck);
-            $report->setClientBenefitsCheck($clientBenefitsCheck);
-        }
-
-        $em->persist($client);
-        $em->persist($report);
-        $em->flush();
-
-        return $report;
+        return [$report, $user->getEmail()];
     }
 }

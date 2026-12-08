@@ -1,207 +1,174 @@
 <?php
 
-namespace App\Entity\Report\Traits;
+declare(strict_types=1);
 
-use App\Entity\Report\MoneyShortCategory;
-use App\Entity\Report\MoneyTransactionShort;
-use App\Entity\Report\MoneyTransactionShortIn;
-use App\Entity\Report\MoneyTransactionShortOut;
-use Doctrine\Common\Collections\ArrayCollection;
+namespace OPG\Digideps\Backend\Entity\Report\Traits;
+
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Backend\Entity\Report\MoneyShortCategory;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransactionShort;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransactionShortIn;
+use OPG\Digideps\Backend\Entity\Report\MoneyTransactionShortOut;
 
 trait MoneyShortTrait
 {
     /**
-     * @var MoneyShortCategory[]
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\MoneyShortCategory", mappedBy="report", cascade={"persist"})
-     *
-     * @ORM\OrderBy({"id" = "ASC"})
+     * @var Collection<int, MoneyShortCategory>
      */
-    private $moneyShortCategories;
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: MoneyShortCategory::class, cascade: ['persist'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $moneyShortCategories;
 
     /**
-     * @var MoneyTransactionShort[]
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Report\MoneyTransactionShort", mappedBy="report", cascade={"persist", "remove"})
-     *
-     * @ORM\OrderBy({"id" = "ASC"})
+     * @var Collection<int, MoneyTransactionShort>
      */
-    private $moneyTransactionsShort;
+    #[ORM\OneToMany(mappedBy: 'report', targetEntity: MoneyTransactionShort::class, cascade: ['persist', 'remove'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $moneyTransactionsShort;
 
     /**
-     * @var string yes|no|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"moneyShortCategoriesIn"})
-     *
-     * @ORM\Column(name="money_transactions_short_in_exist", type="string", length=3, nullable=true)
+     * 'yes'|'no'|null
      */
-    private $moneyTransactionsShortInExist;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['moneyShortCategoriesIn'])]
+    #[ORM\Column(name: 'money_transactions_short_in_exist', type: 'string', length: 3, nullable: true)]
+    private ?string $moneyTransactionsShortInExist = null;
 
     /**
-     * @var string yes|no|null
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"moneyShortCategoriesOut"})
-     *
-     * @ORM\Column(name="money_transactions_short_out_exist", type="string", length=3, nullable=true)
+     * 'yes'|'no'|null
      */
-    private $moneyTransactionsShortOutExist;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['moneyShortCategoriesOut'])]
+    #[ORM\Column(name: 'money_transactions_short_out_exist', type: 'string', length: 3, nullable: true)]
+    private ?string $moneyTransactionsShortOutExist = null;
 
     /**
-     * @return MoneyShortCategory[]
+     * @return Collection<int, MoneyShortCategory>
      */
-    public function getMoneyShortCategories()
+    public function getMoneyShortCategories(): Collection
     {
         return $this->moneyShortCategories;
     }
 
     /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\SerializedName("money_short_categories_in")
-     *
-     * @JMS\Groups({"moneyShortCategoriesIn"})
+     * @return Collection<int, MoneyShortCategory>
      */
-    public function getMoneyShortCategoriesIn()
+    #[JMS\VirtualProperty]
+    #[JMS\SerializedName('money_short_categories_in')]
+    #[JMS\Groups(['moneyShortCategoriesIn'])]
+    public function getMoneyShortCategoriesIn(): Collection
     {
-        return $this->getMoneyShortCategories()->filter(function ($e) {
-            return 'in' == $e->getType();
+        return $this->moneyShortCategories->filter(function ($e): bool {
+            return $e->getType() == 'in';
         });
     }
 
     /**
-     * @return \App\Entity\Report\MoneyShortCategory[]
+     * @return Collection<int, MoneyShortCategory>
      */
-    public function getMoneyShortCategoriesInPresent()
+    public function getMoneyShortCategoriesInPresent(): Collection
     {
-        return $this->getMoneyShortCategories()->filter(function ($e) {
-            return 'in' == $e->getType() && $e->getPresent();
+        return $this->getMoneyShortCategories()->filter(function ($e): bool {
+            return $e->getType() == 'in' && $e->getPresent();
         });
     }
 
     /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\SerializedName("money_short_categories_out")
-     *
-     * @JMS\Groups({"moneyShortCategoriesOut"})
+     * @return Collection<int, MoneyShortCategory>
      */
-    public function getMoneyShortCategoriesOut()
+    #[JMS\VirtualProperty]
+    #[JMS\SerializedName('money_short_categories_out')]
+    #[JMS\Groups(['moneyShortCategoriesOut'])]
+    public function getMoneyShortCategoriesOut(): Collection
     {
-        return $this->getMoneyShortCategories()->filter(function ($e) {
-            return 'out' == $e->getType();
+        return $this->getMoneyShortCategories()->filter(function ($e): bool {
+            return $e->getType() == 'out';
         });
     }
 
     /**
-     * @return \App\Entity\Report\MoneyShortCategory[]
+     * @return Collection<int, MoneyShortCategory>
      */
-    public function getMoneyShortCategoriesOutPresent()
+    public function getMoneyShortCategoriesOutPresent(): Collection
     {
-        return $this->getMoneyShortCategories()->filter(function ($e) {
-            return 'out' == $e->getType() && $e->getPresent();
+        return $this->getMoneyShortCategories()->filter(function ($e): bool {
+            return $e->getType() == 'out' && $e->getPresent();
         });
     }
 
     /**
-     * @param MoneyShortCategory[] $moneyShortCategories
+     *  @param Collection<int, MoneyShortCategory> $moneyShortCategories
      */
-    public function setMoneyShortCategories($moneyShortCategories)
+    public function setMoneyShortCategories(Collection $moneyShortCategories): void
     {
         $this->moneyShortCategories = $moneyShortCategories;
     }
 
-    /**
-     * @param string $typeId
-     *
-     * @return MoneyShortCategory
-     */
-    public function getMoneyShortCategoryByTypeId($typeId)
+    public function getMoneyShortCategoryByTypeId(string $typeId): ?MoneyShortCategory
     {
-        return $this->moneyShortCategories->filter(function ($e) use ($typeId) {
+        $categories = $this->moneyShortCategories->filter(function ($e) use ($typeId): bool {
             return $e->getTypeId() == $typeId;
-        })->first();
+        });
+
+        return $categories->first() ?: null;
     }
 
     /**
-     * @return \App\Entity\Report\MoneyTransactionShort[]
+     *  @return Collection<int, MoneyTransactionShort>
      */
-    public function getMoneyTransactionsShort()
+    public function getMoneyTransactionsShort(): Collection
     {
         return $this->moneyTransactionsShort;
     }
 
     /**
-     * @param ArrayCollection $moneyTransactionsShort
+     * @return Collection<int, MoneyTransactionShortIn>
      */
-    public function setMoneyTransactionsShort($moneyTransactionsShort)
+    #[JMS\VirtualProperty]
+    #[JMS\SerializedName('money_transactions_short_in')]
+    #[JMS\Groups(['moneyTransactionsShortIn'])]
+    public function getMoneyTransactionsShortIn(): Collection
     {
-        $this->moneyTransactionsShort = $moneyTransactionsShort;
+        /**
+         * @var Collection<int, MoneyTransactionShortIn> $filtered
+         */
+        $filtered =  $this->moneyTransactionsShort->filter(fn (MoneyTransactionShort $t): bool => $t instanceof MoneyTransactionShortIn && !$t->isDeleted());
+        return $filtered;
     }
 
     /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\SerializedName("money_transactions_short_in")
-     *
-     * @JMS\Groups({"moneyTransactionsShortIn"})
-     *
-     * @return MoneyTransactionShort[]
+     * @return Collection<int, MoneyTransactionShortOut>
      */
-    public function getMoneyTransactionsShortIn()
+    #[JMS\VirtualProperty]
+    #[JMS\SerializedName('money_transactions_short_out')]
+    #[JMS\Groups(['moneyTransactionsShortOut'])]
+    public function getMoneyTransactionsShortOut(): Collection
     {
-        return $this->moneyTransactionsShort->filter(function ($t) {
-            return $t instanceof MoneyTransactionShortIn;
-        });
+        /**
+         * @var Collection<int, MoneyTransactionShortOut> $filtered
+         */
+        $filtered = $this->moneyTransactionsShort->filter(fn (MoneyTransactionShort $t): bool => $t instanceof MoneyTransactionShortOut && !$t->isDeleted());
+        return $filtered;
     }
 
-    /**
-     * @JMS\VirtualProperty
-     *
-     * @JMS\SerializedName("money_transactions_short_out")
-     *
-     * @JMS\Groups({"moneyTransactionsShortOut"})
-     *
-     * @return MoneyTransactionShort[]
-     */
-    public function getMoneyTransactionsShortOut()
-    {
-        return $this->moneyTransactionsShort->filter(function ($t) {
-            return $t instanceof MoneyTransactionShortOut;
-        });
-    }
-
-    /**
-     * @return string
-     */
-    public function getMoneyTransactionsShortInExist()
+    public function getMoneyTransactionsShortInExist(): ?string
     {
         return $this->moneyTransactionsShortInExist;
     }
 
-    /**
-     * @param string $moneyTransactionsShortInExist
-     */
-    public function setMoneyTransactionsShortInExist($moneyTransactionsShortInExist)
+    public function setMoneyTransactionsShortInExist(?string $moneyTransactionsShortInExist): void
     {
         $this->moneyTransactionsShortInExist = $moneyTransactionsShortInExist;
     }
 
-    /**
-     * @return string
-     */
-    public function getMoneyTransactionsShortOutExist()
+    public function getMoneyTransactionsShortOutExist(): ?string
     {
         return $this->moneyTransactionsShortOutExist;
     }
 
-    /**
-     * @param string $moneyTransactionsShortOutExist
-     */
-    public function setMoneyTransactionsShortOutExist($moneyTransactionsShortOutExist)
+    public function setMoneyTransactionsShortOutExist(?string $moneyTransactionsShortOutExist): void
     {
         $this->moneyTransactionsShortOutExist = $moneyTransactionsShortOutExist;
     }

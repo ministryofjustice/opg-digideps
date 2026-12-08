@@ -1,103 +1,121 @@
 <?php
 
-namespace App\Entity;
+declare(strict_types=1);
 
-use App\Entity\Report\Report;
-use App\Entity\Traits\CreateUpdateTimestamps;
+namespace OPG\Digideps\Backend\Entity;
+
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Common\Report\ReportType;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Entity\Traits\CreateUpdateTimestamps;
+use OPG\Digideps\Backend\Repository\CourtOrderRepository;
 
-/**
- * Court Orders for clients.
- *
- * @ORM\Table(name="court_order")
- *
- * @ORM\Entity(repositoryClass="App\Repository\CourtOrderRepository")
- *
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\Table(name: 'court_order')]
+#[ORM\Entity(repositoryClass: CourtOrderRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class CourtOrder
 {
     use CreateUpdateTimestamps;
 
-    /**
-     * @ORM\Id
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="court_order_id_seq", allocationSize=1, initialValue=1)
-     */
     #[JMS\Type('integer')]
     #[JMS\Groups(['court-order-basic', 'court-order-full'])]
-    private int $id;
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'court_order_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(name="court_order_uid", type="string", length=36, nullable=false, unique=true)
-     */
     #[JMS\Type('string')]
     #[JMS\Groups(['court-order-basic', 'court-order-full', 'deputy-court-order-basic'])]
+    #[ORM\Column(name: 'court_order_uid', type: 'string', length: 36, unique: true, nullable: false)]
     private string $courtOrderUid;
 
     /**
-     * e.g. "pfa" or "hw".
-     *
-     * @ORM\Column(name="order_type", type="string", length=10, nullable=false)
+     * @see CourtOrderType
      */
     #[JMS\Type('string')]
     #[JMS\Groups(['court-order-basic', 'court-order-full'])]
+    #[ORM\Column(name: 'order_type', type: 'string', length: 3, nullable: false)]
     private string $orderType;
 
     /**
-     * @ORM\Column(name="status", type="string", length=10, nullable=false)
+     * @see CourtOrderReportType
      */
+    #[ORM\Column(name: 'order_report_type', type: 'string', length: 6, nullable: false)]
+    private string $orderReportType;
+
     #[JMS\Type('string')]
     #[JMS\Groups(['court-order-basic', 'court-order-full'])]
+    #[ORM\Column(name: 'status', type: 'string', length: 10, nullable: false)]
     private string $status;
 
-    /**
-     * @ORM\Column(name="order_made_date", type="datetime", nullable=false)
-     */
     #[JMS\Type('datetime')]
     #[JMS\Groups(['court-order-basic', 'court-order-full'])]
+    #[ORM\Column(name: 'order_made_date', type: 'datetime', nullable: false)]
     private \DateTime $orderMadeDate;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\Client", inversedBy="courtOrders")
-     *
-     * @ORM\JoinColumn(name="client_id", referencedColumnName="id")
-     */
-    #[JMS\Type(Client::class)]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Client')]
     #[JMS\Groups(['court-order-full'])]
+    #[ORM\JoinColumn(name: 'client_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: Client::class, inversedBy: 'courtOrders')]
     private Client $client;
 
-    /**
-     * @ORM\ManyToMany(targetEntity="App\Entity\Report\Report", inversedBy="courtOrders", fetch="EXTRA_LAZY", cascade={"persist"})
-     *
-     * @ORM\JoinTable(name="court_order_report",
-     *         joinColumns={@ORM\JoinColumn(name="court_order_id", referencedColumnName="id", onDelete="CASCADE")},
-     *         inverseJoinColumns={@ORM\JoinColumn(name="report_id", referencedColumnName="id", onDelete="CASCADE")}
-     *     )
-     *
-     * @var Collection<int, Report>
-     */
-    #[JMS\Type('ArrayCollection<App\Entity\Report\Report>')]
-    #[JMS\Groups(['court-order-full'])]
-    private Collection $reports;
+    #[ORM\JoinColumn(name: 'sibling_id', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: CourtOrder::class)]
+    private ?CourtOrder $sibling = null;
 
     /**
-     * @ORM\OneToMany(targetEntity="App\Entity\CourtOrderDeputy", mappedBy="courtOrder", fetch="EXTRA_LAZY", cascade={"persist"})
+     * @see CourtOrderKind
      */
-    #[JMS\Type('ArrayCollection<App\Entity\CourtOrderDeputy>')]
+    #[ORM\Column(name: 'order_kind', type: 'string', length: 6, nullable: false)]
+    private string $orderKind;
+
+    /**
+     * @var Collection<int, Report> $pfaReports
+     */
+    #[ORM\OneToMany(targetEntity: Report::class, mappedBy: 'pfaCourtOrder', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
+    private Collection $pfaReports;
+    /**
+     * @var Collection<int, Report> $hwReports
+     */
+    #[ORM\OneToMany(targetEntity: Report::class, mappedBy: 'hwCourtOrder', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
+    private Collection $hwReports;
+
+    /**
+     * @var Collection<int, CourtOrderDeputy>
+     */
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\CourtOrderDeputy>')]
+    #[ORM\OneToMany(targetEntity: CourtOrderDeputy::class, mappedBy: 'courtOrder', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
     private Collection $courtOrderDeputyRelationships;
 
-    public function __construct()
-    {
+    private ?ReportType $desiredReportType = null;
+
+    public function __construct(
+        string $courtOrderUid,
+        CourtOrderType $orderType,
+        CourtOrderReportType $orderReportType,
+        CourtOrderKind $orderKind,
+        \DateTime $orderMadeDate,
+        Client $client,
+        string $status = 'ACTIVE'
+    ) {
         $this->courtOrderDeputyRelationships = new ArrayCollection();
-        $this->reports = new ArrayCollection();
+        $this->pfaReports = new ArrayCollection();
+        $this->hwReports = new ArrayCollection();
+        $this->courtOrderUid = $courtOrderUid;
+        $this->orderType = $orderType->value;
+        $this->orderReportType = $orderReportType->value;
+        $this->orderMadeDate = $orderMadeDate;
+        $this->client = $client;
+        $this->orderKind = $orderKind->value;
+        $this->status = $status;
     }
 
     /**
@@ -106,7 +124,7 @@ class CourtOrder
      * @return Deputy[]
      */
     #[JMS\VirtualProperty]
-    #[JMS\Groups(['court-order-full'])]
+    #[JMS\Groups(['court-order-basic', 'court-order-full'])]
     public function getActiveDeputies(): array
     {
         $activeDeputies = [];
@@ -123,12 +141,18 @@ class CourtOrder
 
     public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    public function setId(int $id): CourtOrder
+    public function setId(int $id): static
     {
-        $this->id = $id;
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
 
         return $this;
     }
@@ -138,21 +162,30 @@ class CourtOrder
         return $this->courtOrderUid;
     }
 
-    public function setCourtOrderUid(string $courtOrderUid): CourtOrder
+    public function getOrderType(): CourtOrderType
     {
-        $this->courtOrderUid = $courtOrderUid;
+        return CourtOrderType::from($this->orderType);
+    }
+
+    public function setOrderType(CourtOrderType $orderType): static
+    {
+        $this->orderType = $orderType->value;
 
         return $this;
     }
 
-    public function getOrderType(): string
+    public function getOrderReportType(): CourtOrderReportType
     {
-        return $this->orderType;
+        $fallBack = $this->getOrderKind() === CourtOrderKind::Hybrid || $this->getOrderType() === CourtOrderType::PFA ?
+            CourtOrderReportType::OPG102 :
+            CourtOrderReportType::OPG104;
+
+        return CourtOrderReportType::tryFrom(strtoupper($this->orderReportType)) ?? $fallBack;
     }
 
-    public function setOrderType(string $orderType): CourtOrder
+    public function setOrderReportType(CourtOrderReportType $orderReportType): static
     {
-        $this->orderType = $orderType;
+        $this->orderReportType = $orderReportType->value;
 
         return $this;
     }
@@ -162,7 +195,7 @@ class CourtOrder
         return $this->status;
     }
 
-    public function setStatus(string $status): CourtOrder
+    public function setStatus(string $status): static
     {
         $this->status = $status;
 
@@ -174,7 +207,7 @@ class CourtOrder
         return $this->client;
     }
 
-    public function setClient(Client $client): CourtOrder
+    public function setClient(Client $client): static
     {
         $this->client = $client;
 
@@ -186,17 +219,51 @@ class CourtOrder
         return $this->orderMadeDate;
     }
 
-    public function setOrderMadeDate(\DateTime $orderMadeDate): CourtOrder
+    public function setOrderMadeDate(\DateTime $orderMadeDate): static
     {
         $this->orderMadeDate = $orderMadeDate;
 
         return $this;
     }
 
-    public function addReport(Report $report): CourtOrder
+    public function getSibling(): ?CourtOrder
     {
-        $this->reports->add($report);
+        return $this->sibling;
+    }
 
+    public function setSibling(?CourtOrder $sibling): static
+    {
+        $this->sibling = $sibling;
+
+        return $this;
+    }
+
+    public function getOrderKind(): CourtOrderKind
+    {
+        return CourtOrderKind::from($this->orderKind);
+    }
+
+    public function setOrderKind(CourtOrderKind $kind): static
+    {
+        $this->orderKind = $kind->value;
+
+        return $this;
+    }
+
+    public function addReport(Report $report): static
+    {
+        $reports = $this->getReports();
+        if (!$reports->contains($report)) {
+            $reports->add($report);
+            $report->setCourtOrder($this);
+        }
+        return $this;
+    }
+
+    public function removeReport(Report $report): static
+    {
+        $this->pfaReports->removeElement($report);
+        $this->hwReports->removeElement($report);
         return $this;
     }
 
@@ -211,9 +278,15 @@ class CourtOrder
     /**
      * @return Collection<int, Report>
      */
+    #[JMS\VirtualProperty(name: 'reports')]
+    #[JMS\Type('array')]
+    #[JMS\Groups(['court-order-full'])]
     public function getReports(): Collection
     {
-        return $this->reports;
+        return match ($this->getOrderType()) {
+            CourtOrderType::PFA => $this->pfaReports,
+            CourtOrderType::HW => $this->hwReports,
+        };
     }
 
     /**
@@ -224,12 +297,71 @@ class CourtOrder
         /** @var ?Report $latest */
         $latest = null;
 
-        foreach ($this->reports as $report) {
+        $reports = $this->getReports();
+        foreach ($reports as $report) {
             if (is_null($latest) || $report->getStartDate() > $latest->getStartDate()) {
                 $latest = $report;
             }
         }
 
         return $latest;
+    }
+
+    public function isSingle(): bool
+    {
+        return $this->getOrderKind() === CourtOrderKind::Single;
+    }
+
+    public function isDual(): bool
+    {
+        return $this->getOrderKind() === CourtOrderKind::Dual;
+    }
+
+    public function isHybrid(): bool
+    {
+        return $this->getOrderKind() === CourtOrderKind::Hybrid;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === 'ACTIVE';
+    }
+
+    public function getDesiredReportType(): ReportType
+    {
+        if ($this->desiredReportType === null) {
+            $deputyType = DeputyType::LAY;
+            foreach ($this->getActiveDeputies() as $deputy) {
+                if ($deputy->getDeputyType() !== DeputyType::LAY) {
+                    $deputyType = $deputy->getDeputyType();
+                    //PA and PROF are mutually exclusive in valid data and have higher priority than LAY.
+                    break;
+                }
+            }
+
+            $courtOrderReportType = $this->getOrderReportType();
+            if ($this->getOrderKind() === CourtOrderKind::Hybrid && $courtOrderReportType === CourtOrderReportType::OPG104) {
+                $courtOrderReportType = $this->getSibling()?->getOrderReportType() ?? CourtOrderReportType::OPG103;
+            }
+
+            $this->desiredReportType = new ReportType(
+                $courtOrderReportType,
+                $this->getOrderType(),
+                $this->getOrderKind(),
+                $deputyType
+            );
+        }
+
+        return $this->desiredReportType;
+    }
+
+    public function getOrganisation(): ?Organisation
+    {
+        foreach ($this->getActiveDeputies() as $deputy) {
+            if ($deputy->getDeputyType() !== DeputyType::LAY && $deputy->getOrganisation() !== null) {
+                return $deputy->getOrganisation();
+            }
+        }
+        return null;
     }
 }

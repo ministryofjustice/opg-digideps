@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\Client;
-use App\Entity\Deputy;
-use App\Entity\PreRegistration;
-use App\Entity\User;
-use App\Model\QueryPager;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Utility\Query\QueryPager;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\Exception;
+use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\Query\ResultSetMappingBuilder;
 use Doctrine\ORM\QueryBuilder;
@@ -19,29 +19,24 @@ use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
 
 class UserRepository extends ServiceEntityRepository implements PasswordUpgraderInterface
 {
-    /** @var QueryBuilder */
-    private $qb;
+    private QueryBuilder $qb;
 
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, User::class);
     }
 
-    /**
-     * @param int $id
-     *
-     * @return array|null
-     */
-    public function findUserArrayById($id)
+    public function findUserArrayById(int $id): ?array
     {
+        $class = User::class;
         $query = $this
             ->getEntityManager()
-            ->createQuery('SELECT u, c, r FROM App\Entity\User u LEFT JOIN u.clients c LEFT JOIN c.reports r WHERE u.id = ?1 ORDER BY c.id')
+            ->createQuery("SELECT u, c, r FROM {$class} u LEFT JOIN u.clients c LEFT JOIN c.reports r WHERE u.id = ?1 ORDER BY c.id")
             ->setParameter(1, $id);
 
         $result = $query->getArrayResult();
 
-        return 0 === count($result) ? null : $result[0];
+        return count($result) === 0 ? null : $result[0];
     }
 
     public function findUserDataById(int $user_id): ?array
@@ -59,7 +54,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->executeQuery(['userId' => $user_id]);
 
         $result = $query->fetchAssociative();
-        return false === $result ? null : $result;
+        return $result === false ? null : $result;
     }
 
     public function findUsersByQueryParameters(Request $request): ?array
@@ -68,16 +63,14 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
         $this
             ->handleRoleNameFilter($request)
-            ->handleAdManagedFilter($request)
-            ->handleNdrEnabledFilter($request)
             ->handleSearchTermFilter($request);
 
         $order_by = $request->get('order_by', 'id');
         $sort_order = strtoupper($request->get('sort_order', 'DESC'));
 
         $this->qb
-            ->setFirstResult($request->get('offset', 0))
-            ->setMaxResults($request->get('limit', 50))
+            ->setFirstResult($request->query->getInt('offset', 0))
+            ->setMaxResults($request->query->getInt('limit', 50))
             ->orderBy('u.' . $order_by, $sort_order)
             ->groupBy('u.id');
 
@@ -94,30 +87,12 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             return $this;
         }
 
-        $operand = false !== strpos($roleName, '%') ? 'LIKE' : '=';
+        $operand = str_contains($roleName, '%') ? 'LIKE' : '=';
 
         $this
             ->qb
             ->andWhere(sprintf('u.roleName %s :role', $operand))
             ->setParameter('role', $roleName);
-
-        return $this;
-    }
-
-    private function handleAdManagedFilter(Request $request): UserRepository
-    {
-        if ($request->get('ad_managed')) {
-            $this->qb->andWhere('u.adManaged = true');
-        }
-
-        return $this;
-    }
-
-    private function handleNdrEnabledFilter(Request $request): UserRepository
-    {
-        if ($request->get('ndr_enabled')) {
-            $this->qb->andWhere('u.ndrEnabled = true');
-        }
 
         return $this;
     }
@@ -138,7 +113,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             $searchTerms = explode(' ', $searchTerm);
             $includeClients = (bool) $request->get('include_clients');
 
-            if (1 === count($searchTerms)) {
+            if (count($searchTerms) === 1) {
                 $this->addBroadMatchFilter($searchTerm, $includeClients);
             } else {
                 $this->addFullNameBestMatchFilter($searchTerms[0], $searchTerms[1], $includeClients);
@@ -148,10 +123,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function addBroadMatchFilter(string $searchTerm, bool $includeClients)
+    public function addBroadMatchFilter(string $searchTerm, bool $includeClients): void
     {
         $nameBasedQuery = '(lower(u.email) LIKE :qLike OR lower(u.firstname) LIKE :qLike OR lower(u.lastname) LIKE :qLike)';
 
@@ -163,10 +135,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $this->qb->andWhere($nameBasedQuery);
     }
 
-    /**
-     * @return string
-     */
-    public function addFullNameBestMatchFilter(string $firstName, string $otherName, bool $includeClients)
+    public function addFullNameBestMatchFilter(string $firstName, string $otherName, bool $includeClients): void
     {
         $nameBasedQuery = '(lower(u.firstname) LIKE :firstname AND (lower(u.firstname) LIKE :othername OR lower(u.lastname) LIKE :othername))';
 
@@ -180,56 +149,9 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $this->qb->andWhere($nameBasedQuery);
     }
 
-    /**
-     * @return int[]
-     *
-     * @throws Exception
-     */
-    public function findInactive($role = User::ROLE_LAY_DEPUTY): array
-    {
-        $conn = $this->getEntityManager()->getConnection();
-
-        $sql = <<<sql
-        SELECT u.id
-        FROM dd_user u
-        LEFT JOIN deputy_case dc ON dc.user_id = u.id
-        LEFT JOIN client c ON c.id = dc.client_id AND (c.deleted_at IS NULL)
-        WHERE (
-            -- Abandoned Registration process, password set
-            u.registration_token IS NOT NULL
-            AND u.token_date < date_trunc('day', CURRENT_DATE - INTERVAL '60' day)
-            AND u.last_logged_in < date_trunc('day', CURRENT_DATE - INTERVAL '60' day)
-            AND u.registration_date IS NULL
-            -- Abandoned Registration process, no password set
-            OR u.registration_token IS NOT NULL
-            AND u.token_date < date_trunc('day', CURRENT_DATE - INTERVAL '30' day)
-            AND u.last_logged_in IS NULL
-            -- Standard no activity within N days
-            OR u.registration_date < date_trunc('day', CURRENT_DATE - INTERVAL '30' day)
-        )
-        AND u.role_name = :role
-        AND NOT EXISTS (
-            SELECT TRUE FROM user_research_response urr WHERE urr.user_id = u.id
-        ) AND NOT EXISTS (
-            SELECT TRUE FROM report r WHERE r.client_id = c.id
-        ) AND NOT EXISTS (
-            SELECT TRUE FROM odr n WHERE n.client_id = c.id
-        ) AND NOT EXISTS (
-            SELECT TRUE FROM dd_user du WHERE du.created_by_id = u.id
-        ) AND NOT EXISTS (
-            SELECT TRUE FROM deputy d WHERE d.user_id = u.id
-        )
-        sql;
-
-        $stmt = $conn->prepare($sql);
-        $result = $stmt->executeQuery(['role' => $role]);
-
-        return $result->fetchFirstColumn();
-    }
-
     public function findActiveLaysInLastYear(): array
     {
-        $oneYearAgo = (new \DateTime())->modify('-1 Year')->format('Y-m-d');
+        $oneYearAgo = new \DateTime()->modify('-1 Year')->format('Y-m-d');
 
         $conn = $this->getEntityManager()->getConnection();
 
@@ -260,7 +182,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     public function getAllAdminAccounts()
     {
-        $dql = "SELECT u FROM App\Entity\User u WHERE u.roleName IN('ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER')";
+        $dql = "SELECT u FROM OPG\Digideps\Backend\Entity\User u WHERE u.roleName IN('ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER')";
 
         $query = $this
             ->getEntityManager()
@@ -271,9 +193,9 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     public function getAllAdminAccountsCreatedButNotActivatedWithin(string $timeframe)
     {
-        $date = (new \DateTime())->modify($timeframe);
+        $date = new \DateTime()->modify($timeframe);
 
-        $dql = "SELECT u FROM App\Entity\User u WHERE u.roleName IN('ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER')
+        $dql = "SELECT u FROM OPG\Digideps\Backend\Entity\User u WHERE u.roleName IN('ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER')
                 AND u.lastLoggedIn IS NULL
                 AND u.registrationDate < :date ";
 
@@ -287,7 +209,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     public function getAllActivatedAdminAccounts()
     {
-        $dql = "SELECT u FROM App\Entity\User u WHERE u.roleName IN('ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER')
+        $dql = "SELECT u FROM OPG\Digideps\Backend\Entity\User u WHERE u.roleName IN('ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER')
                 AND u.lastLoggedIn IS NOT NULL";
 
         $query = $this
@@ -299,9 +221,9 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     public function getAllAdminAccountsUsedWithin(string $timeframe)
     {
-        $date = (new \DateTime())->modify($timeframe);
+        $date = new \DateTime()->modify($timeframe);
 
-        $dql = "SELECT u FROM App\Entity\User u WHERE u.roleName IN('ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER')
+        $dql = "SELECT u FROM OPG\Digideps\Backend\Entity\User u WHERE u.roleName IN('ROLE_ADMIN', 'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_MANAGER')
                 AND u.lastLoggedIn > :date ";
 
         $query = $this
@@ -319,9 +241,9 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     private function getAllRoleBasedUsers(array $roles, string $timeframe)
     {
-        $date = (new \DateTime())->modify($timeframe);
+        $date = new \DateTime()->modify($timeframe);
 
-        $dql = 'SELECT u FROM App\Entity\User u WHERE u.roleName IN(:roles) AND u.lastLoggedIn < :date ';
+        $dql = 'SELECT u FROM OPG\Digideps\Backend\Entity\User u WHERE u.roleName IN(:roles) AND u.lastLoggedIn < :date ';
 
         $query = $this
             ->getEntityManager()
@@ -358,19 +280,10 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         return $result->getResult();
     }
 
-    public function getAllDeletionProtectedAccounts()
-    {
-        $dql = 'SELECT u.id FROM App\Entity\User u WHERE u.deletionProtection = true';
-
-        $stmt = $this->getEntityManager()->createQuery($dql);
-
-        return $stmt->getResult();
-    }
-
     public function findByFiltersWithCounts(
         $q,
-        $offset,
-        $limit,
+        int $offset,
+        int $limit,
         $id,
     ): array {
         // BASE QUERY BUILDER with filters (for both count and results)
@@ -382,7 +295,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         // search filter
         if ($q) {
             $searchTerms = explode(' ', $q);
-            if (1 === count($searchTerms)) {
+            if (count($searchTerms) === 1) {
                 $this->addBroadMatchFilter($searchTerms[0], false);
             } else {
                 $this->addFullNameBestMatchFilter($searchTerms[0], $searchTerms[1], false);
@@ -397,9 +310,9 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->addOrderBy('u.firstname', 'ASC')
             ->setFirstResult($offset)
             ->setMaxResults($limit);
-        $this->_em->getFilters()->getFilter('softdeleteable')->disableForEntity(User::class); // disable softdelete for createdBy, needed from admin area
+        $this->getEntityManager()->getFilters()->getFilter('softdeleteable')->disableForEntity(User::class); // disable softdelete for createdBy, needed from admin area
         $records = $qbSelect->getQuery()->getResult(); /* @var $records User[] */
-        $this->_em->getFilters()->enable('softdeleteable');
+        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         // run counts on the base query for each status (new/archived)
         $qbCount = clone $this->qb;
@@ -412,11 +325,11 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         ];
     }
 
-    public function findDeputyUidsForClient(int $clientId)
+    public function findDeputyUidsForClient(int $clientId): array|float|int|string
     {
         $query = $this
             ->getEntityManager()
-            ->createQuery("SELECT u.deputyUid FROM App\Entity\User u INNER JOIN u.clients c where c.id = ?1 AND u.deputyUid IS NOT NULL AND c.deletedAt IS NULL ORDER BY u.id")
+            ->createQuery("SELECT u.deputyUid FROM OPG\Digideps\Backend\Entity\User u INNER JOIN u.clients c where c.id = ?1 AND u.deputyUid IS NOT NULL AND c.deletedAt IS NULL ORDER BY u.id")
             ->setParameter(1, $clientId);
 
         return $query->getArrayResult();
@@ -426,7 +339,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     {
         $query = $this
             ->getEntityManager()
-            ->createQuery("SELECT COUNT(u) FROM App\Entity\User u INNER JOIN u.clients c where c.archivedAt IS NULL and c.deletedAt IS NULL AND u.deputyUid = :deputyUid")
+            ->createQuery("SELECT COUNT(u) FROM OPG\Digideps\Backend\Entity\User u INNER JOIN u.clients c where c.archivedAt IS NULL and c.deletedAt IS NULL AND u.deputyUid = :deputyUid")
             ->setParameter('deputyUid', $deputyUid);
 
         return $query->getSingleScalarResult();
@@ -434,9 +347,10 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     public function findPrimaryUserByDeputyUid(string $deputyUid): ?User
     {
+        $fqn = User::class;
         $query = $this
             ->getEntityManager()
-            ->createQuery("SELECT u FROM App\Entity\User u WHERE u.deputyUid = :deputyUid AND u.isPrimary = True")
+            ->createQuery("SELECT u FROM {$fqn} u WHERE u.deputyUid = :deputyUid")
             ->setParameter('deputyUid', $deputyUid);
 
         return $query->getSingleResult();
@@ -468,17 +382,21 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     }
 
     /**
-     * Find lay deputy users whose deputy UID is in the pre_registration table but who are not associated with a deputy.
+     * Find lay, PA named, and PROF named deputy dd_users not associated with a deputy record.
+     * Only consider active primary users.
      *
      * @return \Traversable<User>
+     * @throws NoResultException
+     * @throws NonUniqueResultException
      */
     public function findUsersWithoutDeputies(): \Traversable
     {
         $pageQueryBuilder = $this->createQueryBuilder('u')
-            ->innerJoin(PreRegistration::class, 'pr', Join::WITH, "CONCAT(u.deputyUid, '') = pr.deputyUid")
             ->leftJoin(Deputy::class, 'd', Join::WITH, 'u.id = d.user')
             ->where('u.active = true')
+            ->andWhere('u.roleName in (:roles)')
             ->andWhere('d.id IS NULL')
+            ->setParameter('roles', [User::ROLE_LAY_DEPUTY, User::ROLE_PA_NAMED, User::ROLE_PROF_NAMED])
             ->orderBy('u.id', 'ASC');
 
         $queryPager = new QueryPager($pageQueryBuilder);
@@ -491,7 +409,14 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     public function save(User $user): void
     {
-        $this->_em->persist($user);
-        $this->_em->flush();
+        $this->getEntityManager()->persist($user);
+        $this->getEntityManager()->flush();
+    }
+
+    public function findOneByEmail(string $email): ?User
+    {
+        /** @var ?User $user */
+        $user = $this->findOneBy(['email' => $email]);
+        return $user;
     }
 }

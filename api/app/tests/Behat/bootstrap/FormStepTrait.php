@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Tests\Behat;
+namespace Tests\OPG\Digideps\Backend\Behat;
 
-use RuntimeException;
 use Behat\Gherkin\Node\TableNode;
 
 /**
@@ -13,7 +12,7 @@ trait FormStepTrait
     /**
      * @Then the step cannot be submitted without making a selection
      */
-    public function theStepCannotBeSubmittedWithoutMakingASelection()
+    public function theStepCannotBeSubmittedWithoutMakingASelection(): void
     {
         $this->iSubmitTheStep();
         $this->theFormShouldBeInvalid(); // from FormTrait
@@ -22,13 +21,13 @@ trait FormStepTrait
     /**
      * @Then the step with the following values :what be submitted:
      */
-    public function theStepWithTheFollowingValuesCanCannotBeSubmitted(TableNode $table, $what)
+    public function theStepWithTheFollowingValuesCanCannotBeSubmitted(TableNode $table, $what): void
     {
         // similar to "fillFields" but takes note of fields wih "ERR"
         $expectedErrors = [];
         foreach ($table->getRowsHash() as $field => $value) {
             if (is_array($value)) {
-                if ('[ERR]' == $value[1]) {
+                if ($value[1] == '[ERR]') {
                     $expectedErrors[] = $field;
                 }
                 $value = $value[0];
@@ -47,14 +46,14 @@ trait FormStepTrait
                 //                $this->theFollowingFieldsOnlyShouldHaveAnError(new TableNode($expectedErrors));
                 break;
             default:
-                throw new RuntimeException("invalid value: only 'can|cannot' are acceoted");
+                throw new \RuntimeException("invalid value: only 'can|cannot' are acceoted");
         }
     }
 
     /**
      * @Given I choose :what when asked for adding another record
      */
-    public function iChooseWhenAskingToAddAnotherRecord($what)
+    public function iChooseWhenAskingToAddAnotherRecord($what): void
     {
         // check that "add another" has validation (could be tested just once as it's the same form)
         $this->iSubmitTheStep();
@@ -67,7 +66,7 @@ trait FormStepTrait
                 $this->fillField('add_another_addAnother_1', 'no');
                 break;
             default:
-                throw new RuntimeException('invalid value');
+                throw new \RuntimeException('invalid value');
         }
         $this->clickOnBehatLink('save-and-continue');
     }
@@ -75,7 +74,7 @@ trait FormStepTrait
     /**
      * @Then I submit the step
      */
-    public function iSubmitTheStep()
+    public function iSubmitTheStep(): void
     {
         $this->clickOnBehatLink('save-and-continue');
     }
@@ -83,7 +82,7 @@ trait FormStepTrait
     /**
      * @Then I go back from the step
      */
-    public function iGoBackFromTheStep()
+    public function iGoBackFromTheStep(): void
     {
         $this->clickOnBehatLink('step-back');
     }

@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Security;
+namespace OPG\Digideps\Backend\Security;
 
-use App\Entity\User;
-use App\Exception\UserWrongCredentialsException;
-use App\Repository\UserRepository;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Exception\UserWrongCredentialsException;
+use OPG\Digideps\Backend\Repository\UserRepository;
 use Predis\Client;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -12,7 +12,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
@@ -25,7 +24,7 @@ use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
  */
 class HeaderTokenAuthenticator extends AbstractAuthenticator
 {
-    public const HEADER_NAME = 'AuthToken';
+    public const string HEADER_NAME = 'AuthToken';
 
     public function __construct(
         private readonly Client $redis,
@@ -43,6 +42,11 @@ class HeaderTokenAuthenticator extends AbstractAuthenticator
     {
         $authTokenKey = $request->headers->get(self::HEADER_NAME);
 
+        if ($authTokenKey === null) {
+            $this->verboseLogger->warning('Auth token not found in request header');
+            throw new UserNotFoundException('User not found');
+        }
+
         $redisToken = $this->redis->get($authTokenKey);
         if (!$redisToken) {
             $this->verboseLogger->warning(sprintf('Auth token not found in Redis with key %s', $authTokenKey));
@@ -58,14 +62,15 @@ class HeaderTokenAuthenticator extends AbstractAuthenticator
         }
 
         return new SelfValidatingPassport(
-            new UserBadge($postAuthToken->getUserIdentifier(), function ($userEmail) {
+            new UserBadge($postAuthToken->getUserIdentifier(), function ($userEmail): User {
+                /** @var ?User $user */
                 $user = $this->userRepository->findOneBy(['email' => strtolower($userEmail)]);
 
-                if ($user instanceof User) {
-                    return $user;
+                if ($user === null) {
+                    throw new UserNotFoundException('User not found');
                 }
 
-                throw new UserNotFoundException('User not found');
+                return $user;
             })
         );
     }
@@ -78,7 +83,7 @@ class HeaderTokenAuthenticator extends AbstractAuthenticator
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
     {
         $this->verboseLogger->notice('Failed login', [
-            'reason'    => $exception->getMessage(),
+            'reason' => $exception->getMessage(),
         ]);
 
         throw new UserWrongCredentialsException($exception->getMessage(), 419);

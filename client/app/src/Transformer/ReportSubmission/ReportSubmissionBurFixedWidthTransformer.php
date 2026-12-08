@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Transformer\ReportSubmission;
+namespace OPG\Digideps\Frontend\Transformer\ReportSubmission;
 
-use App\Entity\Report\ReportSubmissionSummary;
+use OPG\Digideps\Frontend\Entity\Report\ReportSubmissionSummary;
 
 class ReportSubmissionBurFixedWidthTransformer
 {
@@ -64,7 +64,7 @@ class ReportSubmissionBurFixedWidthTransformer
         $fileContents[] = "00000000\r\n";
 
         foreach ($data as $dataLine) {
-            $fileContents[] = implode('', $dataLine)."\r\n";
+            $fileContents[] = implode('', $dataLine) . "\r\n";
         }
 
         $fileContents[] = "99999999\r\n";

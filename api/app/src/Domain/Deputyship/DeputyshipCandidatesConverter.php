@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OPG\Digideps\Backend\Domain\Deputyship;
+
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipBuilderResult;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipCandidatesGroup;
+use OPG\Digideps\Backend\v2\Registration\Enum\DeputyshipBuilderResultOutcome;
+use OPG\Digideps\Backend\v2\Registration\Enum\DeputyshipCandidateAction;
+
+/**
+ * Convert a group of candidates (with the same order UID) to a set of court order entities and relationships
+ * between them.
+ */
+class DeputyshipCandidatesConverter
+{
+    public function __construct(
+        private readonly DeputyshipProcessingRawDbAccess $dbAccess,
+    ) {
+    }
+
+    public function convert(DeputyshipCandidatesGroup $candidatesGroup, bool $dryRun): DeputyshipBuilderResult
+    {
+        $this->dbAccess->beginTransaction();
+
+        $buildResult = new DeputyshipBuilderResult(DeputyshipBuilderResultOutcome::CandidatesApplied);
+
+        $insertOrder = $candidatesGroup->insertOrder;
+        if (!is_null($insertOrder)) {
+            $result = $this->dbAccess->insertOrder($insertOrder);
+
+            if (!$result->success) {
+                $this->dbAccess->rollback();
+
+                $errors = [];
+                if (!is_null($result->error)) {
+                    $errors[] = $result->error;
+                }
+
+                return new DeputyshipBuilderResult(DeputyshipBuilderResultOutcome::InsertOrderFailed, $errors);
+            }
+
+            // ensure inserted order has an ID assigned
+            $this->dbAccess->flush();
+
+            $buildResult->addCandidateResult($result);
+        }
+
+        $result = $this->dbAccess->findOrderId($candidatesGroup->orderUid);
+
+        // court order could not be found
+        if (!$result->success) {
+            $this->dbAccess->rollback();
+
+            $errors = [];
+            if (!is_null($result->error)) {
+                $errors[] = $result->error;
+            }
+
+            return new DeputyshipBuilderResult(DeputyshipBuilderResultOutcome::NoExistingOrder, $errors);
+        }
+
+        /** @var int $courtOrderId */
+        $courtOrderId = $result->data;
+
+        $failed = false;
+
+        foreach ($candidatesGroup->getIterator() as $candidate) {
+            $action = $candidate['action'];
+
+            if ($action === DeputyshipCandidateAction::InsertOrderDeputy) {
+                $result = $this->dbAccess->insertOrderDeputy($courtOrderId, $candidate);
+            } elseif ($action === DeputyshipCandidateAction::UpdateOrderStatus) {
+                $result = $this->dbAccess->updateOrderStatus($courtOrderId, $candidate);
+            } elseif ($action === DeputyshipCandidateAction::UpdateDeputyStatus) {
+                $result = $this->dbAccess->updateDeputyStatus($courtOrderId, $candidate);
+            }
+
+            $buildResult->addCandidateResult($result);
+
+            $failed = !$result->success;
+
+            if ($failed) {
+                break;
+            }
+        }
+
+        if ($failed || $dryRun) {
+            $this->dbAccess->rollback();
+        } else {
+            $this->dbAccess->endTransaction();
+        }
+
+        return $buildResult;
+    }
+}

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Service\BruteForce;
+namespace OPG\Digideps\Backend\Service\BruteForce;
 
 use Predis\Client as PredisClient;
 
@@ -22,7 +22,7 @@ class AttemptsInTimeChecker
 
     public function setRedisPrefix($redisPrefix)
     {
-        $this->redisPrefix = $this->workspace.'_'.$redisPrefix;
+        $this->redisPrefix = $this->workspace . '_' . $redisPrefix;
 
         return $this;
     }
@@ -39,7 +39,7 @@ class AttemptsInTimeChecker
 
     public function maxAttemptsReached($key, $timestamp = null)
     {
-        $currentTimestamp = (null === $timestamp) ? time() : $timestamp;
+        $currentTimestamp = ($timestamp === null) ? time() : $timestamp;
 
         $id = $this->keyToRedisId($key);
         $history = $this->redis->get($id) ? json_decode($this->redis->get($id), true) : [];
@@ -47,7 +47,7 @@ class AttemptsInTimeChecker
         foreach ($this->triggers as $trigger) {
             list($maxAttempts, $timeInterval) = $trigger;
 
-            $attemptsInInterval = count(array_filter($history, function ($attemptTimeStamp) use ($currentTimestamp, $timeInterval) {
+            $attemptsInInterval = count(array_filter($history, function ($attemptTimeStamp) use ($currentTimestamp, $timeInterval): bool {
                 return $attemptTimeStamp >= $currentTimestamp - $timeInterval;
             }));
             if ($attemptsInInterval >= $maxAttempts) {
@@ -63,7 +63,7 @@ class AttemptsInTimeChecker
         $id = $this->keyToRedisId($key);
         $history = $this->redis->get($id) ? json_decode($this->redis->get($id), true) : [];
 
-        $history[] = (null === $timestamp ? time() : $timestamp);
+        $history[] = ($timestamp === null ? time() : $timestamp);
 
         $this->redis->set($id, json_encode($history));
         $this->redis->expire($id, 86400);
@@ -80,6 +80,6 @@ class AttemptsInTimeChecker
 
     private function keyToRedisId($key)
     {
-        return $this->redisPrefix.$key;
+        return $this->redisPrefix . $key;
     }
 }

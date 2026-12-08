@@ -1,128 +1,86 @@
 <?php
 
-namespace App\Entity\Report;
+declare(strict_types=1);
 
-use DateTime;
+namespace OPG\Digideps\Backend\Entity\Report;
+
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
 
-/**
- * MoneyTransfer.
- *
- * @ORM\Table(name="prof_deputy_interim_cost")
- *
- * @ORM\Entity
- */
+#[ORM\Table(name: 'prof_deputy_interim_cost')]
+#[ORM\Entity]
 class ProfDeputyInterimCost
 {
-    /**
-     * @var int
-     *
-     * @JMS\Type("integer")
-     *
-     * @JMS\Groups({"prof-deputy-costs-interim"})
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     *
-     * @ORM\Id
-     *
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     *
-     * @ORM\SequenceGenerator(sequenceName="prof_deputy_interim_cost_id_seq", allocationSize=1, initialValue=1)
-     */
-    private $id;
+    #[JMS\Type('integer')]
+    #[JMS\Groups(['prof-deputy-costs-interim'])]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\SequenceGenerator(sequenceName: 'prof_deputy_interim_cost_id_seq', allocationSize: 1, initialValue: 1)]
+    private ?int $id = null;
 
-    /**
-     * @var Report
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\Report\Report", inversedBy="profDeputyInterimCosts")
-     *
-     * @ORM\JoinColumn(name="report_id", referencedColumnName="id", onDelete="CASCADE")
-     */
-    private $report;
+    #[ORM\JoinColumn(name: 'report_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\ManyToOne(targetEntity: Report::class, inversedBy: 'profDeputyInterimCosts')]
+    private Report $report;
 
-    /**
-     * @var \DateTime
-     *
-     * @JMS\Type("DateTime<'Y-m-d'>")
-     *
-     * @JMS\Groups({"prof-deputy-costs-interim"})
-     *
-     * @ORM\Column(name="date", type="datetime", nullable=true)
-     */
-    private $date;
+    #[JMS\Type("DateTime<'Y-m-d'>")]
+    #[JMS\Groups(['prof-deputy-costs-interim'])]
+    #[ORM\Column(name: 'date', type: 'datetime', nullable: true)]
+    private ?\DateTime $date;
 
-    /**
-     * @var string
-     *
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"prof-deputy-costs-interim"})
-     *
-     * @ORM\Column(name="amount", type="decimal", precision=14, scale=2, nullable=true)
-     */
-    private $amount;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['prof-deputy-costs-interim'])]
+    #[ORM\Column(name: 'amount', type: 'decimal', precision: 14, scale: 2, nullable: true)]
+    private ?string $amount;
 
-    /**
-     * ProfDeputyInterimCost constructor.
-     *
-     * @param string $amount
-     */
-    public function __construct(Report $report, \DateTime $date, $amount)
+    public function __construct(Report $report, \DateTime $date, ?string $amount)
     {
         $this->report = $report;
         $this->date = $date;
         $this->amount = $amount;
     }
 
-    /**
-     * @return int
-     */
-    public function getId()
+    public function getId(): int
     {
-        return $this->id;
+        return $this->id ?? 0;
     }
 
-    /**
-     * @return Report
-     */
-    public function getReport()
+    public function setId(int $id): static
+    {
+        if ($this->id === null) {
+            $this->id = $id;
+        } elseif ($id === 0) {
+            throw new \DomainException('You may not set the id of an entity to zero.');
+        } else {
+            throw new \LogicException('You may not set the id of an entity more than once.');
+        }
+
+        return $this;
+    }
+
+    public function getReport(): Report
     {
         return $this->report;
     }
 
-    /**
-     * @return \DateTime
-     */
-    public function getDate()
+    public function getDate(): ?\DateTime
     {
         return $this->date;
     }
 
-    /**
-     * @param \DateTime $date
-     */
-    public function setDate($date)
+    public function setDate(?\DateTime $date): void
     {
         $this->date = $date;
     }
 
-    /**
-     * @return string
-     */
-    public function getAmount()
+    public function getAmount(): ?string
     {
         return $this->amount;
     }
 
-    /**
-     * @param string $amount
-     *
-     * @return ProfDeputyPreviousCost
-     */
-    public function setAmount($amount)
+    public function setAmount(null|string|int|float $amount): static
     {
-        $this->amount = $amount;
+        $this->amount = $amount === null ? null : (string)$amount;
 
         return $this;
     }

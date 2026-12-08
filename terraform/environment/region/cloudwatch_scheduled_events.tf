@@ -4,7 +4,7 @@ resource "aws_cloudwatch_event_rule" "csv_automation_court_order_processing" {
   name                = "csv-automation-court-order-processing-${local.environment}"
   description         = "Process Sirus Court Orders CSV for all Users ${terraform.workspace}"
   schedule_expression = "cron(59 4 * * ? *)"
-  is_enabled          = var.account.is_production == 1 ? true : false
+  is_enabled          = var.account.environment.is_production == 1 ? true : false
   tags                = var.default_tags
 }
 
@@ -18,10 +18,9 @@ resource "aws_cloudwatch_event_target" "csv_automation_court_order_processing" {
     task_definition_arn = aws_ecs_task_definition.api_high_memory.arn
     launch_type         = "FARGATE"
     platform_version    = "1.4.0"
-
     network_configuration {
       security_groups  = [module.api_service_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -30,7 +29,7 @@ resource "aws_cloudwatch_event_target" "csv_automation_court_order_processing" {
       "containerOverrides" : [
         {
           "name" : "api_app",
-          "command" : ["sh", "scripts/task_run_console_command.sh", "digideps:api:ingest-deputyships-csv", "--env=prod", "--no-debug", local.deputyships_report_csv_file]
+          "command" : ["sh", "scripts/task_run_deputyships_csv.sh", "digideps:api:ingest-deputyships-csv", "--env=prod", "--no-debug", local.deputyships_report_csv_file]
         }
       ]
     }
@@ -43,7 +42,7 @@ resource "aws_cloudwatch_event_rule" "csv_automation_lay_processing" {
   name                = "csv-automation-lay-processing-${local.environment}"
   description         = "Process Sirus Lay CSV for Lay Users ${terraform.workspace}"
   schedule_expression = "cron(0 2 * * ? *)"
-  is_enabled          = var.account.is_production == 1 ? true : false
+  is_enabled          = var.account.environment.is_production == 1 ? true : false
   tags                = var.default_tags
 }
 
@@ -60,7 +59,7 @@ resource "aws_cloudwatch_event_target" "csv_automation_lay_processing" {
 
     network_configuration {
       security_groups  = [module.api_service_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -70,45 +69,6 @@ resource "aws_cloudwatch_event_target" "csv_automation_lay_processing" {
         {
           "name" : "api_app",
           "command" : ["sh", "scripts/task_run_console_command.sh", "digideps:api:process-lay-csv", "--env=prod", "--no-debug", local.lay_report_csv_file]
-        }
-      ]
-    }
-  )
-}
-
-# Sirius Org CSV Ingestion
-
-resource "aws_cloudwatch_event_rule" "csv_automation_org_processing" {
-  name                = "csv-automation-org-processing-${local.environment}"
-  description         = "Process Sirus Org CSV for Org Users  ${terraform.workspace}"
-  schedule_expression = "cron(30 2 * * ? *)"
-  is_enabled          = var.account.is_production == 1 ? true : false
-  tags                = var.default_tags
-}
-
-resource "aws_cloudwatch_event_target" "csv_automation_org_processing" {
-  rule     = aws_cloudwatch_event_rule.csv_automation_org_processing.name
-  arn      = aws_ecs_cluster.main.arn
-  role_arn = aws_iam_role.events_task_runner.arn
-
-  ecs_target {
-    task_count          = 1
-    task_definition_arn = aws_ecs_task_definition.api_high_memory.arn
-    launch_type         = "FARGATE"
-    platform_version    = "1.4.0"
-
-    network_configuration {
-      security_groups  = [module.api_service_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
-      assign_public_ip = false
-    }
-  }
-  input = jsonencode(
-    {
-      "containerOverrides" : [
-        {
-          "name" : "api_app",
-          "command" : ["sh", "scripts/task_run_console_command.sh", "digideps:api:process-org-csv", "--env=prod", "--no-debug", local.pa_pro_report_csv_filename]
         }
       ]
     }
@@ -137,7 +97,7 @@ resource "aws_cloudwatch_event_target" "delete_inactive_users" {
 
     network_configuration {
       security_groups  = [module.api_service_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -177,7 +137,7 @@ resource "aws_cloudwatch_event_target" "delete_zero_activity_users" {
 
     network_configuration {
       security_groups  = [module.api_service_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -215,7 +175,7 @@ resource "aws_cloudwatch_event_target" "resubmit_error_documents" {
 
     network_configuration {
       security_groups  = [module.api_service_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -253,7 +213,7 @@ resource "aws_cloudwatch_event_target" "resubmit_error_checklists" {
 
     network_configuration {
       security_groups  = [module.api_service_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -322,7 +282,7 @@ resource "aws_cloudwatch_event_target" "db_analyse_command" {
 
     network_configuration {
       security_groups  = [module.db_access_task_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -335,7 +295,7 @@ resource "aws_cloudwatch_event_rule" "satisfaction_performance_stats" {
   description         = "Extract Satisfaction Scores in ${terraform.workspace}"
   schedule_expression = "cron(0 10 1 * ? *)"
   tags                = var.default_tags
-  is_enabled          = var.account.is_production == 1 ? true : false
+  is_enabled          = var.account.environment.is_production == 1 ? true : false
 }
 
 resource "aws_cloudwatch_event_target" "satisfaction_performance_stats" {
@@ -351,7 +311,7 @@ resource "aws_cloudwatch_event_target" "satisfaction_performance_stats" {
 
     network_configuration {
       security_groups  = [module.api_service_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -374,7 +334,7 @@ resource "aws_cloudwatch_event_rule" "sleep_mode_on" {
   description         = "Sleep mode - turn on environment ${terraform.workspace}"
   schedule_expression = "cron(0 07,23 * * ? *)"
   tags                = var.default_tags
-  is_enabled          = var.account.sleep_mode_enabled ? true : false
+  is_enabled          = var.account.environment.sleep_mode_enabled ? true : false
 }
 
 resource "aws_cloudwatch_event_target" "sleep_mode_on" {
@@ -390,7 +350,7 @@ resource "aws_cloudwatch_event_target" "sleep_mode_on" {
 
     network_configuration {
       security_groups  = [module.sleep_mode_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -413,7 +373,7 @@ resource "aws_cloudwatch_event_rule" "sleep_mode_off" {
   description         = "Sleep mode - turn off environment ${terraform.workspace}"
   schedule_expression = "cron(15 03,20 ? * 1,3,4,5,6,7 *)"
   tags                = var.default_tags
-  is_enabled          = var.account.sleep_mode_enabled ? true : false
+  is_enabled          = var.account.environment.sleep_mode_enabled ? true : false
 }
 
 resource "aws_cloudwatch_event_target" "sleep_mode_off" {
@@ -429,7 +389,7 @@ resource "aws_cloudwatch_event_target" "sleep_mode_off" {
 
     network_configuration {
       security_groups  = [module.sleep_mode_security_group.id]
-      subnets          = data.aws_subnet.private[*].id
+      subnets          = data.aws_subnet.application[*].id
       assign_public_ip = false
     }
   }
@@ -446,19 +406,19 @@ resource "aws_cloudwatch_event_target" "sleep_mode_off" {
 }
 
 # Block malicious IPs on the WAF
-data "aws_lambda_function" "block_ips_lambda" {
-  function_name = "block-ips"
+data "aws_lambda_function" "security_lambda" {
+  function_name = "security"
 }
 
-resource "aws_cloudwatch_event_rule" "block_ips" {
-  name                = "block-ips-${terraform.workspace}"
+resource "aws_cloudwatch_event_rule" "security" {
+  name                = "security-${terraform.workspace}"
   description         = "Execute the blocking of malicious IPs for ${terraform.workspace}"
   schedule_expression = "rate(5 minutes)"
-  is_enabled          = var.account.waf_ip_blocking_enabled
+  is_enabled          = var.account.waf.waf_ip_blocking_enabled
 }
 
-resource "aws_cloudwatch_event_target" "block_ips" {
-  target_id = "block-ips-${terraform.workspace}"
-  arn       = data.aws_lambda_function.block_ips_lambda.arn
-  rule      = aws_cloudwatch_event_rule.block_ips.name
+resource "aws_cloudwatch_event_target" "security" {
+  target_id = "security-${terraform.workspace}"
+  arn       = data.aws_lambda_function.security_lambda.arn
+  rule      = aws_cloudwatch_event_rule.security.name
 }

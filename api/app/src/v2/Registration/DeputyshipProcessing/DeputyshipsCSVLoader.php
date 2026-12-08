@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\v2\Registration\DeputyshipProcessing;
+namespace OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing;
 
-use App\Entity\StagingDeputyship;
-use App\v2\CSV\CSVChunkerFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Csv\Exception as CSVException;
 use League\Csv\UnavailableStream;
+use OPG\Digideps\Backend\Entity\Staging\StagingDeputyship;
+use OPG\Digideps\Backend\v2\CSV\CSVChunkerFactory;
 use Psr\Log\LoggerInterface;
 
 class DeputyshipsCSVLoader
@@ -26,8 +26,9 @@ class DeputyshipsCSVLoader
             $chunker = $this->chunkerFactory->create($fileLocation, StagingDeputyship::class);
 
             // delete records from staging table
+            $qualified = StagingDeputyship::class;
             $this->em->beginTransaction();
-            $this->em->createQuery('DELETE FROM App\Entity\StagingDeputyship sd')->execute();
+            $this->em->createQuery("DELETE FROM {$qualified} sd")->execute();
             $this->em->flush();
             $this->em->commit();
 
@@ -47,9 +48,9 @@ class DeputyshipsCSVLoader
             $this->em->commit();
 
             return new DeputyshipsCSVLoaderResult(fileLocation: $fileLocation, loadedOk: true, numRecords: $numRecords);
-        } catch (UnavailableStream|CSVException $e) {
+        } catch (UnavailableStream | CSVException $e) {
             $this->logger->error(
-                'Error loading CSV into staging table: exception type = '.get_class($e).'; message = '.$e->getMessage()
+                'Error loading CSV into staging table: exception type = ' . get_class($e) . '; message = ' . $e->getMessage()
             );
             $this->em->rollback();
 

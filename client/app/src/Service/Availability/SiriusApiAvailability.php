@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Service\Availability;
+namespace OPG\Digideps\Frontend\Service\Availability;
 
-use App\Service\Client\Sirius\SiriusApiGatewayClient;
+use OPG\Digideps\Frontend\Service\Client\Sirius\SiriusHealthCheckClient;
 
 class SiriusApiAvailability extends ServiceAvailabilityAbstract
 {
-    private SiriusApiGatewayClient $client;
+    private SiriusHealthCheckClient $client;
 
-    public function __construct(SiriusApiGatewayClient $client)
+    public function __construct(SiriusHealthCheckClient $client)
     {
         $this->isHealthy = true;
         $this->client = $client;
@@ -19,9 +19,9 @@ class SiriusApiAvailability extends ServiceAvailabilityAbstract
         try {
             $response = $this->client->get('healthcheck');
 
-            if (200 !== $response->getStatusCode()) {
+            if ($response->getStatusCode() !== 200) {
                 $this->isHealthy = false;
-                $this->errors = 'Returned HTTP code '.$response->getStatusCode();
+                $this->errors = 'Returned HTTP code ' . $response->getStatusCode();
             }
         } catch (\Throwable $e) {
             $this->isHealthy = false;

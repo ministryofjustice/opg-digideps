@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Backend\Controller\Report;
 
-use App\Controller\RestController;
-use App\Entity\Report\Contact;
-use App\Entity\Report\Report;
-use App\Service\Formatter\RestFormatter;
+use OPG\Digideps\Backend\Controller\RestController;
+use OPG\Digideps\Backend\Entity\Report\Contact;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use Doctrine\ORM\EntityManagerInterface;
+use OPG\Digideps\Common\Validating\ValidatingArray;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -58,19 +59,18 @@ class ContactController extends RestController
     {
         $contactData = $this->formatter->deserializeBodyContent($request);
 
-        if ('POST' == $request->getMethod()) {
+        if ($request->getMethod() == 'POST') {
             $this->formatter->validateArray($contactData, [
                 'report_id' => 'mustExist',
             ]);
             $report = $this->findEntityBy(Report::class, $contactData['report_id']);
             $this->denyAccessIfReportDoesNotBelongToUser($report);
-            $contact = new Contact();
-            $contact->setReport($report);
+            $contact = new Contact($report);
         } else {
             $this->formatter->validateArray($contactData, [
                 'id' => 'mustExist',
             ]);
-            $contact = $this->findEntityBy(Contact::class, $contactData['id']); /* @var $contact \App\Entity\Report\Contact */
+            $contact = $this->findEntityBy(Contact::class, $contactData['id']);
             $report = $contact->getReport();
             $this->denyAccessIfReportDoesNotBelongToUser($contact->getReport());
         }
@@ -86,14 +86,16 @@ class ContactController extends RestController
             'relationship' => 'mustExist',
         ]);
 
-        $contact->setContactName($contactData['contact_name'])
-            ->setAddress($contactData['address'])
-            ->setAddress2($contactData['address2'])
-            ->setCounty($contactData['county'])
-            ->setPostcode($contactData['postcode'])
-            ->setCountry($contactData['country'])
-            ->setExplanation($contactData['explanation'])
-            ->setRelationship($contactData['relationship']);
+        $contactData = new ValidatingArray($contactData);
+
+        $contact->setContactName($contactData->getStringOrNull('contact_name'))
+            ->setAddress($contactData->getStringOrNull('address'))
+            ->setAddress2($contactData->getStringOrNull('address2'))
+            ->setCounty($contactData->getStringOrNull('county'))
+            ->setPostcode($contactData->getStringOrNull('postcode'))
+            ->setCountry($contactData->getStringOrNull('country'))
+            ->setExplanation($contactData->getStringOrNull('explanation'))
+            ->setRelationship($contactData->getStringOrNull('relationship'));
 
         $this->em->persist($contact);
         $this->em->flush();
@@ -116,7 +118,7 @@ class ContactController extends RestController
 
         $contacts = $this->em->getRepository(Contact::class)->findByReport($report);
 
-        if (0 == count($contacts)) {
+        if (count($contacts) == 0) {
             // throw new AppExceptions\NotFound("No contacts found for report id: $id", 404);
             return [];
         }

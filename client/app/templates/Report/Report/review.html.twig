@@ -1,12 +1,12 @@
 {% extends '@App/Layouts/application.html.twig' %}
 
-{% set translationDomain = "report-display" %}
+{% set translationDomain = "report-review" %}
 {% trans_default_domain translationDomain %}
 
 {% set isLayDeputy = not user.isDeputyOrg %}
 
 {% if report.submitted == false %}
-    {% if not report.isDue or report.isDue and not reportStatus.isReadyToSubmit %}
+    {% if (not report.isDue) or (not reportStatus.isReadyToSubmit) %}
         {% set preview = true %}
         {% set page = 'preview' %}
     {% else %}
@@ -20,12 +20,7 @@
 
 {% block htmlTitle %}{{ (page ~ '.htmlTitle') | trans }}{% endblock %}
 {% block supportTitleTop %}{{ ('supportTitleTop') | trans({'startYear': report.startDate | date('Y'),'endYear': report.endDate | date('Y') }) }}{% endblock %}
- {% block pageTitle %}{{ (page ~ '.pageTitle') | trans }}{% endblock %}
-
-{% block head %}
-    {{ parent() }}
-    <link href="{{ 'stylesheets/formatted-report.css' | assetUrl }}" rel="stylesheet" type="text/css">
-{% endblock %}
+{% block pageTitle %}{{ (page ~ '.pageTitle') | trans }}{% endblock %}
 
 {% block progressBar %}
     {% if report.submitted == false %}
@@ -36,7 +31,7 @@
 {% block pageContent %}
 
     <div class="push--bottom">
-        {% if report.submitted == false %}
+        {% if not report.isSubmitted %}
             <p class="govuk-body">{{ (page ~ '.para1') | trans() }}</p>
             <p class="govuk-body">{{ (page ~ '.para2') | trans() }}</p>
         {% endif %}
@@ -44,15 +39,17 @@
         {% include '@App/Report/Report/_review_buttons.html.twig' %}
 
     </div>
+
     <div>
-        <span class="opg-text--secondary">{{ 'pdfDraftSentence' | trans() }}</span>
+        {% if not report.isSubmitted %}
+            <span class="opg-text--secondary">{{ 'pdfDraftSentence' | trans() }}</span>
+        {% endif %}
         {% include '@App/Report/Report/_pdf_download_link.html.twig' %}
     </div>
 
-
     <div class="push--bottom">
-        <div class="opg-border--secondary">
-            {% include '@App/Report/Formatted/formatted_body.html.twig' %}
+        <div class="opg-border--primary">
+            {% include '@App/Report/Rendered/body.html.twig' %}
         </div>
     </div>
 
@@ -61,6 +58,5 @@
     </div>
 
     {% include '@App/Report/Report/_review_buttons.html.twig' %}
-
 
 {% endblock %}

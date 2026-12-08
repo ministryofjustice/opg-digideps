@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Form\Report\Asset;
+namespace OPG\Digideps\Frontend\Form\Report\Asset;
 
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
@@ -27,7 +27,8 @@ class AssetTypeOther extends AbstractType
                     'input' => 'datetime',
                     'format' => 'dd-MM-yyyy',
                     'invalid_message' => 'Enter a valid date',
-        ]);
+                    'required' => false,
+                ]);
 
 
         $builder
@@ -45,12 +46,7 @@ class AssetTypeOther extends AbstractType
     {
         $resolver->setDefaults([
             'translation_domain' => 'report-assets',
-            'validation_groups' => $this->getValidationGroups(),
+            'validation_groups' => [],
         ]);
-    }
-
-    protected function getValidationGroups()
-    {
-        return [];
     }
 }

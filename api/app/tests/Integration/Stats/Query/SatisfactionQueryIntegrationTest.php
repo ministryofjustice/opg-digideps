@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Tests\Integration\Service\Stats\Query;
+namespace Tests\OPG\Digideps\Backend\Integration\Stats\Query;
 
-use App\Tests\Integration\ApiIntegrationTestCase;
-use DateTime;
-use App\Entity\Client;
-use App\Entity\Report\Report;
-use App\Entity\Satisfaction;
-use App\Service\Stats\Query\SatisfactionQuery;
-use App\Service\Stats\StatsQueryParameters;
+use OPG\Digideps\Backend\Fixture\Scenario;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Common\Report\ReportType;
+use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
+use OPG\Digideps\Backend\Entity\Satisfaction;
+use OPG\Digideps\Backend\Service\Stats\Query\SatisfactionQuery;
+use OPG\Digideps\Backend\Service\Stats\StatsQueryParameters;
 
 class SatisfactionQueryIntegrationTest extends ApiIntegrationTestCase
 {
@@ -48,25 +48,21 @@ class SatisfactionQueryIntegrationTest extends ApiIntegrationTestCase
 
     private static function givenSatisfactionScoreForReportOfTypeAndRole(
         int $score,
-        string $reportType = null,
-        string $deputyType = null
+        ?string $reportType = null,
+        ?string $deputyType = null
     ): void {
-        $satisfaction = (new Satisfaction())
-            ->setScore($score);
+        $satisfaction = new Satisfaction($score);
 
         if (isset($reportType)) {
-            $client = new Client();
+            $type = ReportType::from($reportType);
+            ['orders' => [$pair]] = self::$fixtureService->instantiateScenario(match ($type->deputyType) {
+                DeputyType::LAY => Scenario::newSimpleLayScenario(reportType: $type->courtOrderReportType),
+                DeputyType::PA => Scenario::newSimplePaScenario(reportType: $type->courtOrderReportType),
+                DeputyType::PRO => Scenario::newSimpleProScenario(reportType: $type->courtOrderReportType),
+            });
+            $report = $pair[$type->courtOrderType->value]['reports'][0];
 
-            $report = new Report(
-                $client,
-                $reportType,
-                new DateTime('2019-08-01'),
-                new DateTime('2020-08-01')
-            );
-            self::$entityManager->persist($client);
-            self::$entityManager->persist($report);
-
-            $satisfaction->setReportType($reportType);
+            $satisfaction->setReportType($report->getType());
             $satisfaction->setReport($report);
         }
 

@@ -1,7 +1,8 @@
 resource "aws_iam_role" "api" {
-  assume_role_policy = data.aws_iam_policy_document.task_role_assume_policy.json
-  name               = "api.${local.environment}"
-  tags               = var.default_tags
+  assume_role_policy   = data.aws_iam_policy_document.task_role_assume_policy.json
+  name                 = "api.${local.environment}"
+  permissions_boundary = data.aws_iam_policy.default_boundary.arn
+  tags                 = var.default_tags
 }
 
 resource "aws_iam_role_policy" "api_task_logs" {
@@ -63,8 +64,8 @@ data "aws_iam_policy_document" "api_permissions" {
       "s3:GetObject",
     ]
     resources = [
-      "arn:aws:s3:::digideps.${var.account.sirius_environment}.eu-west-1.sirius.opg.justice.gov.uk",
-      "arn:aws:s3:::digideps.${var.account.sirius_environment}.eu-west-1.sirius.opg.justice.gov.uk/*"
+      "arn:aws:s3:::digideps.${var.account.sirius.environment}.eu-west-1.sirius.opg.justice.gov.uk",
+      "arn:aws:s3:::digideps.${var.account.sirius.environment}.eu-west-1.sirius.opg.justice.gov.uk/*"
     ]
   }
 
@@ -75,7 +76,7 @@ data "aws_iam_policy_document" "api_permissions" {
       "kms:Decrypt",
     ]
     resources = [
-      "arn:aws:kms:eu-west-1:${var.account.sirius_api_account}:key/*"
+      "arn:aws:kms:eu-west-1:${var.account.sirius.account}:key/*"
     ]
   }
 }

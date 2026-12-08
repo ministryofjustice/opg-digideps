@@ -2,19 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Behat\v2\Common;
+namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
-use DateTime;
-use App\Entity\Client;
-use App\Entity\User;
-use App\Tests\Behat\BehatException;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\User;
+use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait AuthTrait
 {
+    private array $activeClientIds;
+
     /**
      * @Given :email logs in
      */
-    public function loginToFrontendAs(string $email)
+    public function loginToFrontendAs(string $email): void
     {
         $this->visitPath('/logout');
         $this->visitPath('/login');
@@ -34,7 +35,7 @@ trait AuthTrait
     /**
      * @Given :email logs in to admin
      */
-    public function loginToAdminAs(string $email, string $password = 'DigidepsPass1234')
+    public function loginToAdminAs(string $email, string $password = 'DigidepsPass1234'): void
     {
         $this->visitAdminPath('/logout');
         $this->visitAdminPath('/login');
@@ -50,7 +51,7 @@ trait AuthTrait
      * @Given an admin user accesses the admin app
      * @Given a case manager accesses the admin app
      */
-    public function adminUsersAccessesAdmin()
+    public function adminUsersAccessesAdmin(): void
     {
         if (empty($this->adminDetails)) {
             throw new BehatException('It looks like fixtures are not loaded - missing $this->adminDetails');
@@ -66,7 +67,7 @@ trait AuthTrait
     /**
      * @Given an admin manager user accesses the admin app
      */
-    public function adminManagerUserAccessesAdmin()
+    public function adminManagerUserAccessesAdmin(): void
     {
         if (empty($this->adminManagerDetails)) {
             throw new BehatException('It looks like fixtures are not loaded - missing $this->adminManagerDetails');
@@ -82,7 +83,7 @@ trait AuthTrait
     /**
      * @Given a super admin user accesses the admin app
      */
-    public function superAdminUsersAccessesAdmin()
+    public function superAdminUsersAccessesAdmin(): void
     {
         if (empty($this->superAdminDetails)) {
             throw new BehatException('It looks like fixtures are not loaded - missing $this->superAdminDetails');
@@ -98,7 +99,7 @@ trait AuthTrait
     /**
      * @Given a Lay Deputy attempts to log into the admin app
      */
-    public function aLayDeputyAttemptsToLogIntoTheAdminApp()
+    public function aLayDeputyAttemptsToLogIntoTheAdminApp(): void
     {
         $this->visitAdminPath('/login');
         $this->fillField('login_email', $this->layDeputyNotStartedPfaHighAssetsDetails->getUserEmail());
@@ -110,7 +111,7 @@ trait AuthTrait
     /**
      * @Given a super admin user tries to login with an invalid password
      */
-    public function superAdminUsersTriesToLoginWithInvalidPassword()
+    public function superAdminUsersTriesToLoginWithInvalidPassword(): void
     {
         if (empty($this->superAdminDetails)) {
             throw new BehatException('It looks like fixtures are not loaded - missing $this->superAdminDetails');
@@ -123,7 +124,7 @@ trait AuthTrait
         $this->loginToAdminAs($this->superAdminDetails->getUserEmail(), 'totallyinvalidpassword');
     }
 
-    private function userDetailsExists(string $email)
+    private function userDetailsExists(string $email): bool
     {
         foreach ($this->fixtureUsers as $fixtureUser) {
             if ($fixtureUser->getUserEmail() === $email) {
@@ -157,7 +158,7 @@ trait AuthTrait
     /**
      * @When the user I'm interacting with logs in to the frontend of the app
      */
-    public function interactingWithUserLogsInToFrontend()
+    public function interactingWithUserLogsInToFrontend(): void
     {
         $this->assertInteractingWithUserIsSet();
 
@@ -167,7 +168,7 @@ trait AuthTrait
     /**
      * @Given /^the user clicks on the registration link sent to their email which has an \'([^\']*)\' token$/
      */
-    public function theUserClicksOnTheRegistrationLinkSentToTheirEmailWhichHasAnToken($arg1)
+    public function theUserClicksOnTheRegistrationLinkSentToTheirEmailWhichHasAnToken($arg1): void
     {
         $this->clickActivationOrPasswordResetLinkInEmail(
             false,
@@ -180,7 +181,7 @@ trait AuthTrait
     /**
      * @When /^I click the (admin |)(activation|password reset) link in the email sent to my address "(.+)"$/
      */
-    public function clickActivationOrPasswordResetLinkInEmail($admin, $pageType, $email, $token)
+    public function clickActivationOrPasswordResetLinkInEmail($admin, $pageType, $email, $token): void
     {
         $user = $this->em->getRepository(User::class)->findOneBy(['email' => $email]);
 
@@ -188,17 +189,17 @@ trait AuthTrait
             $this->em->refresh($user) :
             throw new BehatException(sprintf('User with email %s not found', $email));
 
-        if ('expired' === $token) {
-            $user->setTokenDate(new DateTime('-2hours'));
+        if ($token === 'expired') {
+            $user->setTokenDate(new \DateTime('-2hours'));
             $this->em->persist($user);
             $this->em->flush($user);
         }
 
         $token = $user->getRegistrationToken();
 
-        $page = 'activation' === $pageType ? 'activate' : 'password-reset';
+        $page = $pageType === 'activation' ? 'activate' : 'password-reset';
 
-        if ('' === $admin || false === $admin) {
+        if ($admin === '' || $admin === false) {
             $this->visitPath('/logout');
             $this->visitPath("/user/$page/$token");
         } else {
@@ -207,22 +208,22 @@ trait AuthTrait
         }
     }
 
-    public function assertSuperAdminLoggedIn()
+    public function assertSuperAdminLoggedIn(): void
     {
         $this->assertRoleIs(User::ROLE_SUPER_ADMIN, $this->loggedInUserDetails->getUserRole());
     }
 
-    public function assertAdminLoggedIn()
+    public function assertAdminLoggedIn(): void
     {
         $this->assertRoleIs(User::ROLE_ADMIN, $this->loggedInUserDetails->getUserRole());
     }
 
-    public function assertAdminManagerLoggedIn()
+    public function assertAdminManagerLoggedIn(): void
     {
         $this->assertRoleIs(User::ROLE_ADMIN_MANAGER, $this->loggedInUserDetails->getUserRole());
     }
 
-    private function assertRoleIs(string $expectedRole, string $actualRole)
+    private function assertRoleIs(string $expectedRole, string $actualRole): void
     {
         $isExpectedRole = $actualRole === $expectedRole;
 
@@ -232,27 +233,9 @@ trait AuthTrait
     }
 
     /**
-     * @Then their password hash should automatically be upgraded
-     */
-    public function theirPasswordHashShouldAutomaticallyBeUpgraded()
-    {
-        $id = $this->interactingWithUserDetails->getUserId();
-
-        $user = $this->em->getRepository(User::class)->find($id);
-
-        $this->em->refresh($user);
-
-        $this->assertStringDoesNotEqualString(
-            $this->fixtureHelper->getLegacyPasswordHash(),
-            $user->getPassword(),
-            'Asserting current password hash does not match legacy password hash'
-        );
-    }
-
-    /**
      * @Then /^the user sends a request to reset their password$/
      */
-    public function theUserSendsARequestToResetTheirPassword()
+    public function theUserSendsARequestToResetTheirPassword(): void
     {
         $this->fillInField('password_forgotten[email]', $this->interactingWithUserDetails->getUserEmail());
         $this->pressButton('Reset your password');
@@ -266,7 +249,7 @@ trait AuthTrait
     /**
      * @Given /^the user successfully resets their password$/
      */
-    public function theUserSuccessfullyResetsTheirPassword()
+    public function theUserSuccessfullyResetsTheirPassword(): void
     {
         $this->fillInField('reset_password_password_first', 'aRandomPassword100');
         $this->fillInField('reset_password_password_second', 'aRandomPassword100');
@@ -277,7 +260,7 @@ trait AuthTrait
     /**
      * @When /^the user visits an invalid password reset url$/
      */
-    public function theUserVisitsAnInvalidPasswordResetUrl()
+    public function theUserVisitsAnInvalidPasswordResetUrl(): void
     {
         $randomToken = 'randomToken00000000000000000000000000000';
 
@@ -289,7 +272,7 @@ trait AuthTrait
     /**
      * @Then /^a password reset error should be thrown to the user$/
      */
-    public function aPasswordResetErrorShouldBeThrownToTheUser()
+    public function aPasswordResetErrorShouldBeThrownToTheUser(): void
     {
         $invalidPasswordResetLink = 'This link is not working or has already been used';
 
@@ -299,7 +282,7 @@ trait AuthTrait
     /**
      * @Then /^the password reset page should be expired$/
      */
-    public function thePasswordResetPageShouldBeExpired()
+    public function thePasswordResetPageShouldBeExpired(): void
     {
         $expiredPasswordResetPage = 'This page has expired';
 
@@ -309,7 +292,7 @@ trait AuthTrait
     /**
      * @Then /^I should be redirected and denied access to continue$/
      */
-    public function IShouldBeRedirectedAndDeniedAccessToContinue()
+    public function IShouldBeRedirectedAndDeniedAccessToContinue(): void
     {
         $this->assertIntEqualsInt(
             403,
@@ -322,7 +305,7 @@ trait AuthTrait
      * @Then /^I should be redirected and denied access to continue as client not found$/
      * @Then /^I should be redirected and denied access to view the court order$/
      */
-    public function IShouldBeRedirectedAndDeniedAccessToContinueAsNotFoundOrAuthorised()
+    public function IShouldBeRedirectedAndDeniedAccessToContinueAsNotFoundOrAuthorised(): void
     {
         $this->assertIntEqualsInt(
             404,
@@ -332,12 +315,11 @@ trait AuthTrait
     }
 
     /**
-     * @Given /^a Lay Deputy tries to login with their "(primary|non-primary)" email address$/
+     * @Given /^a Lay Deputy tries to login with their "primary" email address$/
      */
-    public function aLayDeputyTriesToLoginWithTheirEmailAddress($isPrimary)
+    public function aLayDeputyTriesToLoginWithTheirEmailAddress(): void
     {
-        $this->loggedInUserDetails = 'primary' === $isPrimary ? $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser
-            : $this->layPfaHighNotStartedMultiClientDeputyNonPrimaryUser;
+        $this->loggedInUserDetails = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser;
 
         $userEmail = $this->loggedInUserDetails->getUserEmail();
 
@@ -350,7 +332,7 @@ trait AuthTrait
     /**
      * @Given /^a lay deputy with no court orders logs in$/
      */
-    public function aLayDeputyWithNoCourtOrdersLogsIn()
+    public function aLayDeputyWithNoCourtOrdersLogsIn(): void
     {
         $this->loggedInUserDetails = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUserNoCourtOrders;
 
@@ -363,24 +345,9 @@ trait AuthTrait
     }
 
     /**
-     * @Given /^a Lay Deputy with no deputy UID tries to login with their non-primary email address$/
-     */
-    public function aLayDeputyWithNoDeputyUidTriesToLoginWithTheirEmailAddress()
-    {
-        $this->loggedInUserDetails = $this->layPfaHighNotStartedMultiClientDeputyNonPrimaryUserWithNoDeputyUid;
-
-        $userEmail = $this->loggedInUserDetails->getUserEmail();
-
-        $this->visitPath('/login');
-        $this->fillField('login_email', $userEmail);
-        $this->fillField('login_password', 'DigidepsPass1234');
-        $this->pressButton('login_login');
-    }
-
-    /**
      * @Then /^they get redirected back to the log in page$/
      */
-    public function theyGetRedirectedBackToTheLogInPage()
+    public function theyGetRedirectedBackToTheLogInPage(): void
     {
         $this->iAmOnPage('/login.*$/');
     }
@@ -388,7 +355,7 @@ trait AuthTrait
     /**
      * @Given /^a flash message should be displayed to the user with their primary email address$/
      */
-    public function aFlashMessageShouldBeDisplayedToTheUserWithTheirPrimaryEmailAddress()
+    public function aFlashMessageShouldBeDisplayedToTheUserWithTheirPrimaryEmailAddress(): void
     {
         $alertMessage =
             sprintf(
@@ -434,22 +401,11 @@ trait AuthTrait
     }
 
     /**
-     * @Then /^the user tries to access their clients report overview page$/
-     */
-    public function theUserTriesToAccessTheirClientsReportOverviewPage()
-    {
-        $activeReportId = $this->layPfaHighNotStartedMultiClientDeputyNonPrimaryUser->getCurrentReportId();
-
-        $reportOverviewUrl = sprintf(self::REPORT_SECTION_ENDPOINT, $this->reportUrlPrefix, $activeReportId, 'overview');
-        $this->visitPath($reportOverviewUrl);
-    }
-
-    /**
      * @Given /^when they log out they shouldn't see a flash message for non primary accounts$/
      *
      * @throws BehatException
      */
-    public function whenTheyLogOutTheyShouldnTSeeANonPrimaryFlashMessage()
+    public function whenTheyLogOutTheyShouldnTSeeANonPrimaryFlashMessage(): void
     {
         $this->clickLink('Sign out');
         $this->iAmOnPage('/login.*$/');
@@ -460,12 +416,11 @@ trait AuthTrait
     }
 
     /**
-     * @When /^they choose their "(primary|non-primary)" Client$/
+     * @When /^they choose their "primary" Client$/
      */
-    public function theyChooseTheirFirstClient($isPrimary)
+    public function theyChooseTheirFirstClient(): void
     {
-        $clientId = 'primary' == $isPrimary ? $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser->getClientId()
-            : $this->layPfaHighNotStartedMultiClientDeputyNonPrimaryUser->getClientId();
+        $clientId = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser->getClientId();
 
         $urlRegex = sprintf('/client\/%d\/edit#edit-client$/', $clientId);
 
@@ -475,7 +430,7 @@ trait AuthTrait
     /**
      * @Given /^have access to all active client dashboards$/
      */
-    public function haveAccessToAllActiveClientDashboards()
+    public function haveAccessToAllActiveClientDashboards(): void
     {
         $this->getActiveClientIds();
 
@@ -494,42 +449,21 @@ trait AuthTrait
     }
 
     /**
-     * @Then /^they should be on the "(primary|non-primary)" Client's dashboard$/
+     * @Then /^they should be on the "primary" Client's dashboard$/
      */
-    public function theyShouldBeOnThatClientSDashboard($isPrimary)
+    public function theyShouldBeOnThatClientSDashboard(): void
     {
-        if ('primary' == $isPrimary) {
-            $clientId = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser->getClientId();
-            $clientFirstName = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser->getClientFirstName();
-        } else {
-            $clientId = $this->layPfaHighNotStartedMultiClientDeputyNonPrimaryUser->getClientId();
-            $clientFirstName = $this->layPfaHighNotStartedMultiClientDeputyNonPrimaryUser->getClientFirstName();
-        }
+        $clientId = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser->getClientId();
+        $clientFirstName = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser->getClientFirstName();
 
         $this->iAmOnPage(sprintf('/client\/%d\/edit#edit-client$/', $clientId));
         $this->assertPageContainsText($clientFirstName);
     }
 
     /**
-     * @When /^they try to access their "(primary|secondary)" discharged Client$/
-     */
-    public function theyChooseTheirDischargedClient($isPrimary)
-    {
-        if ('primary' == $isPrimary) {
-            $clientId = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser->getClientId();
-        } else {
-            $clientId = $this->layPfaHighNotStartedMultiClientDeputyNonPrimaryUser->getClientId();
-        }
-
-        $urlRegex = sprintf('/client\/%d$/', $clientId);
-
-        $this->visitPath($urlRegex);
-    }
-
-    /**
      * @Given /^they discharge the deputy from "([^"]*)" secondary client\(s\)$/
      */
-    public function theyDischargeTheDeputyFromNonPrimaryClient($countOfClientAccounts)
+    public function theyDischargeTheDeputyFromNonPrimaryClient($countOfClientAccounts): void
     {
         if (!in_array($this->loggedInUserDetails->getUserRole(), $this->loggedInUserDetails::ADMIN_ROLES)) {
             throw new BehatException('Attempting to access an admin page as a non-admin user. Try logging in as an admin user instead');
@@ -537,7 +471,7 @@ trait AuthTrait
 
         $this->getActiveClientIds();
 
-        if (1 == $countOfClientAccounts) {
+        if ($countOfClientAccounts == 1) {
             $this->iVisitClientDetailsUrl($this->activeClientIds[0]);
 
             $this->clickLink('Discharge deputy');
@@ -557,13 +491,13 @@ trait AuthTrait
     /**
      * @Then /^should arrive on the client dashboard of their only active client$/
      */
-    public function shouldArriveOnTheClientDashboardOfTheirOnlyActiveClient()
+    public function shouldArriveOnTheClientDashboardOfTheirOnlyActiveClient(): void
     {
         $singleActiveClient = 0;
 
         foreach ($this->activeClientIds as $activeClientId) {
             $isClientStillActive = $this->em->getRepository(Client::class)->find($activeClientId);
-            if (null == $isClientStillActive->getDeletedAt()) {
+            if ($isClientStillActive->getDeletedAt() == null) {
                 $singleActiveClient = $activeClientId;
             }
         }
@@ -574,11 +508,11 @@ trait AuthTrait
     private function getActiveClientIds(): void
     {
         foreach ($this->fixtureUsers as $fixtureUser) {
-            if (null != $fixtureUser && 'ROLE_SUPER_ADMIN' != $fixtureUser->getUserRole()) {
+            if ($fixtureUser != null && $fixtureUser->getUserRole() != 'ROLE_SUPER_ADMIN') {
                 $clientId = $fixtureUser->getClientId();
                 $activeClient = $this->em->getRepository(Client::class)->find($clientId);
 
-                if (null == $activeClient->getDeletedAt()) {
+                if ($activeClient->getDeletedAt() == null) {
                     $this->activeClientIds[] = $clientId;
                 }
             }
@@ -588,7 +522,7 @@ trait AuthTrait
     /**
      * @When /^the Lay Deputy logs in with the email address attached to their primary account$/
      */
-    public function aLayDeputyLogsInWithTheEmailAddressAttachedToTheirAccount()
+    public function aLayDeputyLogsInWithTheEmailAddressAttachedToTheirAccount(): void
     {
         $userAccount = $this->em->getRepository(User::class)->findOneBy(['email' => $this->loggedInUserDetails->getUserEmail()]);
         $allUserAccounts = $this->em->getRepository(User::class)->findBy(['deputyUid' => $userAccount->getDeputyUid()]);
@@ -596,26 +530,13 @@ trait AuthTrait
         $primaryEmailAddress = '';
 
         foreach ($allUserAccounts as $userAccount) {
-            if ($userAccount->getIsPrimary()) {
-                $primaryEmailAddress = $userAccount->getEmail();
-            }
+            $primaryEmailAddress = $userAccount->getEmail();
+            break;
         }
 
         $this->visitPath('/login');
         $this->fillField('login_email', $primaryEmailAddress);
         $this->fillField('login_password', 'DigidepsPass1234');
         $this->pressButton('login_login');
-    }
-
-    /**
-     * @Then /^I \'([^\']*)\' see the NDR report on the reports page$/
-     */
-    public function theyShouldBeOnNDRReportPage($arg1): void
-    {
-        if ('should' == $arg1) {
-            $this->assertPageContainsText('New deputy report');
-        } else {
-            $this->assertPageNotContainsText('New deputy report');
-        }
     }
 }

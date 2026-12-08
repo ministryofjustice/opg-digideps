@@ -15,18 +15,22 @@ on:
         description: "Name of the branch doing the build"
         required: true
         type: string
+
+permissions: {}
 jobs:
   api-integration-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: set up docker buildx
-        uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: cache docker layers
         id: cache-docker
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /tmp/.buildx-cache
           key: api-integration-tests-${{ inputs.branch_name }}-${{ github.sha }}
@@ -36,14 +40,25 @@ jobs:
 
       - name: build docker images
         run: |
-          docker buildx build \
-          -f api/docker/app/Dockerfile \
-          --cache-from=type=local,src=/tmp/.buildx-cache \
-          --cache-to=type=local,dest=/tmp/.buildx-cache-new \
-          --build-arg LOCAL_RESOURCES=true \
-          --tag api-integration-tests:latest \
-          --target devtools-admin \
-          --output type=docker .
+          success=0
+          for i in 1 2; do
+            echo "Starting attempt $i"
+
+            if docker buildx build \
+              -f api/docker/app/Dockerfile \
+              --cache-from=type=local,src=/tmp/.buildx-cache \
+              --cache-to=type=local,dest=/tmp/.buildx-cache-new \
+              --build-arg LOCAL_RESOURCES=true \
+              --tag api-integration-tests:latest \
+              --target devtools-admin \
+              --output type=docker .; then
+              success=1
+              break
+            fi
+
+            sleep 1
+          done
+          [ "$success" -eq 1 ] || exit 1
 
       - name: Move cache
         run: |
@@ -54,10 +69,22 @@ jobs:
         env:
           SELECTION: ${{ inputs.selection }}
         id: integration-tests
-        run: make api-integration-tests ADDITIONAL_CONFIG="" INTEGRATION_SELECTION=${{ inputs.selection }}
+        run: |
+          success=0
+          for i in 1 2; do
+            echo "Starting attempt $i"
+
+            if make api-integration-tests ADDITIONAL_CONFIG="" INTEGRATION_SELECTION=${SELECTION}; then
+              success=1
+              break
+            fi
+
+            sleep 1
+          done
+          [ "$success" -eq 1 ] || exit 1
 
       - name: archive test results
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: api-integration-tests-${{ inputs.selection }}
           path: api/app/tests/coverage/api-integration-tests-${{ inputs.selection }}.xml

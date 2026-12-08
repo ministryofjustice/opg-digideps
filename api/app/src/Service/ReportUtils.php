@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Backend\Service;
 
-use App\Entity\PreRegistration;
+use OPG\Digideps\Backend\Entity\PreRegistration;
 use DateTime;
 
 class ReportUtils
@@ -10,14 +10,12 @@ class ReportUtils
     /**
      * Generates and returns the report start date from a given end date.
      * -365 days + 1 if note a leap day (otherwise we get 2nd March).
-     *
-     * @return \DateTime $reportStartDate
      */
-    public function generateReportStartDateFromEndDate(?\DateTime $reportEndDate)
+    public function generateReportStartDateFromEndDate(?\DateTime $reportEndDate): ?\DateTime
     {
         $reportStartDate = clone $reportEndDate;
 
-        $isLeapDay = '29-Feb' == $reportStartDate->format('d-M');
+        $isLeapDay = $reportStartDate->format('d-M') == '29-Feb';
         $reportStartDate->sub(new \DateInterval('P1Y')); // One year behind end date
         if (!$isLeapDay) {
             $reportStartDate->add(new \DateInterval('P1D')); // + 1 day
@@ -32,20 +30,18 @@ class ReportUtils
      *
      * @param string $dateString e.g. 16-Dec-2014
      * @param string $century    e.g. 20/19 Prefix added to 2-digits year
-     *
-     * @return \DateTime|null
      */
-    public function parseCsvDate($dateString, $century)
+    public function parseCsvDate($dateString, $century): ?\DateTime
     {
         $sep = '-';
         $pieces = explode($sep, $dateString);
 
         // prefix century if needed
-        if (2 === strlen($pieces[2])) {
-            $pieces[2] = ((string) $century).$pieces[2];
+        if (strlen($pieces[2]) === 2) {
+            $pieces[2] = ((string) $century) . $pieces[2];
         }
         // check format is d-M-Y
-        if ((int) $pieces[0] < 1 || (int) $pieces[0] > 31 || 3 !== strlen($pieces[1]) || 4 !== strlen($pieces[2])) {
+        if ((int) $pieces[0] < 1 || (int) $pieces[0] > 31 || strlen($pieces[1]) !== 3 || strlen($pieces[2]) !== 4) {
             return null;
         }
 
@@ -57,11 +53,11 @@ class ReportUtils
         return $ret;
     }
 
-    public function determineReportType(string $reportType, string $orderType, string $role)
+    public function determineReportType(string $reportType, string $orderType, string $role): string
     {
-        if ('PA' == $role) {
+        if ($role == 'PA') {
             $realm = PreRegistration::REALM_PA;
-        } elseif ('LAY' == $role) {
+        } elseif ($role == 'LAY') {
             $realm = PreRegistration::REALM_LAY;
         } else {
             $realm = PreRegistration::REALM_PROF;
@@ -70,7 +66,7 @@ class ReportUtils
         return PreRegistration::getReportTypeByOrderType($reportType, $orderType, $realm);
     }
 
-    public function padCasRecNumber(string $number)
+    public function padCasRecNumber(string $number): string
     {
         return str_pad($number, 8, '0', STR_PAD_LEFT);
     }

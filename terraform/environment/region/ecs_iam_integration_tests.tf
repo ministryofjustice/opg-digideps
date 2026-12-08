@@ -1,7 +1,8 @@
 resource "aws_iam_role" "integration_tests" {
-  assume_role_policy = data.aws_iam_policy_document.ecs_task_assume_policy.json
-  name               = "integration-tests.${local.environment}"
-  tags               = var.default_tags
+  assume_role_policy   = data.aws_iam_policy_document.ecs_task_assume_policy.json
+  name                 = "integration-tests.${local.environment}"
+  permissions_boundary = data.aws_iam_policy.default_boundary.arn
+  tags                 = var.default_tags
 }
 
 data "aws_iam_policy_document" "integration_tests" {
@@ -33,8 +34,8 @@ data "aws_iam_policy_document" "integration_tests" {
     ]
     #trivy:ignore:avd-aws-0057 - Not overly permissive
     resources = [
-      "arn:aws:s3:::digideps.${var.account.sirius_environment}.eu-west-1.sirius.opg.justice.gov.uk",
-      "arn:aws:s3:::digideps.${var.account.sirius_environment}.eu-west-1.sirius.opg.justice.gov.uk/*",
+      "arn:aws:s3:::digideps.${var.account.sirius.environment}.eu-west-1.sirius.opg.justice.gov.uk",
+      "arn:aws:s3:::digideps.${var.account.sirius.environment}.eu-west-1.sirius.opg.justice.gov.uk/*",
     ]
   }
 

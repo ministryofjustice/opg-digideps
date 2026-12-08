@@ -2,143 +2,95 @@
 
 declare(strict_types=1);
 
-namespace App\Entity\Report;
+namespace OPG\Digideps\Backend\Entity\Report;
 
-use App\Entity\ClientBenefitsCheckInterface;
-use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\OrderBy;
 use Gedmo\Mapping\Annotation as Gedmo;
 use JMS\Serializer\Annotation as JMS;
-use Ramsey\Uuid\Doctrine\UuidGenerator;
-use Ramsey\Uuid\Uuid;
-use Ramsey\Uuid\UuidInterface;
+use OPG\Digideps\Backend\Entity\ClientBenefitsCheckInterface;
+use Symfony\Bridge\Doctrine\IdGenerator\UuidGenerator;
+use Symfony\Component\Uid\Uuid;
 
-/**
- * @ORM\Table(name="client_benefits_check")
- *
- * @ORM\Entity
- */
+#[ORM\Table(name: 'client_benefits_check')]
+#[ORM\Entity]
 class ClientBenefitsCheck implements ClientBenefitsCheckInterface
 {
-    public function __construct(?UuidInterface $id = null)
+    public function __construct(?Uuid $id = null)
     {
-        $this->id = $id ?? Uuid::uuid4();
+        $this->id = $id ?? Uuid::v4();
         $this->created = new \DateTime();
         $this->typesOfMoneyReceivedOnClientsBehalf = new ArrayCollection();
     }
 
-    /**
-     * @ORM\Id
-     *
-     * @ORM\Column(name="id", type="uuid")
-     *
-     * @ORM\GeneratedValue(strategy="NONE")
-     *
-     * @ORM\CustomIdGenerator(class=UuidGenerator::class)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("string")
-     */
-    private UuidInterface $id;
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('string')]
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'uuid')]
+    #[ORM\GeneratedValue(strategy: 'NONE')]
+    #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
+    private Uuid $id;
+
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type("DateTime<'Y-m-d'>")]
+    #[ORM\Column(name: 'created_at', type: 'datetime', nullable: true)]
+    #[Gedmo\Timestampable(on: 'create')]
+    private ?\DateTime $created;
+
+    #[JMS\Groups(['client-benefits-check-report'])]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Report\Report')]
+    #[ORM\JoinColumn(name: 'report_id', referencedColumnName: 'id', nullable: true, onDelete: 'CASCADE')]
+    #[ORM\OneToOne(targetEntity: Report::class, inversedBy: 'clientBenefitsCheck')]
+    private ?Report $report = null;
 
     /**
-     * @ORM\Column(name="created_at", type="datetime",nullable=true)
-     *
-     * @Gedmo\Timestampable(on="create")
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("DateTime<'Y-m-d'>")
+     * haveChecked, currentlyChecking, neverChecked
      */
-    private \DateTime $created;
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('string')]
+    #[ORM\Column(name: 'when_last_checked_entitlement', type: 'string', nullable: true)]
+    private ?string $whenLastCheckedEntitlement = null;
+
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type("DateTime<'Y-m-d'>")]
+    #[ORM\Column(name: 'date_last_checked_entitlement', type: 'datetime', nullable: true)]
+    private ?\DateTime $dateLastCheckedEntitlement = null;
+
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('string')]
+    #[ORM\Column(name: 'never_checked_explanation', type: 'text', nullable: true)]
+    private ?string $neverCheckedExplanation = null;
 
     /**
-     * @ORM\OneToOne(targetEntity="App\Entity\Report\Report", inversedBy="clientBenefitsCheck")
-     *
-     * @ORM\JoinColumn(name="report_id", referencedColumnName="id", onDelete="CASCADE",nullable=true)
-     *
-     * @JMS\Groups({"client-benefits-check-report"})
-     *
-     * @JMS\Type("App\Entity\Report\Report")
+     * [yes, no, doNotKnow]
      */
-    private ?Report $report;
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('string')]
+    #[ORM\Column(name: 'do_others_receive_money_on_clients_behalf', type: 'string', nullable: true)]
+    private ?string $doOthersReceiveMoneyOnClientsBehalf = null;
+
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('string')]
+    #[ORM\Column(name: 'dont_know_money_explanation', type: 'text', nullable: true)]
+    private ?string $dontKnowMoneyExplanation = null;
 
     /**
-     * @var string one of either [haveChecked, currentlyChecking, neverChecked]
-     *
-     * @ORM\Column(name="when_last_checked_entitlement", type="string", nullable=false)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("string")
+     * @var Collection<int, MoneyReceivedOnClientsBehalf>
      */
-    private $whenLastCheckedEntitlement;
+    #[JMS\Groups(['client-benefits-check'])]
+    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\MoneyReceivedOnClientsBehalf>')]
+    #[ORM\OneToMany(targetEntity: MoneyReceivedOnClientsBehalf::class, mappedBy: 'clientBenefitsCheck', cascade: ['persist', 'remove'], fetch: 'EXTRA_LAZY')]
+    #[OrderBy(['created' => 'ASC'])]
+    private Collection $typesOfMoneyReceivedOnClientsBehalf;
 
-    /**
-     * @var \DateTime
-     *
-     * @ORM\Column(name="date_last_checked_entitlement", type="datetime", nullable=true)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("DateTime<'Y-m-d'>")
-     */
-    private $dateLastCheckedEntitlement;
-
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="never_checked_explanation", type="text", nullable=true)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("string")
-     */
-    private $neverCheckedExplanation;
-
-    /**
-     * @var string one of either [yes, no, doNotKnow]
-     *
-     * @ORM\Column(name="do_others_receive_money_on_clients_behalf", type="string", nullable=true)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("string")
-     */
-    private $doOthersReceiveMoneyOnClientsBehalf;
-
-    /**
-     * @var string|null
-     *
-     * @ORM\Column(name="dont_know_money_explanation", type="text", nullable=true)
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("string")
-     */
-    private $dontKnowMoneyExplanation;
-
-    /**
-     * @ORM\OneToMany(targetEntity="MoneyReceivedOnClientsBehalf", mappedBy="clientBenefitsCheck", cascade={"persist", "remove"}, fetch="EXTRA_LAZY" )
-     *
-     * @JMS\Groups({"client-benefits-check"})
-     *
-     * @JMS\Type("ArrayCollection<App\Entity\Report\MoneyReceivedOnClientsBehalf>")
-     *
-     * @OrderBy({"created" = "ASC"})
-     */
-    private $typesOfMoneyReceivedOnClientsBehalf;
-
-    public function getId(): UuidInterface
+    public function getId(): Uuid
     {
         return $this->id;
     }
 
-    public function setId(UuidInterface $id): ClientBenefitsCheck
+    public function setId(Uuid $id): ClientBenefitsCheck
     {
         $this->id = $id;
 
@@ -166,11 +118,11 @@ class ClientBenefitsCheck implements ClientBenefitsCheckInterface
     {
         $this->whenLastCheckedEntitlement = $whenLastCheckedEntitlement;
 
-        if (self::WHEN_CHECKED_IVE_NEVER_CHECKED !== $whenLastCheckedEntitlement) {
+        if ($whenLastCheckedEntitlement !== self::WHEN_CHECKED_IVE_NEVER_CHECKED) {
             $this->setNeverCheckedExplanation(null);
         }
 
-        if (self::WHEN_CHECKED_I_HAVE_CHECKED !== $whenLastCheckedEntitlement) {
+        if ($whenLastCheckedEntitlement !== self::WHEN_CHECKED_I_HAVE_CHECKED) {
             $this->setDateLastCheckedEntitlement(null);
         }
 
@@ -186,19 +138,22 @@ class ClientBenefitsCheck implements ClientBenefitsCheckInterface
     {
         $this->doOthersReceiveMoneyOnClientsBehalf = $doOthersReceiveMoneyOnClientsBehalf;
 
-        if (self::OTHER_MONEY_DONT_KNOW !== $doOthersReceiveMoneyOnClientsBehalf) {
+        if ($doOthersReceiveMoneyOnClientsBehalf !== self::OTHER_MONEY_DONT_KNOW) {
             $this->setDontKnowMoneyExplanation(null);
         }
 
         return $this;
     }
 
+    /**
+     * @return Collection<int, MoneyReceivedOnClientsBehalf>
+     */
     public function getTypesOfMoneyReceivedOnClientsBehalf(): Collection
     {
         return $this->typesOfMoneyReceivedOnClientsBehalf;
     }
 
-    public function addTypeOfMoneyReceivedOnClientsBehalf(?MoneyReceivedOnClientsBehalf $moneyReceivedOnClientsBehalf): ClientBenefitsCheck
+    public function addTypeOfMoneyReceivedOnClientsBehalf(MoneyReceivedOnClientsBehalf $moneyReceivedOnClientsBehalf): ClientBenefitsCheck
     {
         if (!$this->typesOfMoneyReceivedOnClientsBehalf->contains($moneyReceivedOnClientsBehalf)) {
             $this->typesOfMoneyReceivedOnClientsBehalf->add($moneyReceivedOnClientsBehalf);
@@ -215,7 +170,7 @@ class ClientBenefitsCheck implements ClientBenefitsCheckInterface
         return $this;
     }
 
-    public function getCreated(): \DateTime
+    public function getCreated(): ?\DateTime
     {
         return $this->created;
     }

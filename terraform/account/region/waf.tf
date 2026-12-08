@@ -1,3 +1,8 @@
+data "aws_wafv2_rule_group" "php2shell" {
+  name  = "php2shell"
+  scope = "REGIONAL"
+}
+
 resource "aws_wafv2_web_acl" "main" {
   name        = "${var.account.name}-web-acl"
   description = "Managed rules"
@@ -24,6 +29,27 @@ resource "aws_wafv2_web_acl" "main" {
     visibility_config {
       cloudwatch_metrics_enabled = true
       metric_name                = "AWS-AWSManagedRulesPHPRuleSet"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "PHP2Shell"
+    priority = 3
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      rule_group_reference_statement {
+        arn = data.aws_wafv2_rule_group.php2shell.arn
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "PHP2Shell"
       sampled_requests_enabled   = true
     }
   }
@@ -118,8 +144,19 @@ resource "aws_wafv2_web_acl" "main" {
 
       statement {
         rate_based_statement {
-          limit              = 200
-          aggregate_key_type = "IP"
+          limit                 = 100
+          aggregate_key_type    = "IP"
+          evaluation_window_sec = 60
+
+          scope_down_statement {
+            not_statement {
+              statement {
+                ip_set_reference_statement {
+                  arn = aws_wafv2_ip_set.rate_limit_exclusions.arn
+                }
+              }
+            }
+          }
         }
       }
 
@@ -132,8 +169,138 @@ resource "aws_wafv2_web_acl" "main" {
   }
 
   rule {
-    name     = "AllowSpecificURIs"
+    name     = "RateLimitSuspiciousURIPatternsExec"
+    priority = 22
+
+    action {
+      block {}
+    }
+
+    statement {
+      rate_based_statement {
+        limit                 = 10
+        aggregate_key_type    = "IP"
+        evaluation_window_sec = 60
+
+        scope_down_statement {
+          regex_pattern_set_reference_statement {
+            arn = aws_wafv2_regex_pattern_set.suspicious_uri_patterns_exec.arn
+            field_to_match {
+              uri_path {}
+            }
+            text_transformation {
+              priority = 0
+              type     = "LOWERCASE"
+            }
+          }
+        }
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "RateLimitSuspiciousURIPatterns"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "RateLimitSuspiciousURIPatternsData"
+    priority = 23
+
+    action {
+      block {}
+    }
+
+    statement {
+      rate_based_statement {
+        limit                 = 10
+        aggregate_key_type    = "IP"
+        evaluation_window_sec = 60
+
+        scope_down_statement {
+          regex_pattern_set_reference_statement {
+            arn = aws_wafv2_regex_pattern_set.suspicious_uri_patterns_data.arn
+            field_to_match {
+              uri_path {}
+            }
+            text_transformation {
+              priority = 0
+              type     = "LOWERCASE"
+            }
+          }
+        }
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "RateLimitSuspiciousURIPatternsData"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "BlockSuspiciousExecURIPatterns"
+    priority = 24
+
+    action {
+      block {}
+    }
+
+    statement {
+      regex_pattern_set_reference_statement {
+        arn = aws_wafv2_regex_pattern_set.suspicious_uri_patterns_exec.arn
+
+        field_to_match {
+          uri_path {}
+        }
+
+        text_transformation {
+          priority = 0
+          type     = "LOWERCASE"
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "BlockSuspiciousExecURIPatterns"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "BlockSuspiciousDataURIPatterns"
     priority = 25
+
+    action {
+      block {}
+    }
+
+    statement {
+      regex_pattern_set_reference_statement {
+        arn = aws_wafv2_regex_pattern_set.suspicious_uri_patterns_data.arn
+
+        field_to_match {
+          uri_path {}
+        }
+
+        text_transformation {
+          priority = 0
+          type     = "LOWERCASE"
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "BlockSuspiciousDataURIPatterns"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "AllowSpecificURIs"
+    priority = 26
 
     action {
       allow {}
@@ -205,6 +372,26 @@ resource "aws_wafv2_regex_pattern_set" "block_uris" {
   scope = "REGIONAL"
 }
 
+resource "aws_wafv2_regex_pattern_set" "suspicious_uri_patterns_exec" {
+  name        = "suspicious-uri-patterns-exec"
+  description = "Executable, script and archive file extensions"
+  scope       = "REGIONAL"
+
+  regular_expression {
+    regex_string = "(?i)\\.(dll|msi|bat|py|bin|apk|php|asp|aspx|cgi|sh|exe|war|jar|tar|gz|tgz|zip|rar|7z|z|bz2|lz|xz|lzh)$"
+  }
+}
+
+resource "aws_wafv2_regex_pattern_set" "suspicious_uri_patterns_data" {
+  name        = "suspicious-uri-patterns-data"
+  description = "Configuration, database, document and secret file extensions"
+  scope       = "REGIONAL"
+
+  regular_expression {
+    regex_string = "(?i)\\.(env|xml|sql|bak|cfg|rtf|xls|tmp|doc|db|sqlite|sqlitedb|config|conf|ini|log|pem|key|p12|pfx|crt|ovpn|htaccess|htpasswd|DS_Store|swp)$"
+  }
+}
+
 resource "aws_wafv2_regex_pattern_set" "allow_uris" {
   name        = "${var.account.name}-allow-uris"
   description = "Regex pattern set for allowing specific public URIs"
@@ -215,6 +402,10 @@ resource "aws_wafv2_regex_pattern_set" "allow_uris" {
 
   regular_expression {
     regex_string = "^/public/favicon.ico$"
+  }
+
+  regular_expression {
+    regex_string = "^/favicon.ico$"
   }
 
   regular_expression {
@@ -348,4 +539,14 @@ resource "aws_wafv2_ip_set" "blocked_ips" {
       description
     ]
   }
+}
+
+
+resource "aws_wafv2_ip_set" "rate_limit_exclusions" {
+  name               = "rate-limit-exclusions"
+  description        = "IPs excluded from rate limiting"
+  scope              = "REGIONAL"
+  ip_address_version = "IPV4"
+
+  addresses = local.default_allow_list
 }

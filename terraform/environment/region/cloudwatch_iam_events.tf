@@ -1,8 +1,9 @@
 # Event Task Runner Role and Permissions
 resource "aws_iam_role" "events_task_runner" {
-  name               = "events-task-runner.${local.environment}"
-  assume_role_policy = data.aws_iam_policy_document.events_task_runner.json
-  tags               = var.default_tags
+  name                 = "events-task-runner.${local.environment}"
+  assume_role_policy   = data.aws_iam_policy_document.events_task_runner.json
+  permissions_boundary = data.aws_iam_policy.default_boundary.arn
+  tags                 = var.default_tags
 }
 
 data "aws_iam_policy_document" "events_task_runner" {
@@ -24,7 +25,7 @@ resource "aws_iam_role_policy" "events_task_runner" {
 }
 
 locals {
-  events_task_dr_role_list = var.account.dr_backup ? [module.disaster_recovery_backup[0].task_role_arn] : []
+  events_task_dr_role_list = var.account.db.dr_backup ? [module.disaster_recovery_backup[0].task_role_arn] : []
   events_task_role_list = [
     aws_iam_role.front.arn,
     aws_iam_role.api.arn,
@@ -36,14 +37,14 @@ locals {
   ]
   combined_events_task_role_list = tolist(concat(local.events_task_role_list, local.events_task_dr_role_list))
 
-  events_dr_task_list = var.account.dr_backup ? [module.disaster_recovery_backup[0].task_definition_arn] : []
+  events_dr_task_list = var.account.db.dr_backup ? ["${module.disaster_recovery_backup[0].task_definition_arn_without_revision}:*"] : []
   events_task_list = [
-    aws_ecs_task_definition.check_csv_uploaded.arn,
-    aws_ecs_task_definition.api.arn,
-    aws_ecs_task_definition.api_high_memory.arn,
-    module.analyse.task_definition_arn,
-    module.performance_data.task_definition_arn,
-    module.sleep_mode.task_definition_arn
+    "${aws_ecs_task_definition.check_csv_uploaded.arn_without_revision}:*",
+    "${aws_ecs_task_definition.api.arn_without_revision}:*",
+    "${aws_ecs_task_definition.api_high_memory.arn_without_revision}:*",
+    "${module.analyse.task_definition_arn_without_revision}:*",
+    "${module.performance_data.task_definition_arn_without_revision}:*",
+    "${module.sleep_mode.task_definition_arn_without_revision}:*"
   ]
   combined_events_task_list = tolist(concat(local.events_task_list, local.events_dr_task_list))
 }

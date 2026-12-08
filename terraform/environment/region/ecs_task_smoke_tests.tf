@@ -1,7 +1,8 @@
 resource "aws_iam_role" "smoke_tests" {
-  assume_role_policy = data.aws_iam_policy_document.ecs_task_assume_policy.json
-  name               = "smoke-tests.${local.environment}"
-  tags               = var.default_tags
+  assume_role_policy   = data.aws_iam_policy_document.ecs_task_assume_policy.json
+  name                 = "smoke-tests.${local.environment}"
+  permissions_boundary = data.aws_iam_policy.default_boundary.arn
+  tags                 = var.default_tags
 }
 
 data "aws_iam_policy_document" "smoke_tests" {
@@ -59,7 +60,7 @@ module "smoke_tests_security_group" {
   description = "Smoke Test SG Rules"
   rules       = local.smoke_tests_sg_rules
   tags        = var.default_tags
-  vpc_id      = data.aws_vpc.vpc.id
+  vpc_id      = data.aws_vpc.main.id
   environment = local.environment
 }
 
@@ -75,7 +76,7 @@ module "smoke_tests" {
   tags                  = var.default_tags
   environment           = local.environment
   execution_role_arn    = aws_iam_role.execution_role.arn
-  subnet_ids            = data.aws_subnet.private[*].id
+  subnet_ids            = data.aws_subnet.application[*].id
   task_role_arn         = aws_iam_role.smoke_tests.arn
   architecture          = "ARM64"
   os                    = "LINUX"

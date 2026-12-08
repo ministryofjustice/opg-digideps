@@ -2,10 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Csv;
-
-use DateTime;
-use Exception;
+namespace OPG\Digideps\Frontend\Service\Csv;
 
 class ClientBenefitMetricsCsvGenerator
 {
@@ -14,7 +11,7 @@ class ClientBenefitMetricsCsvGenerator
     }
 
     /**
-     * @throws Exception
+     * @throws \Exception
      */
     public function generateClientBenefitsMetricCsv(array $clientBenefitResponses): string
     {
@@ -32,8 +29,8 @@ class ClientBenefitMetricsCsvGenerator
         $dateLastCheckedFormatted = '';
 
         foreach ($clientBenefitResponses as $response) {
-            if (null !== $response['dateLastCheckedEntitlement']) {
-                $dateLastCheckedFormatted = (new DateTime($response['dateLastCheckedEntitlement']))->format('Y-m-d');
+            if ($response['dateLastCheckedEntitlement'] !== null) {
+                $dateLastCheckedFormatted = new \DateTime($response['dateLastCheckedEntitlement'])->format('Y-m-d');
             }
 
             $rows[] = [

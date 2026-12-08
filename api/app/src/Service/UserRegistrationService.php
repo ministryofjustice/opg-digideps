@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Service;
+namespace OPG\Digideps\Backend\Service;
 
-use App\Entity\Client;
-use App\Entity\Organisation;
-use App\Entity\PreRegistration;
-use App\Entity\User;
-use App\Model\SelfRegisterData;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\Organisation;
+use OPG\Digideps\Backend\Entity\PreRegistration;
+use OPG\Digideps\Backend\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
+use OPG\Digideps\Common\Registration\SelfRegisterData;
 
 class UserRegistrationService
 {
@@ -60,9 +60,8 @@ class UserRegistrationService
         }
 
         // proceed with brand new deputy and client
-        $user = new User();
+        $user = $this->createUser($selfRegisterData);
         $user->recreateRegistrationToken();
-        $this->populateUser($user, $selfRegisterData);
 
         $client = new Client();
         $this->populateClient($client, $selfRegisterData);
@@ -76,7 +75,7 @@ class UserRegistrationService
             $user->getAddressPostcode()
         );
 
-        if (1 !== count($preregMatches)) {
+        if (count($preregMatches) !== 1) {
             // a deputy could not be uniquely identified due to matching first name, last name and postcode across more than one deputy record
             $message = sprintf('A unique deputy record for case number %s could not be identified', $selfRegisterData->getCaseNumber());
             throw new \RuntimeException(json_encode($message) ?: '', 462);
@@ -85,12 +84,6 @@ class UserRegistrationService
         $user->setDeputyUid(intval($preregMatches[0]->getDeputyUid()));
         $user->setPreRegisterValidatedDate(new \DateTime('now'));
         $user->setRegistrationRoute(User::SELF_REGISTER);
-
-        if (!$this->preRegistrationVerificationService->deputyUidHasOtherUserAccounts($preregMatches[0]->getDeputyUid())) {
-            $user->setIsPrimary(true);
-        }
-
-        $user->setNdrEnabled(true === $preregMatches[0]->getNdr());
 
         $this->saveUserAndClient($user, $client);
 
@@ -129,7 +122,7 @@ class UserRegistrationService
     /**
      * @throws \Exception
      */
-    private function saveUserAndClient(User $user, Client $client)
+    private function saveUserAndClient(User $user, Client $client): void
     {
         $connection = $this->em->getConnection();
         $connection->beginTransaction();
@@ -153,17 +146,19 @@ class UserRegistrationService
         }
     }
 
-    private function populateUser(User $user, SelfRegisterData $selfRegisterData)
+    private function createUser(SelfRegisterData $selfRegisterData): User
     {
-        $user->setFirstname($selfRegisterData->getFirstname() ?? '');
-        $user->setLastname($selfRegisterData->getLastname() ?? '');
-        $user->setEmail($selfRegisterData->getEmail() ?? '');
-        $user->setAddressPostcode($selfRegisterData->getPostcode() ?? '');
-        $user->setActive(false);
-        $user->setRoleName(User::ROLE_LAY_DEPUTY);
+        return new User(
+            $selfRegisterData->getFirstname() ?? '',
+            $selfRegisterData->getLastname() ?? '',
+            $selfRegisterData->getEmail() ?? '',
+        )
+            ->setAddressPostcode($selfRegisterData->getPostcode() ?? '')
+            ->setActive(false)
+            ->setRoleName(User::ROLE_LAY_DEPUTY);
     }
 
-    private function populateClient(Client $client, SelfRegisterData $selfRegisterData)
+    private function populateClient(Client $client, SelfRegisterData $selfRegisterData): void
     {
         $client->setFirstname($selfRegisterData->getClientFirstname() ?? '');
         $client->setLastname($selfRegisterData->getClientLastname() ?? '');

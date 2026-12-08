@@ -2,18 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Frontend\Controller\Report;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\BankAccount;
-use App\Entity\Report\Gift;
-use App\Entity\Report\Report;
-use App\Entity\Report\Status;
-use App\Form\ConfirmDeleteType;
-use App\Form\Report\GiftType;
-use App\Form\YesNoType;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\BankAccount;
+use OPG\Digideps\Frontend\Entity\Report\Gift;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\Status;
+use OPG\Digideps\Frontend\Form\AddAnotherThingType;
+use OPG\Digideps\Frontend\Form\ConfirmDeleteType;
+use OPG\Digideps\Frontend\Form\Report\GiftType;
+use OPG\Digideps\Frontend\Form\YesNoType;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Common\Validating\ValidatingForm;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,6 +25,7 @@ use Symfony\Component\Routing\Exception\RouteNotFoundException;
 class GiftController extends AbstractController
 {
     private static array $jmsGroups = [
+        'created-at',
         'gifts',
         'gifts-state',
         'account',
@@ -40,7 +43,7 @@ class GiftController extends AbstractController
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
 
-        if (Status::STATE_NOT_STARTED != $report->getStatus()->getGiftsState()['state']) {
+        if ($report->getStatus()->getGiftsState()['state'] != Status::STATE_NOT_STARTED) {
             return $this->redirectToRoute('gifts_summary', ['reportId' => $reportId]);
         }
 
@@ -62,8 +65,8 @@ class GiftController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /* @var Report $data */
-            $data = $form->getData();
+            $validatingForm = new ValidatingForm($form);
+            $data = $validatingForm->getObjectOrThrow(null, Report::class);
 
             switch ($data->getGiftsExist()) {
                 case 'yes':
@@ -76,7 +79,7 @@ class GiftController extends AbstractController
         }
 
         $backLink = $this->generateUrl('gifts', ['reportId' => $reportId]);
-        if ('summary' == $request->get('from')) {
+        if ($request->get('from') == 'summary') {
             $backLink = $this->generateUrl('gifts_summary', ['reportId' => $reportId]);
         }
 
@@ -92,25 +95,27 @@ class GiftController extends AbstractController
     public function addAction(Request $request, int $reportId): RedirectResponse|array
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        $gift = new Gift();
 
         $form = $this->createForm(
             GiftType::class,
-            $gift,
+            new Gift(),
             [
                 'user' => $this->getUser(),
                 'report' => $report,
             ]
         );
+        $form->add('addAnother', AddAnotherThingType::class);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $data = $form->getData();
+            $validatingForm = new ValidatingForm($form);
+
+            $data = $validatingForm->getObjectOrThrow(null, Gift::class);
             $data->setReport($report);
 
             $this->restClient->post('report/' . $report->getId() . '/gift', $data, ['gift', 'account']);
 
-            if ('saveAndAddAnother' === $form->getClickedButton()->getName()) {
+            if ($validatingForm->getStringOrNull('addAnother') === 'yes') {
                 return $this->redirect($this->generateUrl('gifts_add', ['reportId' => $reportId, 'from' => $request->get('from')]));
             } else {
                 return $this->redirect($this->generateUrl('gifts_summary', ['reportId' => $reportId]));
@@ -164,7 +169,9 @@ class GiftController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $data = $form->getData();
+            $validatingForm = new ValidatingForm($form);
+            $data = $validatingForm->getObjectOrThrow(null, Gift::class);
+
             $request->getSession()->getFlashBag()->add('notice', 'Gift edited');
 
             $this->restClient->put(
@@ -188,12 +195,13 @@ class GiftController extends AbstractController
     public function summaryAction(int $reportId): RedirectResponse|array
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        if (Status::STATE_NOT_STARTED == $report->getStatus()->getGiftsState()['state']) {
+        if ($report->getStatus()->getGiftsState()['state'] == Status::STATE_NOT_STARTED) {
             return $this->redirect($this->generateUrl('gifts', ['reportId' => $reportId]));
         }
 
         return [
             'report' => $report,
+            'gifts' => $report->getGifts(),
         ];
     }
 

@@ -1,30 +1,27 @@
 <?php
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
-use ReflectionObject;
-use Exception;
-use App\Service\BruteForce\AttemptsIncrementalWaitingChecker;
-use App\Service\BruteForce\AttemptsInTimeChecker;
-use App\Service\JWT\JWTService;
-use App\Tests\Integration\Fixtures;
+use Doctrine\Common\DataFixtures\Purger\ORMPurger;
 use Doctrine\ORM\EntityManager;
-use Osteel\OpenApi\Testing\ValidatorBuilder;
-use Osteel\OpenApi\Testing\ValidatorInterface;
+use OPG\Digideps\Backend\DataFixtures\TestUserFixtures;
+use OPG\Digideps\Backend\Fixture\FixtureService;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsIncrementalWaitingChecker;
+use OPG\Digideps\Backend\Service\BruteForce\AttemptsInTimeChecker;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DependencyInjection\Container;
+use Tests\OPG\Digideps\Backend\Integration\Fixtures;
 
 abstract class AbstractTestController extends WebTestCase
 {
     protected static EntityManager $em;
     protected static Fixtures $fixtures;
+    protected static FixtureService $fixtureService;
     protected static KernelBrowser $frameworkBundleClient;
-    protected static string|false $deputySecret;
-    protected static string|false $adminSecret;
-    protected static ?JWTService $jwtService;
+    protected static string $deputySecret;
+    protected static string $adminSecret;
     protected ?int $loggedInUserId = null;
-    private ?ValidatorInterface $openapiValidator = null;
 
     public static function setUpBeforeClass(): void
     {
@@ -35,19 +32,24 @@ abstract class AbstractTestController extends WebTestCase
 
     public static function setupFixtures(): void
     {
-        // each test restores the db before launching the entire suite,
-        // help to cleanup records created from previously-executed tests
-        Fixtures::deleteReportsData();
-
         self::$frameworkBundleClient = static::createClient(['environment' => 'test', 'debug' => false]);
 
         self::$em = static::getContainer()->get('em');
+        /** @var FixtureService $fixtureService */
+        $fixtureService = static::getContainer()->get(FixtureService::class);
+        self::$fixtureService = $fixtureService;
+        $purger = new ORMPurger(self::$em, []);
+        $purger->setPurgeMode(ORMPurger::PURGE_MODE_DELETE);
+        $purger->purge();
+        /** @var TestUserFixtures $testUserFixtures */
+        $testUserFixtures = self::getContainer()->get(TestUserFixtures::class);
+        $testUserFixtures->doLoad(self::$fixtureService);
+
         self::$fixtures = new Fixtures(self::$em);
         self::$em->clear();
 
-        self::$jwtService = static::getContainer()->get(JWTService::class);
-        self::$deputySecret = getenv('SECRETS_FRONT_KEY');
-        self::$adminSecret = getenv('SECRETS_ADMIN_KEY');
+        self::$deputySecret = getenv('SECRETS_FRONT_KEY') ?: '';
+        self::$adminSecret = getenv('SECRETS_ADMIN_KEY') ?: '';
     }
 
     public static function fixtures(): Fixtures
@@ -55,10 +57,15 @@ abstract class AbstractTestController extends WebTestCase
         return self::$fixtures;
     }
 
+    public static function fixtureService(): FixtureService
+    {
+        return self::$fixtureService;
+    }
+
     /**
      * @param array $options with keys method, uri, data, mustSucceed, mustFail, assertId
      */
-    public function assertJsonRequest($method, $uri, array $options = [], bool $withValidJwt = false): array
+    public function assertJsonRequest($method, $uri, array $options = []): array
     {
         $headers = ['CONTENT_TYPE' => 'application/json'];
         if (isset($options['AuthToken'])) {
@@ -66,10 +73,6 @@ abstract class AbstractTestController extends WebTestCase
         }
         if (isset($options['ClientSecret'])) {
             $headers['HTTP_ClientSecret'] = $options['ClientSecret'];
-        }
-
-        if ($withValidJwt) {
-            $headers['HTTP_JWT'] = self::$jwtService->createNewJWT();
         }
 
         $rawData = null;
@@ -114,14 +117,7 @@ abstract class AbstractTestController extends WebTestCase
         return $return;
     }
 
-    /**
-     * @param string|false $clientSecret
-     *
-     * @return mixed token
-     *
-     * @throws Exception
-     */
-    public function login(string $email, string $password, $clientSecret)
+    public function login(string $email, string $password, string $clientSecret): string
     {
         self::$frameworkBundleClient->request('GET', '/'); // warm up to get container
 
@@ -152,20 +148,19 @@ abstract class AbstractTestController extends WebTestCase
 
         $response = self::$frameworkBundleClient->getResponse();
 
-        return $response->headers->get('AuthToken');
+        return $response->headers->get('AuthToken') ?? throw new \LogicException('Fixture login unsuccessful');
     }
 
-    protected function assertEndpointNeedsAuth($method, $uri, $authToken = 'WRONG')
+    protected function assertEndpointNeedsAuth($method, $uri, $authToken = 'WRONG'): void
     {
-        $response = $this->assertJsonRequest($method, $uri, [
+        $this->assertJsonRequest($method, $uri, [
             'mustFail' => true,
             'AuthToken' => $authToken,
             'assertResponseCode' => 419,
         ]);
-        $this->assertEquals(419, $response['code']);
     }
 
-    protected function assertEndpointNotAllowedFor($method, $uri, $token, $data = [])
+    protected function assertEndpointNotAllowedFor($method, $uri, $token, $data = []): void
     {
         $this->assertJsonRequest($method, $uri, [
             'mustFail' => true,
@@ -175,7 +170,7 @@ abstract class AbstractTestController extends WebTestCase
         ]);
     }
 
-    protected function assertEndpointNotFoundFor($method, $uri, $token, $data = [])
+    protected function assertEndpointNotFoundFor($method, $uri, $token, $data = []): void
     {
         $this->assertJsonRequest($method, $uri, [
             'mustFail' => true,
@@ -185,7 +180,7 @@ abstract class AbstractTestController extends WebTestCase
         ]);
     }
 
-    protected function assertEndpointAllowedFor($method, $uri, $token, $data = [])
+    protected function assertEndpointAllowedFor($method, $uri, $token, $data = []): void
     {
         $this->assertJsonRequest($method, $uri, [
             'mustSucceed' => true,
@@ -195,90 +190,57 @@ abstract class AbstractTestController extends WebTestCase
         ]);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsDeputy(string $email = 'deputy@example.org')
+    protected function loginAsDeputy(string $email = 'deputy@example.org'): string
     {
         return $this->login($email, 'DigidepsPass1234', self::$deputySecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsMultiClientPrimaryDeputy()
+    protected function loginAsMultiClientPrimaryDeputy(): string
     {
         return $this->login('multi-client-primary-deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsMultiClientNonPrimaryDeputy()
+    protected function loginAsMultiClientNonPrimaryDeputy(): string
     {
         return $this->login('multi-client-non-primary-deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsMainDeputy()
+    protected function loginAsMainDeputy(): string
     {
         return $this->login('main-deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsCoDeputy()
+    protected function loginAsCoDeputy(): string
     {
         return $this->login('co-deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsPa()
+    protected function loginAsPa(string $email = 'pa@example.org'): string
     {
-        return $this->login('pa@example.org', 'DigidepsPass1234', self::$deputySecret);
+        return $this->login($email, 'DigidepsPass1234', self::$deputySecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsPaAdmin()
+    protected function loginAsPaAdmin(string $email = 'pa_admin@example.org'): string
     {
-        return $this->login('pa_admin@example.org', 'DigidepsPass1234', self::$deputySecret);
+        return $this->login($email, 'DigidepsPass1234', self::$deputySecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsPaTeamMember()
+    protected function loginAsPaTeamMember(string $email = 'pa_team_member@example.org'): string
     {
-        return $this->login('pa_team_member@example.org', 'DigidepsPass1234', self::$deputySecret);
+        return $this->login($email, 'DigidepsPass1234', self::$deputySecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsProf()
+    protected function loginAsProf(): string
     {
         return $this->login('prof@example.org', 'DigidepsPass1234', self::$deputySecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsAdmin()
+    protected function loginAsAdmin(): string
     {
         return $this->login('admin@example.org', 'DigidepsPass1234', self::$adminSecret);
     }
 
-    /**
-     * @return string token
-     */
-    protected function loginAsSuperAdmin()
+    protected function loginAsSuperAdmin(): string
     {
         return $this->login('super_admin@example.org', 'DigidepsPass1234', self::$adminSecret);
     }
@@ -288,26 +250,11 @@ abstract class AbstractTestController extends WebTestCase
         parent::tearDown();
 
         // clean up vars
-        $reflectionObject = new ReflectionObject($this);
+        $reflectionObject = new \ReflectionObject($this);
         foreach ($reflectionObject->getProperties() as $property) {
-            if (!$property->isStatic() && !str_starts_with($property->getDeclaringClass()->getName(), 'PHPUnit_')) {
+            if (!$property->isStatic() && !str_starts_with($property->getDeclaringClass()->getName(), 'PHPUnit_') && ($property->getType()?->allowsNull() ?? true)) {
                 $property->setValue($this, null);
             }
         }
-    }
-
-    private function getOpenApiSpecification()
-    {
-        if (null === $this->openapiValidator) {
-            $this->openapiValidator = ValidatorBuilder::fromYamlFile(__DIR__ . '/../../../openapi/specification.yaml')->getValidator();
-        }
-
-        return $this->openapiValidator;
-    }
-
-    protected function validateResponseAgainstOpenApiSpecification(string $path, string $method): void
-    {
-        $validator = $this->getOpenApiSpecification();
-        $this->assertTrue($validator->validate(self::$frameworkBundleClient->getResponse(), $path, $method));
     }
 }

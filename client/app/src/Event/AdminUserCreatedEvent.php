@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Frontend\Event;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class AdminUserCreatedEvent extends Event
 {
-    public const NAME = 'admin.user.created';
+    public const string NAME = 'admin.user.created';
 
     /** @var User */
     private $createdUser;

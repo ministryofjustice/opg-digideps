@@ -1,13 +1,10 @@
 <?php
 
-namespace App\v2\Registration\Assembler;
+namespace OPG\Digideps\Backend\v2\Registration\Assembler;
 
-use App\v2\Registration\DTO\LayDeputyshipDto;
+use OPG\Digideps\Backend\v2\Registration\DTO\LayDeputyshipDto;
 
 interface LayDeputyshipDtoAssemblerInterface
 {
-    /**
-     * @return LayDeputyshipDto
-     */
-    public function assembleFromArray(array $data);
+    public function assembleFromArray(array $data): LayDeputyshipDto;
 }

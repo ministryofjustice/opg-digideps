@@ -2,35 +2,45 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Service\RestHandler\Report;
+namespace Tests\OPG\Digideps\Backend\Unit\Service\RestHandler\Report;
 
-use PHPUnit\Framework\MockObject\MockObject;
-use DateTime;
-use DateTimeZone;
-use PHPUnit\Framework\Attributes\DataProvider;
-use App\Entity\Client;
-use App\Entity\Report\Report;
-use App\Service\RestHandler\Report\DeputyCostsReportUpdateHandler;
 use Doctrine\ORM\EntityManager;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Service\RestHandler\Report\DeputyCostsReportUpdateHandler;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 final class DeputyCostsReportUpdateHandlerTest extends TestCase
 {
-    private DeputyCostsReportUpdateHandler $sut;
-    private EntityManager&MockObject $em;
+    private EntityManager&Stub $em;
     private Report&MockObject $report;
+    private DeputyCostsReportUpdateHandler $sut;
 
     public function setUp(): void
     {
-        $date = new DateTime('now', new DateTimeZone('Europe/London'));
+        $date = new \DateTime('now', new \DateTimeZone('Europe/London'));
         $this->report = $this->getMockBuilder(Report::class)
-            ->setConstructorArgs([new Client(), Report::LAY_PFA_HIGH_ASSETS_TYPE, $date, $date])
+            ->setConstructorArgs([new CourtOrder(
+                '',
+                CourtOrderType::PFA,
+                CourtOrderReportType::OPG102,
+                CourtOrderKind::Single,
+                new \DateTime(),
+                new Client()
+            ), Report::LAY_PFA_HIGH_ASSETS_TYPE, $date, $date])
             ->onlyMethods(['updateSectionsStatusCache'])
             ->getMock();
 
-        $this->em = $this->getMockBuilder(EntityManager::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $this->em = $this->createStub(EntityManager::class);
 
         $this->sut = new DeputyCostsReportUpdateHandler($this->em);
     }
@@ -93,18 +103,6 @@ final class DeputyCostsReportUpdateHandlerTest extends TestCase
         $this->assertCount(3, $this->report->getProfDeputyInterimCosts());
     }
 
-    //    public function testPreviousCostsAdded()
-    //    {
-    //        $data['prof_deputy_costs_has_interim'] = 'yes';
-    //        $data['prof_deputy_interim_costs'] = $this->generateValidInterimCosts();
-    //
-    //        $this->invokeHandler($data);
-    //
-    //        $this->assertNull($this->report->getProfDeputyFixedCost());
-    //        $this->assertReportFieldValueIsEqualTo('profDeputyCostsHasInterim', 'yes');
-    //        $this->assertCount(3, $this->report->getProfDeputyInterimCosts());
-    //    }
-
     public function testUpdateFixedCostAmount(): void
     {
         $data['prof_deputy_fixed_cost'] = '234.56';
@@ -116,11 +114,11 @@ final class DeputyCostsReportUpdateHandlerTest extends TestCase
 
     public function testUpdateCostAmountToScco(): void
     {
-        $data['prof_deputy_costs_reason_beyond_estimate'] = 'some reason';
+        $data['prof_deputy_costs_reason_beyond_estimate'] = '234.56';
 
         $this->invokeHandler($data);
 
-        $this->assertReportFieldValueIsEqualTo('profDeputyCostsReasonBeyondEstimate', 'some reason');
+        $this->assertReportFieldValueIsEqualTo('profDeputyCostsReasonBeyondEstimate', '234.56');
     }
 
     private function generateValidInterimCosts(): array
@@ -156,14 +154,6 @@ final class DeputyCostsReportUpdateHandlerTest extends TestCase
             ->with([Report::SECTION_PROF_DEPUTY_COSTS]);
     }
 
-    private function ensureEachProfDeputyCostWillBePersisted(int $count): void
-    {
-        $this
-            ->em
-            ->expects($this->exactly($count))
-            ->method('persist');
-    }
-
     private function invokeHandler(array $data): void
     {
         $this->sut->handle($this->report, $data);
@@ -177,8 +167,8 @@ final class DeputyCostsReportUpdateHandlerTest extends TestCase
 
     private function assertNewProfDeputyInterimCostIsCreated(): void
     {
-        $profDeputyCost = $this->report->getProfDeputyInterimCosts()->first();
-        $this->assertSame($this->report, $profDeputyCost->getReport());
+        $profDeputyCost = $this->report->getProfDeputyInterimCosts()->first() ?: null;
+        $this->assertSame($this->report, $profDeputyCost?->getReport());
         $this->assertEquals('30.32', $profDeputyCost->getAmount());
     }
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\v2\CSV;
+namespace OPG\Digideps\Backend\v2\CSV;
 
 use League\Csv\Exception as CSVException;
 use League\Csv\Reader;
@@ -22,7 +22,7 @@ class CSVChunkerFactory
      */
     public function create(string $fileLocation, string $entityClass, int $chunkSize = 10000): CSVChunker
     {
-        $reader = Reader::createFromPath($fileLocation);
+        $reader = Reader::from($fileLocation);
         $reader->setHeaderOffset(0);
         $csvFile = $reader->getRecordsAsObject($entityClass);
 

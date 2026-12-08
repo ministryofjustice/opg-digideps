@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Form\Report;
+namespace OPG\Digideps\Frontend\Form\Report;
 
-use App\Entity\Report\MoneyTransactionShort;
+use OPG\Digideps\Frontend\Entity\Report\MoneyTransactionShort;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -25,6 +25,7 @@ class MoneyShortTransactionType extends AbstractType
                 'input' => 'datetime',
                 'format' => 'dd-MM-yyyy',
                 'invalid_message' => 'Enter a valid date',
+                'required' => false,
             ])
             ->add('save', FormTypes\SubmitType::class);
     }

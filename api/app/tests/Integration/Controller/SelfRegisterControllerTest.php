@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Tests\Integration\Controller;
+namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
-use DateTime;
-use App\Entity\Client;
-use App\Entity\PreRegistration;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\PreRegistration;
+use OPG\Digideps\Backend\Entity\User;
+use PHPUnit\Framework\Attributes\Depends;
 
 class SelfRegisterControllerTest extends AbstractTestController
 {
@@ -25,8 +26,7 @@ class SelfRegisterControllerTest extends AbstractTestController
         self::fixtures()->clear();
     }
 
-    /** @test */
-    public function failsWhenMissingData()
+    public function testFailsWhenMissingData(): void
     {
         $this->assertJsonRequest('POST', '/selfregister', [
             'mustFail' => true,
@@ -35,14 +35,13 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'lastname' => 'Tolley',
                 'email' => 'behat-missingdata@example.org',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
     }
 
-    /** @test */
-    public function dontSaveInvalidUserToDB()
+    public function testDontSaveInvalidUserToDB(): void
     {
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $this->assertJsonRequest('POST', '/selfregister', [
             'mustFail' => true,
@@ -55,17 +54,16 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => '',
                 'case_number' => '12345678',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
-        $user = self::fixtures()->getRepo('User')->findOneBy(['email' => 'behat-dontsaveme@example.org']);
+        $user = self::fixtures()->getRepo(User::class)->findOneBy(['email' => 'behat-dontsaveme@example.org']);
         $this->assertNull($user);
     }
 
-    /** @test */
-    public function dontSaveUserToDBWithInvalidCaseNumber()
+    public function testDontSaveUserToDBWithInvalidCaseNumber(): void
     {
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $response = $this->assertJsonRequest('POST', '/selfregister', [
             'mustFail' => true,
@@ -78,26 +76,23 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Morrison',
                 'case_number' => '123456789',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
-        $user = self::fixtures()->getRepo('User')->findOneBy(['email' => 'dontsavewithinvalidcasenum@example.org']);
+        $user = self::fixtures()->getRepo(User::class)->findOneBy(['email' => 'dontsavewithinvalidcasenum@example.org']);
 
         $this->assertStringContainsString('Invalid registration data', $response['message']);
         $this->assertNull($user);
     }
 
-    /**
-     * @test
-     */
-    public function savesValidUserToDb()
+    public function testSavesValidUserToDb(): void
     {
         $preRegistration = $this->generatePreRegistration('12345678', 'Cross-Tolley', '700000019957', 'Zac', 'Tolley');
 
         $this->fixtures()->persist($preRegistration);
         $this->fixtures()->flush($preRegistration);
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustSucceed' => true,
@@ -111,17 +106,16 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cross-Tolley',
                 'case_number' => '12345678',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $id = $responseArray['data']['id'];
 
-        $user = self::fixtures()->getRepo('User')->findOneBy(['id' => $id]); /* @var $user User */
+        $user = self::fixtures()->getRepo(User::class)->findOneBy(['id' => $id]); /* @var $user User */
         $this->assertEquals('Tolley', $user->getLastname());
         $this->assertEquals('Zac', $user->getFirstname());
         $this->assertEquals('SW1', $user->getAddressPostcode());
         $this->assertEquals('gooduser@example.com', $user->getEmail());
-        $this->assertEquals(true, $user->getNdrEnabled());
 
         /** @var Client $theClient */
         $theClient = $user->getClients()->first();
@@ -131,15 +125,14 @@ class SelfRegisterControllerTest extends AbstractTestController
         $this->assertEquals('12345678', $theClient->getCaseNumber());
     }
 
-    /** @test */
-    public function saveUserToDBWithTruncated10DigitCaseNumber()
+    public function testSaveUserToDBWithTruncated10DigitCaseNumber(): void
     {
         $preRegistration = $this->generatePreRegistration('12345677', 'Morrison', '700000019958', 'Zac', 'Tolley');
 
         $this->fixtures()->persist($preRegistration);
         $this->fixtures()->flush($preRegistration);
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustSucceed' => true,
@@ -153,12 +146,12 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'case_number' => '1234567790',
                 'postcode' => 'SW1',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $id = $responseArray['data']['id'];
 
-        $user = self::fixtures()->getRepo('User')->findOneBy(['id' => $id]); /* @var $user User */
+        $user = self::fixtures()->getRepo(User::class)->findOneBy(['id' => $id]); /* @var $user User */
         $this->assertEquals('Tolley', $user->getLastname());
         $this->assertEquals('Zac', $user->getFirstname());
         $this->assertEquals('valid10digitcasenum@example.org', $user->getEmail());
@@ -171,14 +164,10 @@ class SelfRegisterControllerTest extends AbstractTestController
         $this->assertEquals('12345677', $theClient->getCaseNumber());
     }
 
-    /**
-     * @test
-     *
-     * @depends savesValidUserToDb
-     */
-    public function userNotFoundinPreRegistration()
+    #[Depends('testSavesValidUserToDb')]
+    public function testUserNotFoundInPreRegistration(): void
     {
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustFail' => true,
@@ -192,7 +181,7 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cl',
                 'case_number' => '12345600',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $expectedErrorJson = json_encode([
@@ -208,19 +197,15 @@ class SelfRegisterControllerTest extends AbstractTestController
         $this->assertStringContainsString($expectedErrorJson, $responseArray['message']);
     }
 
-    /**
-     * @test
-     *
-     * @depends savesValidUserToDb
-     */
-    public function throwErrorForDuplicate()
+    #[Depends('testSavesValidUserToDb')]
+    public function testThrowErrorForDuplicate(): void
     {
         $preRegistration = $this->generatePreRegistration('12345678', 'Cross-Tolley', '700000019957', 'Zac', 'Tolley');
 
         $this->fixtures()->persist($preRegistration);
         $this->fixtures()->flush($preRegistration);
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $this->assertJsonRequest('POST', '/selfregister', [
             'mustSucceed' => true,
@@ -234,17 +219,16 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cross-Tolley',
                 'case_number' => '12345678',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $this->assertJsonRequest('POST', '/selfregister', [
             'mustFail' => true,
             'AuthToken' => $token,
             'assertResponseCode' => 425,
             'assertCode' => 425,
-            'AuthToken' => $token,
             'data' => [
                 'firstname' => 'Zac',
                 'lastname' => 'Tolley',
@@ -254,23 +238,20 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cross-Tolley',
                 'case_number' => '12345678', // already taken !
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
     }
 
-    /**
-     * @test
-     */
-    public function throwErrorForValidCaseNumberButDetailsNotMatching()
+    public function testThrowErrorForValidCaseNumberButDetailsNotMatching(): void
     {
-        $now = new DateTime();
+        $now = new \DateTime();
 
         $preRegistration = $this->generatePreRegistration('97643164', 'Douglas', '700000019957', 'Ben', 'Murphy');
 
         $this->fixtures()->persist($preRegistration);
         $this->fixtures()->flush();
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustFail' => true,
@@ -284,7 +265,7 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cross-Tolley',
                 'case_number' => '97643164',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $expectedErrorJson = [
@@ -297,7 +278,7 @@ class SelfRegisterControllerTest extends AbstractTestController
             ],
             'case_number_matches' => [
                 [
-                    'id' => 1,
+                    'id' => $preRegistration->getId(),
                     'case_number' => '97643164',
                     'client_firstname' => null,
                     'client_lastname' => 'Douglas',
@@ -321,7 +302,6 @@ class SelfRegisterControllerTest extends AbstractTestController
                     'updated_at' => null,
                     'order_date' => '2010-03-30T00:00:00+01:00',
                     'is_co_deputy' => null,
-                    'ndr' => true,
                     'hybrid' => null,
                     'created_at' => $now->format('c'),
                 ],
@@ -337,19 +317,16 @@ class SelfRegisterControllerTest extends AbstractTestController
         $this->assertEquals($expectedErrorJson, json_decode($responseArray['message'], true));
     }
 
-    /**
-     * @test
-     */
-    public function throwErrorForValidCaseNumberClientLastnameDeputyPostcodeButInvalidDeputyFirstname()
+    public function testThrowErrorForValidCaseNumberClientLastnameDeputyPostcodeButInvalidDeputyFirstname(): void
     {
-        $now = new DateTime();
+        $now = new \DateTime();
 
         $preRegistration = $this->generatePreRegistration('97643164', 'Douglas', '700000019957', 'Stewart', 'Tolley');
 
         $this->fixtures()->persist($preRegistration);
         $this->fixtures()->flush();
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustFail' => true,
@@ -363,7 +340,7 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Douglas',
                 'case_number' => '97643164',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $expectedErrorJson = [
@@ -376,7 +353,7 @@ class SelfRegisterControllerTest extends AbstractTestController
             ],
             'case_number_matches' => [
                 [
-                    'id' => 1,
+                    'id' => $preRegistration->getId(),
                     'case_number' => '97643164',
                     'client_firstname' => null,
                     'client_lastname' => 'Douglas',
@@ -400,7 +377,6 @@ class SelfRegisterControllerTest extends AbstractTestController
                     'updated_at' => null,
                     'order_date' => '2010-03-30T00:00:00+01:00',
                     'is_co_deputy' => null,
-                    'ndr' => true,
                     'hybrid' => null,
                     'created_at' => $now->format('c'),
                 ],
@@ -416,19 +392,16 @@ class SelfRegisterControllerTest extends AbstractTestController
         $this->assertEquals($expectedErrorJson, json_decode($responseArray['message'], true));
     }
 
-    /**
-     * @test
-     */
-    public function throwErrorForValidCaseNumberClientLastnameDeputyPostcodeButInvalidDeputyLastname()
+    public function testThrowErrorForValidCaseNumberClientLastnameDeputyPostcodeButInvalidDeputyLastname(): void
     {
-        $now = new DateTime();
+        $now = new \DateTime();
 
         $preRegistration = $this->generatePreRegistration('97643164', 'Douglas', '700000019957', 'Zac', 'Murphy');
 
         $this->fixtures()->persist($preRegistration);
         $this->fixtures()->flush();
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustFail' => true,
@@ -442,7 +415,7 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Douglas',
                 'case_number' => '97643164',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $expectedErrorJson = [
@@ -455,7 +428,7 @@ class SelfRegisterControllerTest extends AbstractTestController
             ],
             'case_number_matches' => [
                 [
-                    'id' => 1,
+                    'id' => $preRegistration->getId(),
                     'case_number' => '97643164',
                     'client_firstname' => null,
                     'client_lastname' => 'Douglas',
@@ -479,7 +452,6 @@ class SelfRegisterControllerTest extends AbstractTestController
                     'updated_at' => null,
                     'order_date' => '2010-03-30T00:00:00+01:00',
                     'is_co_deputy' => null,
-                    'ndr' => true,
                     'hybrid' => null,
                     'created_at' => $now->format('c'),
                 ],
@@ -495,19 +467,16 @@ class SelfRegisterControllerTest extends AbstractTestController
         $this->assertEquals($expectedErrorJson, json_decode($responseArray['message'], true));
     }
 
-    /**
-     * @test
-     */
-    public function throwErrorForValidCaseNumberClientLastnameAndDeputyFirstAndLastnameButInvalidPostcode()
+    public function testThrowErrorForValidCaseNumberClientLastnameAndDeputyFirstAndLastnameButInvalidPostcode(): void
     {
-        $now = new DateTime();
+        $now = new \DateTime();
 
         $preRegistration = $this->generatePreRegistration('97643164', 'Douglas', '700000019957', 'Zac', 'Murphy');
 
         $this->fixtures()->persist($preRegistration);
         $this->fixtures()->flush();
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustFail' => true,
@@ -521,7 +490,7 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Douglas',
                 'case_number' => '97643164',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $expectedErrorJson = [
@@ -534,7 +503,7 @@ class SelfRegisterControllerTest extends AbstractTestController
             ],
             'case_number_matches' => [
                 [
-                    'id' => 1,
+                    'id' => $preRegistration->getId(),
                     'case_number' => '97643164',
                     'client_firstname' => null,
                     'client_lastname' => 'Douglas',
@@ -558,7 +527,6 @@ class SelfRegisterControllerTest extends AbstractTestController
                     'updated_at' => null,
                     'order_date' => '2010-03-30T00:00:00+01:00',
                     'is_co_deputy' => null,
-                    'ndr' => true,
                     'hybrid' => null,
                     'created_at' => $now->format('c'),
                 ],
@@ -574,7 +542,7 @@ class SelfRegisterControllerTest extends AbstractTestController
         $this->assertEquals($expectedErrorJson, json_decode($responseArray['message'], true));
     }
 
-    public function generatePreRegistration(string $caseNumber, string $clientSurname, string $deputyUid, string $deputyFirstname, string $deputySurname, ?DateTime $createdAt = null): PreRegistration
+    public function generatePreRegistration(string $caseNumber, string $clientSurname, string $deputyUid, string $deputyFirstname, string $deputySurname): PreRegistration
     {
         return new PreRegistration([
             'Case' => $caseNumber,
@@ -587,55 +555,15 @@ class SelfRegisterControllerTest extends AbstractTestController
             'ReportType' => 'OPG102',
             'MadeDate' => '2010-03-30',
             'OrderType' => 'pfa',
-            'NDR' => 'yes',
         ]);
     }
 
-    /**
-     * @test
-     */
-    public function testDeputiesNonPrimaryAccountSetToFalse()
-    {
-        $this->generateDeputyPrimaryAccount();
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
-
-        // create second deputy account
-        $preRegistration2 = $this->generatePreRegistration('23456789', 'Jones', '700000019965', 'Zac', 'Tolley');
-
-        $this->fixtures()->persist($preRegistration2);
-        $this->fixtures()->flush($preRegistration2);
-
-        $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
-            'mustSucceed' => true,
-            'AuthToken' => $token,
-            'data' => [
-                'firstname' => 'Zac',
-                'lastname' => 'Tolley',
-                'email' => 'seconddeputyaccount@example.com',
-                'postcode' => 'SW1',
-                'client_firstname' => 'Jamie',
-                'client_lastname' => 'Jones',
-                'case_number' => '23456789',
-            ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
-        ]);
-
-        $id = $responseArray['data']['id'];
-
-        $user = self::fixtures()->getRepo('User')->findOneBy(['id' => $id]);
-        $this->assertEquals('700000019965', $user->getDeputyUid());
-        $this->assertFalse($user->getIsPrimary());
-    }
-
-    /**
-     * @test
-     */
-    public function testNoExistingAccountsAreIdentifiedForCoDeputyWithSingleAccount()
+    public function testNoExistingAccountsAreIdentifiedForCoDeputyWithSingleAccount(): void
     {
         $this->generateDeputyAndCoDeputyPreRegistration(null);
 
         // deputy logs in ang registers
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustSucceed' => true,
@@ -649,12 +577,11 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cross-Tolley',
                 'case_number' => '12345678',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $deputyId = $responseArray['data']['id'];
-        $deputy = self::fixtures()->getRepo('User')->findOneBy(['id' => $deputyId]);
-        $this->assertTrue($deputy->getIsPrimary());
+        $deputy = self::fixtures()->getRepo(User::class)->findOneBy(['id' => $deputyId]);
 
         $coDeputy = $this->fixtures()->createUser();
         $coDeputy->setFirstName('Sue');
@@ -678,17 +605,14 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cross-Tolley',
                 'case_number' => '12345678',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $existingDeputyAccounts = $responseArray['data']['existingDeputyAccounts'];
         $this->assertEmpty($existingDeputyAccounts);
     }
 
-    /**
-     * @test
-     */
-    public function testExistingAccountsAreIdentifiedForCoDeputyWithASecondAccount()
+    public function testExistingAccountsAreIdentifiedForCoDeputyWithASecondAccount(): void
     {
         // first registered deputy account
         $deputyPrimaryAccountUid = $this->generateDeputyPrimaryAccount();
@@ -697,7 +621,7 @@ class SelfRegisterControllerTest extends AbstractTestController
         $this->generateDeputyAndCoDeputyPreRegistration($deputyPrimaryAccountUid);
 
         // deputy logs in ang registers before inviting co-deputy
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustSucceed' => true,
@@ -711,12 +635,11 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cross-Tolley',
                 'case_number' => '12345678',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $deputyId = $responseArray['data']['id'];
-        $deputy = self::fixtures()->getRepo('User')->findOneBy(['id' => $deputyId]);
-        $this->assertTrue($deputy->getIsPrimary());
+        $deputy = self::fixtures()->getRepo(User::class)->findOneBy(['id' => $deputyId]);
 
         $coDeputy = $this->fixtures()->createUser();
         $coDeputy->setFirstName('Sue');
@@ -740,21 +663,18 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cross-Tolley',
                 'case_number' => '12345678',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $existingDeputyAccounts = $responseArray['data']['existingDeputyAccounts'];
         $this->assertNotEmpty($existingDeputyAccounts);
     }
 
-    /**
-     * @test
-     */
-    public function testCoDeputyIsUpdatedWithVerificationData()
+    public function testCoDeputyIsUpdatedWithVerificationData(): void
     {
         $deputyPreRegistration = $this->generateDeputyAndCoDeputyPreRegistration(null);
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustSucceed' => true,
@@ -768,14 +688,13 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'client_lastname' => 'Cross-Tolley',
                 'case_number' => '12345678',
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $deputyId = $responseArray['data']['id'];
-        $deputy = self::fixtures()->getRepo('User')->findOneBy(['id' => $deputyId]);
+        $deputy = self::fixtures()->getRepo(User::class)->findOneBy(['id' => $deputyId]);
 
         $this->assertEquals($deputyPreRegistration->getDeputyUid(), $deputy->getDeputyUid());
-        $this->assertTrue($deputy->getIsPrimary());
 
         $coDeputy = $this->fixtures()->createUser();
         $coDeputy->setFirstName('Sue');
@@ -795,7 +714,7 @@ class SelfRegisterControllerTest extends AbstractTestController
                 'coDeputyUid' => '700000019951',
                 'existingDeputyAccounts' => null,
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
         $response = $responseArray['data'];
@@ -805,10 +724,9 @@ class SelfRegisterControllerTest extends AbstractTestController
         $this->assertNotEmpty($response['registration_date']);
         $this->assertNotEmpty($response['pre_register_validated_date']);
         $this->assertTrue($response['active']);
-        $this->assertTrue($response['is_primary']);
     }
 
-    private function generateDeputyAndCoDeputyPreRegistration($deputyPrimaryUid)
+    private function generateDeputyAndCoDeputyPreRegistration(?string $deputyPrimaryUid): PreRegistration
     {
         $deputyUid = intval('7' . str_pad((string) mt_rand(1, 99999999), 11, '0', STR_PAD_LEFT));
 
@@ -830,15 +748,15 @@ class SelfRegisterControllerTest extends AbstractTestController
         return $deputyPreRegistration;
     }
 
-    private function generateDeputyPrimaryAccount()
+    private function generateDeputyPrimaryAccount(): string
     {
-        $casenumber = strval(mt_rand(10000000, 99999999));
-        $preRegistration = $this->generatePreRegistration($casenumber, 'Smith', '700000019965', 'Sue', 'Jones');
+        $caseNumber = strval(mt_rand(10000000, 99999999));
+        $preRegistration = $this->generatePreRegistration($caseNumber, 'Smith', '700000019965', 'Sue', 'Jones');
 
         $this->fixtures()->persist($preRegistration);
         $this->fixtures()->flush($preRegistration);
 
-        $token = $this->login('deputy@example.org', 'DigidepsPass1234', API_TOKEN_DEPUTY);
+        $token = $this->login('deputy@example.org', 'DigidepsPass1234', self::$deputySecret);
 
         $responseArray = $this->assertJsonRequest('POST', '/selfregister', [
             'mustSucceed' => true,
@@ -846,15 +764,19 @@ class SelfRegisterControllerTest extends AbstractTestController
             'data' => [
                 'firstname' => 'Sue',
                 'lastname' => 'Jones',
-                'email' => sprintf('firstdeputy%s@example.com', $casenumber),
+                'email' => sprintf('firstdeputy%s@example.com', $caseNumber),
                 'postcode' => 'SW1',
                 'client_firstname' => 'John',
                 'client_lastname' => 'Smith',
-                'case_number' => $casenumber,
+                'case_number' => $caseNumber,
             ],
-            'ClientSecret' => API_TOKEN_DEPUTY,
+            'ClientSecret' => self::$deputySecret,
         ]);
 
-        return $responseArray['data']['deputy_uid'];
+        /**
+         * @var string|int $uid
+         */
+        $uid = $responseArray['data']['deputy_uid'];
+        return "{$uid}";
     }
 }

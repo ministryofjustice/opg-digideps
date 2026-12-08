@@ -2,30 +2,25 @@
 
 declare(strict_types=1);
 
-namespace App\Entity\UserResearch;
+namespace OPG\Digideps\Backend\Entity\UserResearch;
 
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as JMS;
-use Ramsey\Uuid\Doctrine\UuidGenerator;
-use Ramsey\Uuid\Uuid;
-use Ramsey\Uuid\UuidInterface;
+use Symfony\Component\Uid\Uuid;
 
-/**
- * @ORM\Entity()
- *
- * @ORM\Table(name="research_type")
- */
+#[ORM\Table(name: 'research_type')]
+#[ORM\Entity]
 class ResearchType
 {
-    public function __construct(array $formResponses, ?UuidInterface $id = null)
+    public function __construct(array $formResponses, ?Uuid $id = null)
     {
         if (empty($formResponses)) {
-            throw new \RuntimeException('Must select at least one research type', 403);
+            throw new \RuntimeException('Must select at least one research type', 422);
         }
 
-        $this->id = $id ?? Uuid::uuid4();
+        $this->id = $id ?? Uuid::v4();
 
-        $setters = array_map(function ($response) {
+        $setters = array_map(function ($response): string {
             return sprintf('set%s', ucfirst($response));
         }, $formResponses);
 
@@ -34,64 +29,37 @@ class ResearchType
         }
     }
 
-    /**
-     * @JMS\Type("App\Entity\UserResearch\UserResearchResponse")
-     *
-     * @JMS\Groups({"user-research", "satisfaction"})
-     *
-     * @ORM\OneToOne(targetEntity="App\Entity\UserResearch\UserResearchResponse", mappedBy="researchType", cascade={"persist"})
-     */
+    #[JMS\Type('OPG\Digideps\Backend\Entity\UserResearchResponse')]
+    #[JMS\Groups(['user-research', 'satisfaction'])]
+    #[ORM\OneToOne(targetEntity: UserResearchResponse::class, mappedBy: 'researchType', cascade: ['persist'])]
     private UserResearchResponse $userResearchResponse;
 
-    /**
-     * @JMS\Type("string")
-     *
-     * @JMS\Groups({"user-research", "satisfaction"})
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(name="id", type="uuid")
-     *
-     * @ORM\GeneratedValue(strategy="NONE")
-     *
-     * @ORM\CustomIdGenerator(class=UuidGenerator::class)
-     */
-    private UuidInterface $id;
+    #[JMS\Type('string')]
+    #[JMS\Groups(['user-research', 'satisfaction'])]
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'uuid')]
+    #[ORM\GeneratedValue(strategy: 'NONE')]
+    #[ORM\CustomIdGenerator(class: Uuid::class)]
+    private Uuid $id;
 
-    /**
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"user-research", "satisfaction"})
-     *
-     * @ORM\Column(name="surveys", type="boolean", nullable=true)
-     */
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['user-research', 'satisfaction'])]
+    #[ORM\Column(name: 'surveys', type: 'boolean', nullable: true)]
     private ?bool $surveys = null;
 
-    /**
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"user-research", "satisfaction"})
-     *
-     * @ORM\Column(name="video_call", type="boolean", nullable=true)
-     */
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['user-research', 'satisfaction'])]
+    #[ORM\Column(name: 'video_call', type: 'boolean', nullable: true)]
     private ?bool $videoCall = null;
 
-    /**
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"user-research", "satisfaction"})
-     *
-     * @ORM\Column(name="phone", type="boolean", nullable=true)
-     */
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['user-research', 'satisfaction'])]
+    #[ORM\Column(name: 'phone', type: 'boolean', nullable: true)]
     private ?bool $phone = null;
 
-    /**
-     * @JMS\Type("boolean")
-     *
-     * @JMS\Groups({"user-research", "satisfaction"})
-     *
-     * @ORM\Column(name="in_person", type="boolean", nullable=true)
-     */
+    #[JMS\Type('boolean')]
+    #[JMS\Groups(['user-research', 'satisfaction'])]
+    #[ORM\Column(name: 'in_person', type: 'boolean', nullable: true)]
     private ?bool $inPerson = null;
 
     public function getUserResearchResponse(): UserResearchResponse
@@ -106,12 +74,12 @@ class ResearchType
         return $this;
     }
 
-    public function getId(): UuidInterface
+    public function getId(): Uuid
     {
         return $this->id;
     }
 
-    public function setId(UuidInterface $id): void
+    public function setId(Uuid $id): void
     {
         $this->id = $id;
     }

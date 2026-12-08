@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\Deputy;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\Exception;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -37,7 +36,7 @@ class DeputyRepository extends ServiceEntityRepository
         return $mapping;
     }
 
-    public function findDeputiesByCourtOrderUid(string $uid): array
+    public function findDeputiesByCourtOrderUID(string $uid): array
     {
         $sql = <<<SQL
         SELECT DISTINCT d.*
@@ -58,7 +57,7 @@ class DeputyRepository extends ServiceEntityRepository
 
     public function save(Deputy $deputy): void
     {
-        $this->_em->persist($deputy);
-        $this->_em->flush();
+        $this->getEntityManager()->persist($deputy);
+        $this->getEntityManager()->flush();
     }
 }

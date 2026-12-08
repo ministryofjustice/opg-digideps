@@ -1,6 +1,10 @@
 # Define function directory
 ARG FUNCTION_DIR="/function"
-FROM python:3.12-alpine3.22 AS python-alpine
+FROM python:3.14.9-alpine3.24@sha256:dbeb11d16bb95c3a7e3c25c842cb9f20cbc8c18f8be0461a4a0dcc861ad386a0 AS python-alpine
+
+# TODO Remove as temporary workaround until Alpine ships the patched package
+RUN apk update && apk add --upgrade "zlib==1.4-r0"
+
 RUN apk update && apk add --no-cache \
     libstdc++ \
     zstd-libs \
@@ -32,12 +36,14 @@ RUN mkdir -p ${FUNCTION_DIR}
 WORKDIR /${FUNCTION_DIR}
 # Copy function code
 COPY app app
-COPY requirements.txt requirements.txt
 # Install the runtime interface client
-RUN python -m pip install --no-cache-dir --upgrade pip
-RUN python -m pip install --no-cache-dir \
-        --target ${FUNCTION_DIR} \
-        --requirement requirements.txt
+COPY --from=ghcr.io/astral-sh/uv@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /uvx /bin/
+COPY uv.lock .
+COPY pyproject.toml .
+RUN uv export --locked -o requirements.txt \
+    && python -m pip install --no-cache-dir \
+    --target ${FUNCTION_DIR} \
+    -r requirements.txt
 
 # Multi-stage build: grab a fresh copy of the base image
 FROM python-alpine

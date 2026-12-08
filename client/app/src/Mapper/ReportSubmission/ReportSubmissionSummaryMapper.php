@@ -1,29 +1,24 @@
 <?php
 
-namespace App\Mapper\ReportSubmission;
+namespace OPG\Digideps\Frontend\Mapper\ReportSubmission;
 
-use App\Mapper\DateRangeQuery;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Entity\Report\ReportSubmissionSummary;
+use OPG\Digideps\Frontend\Mapper\DateRangeQuery;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
 
 class ReportSubmissionSummaryMapper
 {
-    /** @var RestClient */
-    private $restClient;
-
-    /** @var string */
-    const API_ENDPOINT = '/report-submission/pre-registration-data';
+    private RestClient $restClient;
+    private const string API_ENDPOINT = '/report-submission/pre-registration-data';
 
     public function __construct(RestClient $restClient)
     {
         $this->restClient = $restClient;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getBy(DateRangeQuery $query)
+    public function getBy(DateRangeQuery $query): mixed
     {
-        return $this->restClient->get($this->generateApiUrl($query), 'Report\ReportSubmissionSummary[]');
+        return $this->restClient->get($this->generateApiUrl($query), ReportSubmissionSummary::class . '[]');
     }
 
     /**

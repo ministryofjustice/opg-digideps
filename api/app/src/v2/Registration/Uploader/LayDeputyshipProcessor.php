@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\v2\Registration\Uploader;
+namespace OPG\Digideps\Backend\v2\Registration\Uploader;
 
-use App\Entity\Client;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\Factory\ReportFactory;
-use App\v2\Assembler\ClientAssembler;
-use App\v2\Registration\DTO\LayDeputyshipDto;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\v2\Assembler\ClientAssembler;
+use OPG\Digideps\Backend\v2\Registration\DTO\LayDeputyshipDto;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -24,7 +22,6 @@ class LayDeputyshipProcessor
         private readonly EntityManagerInterface $em,
         private readonly ClientAssembler $clientAssembler,
         private readonly LayClientMatcher $clientMatcher,
-        private readonly ReportFactory $reportFactory,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -62,15 +59,7 @@ class LayDeputyshipProcessor
             $user = $this->findUser($layDeputyshipDto->getDeputyUid());
             $client->addUser($user);
 
-            $report = $this->reportFactory->create(
-                $client,
-                $layDeputyshipDto->getTypeOfReport(),
-                $layDeputyshipDto->getOrderType(),
-                $layDeputyshipDto->getOrderDate()
-            );
-
             if ($multiclientApplyDbChanges) {
-                $this->em->persist($report);
                 $this->em->persist($client);
                 $this->em->flush();
                 $this->em->commit();
@@ -83,7 +72,6 @@ class LayDeputyshipProcessor
             // log db changes
             $entityDetails = $this->getEntityDetails(
                 $client,
-                $report,
                 $layDeputyshipDto
             );
 
@@ -92,13 +80,14 @@ class LayDeputyshipProcessor
             $this->em->rollback();
             $this->em->clear();
 
-            $errorMessage = sprintf('Error when creating entities for deputyUID %s for case %s: %s',
+            $errorMessage = sprintf(
+                'Error when creating entities for deputyUID %s for case %s: %s',
                 $layDeputyshipDto->getDeputyUid(),
                 $layDeputyshipDto->getCaseNumber(),
                 str_replace(PHP_EOL, '', $e->getMessage())
             );
             $this->logger->warning($errorMessage);
-            $this->logger->error($e->getFile().' '.$e->getLine());
+            $this->logger->error($e->getFile() . ' ' . $e->getLine());
         }
 
         return [
@@ -119,7 +108,7 @@ class LayDeputyshipProcessor
 
         try {
             $primaryDeputyUser = $userRepo->findPrimaryUserByDeputyUid($deputyUid);
-        } catch (NoResultException|NonUniqueResultException $e) {
+        } catch (NoResultException | NonUniqueResultException $e) {
             throw new \RuntimeException(sprintf('The primary user for deputy UID %s was either missing or not unique', $deputyUid));
         }
 
@@ -154,11 +143,12 @@ class LayDeputyshipProcessor
     // note that the reportId and clientId will be null if this is a dry run (database changes are not applied)
     private function getEntityDetails(
         Client $client,
-        Report $report,
         LayDeputyshipDto $layDeputyshipDto,
     ): array {
         $deputyUids = array_map(
-            function ($user) { return $user->getDeputyUid(); },
+            function (User $user): ?int {
+                return $user->getDeputyUid();
+            },
             iterator_to_array($client->getUsers())
         );
 
@@ -171,12 +161,6 @@ class LayDeputyshipProcessor
 
             // UIDs of deputies associated with the client (including the deputy from the row)
             'clientDeputyUids' => $deputyUids,
-
-            // ID of the report used for this row
-            'reportId' => $report->getId(),
-
-            // type of the report used for this row; '102', '103', '104', '102-4', '103-4'
-            'reportType' => $report->getType(),
 
             // data from the CSV parsed into the DTO
             'dto.caseNumber' => $layDeputyshipDto->getCaseNumber(),

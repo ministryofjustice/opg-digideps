@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Form\Report;
+namespace OPG\Digideps\Frontend\Form\Report;
 
-use App\Entity\Report\BankAccount;
-use App\Form\Type\SortCodeType;
+use OPG\Digideps\Frontend\Entity\Report\BankAccount;
+use OPG\Digideps\Frontend\Form\Type\SortCodeType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -15,28 +15,26 @@ use Symfony\Component\Validator\Constraints\Type;
 
 class BankAccountType extends AbstractType
 {
-    private $step;
+    private int $step;
 
-    /**
-     * @return array
-     */
-    private static function getBankAccountChoices()
+    private static function getBankAccountChoices(): array
     {
         $ret = [];
+
         foreach (BankAccount::$types as $key) {
-            $ret['form.accountType.choices.'.$key] = $key;
+            $ret["form.accountType.choices.$key"] = $key;
         }
 
         return $ret;
     }
 
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $this->step = (int) $options['step'];
+        $this->step = isset($options['step']) && is_numeric($options['step']) ? (int) $options['step'] : throw new \InvalidArgumentException('The "step" option must be a numeric value.');
 
         $builder->add('id', FormTypes\HiddenType::class);
 
-        if (1 === $this->step) {
+        if ($this->step === 1) {
             $builder->add('accountType', FormTypes\ChoiceType::class, [
                 'choices' => self::getBankAccountChoices(),
                 'expanded' => true,
@@ -44,14 +42,16 @@ class BankAccountType extends AbstractType
             ]);
         }
 
-        if (2 === $this->step) {
+        if ($this->step === 2) {
+            /** @var BankAccount $formData */
+            $formData = $builder->getData();
+
             $builder->add('bank', FormTypes\TextType::class, [
-                'required' => false,
+                'required' => $formData->requiresBankName(),
             ]);
             $builder->add('accountNumber', FormTypes\TextType::class, ['attr' => ['maxlength' => 4]]);
             $builder->add('sortCode', SortCodeType::class, [
                 'error_bubbling' => false,
-                'required' => false,
                 'constraints' => [
                     new NotBlank(['message' => 'account.sortCode.notBlank', 'groups' => ['bank-account-sortcode']]),
                     new Type(['type' => 'numeric', 'message' => 'account.sortCode.type', 'groups' => ['bank-account-sortcode']]),
@@ -64,7 +64,7 @@ class BankAccountType extends AbstractType
             ]);
         }
 
-        if (3 === $this->step) {
+        if ($this->step === 3) {
             $builder->add('openingBalance', FormTypes\NumberType::class, [
                 'scale' => 2,
                 'grouping' => true,
@@ -76,42 +76,47 @@ class BankAccountType extends AbstractType
                 'invalid_message' => 'account.closingBalance.type',
                 'required' => false,
             ]);
-        }
-
-        if (4 === $this->step) {
             $builder->add('isClosed', FormTypes\ChoiceType::class, [
                 'choices' => array_flip([true => 'Yes', false => 'No']),
                 'expanded' => true,
                 'placeholder' => 'Please select',
+                'invalid_message' => 'account.isClosed.notBlank',
             ]);
         }
 
         $builder->add('save', FormTypes\SubmitType::class);
     }
 
-    public function getBlockPrefix()
+    public function getBlockPrefix(): string
     {
         return 'account';
     }
 
-    public function configureOptions(OptionsResolver $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'translation_domain' => 'report-bank-accounts',
             'validation_groups' => function (FormInterface $form) {
+                /** @var BankAccount $formData */
+                $formData = $form->getData();
+
                 $step2Options = ['bank-account-number', 'bank-account-is-joint'];
-                if ($form->getData()->requiresSortCode()) {
+                if ($formData->requiresSortCode()) {
                     $step2Options[] = 'bank-account-sortcode';
                 }
-                if ($form->getData()->requiresBankName()) {
+                if ($formData->requiresBankName()) {
                     $step2Options[] = 'bank-account-name';
+                }
+
+                $step3Options = ['bank-account-opening-balance', 'bank-account-closing-balance'];
+                if ($formData->isClosingBalanceZero()) {
+                    $step3Options[] = 'bank-account-is-closed';
                 }
 
                 return [
                     1 => ['bank-account-type'],
                     2 => $step2Options,
-                    3 => ['bank-account-opening-balance', 'bank-account-closing-balance'],
-                    4 => 'bank-account-is-closed',
+                    3 => $step3Options,
                 ][$this->step];
             },
         ])

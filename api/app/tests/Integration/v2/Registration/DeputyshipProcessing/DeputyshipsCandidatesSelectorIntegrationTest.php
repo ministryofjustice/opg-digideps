@@ -2,19 +2,23 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\v2\Registration\DeputyshipProcessing;
+namespace Tests\OPG\Digideps\Backend\Integration\v2\Registration\DeputyshipProcessing;
 
-use App\Tests\Integration\ApiTestTrait;
-use DateTime;
-use App\Entity\CourtOrder;
-use App\Entity\Deputy;
-use App\Entity\StagingDeputyship;
-use App\TestHelpers\ClientTestHelper;
-use App\TestHelpers\ReportTestHelper;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipsCandidatesSelector;
-use App\v2\Registration\DeputyshipProcessing\DeputyshipsCSVLoader;
-use App\v2\Registration\Enum\DeputyshipCandidateAction;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use OPG\Digideps\Common\Deputy\DeputyType;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
+use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\Staging\StagingDeputyship;
+use OPG\Digideps\Backend\TestHelpers\ClientTestHelper;
+use OPG\Digideps\Backend\TestHelpers\ReportTestHelper;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCandidatesSelector;
+use OPG\Digideps\Backend\v2\Registration\DeputyshipProcessing\DeputyshipsCSVLoader;
+use OPG\Digideps\Backend\v2\Registration\Enum\DeputyshipCandidateAction;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Tests\OPG\Digideps\Backend\Integration\ApiTestTrait;
 
 class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
 {
@@ -53,14 +57,18 @@ class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
 
     public function testCourtOrderStatusChange(): void
     {
-        $courtOrder = new CourtOrder();
-        $courtOrderUid = '700000001101';
+        $client = new Client();
+        $courtOrder = new CourtOrder(
+            '700000001101',
+            CourtOrderType::PFA,
+            CourtOrderReportType::OPG102,
+            CourtOrderKind::Single,
+            new \DateTime('2018-01-21'),
+            $client,
+            'CLOSED'
+        );
 
-        $courtOrder->setCourtOrderUid($courtOrderUid);
-        $courtOrder->setOrderType('pfa');
-        $courtOrder->setStatus('OPEN');
-        $courtOrder->setOrderMadeDate(new DateTime('2018-01-21'));
-
+        self::$entityManager->persist($client);
         self::$entityManager->persist($courtOrder);
         self::$entityManager->flush();
 
@@ -72,20 +80,28 @@ class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
 
     public function testDeputyStatusChangeOnCourtOrder(): void
     {
-        $courtOrder = new CourtOrder();
-        $courtOrderUid = '700000001102';
-        $courtOrder->setCourtOrderUid($courtOrderUid);
-        $courtOrder->setOrderType('hw');
-        $courtOrder->setStatus('ACTIVE');
-        $courtOrder->setOrderMadeDate(new DateTime('2019-01-21'));
+        $client = new Client();
+        $courtOrder = new CourtOrder(
+            '700000001102',
+            CourtOrderType::HW,
+            CourtOrderReportType::OPG104,
+            CourtOrderKind::Single,
+            new \DateTime('2019-01-21'),
+            $client
+        );
 
+        self::$entityManager->persist($client);
         self::$entityManager->persist($courtOrder);
 
-        $deputy = new Deputy();
-        $deputy->setFirstname('John');
+        $deputy = new Deputy(
+            '700761111002',
+            DeputyType::LAY,
+            'John',
+            'Snow'
+        );
+        $deputy->setOrganisation(null);
         $deputy->setLastname('Snow');
         $deputy->setEmail1('john.snow@test.co.uk');
-        $deputy->setDeputyUid('700761111002');
 
         self::$entityManager->persist($deputy);
 
@@ -102,20 +118,27 @@ class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
 
     public function testNewDeputyAddedToCourtOrder(): void
     {
-        $courtOrder = new CourtOrder();
-        $courtOrderUid = '700000001103';
+        $client = new Client();
+        $courtOrder = new CourtOrder(
+            '700000001103',
+            CourtOrderType::HW,
+            CourtOrderReportType::OPG104,
+            CourtOrderKind::Single,
+            new \DateTime('2019-01-21'),
+            $client
+        );
 
-        $courtOrder->setCourtOrderUid($courtOrderUid);
-        $courtOrder->setOrderType('hw');
-        $courtOrder->setStatus('ACTIVE');
-        $courtOrder->setOrderMadeDate(new DateTime('2019-01-21'));
+        self::$entityManager->persist($client);
         self::$entityManager->persist($courtOrder);
 
-        $deputy = new Deputy();
-        $deputy->setFirstname('John');
-        $deputy->setLastname('Snow');
+        $deputy = new Deputy(
+            '700761111003',
+            DeputyType::LAY,
+            'John',
+            'Snow'
+        );
+        $deputy->setOrganisation(null);
         $deputy->setEmail1('john.snow@test.co.uk');
-        $deputy->setDeputyUid('700761111003');
         self::$entityManager->persist($deputy);
 
         self::$entityManager->flush();
@@ -131,15 +154,20 @@ class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
     {
         $stagingDeputyshipObject = self::$entityManager->getRepository(StagingDeputyship::class)->findOneBy(['orderUid' => '700000001104', 'deputyUid' => '700761111004']);
 
-        $deputy = new Deputy();
-        $deputy->setFirstname('Stuart');
-        $deputy->setLastname('One');
+        $deputy = new Deputy(
+            '700761111004',
+            DeputyType::LAY,
+            'Stuart',
+            'One'
+        );
+        $deputy->setOrganisation(null);
         $deputy->setEmail1('stuart.one@test.co.uk');
-        $deputy->setDeputyUid('700761111004');
         self::$entityManager->persist($deputy);
 
         $client = ClientTestHelper::create()->generateClient(self::$entityManager, null, null, '61111002');
-        $report = ReportTestHelper::create()->generateReport(self::$entityManager, $client, '104', new DateTime('2019-01-21'), new DateTime('2020-01-21'));
+        $courtOrder = new CourtOrder('StuartOne7827', CourtOrderType::HW, CourtOrderReportType::OPG104, CourtOrderKind::Single, new \DateTime('2019-01-21'), $client);
+        self::$entityManager->persist($courtOrder);
+        $report = ReportTestHelper::create()->generateReport($courtOrder, new \DateTime('2019-01-21'), new \DateTime('2020-01-21'));
 
         $client->addReport($report);
         $report->setClient($client);
@@ -151,10 +179,10 @@ class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
         $selectedCandidates = iterator_to_array($this->sut->select()->candidates);
 
         foreach ($selectedCandidates as $candidate) {
-            if (DeputyshipCandidateAction::InsertOrder === $candidate['action']) {
+            if ($candidate['action'] === DeputyshipCandidateAction::InsertOrder) {
                 static::assertEquals($stagingDeputyshipObject->orderUid, $candidate['orderUid']);
                 static::assertEquals($client->getId(), $candidate['clientId']);
-            } elseif (DeputyshipCandidateAction::InsertOrderDeputy === $candidate['action']) {
+            } elseif ($candidate['action'] === DeputyshipCandidateAction::InsertOrderDeputy) {
                 static::assertEquals($stagingDeputyshipObject->orderUid, $candidate['orderUid']);
                 static::assertEquals($stagingDeputyshipObject->deputyUid, $candidate['deputyUid']);
                 static::assertEquals($stagingDeputyshipObject->deputyStatusOnOrder, $candidate['deputyStatusOnOrder']);

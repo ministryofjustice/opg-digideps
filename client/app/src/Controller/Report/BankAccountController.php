@@ -2,21 +2,25 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Frontend\Controller\Report;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\BankAccount;
-use App\Entity\Report\Status;
-use App\Form\AddAnotherRecordType;
-use App\Form\ConfirmDeleteType;
-use App\Form\Report\BankAccountType;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\RestClient;
-use App\Service\StepRedirector;
-use App\Service\StringUtils;
+use OPG\Digideps\Common\Validating\ValidatingArray;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\BankAccount;
+use OPG\Digideps\Frontend\Entity\Report\Status;
+use OPG\Digideps\Frontend\Form\AddAnotherThingType;
+use OPG\Digideps\Frontend\Form\ConfirmDeleteType;
+use OPG\Digideps\Frontend\Form\Report\BankAccountType;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\StepRedirector;
+use OPG\Digideps\Frontend\Service\StringUtils;
+use OPG\Digideps\Common\Validating\ValidatingForm;
 use Symfony\Bridge\Twig\Attribute\Template;
+use Symfony\Component\Form\SubmitButton;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -39,7 +43,9 @@ class BankAccountController extends AbstractController
     public function startAction(int $reportId): array|RedirectResponse
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        if (Status::STATE_NOT_STARTED != $report->getStatus()->getBankAccountsState()['state']) {
+
+        $status = $report->getStatus()->getBankAccountsState();
+        if ($status['state'] != Status::STATE_NOT_STARTED) {
             return $this->redirectToRoute('bank_accounts_summary', ['reportId' => $reportId]);
         }
 
@@ -52,16 +58,19 @@ class BankAccountController extends AbstractController
     #[Template('@App/Report/BankAccount/step.html.twig')]
     public function stepAction(Request $request, int $reportId, int $step, ?int $accountId = null): array|RedirectResponse
     {
-        $totalSteps = 4;
+        $totalSteps = 3;
         if ($step < 1 || $step > $totalSteps) {
             return $this->redirectToRoute('bank_accounts_summary', ['reportId' => $reportId]);
         }
 
         // common vars and data
-        $dataFromUrl = $request->get('data') ?: [];
-        $stepUrlData = $dataFromUrl;
+        /** @var array $dataFromRequest */
+        $dataFromRequest = $request->get('data') ?: [];
+
+        $stepUrlData = $dataFromRequest;
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        $fromPage = $request->get('from');
+
+        $fromPage = $request->query->getString('from', $request->getPayload()->getString('from'));
 
         $stepRedirector = $this->stepRedirector
             ->setRoutes('bank_accounts', 'bank_accounts_step', 'bank_accounts_summary')
@@ -69,75 +78,109 @@ class BankAccountController extends AbstractController
             ->setCurrentStep($step)->setTotalSteps($totalSteps)
             ->setRouteBaseParams(['reportId' => $reportId, 'accountId' => $accountId]);
 
-        // create (add mode) or load account (edit mode)
+        // create (add mode) or load (edit mode) account
         if (is_null($accountId)) {
             $account = new BankAccount();
             $account->setReport($report);
         } else {
             /** @var BankAccount $account */
-            $account = $this->restClient->get('report/account/' . $accountId, 'Report\\BankAccount');
+            $account = $this->restClient->get('report/account/' . $accountId, BankAccount::class);
         }
 
         // add URL-data into model
-        isset($dataFromUrl['type']) && $account->setAccountType($dataFromUrl['type']);
-        isset($dataFromUrl['bank']) && $account->setBank($dataFromUrl['bank']);
-        isset($dataFromUrl['number']) && $account->setAccountNumber($dataFromUrl['number']);
-        isset($dataFromUrl['sort-code']) && $account->setSortCode($dataFromUrl['sort-code']);
-        isset($dataFromUrl['is-joint']) && $account->setIsJointAccount($dataFromUrl['is-joint']);
-        isset($dataFromUrl['closing-balance']) && $account->setOpeningBalance($dataFromUrl['closing-balance']);
-        isset($dataFromUrl['opening-balance']) && $account->setClosingBalance($dataFromUrl['opening-balance']);
-        $stepRedirector->setStepUrlAdditionalParams([
-            'data' => $dataFromUrl,
-        ]);
+        $validatedRequestData = new ValidatingArray($dataFromRequest);
+        $type = $validatedRequestData->getStringOrNull('type');
+        if (!empty($type)) {
+            $account->setAccountType($type);
+        }
+        $bank = $validatedRequestData->getStringOrNull('bank');
+        if (!empty($bank)) {
+            $account->setBank($bank);
+        }
+        $accountNumber = $validatedRequestData->getStringOrNull('number');
+        if (!empty($accountNumber)) {
+            $account->setAccountNumber($accountNumber);
+        }
+        $sortCode = $validatedRequestData->getStringOrNull('sort-code');
+        if (!empty($sortCode)) {
+            $account->setSortCode($sortCode);
+        }
+        $isJoint = $validatedRequestData->getStringOrNull('is-joint');
+        if (!empty($isJoint)) {
+            $account->setIsJointAccount($isJoint);
+        }
+        $closingBalance = $validatedRequestData->getStringOrNull('closing-balance');
+        if ($closingBalance !== null) {
+            $account->setClosingBalance($closingBalance);
+        }
+        $openingBalance = $validatedRequestData->getStringOrNull('opening-balance');
+        if ($openingBalance !== null) {
+            $account->setOpeningBalance($openingBalance);
+        }
+        $isClosed = $validatedRequestData->getBooleanOrNull('is-closed');
+        if ($isClosed !== null) {
+            $account->setIsClosed($isClosed);
+        }
 
-        // crete and handle form
+        $stepRedirector->setStepUrlAdditionalParams(['data' => $dataFromRequest]);
+
+        // create and handle form
         $form = $this->createForm(BankAccountType::class, $account, ['step' => $step]);
+
+        // if we are in add mode and on the last step, show radio buttons to give the option to add another account
+        if ($step === $totalSteps && empty($accountId)) {
+            $form->add('addAnother', AddAnotherThingType::class);
+        }
+
         $form->handleRequest($request);
 
-        if ($form->get('save')->isClicked() && $form->isSubmitted() && $form->isValid()) {
+        $validatingForm = new ValidatingForm($form);
+        $submitBtn = $validatingForm->getObjectOrThrow('save', SubmitButton::class);
+
+        if ($submitBtn->isClicked() && $form->isSubmitted() && $form->isValid()) {
             // decide what data in the partial form needs to be passed to next step
-            if (1 == $step) {
+            if ($step === 1) {
                 $stepUrlData['type'] = $account->getAccountType();
             }
 
-            if (2 == $step) {
+            if ($step === 2) {
                 $stepUrlData['bank'] = $account->getBank();
                 $stepUrlData['number'] = $account->getAccountNumber();
                 $stepUrlData['sort-code'] = $account->getSortCode();
                 $stepUrlData['is-joint'] = $account->getIsJointAccount();
             }
 
-            if (3 == $step) {
-                $stepUrlData['closing-balance'] = $account->getOpeningBalance();
-                $stepUrlData['opening-balance'] = $account->getClosingBalance();
+            // redirect to next step if not on the last step
+            if ($step !== $totalSteps) {
+                $stepRedirector->setStepUrlAdditionalParams(['data' => $stepUrlData]);
+                return $this->redirect($stepRedirector->getRedirectLinkAfterSaving());
             }
 
-            // 4th step only if closing balance is equals to 0
-            $isLastStep = $step == $totalSteps
-                || ($step == ($totalSteps - 1) && !$account->isClosingBalanceZero());
-
-            // last step: save
-            if ($isLastStep) {
-                if ($accountId) {
-                    $this->restClient->put('/account/' . $accountId, $account, self::$jmsGroups);
+            // we're on the last step
+            if ($accountId) {
+                // replace existing account
+                $this->restClient->put('/account/' . $accountId, $account, self::$jmsGroups);
+                if ($request->getSession() instanceof Session) {
                     $request->getSession()->getFlashBag()->add(
                         'notice',
                         'Bank account edited'
                     );
-
-                    return $this->redirect($this->generateUrl('bank_accounts_summary', ['reportId' => $reportId]));
-                } else {
-                    $this->restClient->post('report/' . $reportId . '/account', $account, self::$jmsGroups);
-
-                    return $this->redirectToRoute('bank_accounts_add_another', ['reportId' => $reportId]);
                 }
+
+                return $this->redirect($this->generateUrl('bank_accounts_summary', ['reportId' => $reportId]));
             }
 
-            $stepRedirector->setStepUrlAdditionalParams([
-                'data' => $stepUrlData,
-            ]);
+            // create new account
+            $this->restClient->post('report/' . $reportId . '/account', $account, self::$jmsGroups);
 
-            return $this->redirect($stepRedirector->getRedirectLinkAfterSaving());
+            // redirect to add another if requested
+            $validatingForm = new ValidatingForm($form);
+            $addAnother = $validatingForm->getStringOrNull('addAnother');
+            if ($addAnother === 'yes') {
+                return $this->redirectToRoute('bank_accounts_step', ['reportId' => $reportId, 'step' => 1]);
+            }
+
+            return $this->redirectToRoute('bank_accounts_summary', ['reportId' => $reportId]);
         }
 
         return [
@@ -147,31 +190,6 @@ class BankAccountController extends AbstractController
             'reportStatus' => $report->getStatus(),
             'form' => $form->createView(),
             'backLink' => $stepRedirector->getBackLink(),
-            'gaCustomUrl' => $request->getPathInfo(), // avoid sending query string to GA containing user's data
-        ];
-    }
-
-    #[Route(path: '/report/{reportId}/bank-accounts/add_another', name: 'bank_accounts_add_another')]
-    #[Template('@App/Report/BankAccount/add_another.html.twig')]
-    public function addAnotherAction(Request $request, int $reportId): array|RedirectResponse
-    {
-        $report = $this->reportApi->getReportIfNotSubmitted($reportId);
-
-        $form = $this->createForm(AddAnotherRecordType::class, $report, ['translation_domain' => 'report-bank-accounts']);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            switch ($form['addAnother']->getData()) {
-                case 'yes':
-                    return $this->redirectToRoute('bank_accounts_step', ['reportId' => $reportId, 'step' => 1]);
-                case 'no':
-                    return $this->redirectToRoute('bank_accounts_summary', ['reportId' => $reportId]);
-            }
-        }
-
-        return [
-            'form' => $form->createView(),
-            'report' => $report,
         ];
     }
 
@@ -180,7 +198,9 @@ class BankAccountController extends AbstractController
     public function summaryAction(int $reportId): array|RedirectResponse
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        if (Status::STATE_NOT_STARTED == $report->getStatus()->getBankAccountsState()['state']) {
+
+        $status = $report->getStatus()->getBankAccountsState();
+        if ($status['state'] == Status::STATE_NOT_STARTED) {
             return $this->redirectToRoute('bank_accounts', ['reportId' => $reportId]);
         }
 
@@ -200,13 +220,21 @@ class BankAccountController extends AbstractController
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
         $summaryPageUrl = $this->generateUrl('bank_accounts_summary', ['reportId' => $reportId]);
 
+        /** @var array $dependentRecords */
         $dependentRecords = $this->restClient->get("/account/$accountId/dependent-records", 'array');
         $bankAccount = $report->getBankAccountById($accountId);
+
+        if ($bankAccount === null) {
+            return $this->redirect($summaryPageUrl);
+        }
 
         // if money transfer are added, always go to summary page with the error displayed
         if ($dependentRecords['moneyTransfers'] > 0) {
             $translatedMessage = $translator->trans('deletePage.transferPresentError', [], 'report-bank-accounts');
-            $request->getSession()->getFlashBag()->add('error', $translatedMessage);
+
+            if ($request->getSession() instanceof Session) {
+                $request->getSession()->getFlashBag()->add('error', $translatedMessage);
+            }
 
             return $this->redirect($summaryPageUrl);
         }
@@ -216,14 +244,14 @@ class BankAccountController extends AbstractController
 
         // delete the bank account if the confirm button is pushed, or there are no payments. Then go back to summary page
         if ($form->isSubmitted() && $form->isValid()) {
-            if ($report->getBankAccountById($accountId)) {
-                $this->restClient->delete("/account/$accountId");
-            }
+            $this->restClient->delete("/account/$accountId");
 
-            $request->getSession()->getFlashBag()->add(
-                'notice',
-                'Bank account deleted'
-            );
+            if ($request->getSession() instanceof Session) {
+                $request->getSession()->getFlashBag()->add(
+                    'notice',
+                    'Bank account deleted'
+                );
+            }
 
             return $this->redirect($summaryPageUrl);
         }

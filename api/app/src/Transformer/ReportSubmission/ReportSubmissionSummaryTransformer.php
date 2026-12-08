@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Transformer\ReportSubmission;
+namespace OPG\Digideps\Backend\Transformer\ReportSubmission;
 
-use App\Entity\Report\ReportSubmission;
-use App\Entity\ReportInterface;
-use App\Service\DateTimeProvider;
+use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Service\DateTimeProvider;
 
 class ReportSubmissionSummaryTransformer
 {
@@ -12,10 +12,7 @@ class ReportSubmissionSummaryTransformer
     {
     }
 
-    /**
-     * @return array
-     */
-    public function transform(array $reportSubmissions)
+    public function transform(array $reportSubmissions): array
     {
         $ret = [];
 
@@ -26,95 +23,60 @@ class ReportSubmissionSummaryTransformer
         return array_filter($ret);
     }
 
-    /**
-     * @return array|null
-     */
-    private function generateDataRow(ReportSubmission $reportSubmission)
+    private function generateDataRow(ReportSubmission $reportSubmission): array
     {
-        if (null === $reportSubmission->getReport() && null === $reportSubmission->getNdr()) {
-            return null;
-        }
-
-        $report = (null !== $reportSubmission->getReport()) ?
-            $reportSubmission->getReport() :
-            $reportSubmission->getNdr();
-
-        $data = [];
-        $data['id'] = $this->getId($reportSubmission);
-        $data['case_number'] = $this->getCaseNumber($report);
-        $data['date_received'] = $this->getDateReceived($reportSubmission);
-        $data['scan_date'] = $this->getScanDate();
-        $data['document_id'] = $this->getDocumentId($reportSubmission);
-        $data['document_type'] = $this->getReportType();
-        $data['form_type'] = $this->getFormType();
-
-        return $data;
+        return [
+            'id' => $this->getId($reportSubmission),
+            'case_number' => $this->getCaseNumber($reportSubmission->getReport()),
+            'date_received' => $this->getDateReceived($reportSubmission),
+            'scan_date' => $this->getScanDate(),
+            'document_id' => $this->getDocumentId($reportSubmission),
+            'document_type' => $this->getReportType(),
+            'form_type' => $this->getFormType(),
+        ];
     }
 
-    /**
-     * @return int
-     */
-    private function getId(ReportSubmission $reportSubmission)
+    private function getId(ReportSubmission $reportSubmission): int
     {
         return $reportSubmission->getId();
     }
 
-    /**
-     * @return string
-     */
-    private function getCaseNumber(ReportInterface $report)
+    private function getCaseNumber(?Report $report): string
     {
-        return $report->getClient()->getCaseNumber();
+        return $report?->getClient()->getCaseNumber() ?? '';
     }
 
-    /**
-     * @return string|null
-     */
-    private function getDateReceived(ReportSubmission $reportSubmission)
+    private function getDateReceived(ReportSubmission $reportSubmission): ?string
     {
         return $this->outputDate($reportSubmission->getCreatedOn());
     }
 
-    /**
-     * @return string|null
-     */
-    private function getScanDate()
+    private function getScanDate(): ?string
     {
         return $this->outputDate($this->dateTimeProvider->getDateTime());
     }
 
-    /**
-     * @return string|null
-     */
-    private function getDocumentId(ReportSubmission $reportSubmission)
+    private function getDocumentId(ReportSubmission $reportSubmission): ?string
     {
         foreach ($reportSubmission->getDocuments() as $document) {
-            if ($document->isReportPdf() && '.pdf' === substr($document->getFileName(), -4)) {
+            if ($document->isReportPdf() && substr($document->getFileName(), -4) === '.pdf') {
                 return $document->getFileName();
             }
         }
+        return null;
     }
 
-    /**
-     * @return string
-     */
-    private function getReportType()
+    private function getReportType(): string
     {
         return 'Reports';
     }
 
-    /**
-     * @return string
-     */
-    private function getFormType()
+    private function getFormType(): string
     {
         return 'Reports General';
     }
 
-    /**
-     * @return string|null
-     */
-    private function outputDate($date)
+    private function outputDate(?\DateTime $date): ?string
     {
         return ($date instanceof \DateTime) ? $date->format('Y-m-d') : null;
     }

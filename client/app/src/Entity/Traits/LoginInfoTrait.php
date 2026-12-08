@@ -1,83 +1,59 @@
 <?php
 
-namespace App\Entity\Traits;
+namespace OPG\Digideps\Frontend\Entity\Traits;
 
 use JMS\Serializer\Annotation as JMS;
 
 trait LoginInfoTrait
 {
     /**
-     * @JMS\Type("integer")
-     *
      * @var int|null
      */
-    private $idOfClientWithDetails;
+    #[JMS\Type('integer')]
+    private ?int $idOfClientWithDetails = null;
 
     /**
-     * @JMS\Type("integer")
-     *
      * @var int|null
      */
-    private $activeReportId;
+    #[JMS\Type('integer')]
+    private ?int $activeReportId = null;
 
     /**
-     * @JMS\Type("integer")
-     *
      * @var int|null
      */
-    private $numberOfReports;
+    #[JMS\Type('integer')]
+    private ?int $numberOfReports = null;
 
     public function getIdOfClientWithDetails(): ?int
     {
         return $this->idOfClientWithDetails;
     }
 
-    /**
-     * @param int $idOfClientWithDetails
-     *
-     * @return HasReportTrait
-     */
-    public function setIdOfClientWithDetails($idOfClientWithDetails)
+    public function setIdOfClientWithDetails(int $idOfClientWithDetails): static
     {
         $this->idOfClientWithDetails = $idOfClientWithDetails;
 
         return $this;
     }
 
-    /**
-     * @return int
-     */
-    public function getActiveReportId()
+    public function getActiveReportId(): ?int
     {
         return $this->activeReportId;
     }
 
-    /**
-     * @param int $activeReportId
-     *
-     * @return HasReportTrait
-     */
-    public function setActiveReportId($activeReportId)
+    public function setActiveReportId(int $activeReportId): static
     {
         $this->activeReportId = $activeReportId;
 
         return $this;
     }
 
-    /**
-     * @return int
-     */
-    public function getNumberOfReports()
+    public function getNumberOfReports(): ?int
     {
         return $this->numberOfReports;
     }
 
-    /**
-     * @param int $numberOfReports
-     *
-     * @return HasReportTrait
-     */
-    public function setNumberOfReports($numberOfReports)
+    public function setNumberOfReports(int $numberOfReports): static
     {
         $this->numberOfReports = $numberOfReports;
 

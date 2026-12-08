@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Form\Admin;
+namespace OPG\Digideps\Frontend\Form\Admin;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type as FormTypes;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -20,7 +20,6 @@ class SearchType extends AbstractType
                     User::ROLE_ADMIN_MANAGER => 'Admin Manager',
                     User::ROLE_ADMIN => 'Admin',
                     User::ROLE_LAY_DEPUTY => 'Lay Deputy',
-                    User::ROLE_AD => 'Assisted Digital',
                     'ROLE_PA%' => 'All Public Authority Deputies',
                     User::ROLE_PA_NAMED => 'Public Authority Deputies (Named) ',
                     'ROLE_PROF%' => 'All Professional Deputies',
@@ -28,7 +27,6 @@ class SearchType extends AbstractType
                 ]),
                 'required' => false,
             ])
-            ->add('ndr_enabled', FormTypes\CheckboxType::class)
             ->add('include_clients', FormTypes\CheckboxType::class)
             ->add('search', FormTypes\SubmitType::class);
     }

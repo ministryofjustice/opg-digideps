@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Org;
+namespace OPG\Digideps\Frontend\Controller\Org;
 
-use App\Controller\AbstractController;
-use App\Entity\Client;
-use App\Entity\Report\Report;
-use App\Entity\User;
-use App\Exception\RestClientException;
-use App\Form\Org\ClientArchiveType;
-use App\Form\Org\ClientType;
-use App\Service\Audit\AuditEvents;
-use App\Service\Client\Internal\ClientApi;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Client;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\User;
+use OPG\Digideps\Frontend\Exception\RestClientException;
+use OPG\Digideps\Frontend\Form\Org\ClientArchiveType;
+use OPG\Digideps\Frontend\Form\Org\ClientType;
+use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
+use OPG\Digideps\Frontend\Service\Client\Internal\ClientApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -62,13 +62,13 @@ class IndexController extends AbstractController
 
         $endpoint = sprintf(
             '%s?%s',
-            $user->belongsToActiveOrganisation() ? '/report/get-all-by-orgs' : 'report/get-all-by-user',
+            $user->belongsToActiveOrganisation() ? '/report/get-all-by-orgs' : '/report/get-all-by-user',
             http_build_query($currentFilters)
         );
 
         $response = $this->restClient->get($endpoint, 'array');
 
-        $reports = $this->restClient->arrayToEntities(Report::class . '[]', $response['reports']);
+        $reports = $this->restClient->arrayToEntities(Report::class, $response['reports']);
 
         return [
             'filters' => $currentFilters,
@@ -99,7 +99,7 @@ class IndexController extends AbstractController
         }
 
         // PA client profile is ATM relying on report ID, this is a working until next refactor
-        $returnLink = ('declaration' === $request->get('from')) ?
+        $returnLink = ($request->get('from') === 'declaration') ?
             $this->generateUrl('report_declaration', ['reportId' => $client->getCurrentReport()->getId()]) :
             $this->generateUrl('report_overview', ['reportId' => $client->getCurrentReport()->getId()]);
 
@@ -143,7 +143,7 @@ class IndexController extends AbstractController
         /** @var SubmitButton $submitBtn */
         $submitBtn = $form->get('save');
         if ($submitBtn->isClicked() && $form->isSubmitted() && $form->isValid()) {
-            if (true === $form->get('confirmArchive')->getData()) {
+            if ($form->get('confirmArchive')->getData() === true) {
                 $this->restClient->apiCall('put', 'client/' . $client->getId() . '/archive', null, 'array');
                 $this->addFlash('notice', 'The client has been archived');
 

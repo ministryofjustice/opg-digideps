@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Frontend\Controller\Report;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\MoneyTransfer;
-use App\Entity\Report\Status;
-use App\Form\AddAnotherRecordType;
-use App\Form\AddAnotherThingType;
-use App\Form\ConfirmDeleteType;
-use App\Form\Report\MoneyTransferType;
-use App\Form\YesNoType;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\RestClient;
-use App\Service\StepRedirector;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\MoneyTransfer;
+use OPG\Digideps\Frontend\Entity\Report\Status;
+use OPG\Digideps\Frontend\Form\AddAnotherThingType;
+use OPG\Digideps\Frontend\Form\ConfirmDeleteType;
+use OPG\Digideps\Frontend\Form\Report\MoneyTransferType;
+use OPG\Digideps\Frontend\Form\YesNoType;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Service\StepRedirector;
+use OPG\Digideps\Common\Validating\ValidatingForm;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\Form\SubmitButton;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -25,8 +25,8 @@ use Symfony\Component\Routing\Annotation\Route;
 class MoneyTransferController extends AbstractController
 {
     private static array $jmsGroups = [
-        'money-transfer',
         'account',
+        'money-transfer',
         'money-transfer-state',
     ];
 
@@ -49,7 +49,8 @@ class MoneyTransferController extends AbstractController
             ]);
         }
 
-        if (Status::STATE_NOT_STARTED != $report->getStatus()->getMoneyTransferState()['state']) {
+        $status = $report->getStatus()->getMoneyTransferState();
+        if ($status['state'] != Status::STATE_NOT_STARTED) {
             return $this->redirectToRoute('money_transfers_summary', ['reportId' => $reportId]);
         }
 
@@ -82,7 +83,7 @@ class MoneyTransferController extends AbstractController
         }
 
         $backLink = $this->generateUrl('money_transfers', ['reportId' => $reportId]);
-        if ('summary' == $request->get('from')) {
+        if ($request->query->getString('from', $request->getPayload()->getString('from')) == 'summary') {
             $backLink = $this->generateUrl('money_transfers_summary', ['reportId' => $reportId]);
         }
 
@@ -103,10 +104,12 @@ class MoneyTransferController extends AbstractController
         }
 
         // common vars and data
+        /** @var array $dataFromUrl */
         $dataFromUrl = $request->get('data') ?: [];
         $stepUrlData = $dataFromUrl;
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        $fromPage = $request->get('from');
+
+        $fromPage = $request->query->getString('from', $request->getPayload()->getString('from'));
 
         $stepRedirector = $this->stepRedirector
             ->setRoutes('money_transfers', 'money_transfers_step', 'money_transfers_summary')
@@ -131,12 +134,22 @@ class MoneyTransferController extends AbstractController
         }
 
         // add URL-data into model
-        if (isset($dataFromUrl['from-id']) && isset($dataFromUrl['to-id'])) {
-            $transfer->setAccountFromId($dataFromUrl['from-id']);
-            $transfer->setAccountFrom($report->getBankAccountById($dataFromUrl['from-id']));
-            $transfer->setAccountToId($dataFromUrl['to-id']);
-            $transfer->setAccountTo($report->getBankAccountById($dataFromUrl['to-id']));
+        if (isset($dataFromUrl['from-id']) && isset($dataFromUrl['to-id']) && is_numeric($dataFromUrl['from-id'])
+            && is_numeric($dataFromUrl['to-id'])) {
+            $fromAccount = $report->getBankAccountById((int) $dataFromUrl['from-id']);
+            $toAccount = $report->getBankAccountById((int) $dataFromUrl['to-id']);
+
+            if ($fromAccount === null || $toAccount === null) {
+                throw $this->createNotFoundException('Bank account not found');
+            }
+
+            $transfer->setAccountFromId($fromAccount->getId());
+            $transfer->setAccountFrom($fromAccount);
+            $transfer->setAccountToId($toAccount->getId());
+            $transfer->setAccountTo($toAccount);
         }
+
+
 
         $stepRedirector->setStepUrlAdditionalParams([
             'data' => $dataFromUrl,
@@ -175,7 +188,9 @@ class MoneyTransferController extends AbstractController
             // add
             $this->restClient->post('/report/' . $reportId . '/money-transfers', $transfer, ['money-transfer']);
 
-            if ('yes' === $form['addAnother']->getData()) {
+            $validatingForm = new ValidatingForm($form);
+            $addAnother = $validatingForm->getStringOrNull('addAnother');
+            if ($addAnother === 'yes') {
                 return $this->redirectToRoute('money_transfers_step', ['reportId' => $reportId, 'from' => 'another', 'step' => 1]);
             }
 
@@ -199,12 +214,15 @@ class MoneyTransferController extends AbstractController
     public function summaryAction(int $reportId): RedirectResponse|array
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
-        if (Status::STATE_NOT_STARTED == $report->getStatus()->getMoneyTransferState()['state']) {
+
+        $status = $report->getStatus()->getMoneyTransferState();
+        if ($status['state'] == Status::STATE_NOT_STARTED) {
             return $this->redirect($this->generateUrl('money_transfers', ['reportId' => $reportId]));
         }
 
         return [
             'report' => $report,
+            'moneyTransfers' => $report->getMoneyTransfers()
         ];
     }
 

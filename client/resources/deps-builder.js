@@ -3,7 +3,7 @@ import path from "path";
 import fs from "fs";
 import fsPromises from "node:fs/promises";
 import { fileURLToPath } from "url";
-
+import { execFileSync } from "node:child_process";
 import * as esbuild from "esbuild";
 import * as sass from "sass-embedded";
 
@@ -67,7 +67,6 @@ const bundleJS = async function (entryPoints, outFile) {
 Promise
   .all([
     bundleJS(["./assets/javascripts/common.js"], "common.js"),
-    bundleJS(["./assets/javascripts/pages/clientBenefitsCheckForm.js"], "clientBenefitsCheckForm.js"),
     bundleJS(["./node_modules/jquery/dist/jquery.min.js"], "jquery.min.js")
   ])
   .then(r => {
@@ -97,19 +96,25 @@ const imagesToCopy = [
     from: "node_modules/@ministryofjustice/frontend/moj/assets/images/",
     to: "public/images/"
   },
-  { from: "node_modules/govuk_frontend_toolkit/images/", to: "public/images/" },
   { from: "assets/images/generic-images/", to: "public/" }
 ]
 
 imagesToCopy.forEach(copySpec => {
-  const destPath = path.resolve(dirname, copySpec.to)
-  fs.mkdirSync(path.dirname(destPath), { recursive: true })
+    const destPath = path.resolve(dirname, copySpec.to)
+    fs.mkdirSync(path.dirname(destPath), { recursive: true })
 
-  if (fs.lstatSync(copySpec.from).isDirectory()) {
-    fs.cpSync(copySpec.from, destPath, { recursive: true })
-  } else {
-    fs.copyFileSync(copySpec.from, copySpec.to)
-  }
+    if (fs.lstatSync(copySpec.from).isDirectory()) {
+      fs.mkdirSync(destPath, { recursive: true });
+
+      execFileSync(
+        "cp",
+        ["-R", `${copySpec.from}/.`, destPath],
+        { stdio: "inherit" }
+      );
+    } else {
+      fs.mkdirSync(path.dirname(destPath), { recursive: true });
+      fs.copyFileSync(copySpec.from, destPath);
+    }
 })
 
 console.log("Finished copying image files")
@@ -118,9 +123,7 @@ console.log("Finished copying image files")
 const options = {
   loadPaths: [
     dirname,
-    "node_modules/govuk_frontend_toolkit/stylesheets",
     "node_modules/govuk-frontend/dist/govuk/assets",
-    "node_modules/govuk-elements-sass/public/sass",
     "assets/scss"
   ]
 }
@@ -144,7 +147,6 @@ const bundleCSS = async function (entryPath, outFile) {
 Promise
   .all([
     bundleCSS("./assets/scss/application.scss", "application.css"),
-    bundleCSS("./assets/scss/fonts.scss", "fonts.css"),
     bundleCSS("./assets/scss/formatted-report.scss", "formatted-report.css")
   ])
   .then(r => {

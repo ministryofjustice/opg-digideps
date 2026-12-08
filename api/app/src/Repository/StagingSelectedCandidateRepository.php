@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Repository;
+namespace OPG\Digideps\Backend\Repository;
 
-use App\Entity\StagingSelectedCandidate;
-use App\Model\QueryPager;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\Persistence\ManagerRegistry;
+use OPG\Digideps\Backend\Entity\Staging\StagingSelectedCandidate;
+use OPG\Digideps\Backend\Utility\Query\QueryPager;
 
 /**
  * @extends ServiceEntityRepository<StagingSelectedCandidate>
@@ -37,10 +37,14 @@ class StagingSelectedCandidateRepository extends ServiceEntityRepository
 
         // order by is required for paged queries, to prevent duplicate rows being returned
         $pageQueryBuilder = $em->createQueryBuilder()
-            ->select('ssc')
+            ->select(
+                'ssc.action, ssc.orderUid, ssc.deputyUid, ssc.status, ssc.orderType, ' .
+                'ssc.reportType, ssc.orderMadeDate, ssc.deputyType, ssc.deputyStatusOnOrder, ' .
+                'ssc.orderId, ssc.reportId, ssc.clientId, ssc.deputyId, ssc.courtOrderKind'
+            )
             ->from(StagingSelectedCandidate::class, 'ssc')
             ->distinct()
-            ->orderBy('ssc.id', 'ASC');
+            ->orderBy('ssc.orderUid', 'ASC');
 
         $queryPager = new QueryPager($pageQueryBuilder);
 

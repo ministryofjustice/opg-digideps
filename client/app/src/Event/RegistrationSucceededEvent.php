@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Event;
+namespace OPG\Digideps\Frontend\Event;
 
-use App\Entity\User;
+use OPG\Digideps\Frontend\Entity\User;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class RegistrationSucceededEvent extends Event
 {
-    public const DEPUTY = 'deputy.registration.succeeded';
+    public const string DEPUTY = 'deputy.registration.succeeded';
 
-    public const ADMIN = 'admin.registration.succeeded';
+    public const string ADMIN = 'admin.registration.succeeded';
 
     public function __construct(private User $registeredUser)
     {

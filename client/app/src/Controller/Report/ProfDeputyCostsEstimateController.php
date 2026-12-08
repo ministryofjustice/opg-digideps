@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Frontend\Controller\Report;
 
-use App\Controller\AbstractController;
-use App\Entity\Report\ProfDeputyEstimateCost;
-use App\Entity\Report\Report;
-use App\Entity\Report\Status;
-use App\Form\Report\ProfDeputyCostsEstimateHowType;
-use App\Form\Report\ProfDeputyCostsEstimateMoreInfoType;
-use App\Form\Report\ProfDeputyEstimateCostsType;
-use App\Resolver\SubSectionRoute\ProfCostsEstimateSubSectionRouteResolver;
-use App\Service\Client\Internal\ReportApi;
-use App\Service\Client\RestClient;
+use OPG\Digideps\Frontend\Controller\AbstractController;
+use OPG\Digideps\Frontend\Entity\Report\ProfDeputyEstimateCost;
+use OPG\Digideps\Frontend\Entity\Report\Report;
+use OPG\Digideps\Frontend\Entity\Report\Status;
+use OPG\Digideps\Frontend\Form\Report\ProfDeputyCostsEstimateHowType;
+use OPG\Digideps\Frontend\Form\Report\ProfDeputyCostsEstimateMoreInfoType;
+use OPG\Digideps\Frontend\Form\Report\ProfDeputyEstimateCostsType;
+use OPG\Digideps\Frontend\Resolver\SubSectionRoute\ProfCostsEstimateSubSectionRouteResolver;
+use OPG\Digideps\Frontend\Service\Client\Internal\ReportApi;
+use OPG\Digideps\Frontend\Service\Client\RestClient;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -67,7 +67,7 @@ class ProfDeputyCostsEstimateController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->persistUpdate("$reportId", $form->getData(), ['deputyCostsEstimateHowCharged']);
 
-            if ('summary' === $from) {
+            if ($from === 'summary') {
                 $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
             }
 
@@ -104,7 +104,7 @@ class ProfDeputyCostsEstimateController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->persistUpdate("$reportId", $form->getData(), ['prof-deputy-estimate-costs', 'prof-deputy-estimate-management-costs']);
 
-            if ('summary' === $from) {
+            if ($from === 'summary') {
                 $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
                 $nextRoute = 'prof_deputy_costs_estimate_summary';
             } else {
@@ -115,7 +115,7 @@ class ProfDeputyCostsEstimateController extends AbstractController
         }
 
         return [
-            'backLink' => $this->generateUrl('summary' === $from ? 'prof_deputy_costs_estimate_summary' : 'prof_deputy_costs_estimate_how_charged', ['reportId' => $reportId]),
+            'backLink' => $this->generateUrl($from === 'summary' ? 'prof_deputy_costs_estimate_summary' : 'prof_deputy_costs_estimate_how_charged', ['reportId' => $reportId]),
             'form' => $form->createView(),
             'report' => $report,
         ];
@@ -134,7 +134,7 @@ class ProfDeputyCostsEstimateController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->persistUpdate("$reportId", $form->getData(), ['deputyCostsEstimateMoreInfo']);
 
-            if ('summary' === $from) {
+            if ($from === 'summary') {
                 $request->getSession()->getFlashBag()->add('notice', 'Answer edited');
             }
 
@@ -142,7 +142,7 @@ class ProfDeputyCostsEstimateController extends AbstractController
         }
 
         return [
-            'backLink' => $this->generateUrl('summary' === $from ? 'prof_deputy_costs_estimate_summary' : 'prof_deputy_costs_estimate_breakdown', ['reportId' => $reportId]),
+            'backLink' => $this->generateUrl($from === 'summary' ? 'prof_deputy_costs_estimate_summary' : 'prof_deputy_costs_estimate_breakdown', ['reportId' => $reportId]),
             'form' => $form->createView(),
             'report' => $report,
         ];
@@ -154,11 +154,11 @@ class ProfDeputyCostsEstimateController extends AbstractController
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
 
-        if (Status::STATE_NOT_STARTED == $report->getStatus()->getProfDeputyCostsEstimateState()['state']) {
+        if ($report->getStatus()->getProfDeputyCostsEstimateState()['state'] == Status::STATE_NOT_STARTED) {
             return $this->redirect($this->generateUrl('prof_deputy_costs_estimate', ['reportId' => $reportId]));
         }
 
-        $costBreakdown = Report::PROF_DEPUTY_COSTS_TYPE_FIXED === $report->getProfDeputyCostsEstimateHowCharged() ?
+        $costBreakdown = $report->getProfDeputyCostsEstimateHowCharged() === Report::PROF_DEPUTY_COSTS_TYPE_FIXED ?
             null : $report->generateActualSubmittedEstimateCosts();
 
         return [
@@ -169,7 +169,7 @@ class ProfDeputyCostsEstimateController extends AbstractController
 
     /**
      * Retrieves the list of default estimate cost type IDs using virtual property from api
-     * Used to generate the page since with no initial data, we cant display form inputs
+     * Used to generate the page since with no initial data, we can't display form inputs
      * without this list.
      */
     private function generateDefaultEstimateCosts(Report $report): array
@@ -202,15 +202,15 @@ class ProfDeputyCostsEstimateController extends AbstractController
             return 'prof_deputy_costs_estimate_breakdown';
         }
 
-        return ('summary' === $request->get('from') || Report::PROF_DEPUTY_COSTS_TYPE_FIXED === $updatedHowCharged) ?
+        return ($request->get('from') === 'summary' || $updatedHowCharged === Report::PROF_DEPUTY_COSTS_TYPE_FIXED) ?
             'prof_deputy_costs_estimate_summary' :
             'prof_deputy_costs_estimate_breakdown';
     }
 
     private function answerHasChangedFromFixedToNonFixed(string $originalHowChargedValue, string $updatedHowCharged): bool
     {
-        return Report::PROF_DEPUTY_COSTS_TYPE_FIXED === $originalHowChargedValue &&
-            Report::PROF_DEPUTY_COSTS_TYPE_FIXED !== $updatedHowCharged;
+        return $originalHowChargedValue === Report::PROF_DEPUTY_COSTS_TYPE_FIXED &&
+            $updatedHowCharged !== Report::PROF_DEPUTY_COSTS_TYPE_FIXED;
     }
 
     protected function getSectionId(): string

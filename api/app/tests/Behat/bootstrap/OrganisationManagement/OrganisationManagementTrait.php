@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Tests\Behat\OrganisationManagement;
+namespace Tests\OPG\Digideps\Backend\Behat\OrganisationManagement;
 
-use Exception;
 use Behat\Gherkin\Node\TableNode;
 
 trait OrganisationManagementTrait
@@ -10,7 +9,7 @@ trait OrganisationManagementTrait
     /**
      * @Given the following organisations exist:
      */
-    public function organisationsExist(TableNode $table)
+    public function organisationsExist(TableNode $table): void
     {
         $this->iAmLoggedInToAdminAsWithPassword('admin@publicguardian.gov.uk', 'DigidepsPass1234');
 
@@ -18,7 +17,7 @@ trait OrganisationManagementTrait
             $this->visitAdminPath('/admin/organisations/add');
             $this->fillField('organisation_name', $inputs['name']);
 
-            if ('@' === substr($inputs['emailIdentifier'], 0, 1)) {
+            if (substr($inputs['emailIdentifier'], 0, 1) === '@') {
                 $this->fillField('organisation_emailIdentifierType_0', 'domain');
                 $this->fillField('organisation_emailDomain', substr($inputs['emailIdentifier'], 1));
             } else {
@@ -37,7 +36,7 @@ trait OrganisationManagementTrait
     /**
      * @Given the following users are in the organisations:
      */
-    public function usersAreInOrgs(TableNode $table)
+    public function usersAreInOrgs(TableNode $table): void
     {
         $this->iAmLoggedInToAdminAsWithPassword('admin@publicguardian.gov.uk', 'DigidepsPass1234');
 
@@ -50,7 +49,7 @@ trait OrganisationManagementTrait
             $this->pressButton('Add user to organisation');
 
             if ($this->getSession()->getStatusCode() > 399) {
-                throw new Exception($this->getSession()->getPage()->getContent());
+                throw new \Exception($this->getSession()->getPage()->getContent());
             }
         }
     }
@@ -58,7 +57,7 @@ trait OrganisationManagementTrait
     /**
      * @Given the following users clients are in the users organisation:
      */
-    public function usersClientsAreInUsersOrg(TableNode $table)
+    public function usersClientsAreInUsersOrg(TableNode $table): void
     {
         $this->iAmLoggedInToAdminAsWithPassword('admin@publicguardian.gov.uk', 'DigidepsPass1234');
 
@@ -66,7 +65,7 @@ trait OrganisationManagementTrait
             $this->visitAdminPath(sprintf('/admin/fixtures/move-users-clients-to-users-org/%s', $inputs['userEmail']));
 
             if ($this->getSession()->getStatusCode() > 399) {
-                throw new Exception($this->getSession()->getPage()->getContent());
+                throw new \Exception($this->getSession()->getPage()->getContent());
             }
         }
     }
@@ -74,14 +73,14 @@ trait OrganisationManagementTrait
     /**
      * @Given the :orgName organisation is activated
      */
-    public function theOrgIsActivated(string $orgName)
+    public function theOrgIsActivated(string $orgName): void
     {
         $this->iAmLoggedInToAdminAsWithPassword('admin@publicguardian.gov.uk', 'DigidepsPass1234');
 
         $this->visitAdminPath(sprintf('/admin/fixtures/activateOrg/%s', $orgName));
 
         if ($this->getSession()->getStatusCode() > 399) {
-            throw new Exception($this->getSession()->getPage()->getContent());
+            throw new \Exception($this->getSession()->getPage()->getContent());
         }
     }
 }

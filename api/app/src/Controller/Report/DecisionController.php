@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Controller\Report;
+namespace OPG\Digideps\Backend\Controller\Report;
 
-use App\Controller\RestController;
-use App\Entity\Report\Decision;
-use App\Entity\Report\Report;
-use App\Service\Formatter\RestFormatter;
+use OPG\Digideps\Backend\Controller\RestController;
+use OPG\Digideps\Backend\Entity\Report\Decision;
+use OPG\Digideps\Backend\Entity\Report\Report;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
@@ -29,7 +29,7 @@ class DecisionController extends RestController
     {
         $data = $this->formatter->deserializeBodyContent($request);
 
-        if ('PUT' == $request->getMethod()) {
+        if ($request->getMethod() == 'PUT') {
             $this->formatter->validateArray($data, [
                 'id' => 'mustExist',
             ]);
@@ -42,8 +42,7 @@ class DecisionController extends RestController
             ]);
             $report = $this->findEntityBy(Report::class, $data['report_id'], 'Report not found');
             $this->denyAccessIfReportDoesNotBelongToUser($report);
-            $decision = new Decision();
-            $decision->setReport($report);
+            $decision = new Decision($report);
 
             $this->em->persist($report);
             $this->em->flush();
@@ -77,7 +76,7 @@ class DecisionController extends RestController
         $serialisedGroups = $request->query->has('groups') ? $request->query->all('groups') : ['decision'];
         $this->formatter->setJmsSerialiserGroups($serialisedGroups);
 
-        $decision = $this->findEntityBy(Decision::class, $id, 'Decision with id:'.$id.' not found');
+        $decision = $this->findEntityBy(Decision::class, $id, 'Decision with id:' . $id . ' not found');
         $this->denyAccessIfReportDoesNotBelongToUser($decision->getReport());
 
         return $decision;
@@ -87,7 +86,7 @@ class DecisionController extends RestController
     #[IsGranted(attribute: 'ROLE_DEPUTY')]
     public function deleteDecision(int $id): array
     {
-        $decision = $this->findEntityBy(Decision::class, $id, 'Decision with id:'.$id.' not found');
+        $decision = $this->findEntityBy(Decision::class, $id, 'Decision with id:' . $id . ' not found');
         $report = $decision->getReport();
         $this->denyAccessIfReportDoesNotBelongToUser($decision->getReport());
 

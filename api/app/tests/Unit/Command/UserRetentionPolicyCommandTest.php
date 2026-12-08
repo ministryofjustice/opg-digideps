@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Command;
+namespace Tests\OPG\Digideps\Backend\Unit\Command;
 
-use DateTime;
-use App\Command\UserRetentionPolicyCommand;
-use App\Entity\User;
-use App\Event\UserRetentionPolicyCommandEvent;
-use App\EventDispatcher\ObservableEventDispatcher;
-use App\Repository\UserRepository;
-use Prophecy\PhpUnit\ProphecyTrait;
-use Prophecy\Prophecy\ObjectProphecy;
+use OPG\Digideps\Backend\Command\UserRetentionPolicyCommand;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Event\UserRetentionPolicyCommandEvent;
+use OPG\Digideps\Backend\EventDispatcher\ObservableEventDispatcher;
+use OPG\Digideps\Backend\Repository\UserRepository;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -19,26 +18,24 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 final class UserRetentionPolicyCommandTest extends KernelTestCase
 {
-    use ProphecyTrait;
-
-    private UserRepository|ObjectProphecy $userRepository;
-    private ObjectProphecy|ObservableEventDispatcher $eventDispatcher;
-    private LoggerInterface|ObjectProphecy $logger;
+    private UserRepository&MockObject $userRepository;
+    private ObservableEventDispatcher&Stub $eventDispatcher;
+    private LoggerInterface&Stub $logger;
     private CommandTester $commandTester;
 
     public function setUp(): void
     {
-        $kernel = static::createKernel();
+        $kernel = self::createKernel();
         $app = new Application($kernel);
 
-        $this->userRepository = self::prophesize(UserRepository::class);
-        $this->eventDispatcher = self::prophesize(ObservableEventDispatcher::class);
-        $this->logger = self::prophesize(LoggerInterface::class);
+        $this->userRepository = self::createMock(UserRepository::class);
+        $this->eventDispatcher = self::createStub(ObservableEventDispatcher::class);
+        $this->logger = self::createStub(LoggerInterface::class);
 
         $sut = new UserRetentionPolicyCommand(
-            $this->userRepository->reveal(),
-            $this->eventDispatcher->reveal(),
-            $this->logger->reveal()
+            $this->userRepository,
+            $this->eventDispatcher,
+            $this->logger
         );
 
         $app->add($sut);
@@ -49,13 +46,10 @@ final class UserRetentionPolicyCommandTest extends KernelTestCase
 
     public function testOutputWithNoInactiveAdminUsers(): void
     {
-        $this->userRepository->getAllAdminAccountsNotUsedWithin('-24 months')
-            ->shouldBeCalled()
+        $this->userRepository->expects(self::once())
+            ->method('getAllAdminAccountsNotUsedWithin')
+            ->with('-24 months')
             ->willReturn(null);
-
-        $this->userRepository->getAllDeletionProtectedAccounts()
-            ->shouldBeCalled()
-            ->willReturn([1, 2, 3, 4, 5, 6]);
 
         $result = $this->commandTester->execute([]);
         $this->assertEquals(0, $result);
@@ -63,26 +57,25 @@ final class UserRetentionPolicyCommandTest extends KernelTestCase
 
     public function testExecuteWithInactiveAdminUser(): void
     {
-        $user = new User();
+        $user = new User('', '', '');
         $user->setRoleName(User::ROLE_ADMIN);
         $user->setId(1);
-        $user->setLastLoggedIn(new DateTime('-36 months'));
+        $user->setLastLoggedIn(new \DateTime('-36 months'));
 
-        $this->userRepository->getAllAdminAccountsNotUsedWithin('-24 months')
-            ->shouldBeCalled()
+        $this->userRepository->expects(self::once())
+            ->method('getAllAdminAccountsNotUsedWithin')
+            ->with('-24 months')
             ->willReturn($user);
-
-        $this->userRepository->getAllDeletionProtectedAccounts()
-            ->shouldBeCalled()
-            ->willReturn([2, 3, 4, 5, 6]);
 
         $trigger = 'USER_DELETED_AUTOMATION';
         $userRetentionEvent = new UserRetentionPolicyCommandEvent($user, $trigger);
 
-        $this->eventDispatcher->dispatch($userRetentionEvent, 'user.deleted')->shouldBeCalled();
-        $this->logger->notice('Deleted user account with id: 1 at admin permission level due to 2 year expiry.')->shouldBeCalled();
+        $this->eventDispatcher->dispatch($userRetentionEvent, 'user.deleted');
+        $this->logger->notice('Deleted user account with id: 1 at admin permission level due to 2 year expiry.');
 
-        $this->userRepository->deleteInactiveAdminUsers([1])->shouldBeCalled();
+        $this->userRepository->expects(self::once())
+            ->method('deleteInactiveAdminUsers')
+            ->with([1]);
 
         $result = $this->commandTester->execute([]);
         $this->assertEquals(0, $result);
@@ -90,51 +83,44 @@ final class UserRetentionPolicyCommandTest extends KernelTestCase
 
     public function testExecuteWithInactiveAdminUsers(): void
     {
-        $inactiveAdminUser = new User();
+        $inactiveAdminUser = new User('', '', '');
         $inactiveAdminUser->setRoleName(User::ROLE_ADMIN);
         $inactiveAdminUser->setId(1);
-        $inactiveAdminUser->setLastLoggedIn(new DateTime('-36 months'));
+        $inactiveAdminUser->setLastLoggedIn(new \DateTime('-36 months'));
 
-        $inactiveAdminManagerUser = new User();
+        $inactiveAdminManagerUser = new User('', '', '');
         $inactiveAdminManagerUser->setRoleName(User::ROLE_ADMIN_MANAGER);
         $inactiveAdminManagerUser->setId(2);
-        $inactiveAdminManagerUser->setLastLoggedIn(new DateTime('-30 months'));
+        $inactiveAdminManagerUser->setLastLoggedIn(new \DateTime('-30 months'));
 
-        $activeSuperAdmin = new User();
+        $activeSuperAdmin = new User('', '', '');
         $activeSuperAdmin->setRoleName(User::ROLE_SUPER_ADMIN);
         $activeSuperAdmin->setId(3);
-        $activeSuperAdmin->setLastLoggedIn(new DateTime('-2 months'));
-
-        $inactiveSuperAdminProtected = new User();
-        $inactiveSuperAdminProtected->setRoleName(User::ROLE_SUPER_ADMIN);
-        $inactiveSuperAdminProtected->setId(4);
-        $inactiveSuperAdminProtected->setLastLoggedIn(new DateTime('-26 months'));
+        $activeSuperAdmin->setLastLoggedIn(new \DateTime('-2 months'));
 
         $expectedInactiveAdminUsersReturned = [
             $inactiveAdminUser,
             $inactiveAdminManagerUser,
-            $inactiveSuperAdminProtected,
         ];
 
-        $this->userRepository->getAllAdminAccountsNotUsedWithin('-24 months')
-            ->shouldBeCalled()
+        $this->userRepository->expects(self::once())
+            ->method('getAllAdminAccountsNotUsedWithin')
+            ->with('-24 months')
             ->willReturn($expectedInactiveAdminUsersReturned);
-
-        $this->userRepository->getAllDeletionProtectedAccounts()
-            ->shouldBeCalled()
-            ->willReturn([4]);
 
         $trigger = 'USER_DELETED_AUTOMATION';
 
         $userRetentionEvent = new UserRetentionPolicyCommandEvent($inactiveAdminUser, $trigger);
-        $this->eventDispatcher->dispatch($userRetentionEvent, 'user.deleted')->shouldBeCalled();
-        $this->logger->notice('Deleted user account with id: 1 at admin permission level due to 2 year expiry.')->shouldBeCalled();
+        $this->eventDispatcher->dispatch($userRetentionEvent, 'user.deleted');
+        $this->logger->notice('Deleted user account with id: 1 at admin permission level due to 2 year expiry.');
 
         $userRetentionEvent = new UserRetentionPolicyCommandEvent($inactiveAdminManagerUser, $trigger);
-        $this->eventDispatcher->dispatch($userRetentionEvent, 'user.deleted')->shouldBeCalled();
-        $this->logger->notice('Deleted user account with id: 2 at admin permission level due to 2 year expiry.')->shouldBeCalled();
+        $this->eventDispatcher->dispatch($userRetentionEvent, 'user.deleted');
+        $this->logger->notice('Deleted user account with id: 2 at admin permission level due to 2 year expiry.');
 
-        $this->userRepository->deleteInactiveAdminUsers([1, 2])->shouldBeCalled();
+        $this->userRepository->expects(self::once())
+            ->method('deleteInactiveAdminUsers')
+            ->with([1, 2]);
 
         $result = $this->commandTester->execute([]);
         $this->assertEquals(0, $result);

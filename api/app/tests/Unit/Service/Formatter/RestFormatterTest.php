@@ -2,52 +2,43 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Service\Formatter;
+namespace Tests\OPG\Digideps\Backend\Unit\Service\Formatter;
 
+use OPG\Digideps\Backend\EventListener\RestInputOutputFormatter;
+use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
+use OPG\Digideps\Backend\Service\Validator\RestArrayValidator;
 use PHPUnit\Framework\Attributes\Test;
-use App\EventListener\RestInputOuputFormatter;
-use App\Service\Formatter\RestFormatter;
-use App\Service\Validator\RestArrayValidator;
 use PHPUnit\Framework\TestCase;
-use Prophecy\Argument;
-use Prophecy\PhpUnit\ProphecyTrait;
-use Prophecy\Prophecy\ObjectProphecy;
 use Symfony\Component\HttpFoundation\Request;
 
 final class RestFormatterTest extends TestCase
 {
-    use ProphecyTrait;
-
-    private ObjectProphecy $inputOutputFormatter;
-    private ObjectProphecy $validator;
-    private RestFormatter $sut;
-
-    public function setUp(): void
-    {
-        $this->inputOutputFormatter = self::prophesize(RestInputOuputFormatter::class);
-        $this->validator = self::prophesize(RestArrayValidator::class);
-
-        $this->sut = new RestFormatter(
-            $this->inputOutputFormatter->reveal(),
-            $this->validator->reveal()
-        );
-    }
-
     #[Test]
     public function deserializeBodyContent(): void
     {
+        $inputOutputFormatter = self::createMock(RestInputOutputFormatter::class);
+        $validator = self::createMock(RestArrayValidator::class);
+
+        $sut = new RestFormatter(
+            $inputOutputFormatter,
+            $validator
+        );
+
         $incomingRequest = new Request();
         $expectedContentArray = ['aKey' => 'some data'];
-        $this->inputOutputFormatter
-            ->requestContentToArray($incomingRequest)
-            ->shouldBeCalled()
+        $inputOutputFormatter
+            ->expects($this->once())
+            ->method('requestContentToArray')
+            ->with($incomingRequest)
             ->willReturn($expectedContentArray);
 
         $assertions = ['aDataKey' => 'someAssertion'];
 
-        $this->validator->validateArray($expectedContentArray, $assertions)->shouldBeCalled();
+        $validator->expects(self::once())
+            ->method('validateArray')
+            ->with($expectedContentArray, $assertions);
 
-        $actualContentArray = $this->sut->deserializeBodyContent($incomingRequest, $assertions);
+        $actualContentArray = $sut->deserializeBodyContent($incomingRequest, $assertions);
 
         self::assertEquals($expectedContentArray, $actualContentArray);
     }
@@ -55,22 +46,41 @@ final class RestFormatterTest extends TestCase
     #[Test]
     public function setJmsSerialiserGroups(): void
     {
+        $inputOutputFormatter = self::createMock(RestInputOutputFormatter::class);
+        $validator = self::createStub(RestArrayValidator::class);
+
+        $sut = new RestFormatter(
+            $inputOutputFormatter,
+            $validator
+        );
+
         $serialiserGroups = ['group1', 'group2'];
 
-        $this->inputOutputFormatter
-            ->addContextModifier(Argument::type('Callable'))
-            ->shouldBeCalled();
+        $inputOutputFormatter
+            ->expects($this->once())
+            ->method('addContextModifier')
+            ->with($this->isCallable());
 
-        $this->sut->setJmsSerialiserGroups($serialiserGroups);
+        $sut->setJmsSerialiserGroups($serialiserGroups);
     }
 
     #[Test]
     public function validateArray(): void
     {
+        $inputOutputFormatter = self::createStub(RestInputOutputFormatter::class);
+        $validator = self::createMock(RestArrayValidator::class);
+
+        $sut = new RestFormatter(
+            $inputOutputFormatter,
+            $validator
+        );
+
         $data = ['some' => 'data'];
         $assertions = ['some' => 'assertions'];
-        $this->validator->validateArray($data, $assertions)->shouldBeCalled();
+        $validator->expects(self::once())
+            ->method('validateArray')
+            ->with($data, $assertions);
 
-        $this->sut->validateArray($data, $assertions);
+        $sut->validateArray($data, $assertions);
     }
 }
