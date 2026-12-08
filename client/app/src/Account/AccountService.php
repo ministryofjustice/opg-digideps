@@ -33,7 +33,7 @@ final readonly class AccountService
                 return $response;
             }
             return $this->sendSetPasswordEmail($response);
-        } catch (\Throwable $e) {
+        } catch (\Throwable $_) {
             return AccountError::NetworkError;
         }
     }
