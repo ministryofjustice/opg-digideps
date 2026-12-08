@@ -13,6 +13,7 @@ use OPG\Digideps\Common\Account\NonEmptyString;
 use OPG\Digideps\Common\Account\Password;
 use OPG\Digideps\Common\Account\PasswordRequest;
 use OPG\Digideps\Common\Account\ResetRequest;
+use OPG\Digideps\Common\Account\Routes;
 use OPG\Digideps\Common\Account\Token;
 use OPG\Digideps\Common\Account\ValidationKey;
 use OPG\Digideps\Frontend\Account\AccountService;
@@ -43,7 +44,7 @@ class AccountController extends AbstractController
     ) {
     }
 
-    #[Route('/account/request', name: 'account_request', methods: ['GET', 'POST'])]
+    #[Route(Routes::Request->value, name: 'account_request', methods: ['GET', 'POST'])]
     #[Template('@App/Account/request.html.twig')]
     public function requestAccountAction(Request $request): array
     {
@@ -84,11 +85,11 @@ class AccountController extends AbstractController
         ];
     }
 
-    #[Route('/account/forgotten', name: 'account_forgotten', methods: ['GET', 'POST'])]
+    #[Route(Routes::Reset->value, name: 'account_reset', methods: ['GET', 'POST'])]
     #[Template('@App/Account/reset.html.twig')]
     public function requestPasswordAction(Request $request): array
     {
-        $form = $this->createRenderableForm(ResetRequestType::class, $this->generateUrl('account_forgotten'));
+        $form = $this->createRenderableForm(ResetRequestType::class, $this->generateUrl('account_reset'));
 
         if ($form->handleRequest($request)) {
             $email = new Email(strtolower($form->getStringOrThrow('email')));
@@ -104,18 +105,18 @@ class AccountController extends AbstractController
         return ['form' => $form->render()];
     }
 
-    #[Route('/account/activate/{key}/{token}', name: 'account_activate', methods: ['GET', 'POST'])]
+    #[Route(Routes::Activate->value, name: 'account_activate', methods: ['GET', 'POST'])]
     #[Template('@App/Account/password.html.twig')]
     public function activateAction(Request $request, string $key, string $token): array|RedirectResponse
     {
         return $this->processPasswordRequest($request, 'account_activate', 'account_request', $key, $token, false);
     }
 
-    #[Route('/account/reset/{key}/{token}', name: 'account_reset', methods: ['GET', 'POST'])]
+    #[Route(Routes::Password->value, name: 'account_password', methods: ['GET', 'POST'])]
     #[Template('@App/Account/password.html.twig')]
     public function passwordResetAction(Request $request, string $key, string $token): array|RedirectResponse
     {
-        return $this->processPasswordRequest($request, 'account_reset', 'account_forgotten', $key, $token, true);
+        return $this->processPasswordRequest($request, 'account_password', 'account_reset', $key, $token, true);
     }
 
     private function processPasswordRequest(Request $request, string $actionRoute, string $errorRoute, string $key, string $token, bool $isReset): array|RedirectResponse
@@ -156,7 +157,7 @@ class AccountController extends AbstractController
         return true;
     }
 
-    #[Route('/account/accept', name: 'account_accept', methods: ['GET', 'POST'])]
+    #[Route(Routes::Accept->value, name: 'account_accept', methods: ['GET', 'POST'])]
     #[Template('@App/Account/accept.html.twig')]
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function acceptAction(Request $request): array|RedirectResponse

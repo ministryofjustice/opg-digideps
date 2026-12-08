@@ -16,10 +16,11 @@ enum EmailTemplate: string implements \JsonSerializable
     case InvitationLay = 'b8afb0d0-c8e5-4191-bce7-74ba91c74cad';
     case InvitationOrg = 'd410fce7-ce00-46eb-824d-82f998a437a4';
     case ProcessLayCsv = '1e6fddc4-999d-4c44-8038-1853ea0e8511';
-    case ProcessOrgCsv = 'ce20ca97-a954-4d34-8a21-8b4f156188a8';
     case ReportSubmittedConfirmation = '2f8fff09-5a71-446a-a220-d8a3dc78fa42';
     case ResetPassword = 'bd7a889a-f539-4a53-beac-d038bf351ee8';
-    case SetPassword = '48f53dab-dcc7-47d8-8cea-30c99b5eaf94';
+    case ActivateAccount = '48f53dab-dcc7-47d8-8cea-30c99b5eaf94';
+    case SetPasswordProOrPa = '211a6290-a7a9-4bc5-978e-c0ad90648ced';
+    case SetPasswordOpg = '7180906f-2262-4179-83de-1b9e1d690c04';
 
     public function asUuid(): Uuid
     {

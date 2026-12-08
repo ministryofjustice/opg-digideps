@@ -9,9 +9,7 @@ use OPG\Digideps\Common\Mail\NotifyMail;
 use OPG\Digideps\Common\Mail\EmailTemplate;
 use OPG\Digideps\Common\Validating\ValidatingArray;
 use OPG\Digideps\Common\Validating\ValidationException;
-use OPG\Digideps\Common\Account\AccountResponse;
 use OPG\Digideps\Common\Account\Area;
-use OPG\Digideps\Common\Deputy\DeputyType;
 use OPG\Digideps\Frontend\Entity\Client;
 use OPG\Digideps\Frontend\Entity\Report\Report;
 use OPG\Digideps\Frontend\Entity\User;
@@ -238,33 +236,6 @@ class MailFactory
         );
     }
 
-    public function createProcessOrgCSVEmail(string $adminEmail, array $output): NotifyMail
-    {
-        $isError = $output['errors']['count'] > 0 ? 'yes' : 'no';
-
-        /**
-         * @var array<string, string> $notifyParams
-         */
-        $notifyParams = [
-            'addedClients' => $output['added']['clients'],
-            'addedDeputies' => $output['added']['deputies'],
-            'addedReports' => $output['added']['reports'],
-            'addedOrganisations' => $output['added']['organisations'],
-            'skipped' => $output['skipped'],
-            'updatedClient' => $output['updated']['clients'],
-            'updatedDeputies' => $output['updated']['deputies'],
-            'updatedReports' => $output['updated']['reports'],
-            'updatedOrganisations' => $output['updated']['organisations'],
-            'isError' => $isError,
-        ];
-
-        return new NotifyMail(
-            new Email($adminEmail),
-            EmailTemplate::ProcessOrgCsv,
-            $notifyParams
-        );
-    }
-
     public function createProcessLayCSVEmail(string $adminEmail, array $output): NotifyMail
     {
         $errorCount = count($output['errors']);
@@ -285,64 +256,6 @@ class MailFactory
             EmailTemplate::ProcessLayCsv,
             $parameters
         );
-    }
-
-    public function createSetPasswordEmail(AccountResponse $response): NotifyMail
-    {
-        return new NotifyMail(
-            $response->email,
-            EmailTemplate::SetPassword,
-            [
-                ...$this->supportContacts($response->area, $response->deputyType),
-                'tokenLink' => $this->generateAbsoluteLink(
-                    $response->area,
-                    'account_activate',
-                    [
-                        'token' => "{$response->token}",
-                        'key' => "{$response->validationKey}"
-                    ]
-                ),
-                'recreateLink' => $this->generateAbsoluteLink($response->area, 'account_request'),
-            ],
-        );
-    }
-
-    public function createResetPasswordEmail(AccountResponse $response): NotifyMail
-    {
-        return new NotifyMail(
-            $response->email,
-            EmailTemplate::ResetPassword,
-            [
-                ...$this->supportContacts($response->area, $response->deputyType),
-                'tokenLink' => $this->generateAbsoluteLink(
-                    $response->area,
-                    'account_reset',
-                    [
-                        'token' => "{$response->token}",
-                        'key' => "{$response->validationKey}",
-                    ],
-                ),
-                'recreateLink' => $this->generateAbsoluteLink($response->area, 'account_forgotten'),
-            ],
-        );
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function supportContacts(Area $area, DeputyType $deputyType): array
-    {
-        return [
-            'supportEmail' => $this->translator->trans(match ($area) {
-                Area::Deputy => match ($deputyType) {
-                    DeputyType::LAY => 'layDeputySupportEmail',
-                    DeputyType::PA => 'paSupportEmail',
-                    DeputyType::PRO => 'profSupportEmail',
-                },
-                Area::Admin => 'generalSupportEmail',
-            }, [], 'common'),
-            'supportPhone' => $this->translator->trans('helpline', [], 'common'),
-        ];
     }
 
     /**

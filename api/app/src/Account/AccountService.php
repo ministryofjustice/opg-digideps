@@ -14,20 +14,20 @@ use OPG\Digideps\Common\Account\AcceptResponse;
 use OPG\Digideps\Common\Account\AccountError;
 use OPG\Digideps\Common\Account\AccountRequest;
 use OPG\Digideps\Common\Account\AccountResponse;
-use OPG\Digideps\Common\Account\Area;
 use OPG\Digideps\Common\Account\Creation\AdminCreationRequest;
 use OPG\Digideps\Common\Account\Creation\DeputyCreationRequest;
 use OPG\Digideps\Common\Account\Creation\PaCreationRequest;
 use OPG\Digideps\Common\Account\Creation\ProCreationRequest;
 use OPG\Digideps\Common\Account\Email;
 use OPG\Digideps\Common\Account\ResetRequest;
+use OPG\Digideps\Common\Account\Role\DeputyRole;
 use OPG\Digideps\Common\Deputy\DeputyType;
 
 final readonly class AccountService
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private PasswordService $passwordService,
+        private AccountMailService $mailService,
     ) {
     }
 
@@ -59,7 +59,7 @@ final readonly class AccountService
             $this->entityManager->flush();
         }
 
-        return $this->requestPasswordResetForUser($user);
+        return $this->mailService->sendActivateAccountEmail($user) ? new AccountResponse($request->deputyEmail) : AccountError::EmailError;
     }
 
     public function requestPasswordReset(ResetRequest $request): AccountResponse|AccountError
@@ -68,7 +68,7 @@ final readonly class AccountService
         if ($user === null) {
             return AccountError::UnknownEmail;
         }
-        return $this->requestPasswordResetForUser($user);
+        return $this->mailService->sendResetAccountEmail($user) ? new AccountResponse($request->userEmail) : AccountError::EmailError;
     }
 
     public function acceptTerms(AcceptRequest $request): AcceptResponse|AccountError
@@ -100,11 +100,14 @@ final readonly class AccountService
         $this->entityManager->persist($user);
         $this->entityManager->flush();
 
-        return $this->requestPasswordResetForUser($user);
+        return $this->mailService->sendCreateAccountEmail($user) ? new AccountResponse($request->email) : AccountError::EmailError;
     }
 
     public function createDeputyAccount(DeputyCreationRequest $request): AccountResponse|AccountError
     {
+        if ($request->role === DeputyRole::LayDeputy) {
+            return AccountError::NetworkError; //Should not be called currently
+        }
         $existingUser = $this->getUserFromEmail($request->email);
         if ($existingUser !== null) {
             return AccountError::AccountTaken;
@@ -120,7 +123,7 @@ final readonly class AccountService
         $this->entityManager->persist($user);
         $this->entityManager->flush();
 
-        return $this->requestPasswordResetForUser($user);
+        return $this->mailService->sendCreateAccountEmail($user) ? new AccountResponse($request->email) : AccountError::EmailError;
     }
 
     public function createTeamAccount(PaCreationRequest|ProCreationRequest $request): AccountResponse|AccountError
@@ -151,18 +154,7 @@ final readonly class AccountService
         $this->entityManager->persist($user);
         $this->entityManager->flush();
 
-        return $this->requestPasswordResetForUser($user);
-    }
-
-    private function requestPasswordResetForUser(User $user): AccountResponse
-    {
-        return new AccountResponse(
-            $this->passwordService->getTokenFromUser($user),
-            $this->passwordService->getValidationKeyFromUser($user),
-            new Email($user->getEmail()),
-            $user->hasAdminRole() ? Area::Admin : Area::Deputy,
-            $user->deriveDeputyType() ?? DeputyType::LAY
-        );
+        return $this->mailService->sendCreateAccountEmail($user) ? new AccountResponse($request->email) : AccountError::EmailError;
     }
 
     private function getUserFromDeputy(Deputy $deputy): User

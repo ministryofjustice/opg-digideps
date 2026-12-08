@@ -18,15 +18,12 @@ use OPG\Digideps\Common\Account\PasswordRequest;
 use OPG\Digideps\Common\Account\PasswordResponse;
 use OPG\Digideps\Common\Account\ResetRequest;
 use OPG\Digideps\Frontend\Service\Client\RestClient;
-use OPG\Digideps\Frontend\Service\Mailer\Mailer;
 use Psr\Http\Message\StreamInterface;
 
 final readonly class AccountService
 {
-    public function __construct(
-        private RestClient $restClient,
-        private Mailer $mailer,
-    ) {
+    public function __construct(private RestClient $restClient)
+    {
     }
 
     public function sendAccountRequest(AccountRequest $request): Email|AccountError
@@ -36,7 +33,7 @@ final readonly class AccountService
             if ($response instanceof AccountError) {
                 return $response;
             }
-            return $this->sendSetPasswordEmail($response);
+            return $response->email;
         } catch (\Throwable $_) {
             return AccountError::NetworkError;
         }
@@ -49,7 +46,7 @@ final readonly class AccountService
             if ($response instanceof AccountError) {
                 return $response;
             }
-            return $this->sendSetPasswordEmail($response, true);
+            return $response->email;
         } catch (\Throwable $_) {
             return AccountError::NetworkError;
         }
@@ -108,15 +105,10 @@ final readonly class AccountService
             if ($response instanceof AccountError) {
                 return $response;
             }
-            return $this->sendSetPasswordEmail($response);
+            return $response->email;
         } catch (\Throwable $_) {
             return AccountError::NetworkError;
         }
-    }
-
-    private function sendSetPasswordEmail(AccountResponse $response, bool $isReset = false): Email|AccountError
-    {
-        return $this->mailer->sendSetPasswordEmail($response, $isReset) ? $response->email : AccountError::EmailError;
     }
 
     private function getRawResponse(string $path, \JsonSerializable $request): string
