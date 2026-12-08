@@ -90,6 +90,9 @@ class ReportController extends AbstractController
     #[Template('@App/Report/Report/overview.html.twig')]
     public function overviewAction(Redirector $redirector, int $reportId): RedirectResponse|Response
     {
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->getUserWithData();
 
         // redirect if user has missing details or is on wrong page
@@ -147,11 +150,10 @@ class ReportController extends AbstractController
             throw new ReportNotSubmittableException($message);
         }
 
-        $deputy = $report->getClient()->getDeputy();
-
-        if (is_null($deputy)) {
-            $deputy = $this->userApi->getUserWithData();
-        }
+        /**
+         * @var User $deputy
+         */
+        $deputy = $report->getClient()->getDeputy() ?? $this->userApi->getUserWithData();
 
         return [
             'report' => $report,

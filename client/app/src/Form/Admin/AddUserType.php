@@ -23,7 +23,7 @@ class AddUserType extends AbstractType
         $this->tokenStorage = $tokenStorage;
     }
 
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $deputyRoles = [
             User::ROLE_LAY_DEPUTY,
@@ -46,7 +46,6 @@ class AddUserType extends AbstractType
         $builder->add('email', FormTypes\TextType::class)
             ->add('firstname', FormTypes\TextType::class)
             ->add('lastname', FormTypes\TextType::class)
-            ->add('addressPostcode', FormTypes\TextType::class, ['required' => false])
             ->add('roleType', FormTypes\ChoiceType::class, [
                 'choices' => [
                     'addUserForm.roleType.deputy' => 'deputy',
@@ -99,7 +98,7 @@ class AddUserType extends AbstractType
         });
     }
 
-    public function configureOptions(OptionsResolver $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'translation_domain' => 'admin',
@@ -107,7 +106,7 @@ class AddUserType extends AbstractType
         ]);
     }
 
-    public function getBlockPrefix()
+    public function getBlockPrefix(): string
     {
         return 'admin';
     }

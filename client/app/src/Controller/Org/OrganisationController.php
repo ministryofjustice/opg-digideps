@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace OPG\Digideps\Frontend\Controller\Org;
 
+use OPG\Digideps\Common\Account\Creation\PaCreationRequest;
+use OPG\Digideps\Common\Account\Creation\ProCreationRequest;
+use OPG\Digideps\Common\Account\Email;
+use OPG\Digideps\Common\Account\NonEmptyString;
+use OPG\Digideps\Common\Account\Role\PaRole;
+use OPG\Digideps\Common\Account\Role\ProRole;
+use OPG\Digideps\Frontend\Account\AccountService;
 use OPG\Digideps\Frontend\Controller\AbstractController;
 use OPG\Digideps\Frontend\Entity\Organisation;
 use OPG\Digideps\Frontend\Entity\User;
@@ -29,6 +36,7 @@ class OrganisationController extends AbstractController
     public function __construct(
         private readonly Logger $logger,
         private readonly UserApi $userApi,
+        private readonly AccountService $accountService,
         private readonly RestClient $restClient,
         private readonly OrganisationApi $organisationApi,
         private readonly TranslatorInterface $translator
@@ -39,6 +47,9 @@ class OrganisationController extends AbstractController
     #[Template('@App/Org/Organisation/list.html.twig')]
     public function listAction(): RedirectResponse|array
     {
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->getUserWithData(['user-organisations', 'organisation']);
 
         if (count($user->getOrganisations()) === 0) {
@@ -90,17 +101,21 @@ class OrganisationController extends AbstractController
         $this->denyAccessUnlessGranted('can-add-user');
 
         try {
-            $organisation = $this->restClient->get('v2/organisation/' . $id, 'Organisation');
+            /**
+             * @var Organisation $organisation
+             */
+            $organisation = $this->restClient->get('v2/organisation/' . $id, Organisation::class);
         } catch (RestClientException $e) {
             throw $this->createNotFoundException('Organisation not found');
         }
 
-        if ($this->isGranted(User::ROLE_PA)) {
-            $adminRole = User::ROLE_PA_ADMIN;
-            $memberRole = User::ROLE_PA_TEAM_MEMBER;
+        $isPa = $this->isGranted(User::ROLE_PA);
+        if ($isPa) {
+            $adminRole = PaRole::ROLE_PA_ADMIN;
+            $memberRole = PaRole::ROLE_PA_TEAM_MEMBER;
         } else {
-            $adminRole = User::ROLE_PROF_ADMIN;
-            $memberRole = User::ROLE_PROF_TEAM_MEMBER;
+            $adminRole = ProRole::ROLE_PROF_ADMIN;
+            $memberRole = ProRole::ROLE_PROF_TEAM_MEMBER;
         }
 
         $form = $this->createForm(OrganisationMemberType::class, null, [
@@ -113,36 +128,55 @@ class OrganisationController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             try {
                 $email = $form->getData()->getEmail();
+
                 $user = $this->userApi->getByEmailOrgAdmins($email);
 
                 $this->denyAccessUnlessGranted('add-user', $user);
 
-                if (!$user->getId()) {
+                if (!$user?->getId()) {
                     /** @var User $formData */
                     $formData = $form->getData();
+                    $rawRole = $formData->getRoleName();
 
-                    /** @var User $user */
-                    $user = $this->userApi->createOrgUser($formData);
+                    if ($isPa) {
+                        $this->accountService->sendPaCreationRequest(new PaCreationRequest(
+                            PaRole::from($rawRole),
+                            new NonEmptyString($formData->getFirstname()),
+                            new NonEmptyString($formData->getLastname()),
+                            $formData->getPhoneMain() ? new NonEmptyString($formData->getPhoneMain()) : null,
+                            $formData->getJobTitle() ? new NonEmptyString($formData->getJobTitle()) : null,
+                            new Email($formData->getEmail()),
+                            $organisation->getId()
+                        ));
+                    } else {
+                        $this->accountService->sendProCreationRequest(new ProCreationRequest(
+                            ProRole::from($rawRole),
+                            new NonEmptyString($formData->getFirstname()),
+                            new NonEmptyString($formData->getLastname()),
+                            $formData->getPhoneMain() ? new NonEmptyString($formData->getPhoneMain()) : null,
+                            $formData->getJobTitle() ? new NonEmptyString($formData->getJobTitle()) : null,
+                            new Email($formData->getEmail()),
+                            $organisation->getId()
+                        ));
+                    }
+                } else {
+
+                    /** @var User $currentUser */
+                    $currentUser = $this->getUser();
+
+                    $this->organisationApi->addUserToOrganisation(
+                        $organisation,
+                        $user,
+                        $currentUser,
+                        AuditEvents::TRIGGER_ORG_USER_MANAGE_ORG_MEMBER
+                    );
                 }
-
-                /** @var User $currentUser */
-                $currentUser = $this->getUser();
-
-                $this->organisationApi->addUserToOrganisation(
-                    $organisation,
-                    $user,
-                    $currentUser,
-                    AuditEvents::TRIGGER_ORG_USER_MANAGE_ORG_MEMBER
-                );
 
                 return $this->redirectToRoute('org_organisation_view', ['id' => $organisation->getId()]);
             } catch (\Throwable $e) {
                 switch ((int) $e->getCode()) {
                     case 422:
-                        /** @var TranslatorInterface */
-                        $translator = $this->translator;
-
-                        $form->get('email')->addError(new FormError($translator->trans('form.email.existingError', [], 'org-organisation')));
+                        $form->get('email')->addError(new FormError($this->translator->trans('form.email.existingError', [], 'org-organisation')));
                         break;
 
                     default:
@@ -285,35 +319,6 @@ class OrganisationController extends AbstractController
             ],
             'backLink' => $this->generateUrl('org_organisation_view', ['id' => $organisation->getId()]),
         ];
-    }
-
-    #[Route(path: '/{orgId}/send-activation-link/{userId}', name: 'org_organisation_send_activation_link')]
-    public function resendActivationEmailAction(int $orgId, int $userId): RedirectResponse
-    {
-        try {
-            $organisation = $this->restClient->get('v2/organisation/' . $orgId, 'Organisation');
-            $user = $organisation->getUserById($userId);
-        } catch (RestClientException $e) {
-            throw $this->createNotFoundException('Organisation not found');
-        }
-
-        try {
-            $this->userApi->reInviteDeputy($user->getEmail());
-
-            $this->addFlash(
-                'notice',
-                'An activation email has been sent to the user.'
-            );
-        } catch (\Throwable $e) {
-            $this->logger->debug($e->getMessage());
-
-            $this->addFlash(
-                'error',
-                'An activation email could not be sent.'
-            );
-        }
-
-        return $this->redirectToRoute('org_organisation_view', ['id' => $organisation->getId()]);
     }
 
     private static function getFiltersFromRequest(Request $request): array

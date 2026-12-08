@@ -42,6 +42,9 @@ class ClientController extends AbstractController
     public function showClientDetailsAction(Redirector $redirector, int $clientId): array|RedirectResponse
     {
         // redirect if user has missing details or is on wrong page
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->getUserWithData();
 
         $route = $redirector->getCorrectRouteIfDifferent($user, 'client_show');
@@ -115,6 +118,9 @@ class ClientController extends AbstractController
         LoggerInterface $logger,
     ): array|RedirectResponse {
         // redirect if user has missing details or is on wrong page
+        /**
+         * @var User $user
+         */
         $user = $this->userApi->getUserWithData();
 
         $route = $redirector->getCorrectRouteIfDifferent($user, 'client_add');
@@ -155,6 +161,9 @@ class ClientController extends AbstractController
 
                 $client->setId($response['id']);
 
+                /**
+                 * @var User $currentUser
+                 */
                 $currentUser = $this->userApi->getUserWithData();
 
                 $deputyResponse = $this->deputyApi->createDeputyFromUser($currentUser);

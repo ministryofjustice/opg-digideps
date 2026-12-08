@@ -2,10 +2,14 @@
 
 namespace OPG\Digideps\Frontend\Entity;
 
+use JMS\Serializer\Annotation as JMS;
+use OPG\Digideps\Common\Account\Role\AdminRole;
+use OPG\Digideps\Common\Account\Role\DeputyRole;
+use OPG\Digideps\Common\Account\Role\PaRole;
+use OPG\Digideps\Common\Account\Role\ProRole;
 use OPG\Digideps\Frontend\Entity\Traits\LoginInfoTrait;
 use OPG\Digideps\Frontend\Validator\Constraints\CommonPassword;
 use OPG\Digideps\Frontend\Validator\Constraints\EmailSameDomain;
-use JMS\Serializer\Annotation as JMS;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -17,21 +21,21 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
 {
     use LoginInfoTrait;
 
-    public const string ROLE_ADMIN = 'ROLE_ADMIN';
-    public const string ROLE_SUPER_ADMIN = 'ROLE_SUPER_ADMIN';
-    public const string ROLE_ADMIN_MANAGER = 'ROLE_ADMIN_MANAGER';
+    public const string ROLE_ADMIN = AdminRole::ROLE_ADMIN;
+    public const string ROLE_ADMIN_MANAGER = AdminRole::ROLE_ADMIN_MANAGER;
+    public const string ROLE_SUPER_ADMIN = AdminRole::ROLE_SUPER_ADMIN;
 
-    public const string ROLE_LAY_DEPUTY = 'ROLE_LAY_DEPUTY';
+    public const string ROLE_LAY_DEPUTY = DeputyRole::ROLE_LAY_DEPUTY;
 
     public const string ROLE_PA = 'ROLE_PA';
-    public const string ROLE_PA_NAMED = 'ROLE_PA_NAMED';
-    public const string ROLE_PA_ADMIN = 'ROLE_PA_ADMIN';
-    public const string ROLE_PA_TEAM_MEMBER = 'ROLE_PA_TEAM_MEMBER';
+    public const string ROLE_PA_NAMED = DeputyRole::ROLE_PA_NAMED;
+    public const string ROLE_PA_ADMIN = PaRole::ROLE_PA_ADMIN;
+    public const string ROLE_PA_TEAM_MEMBER = PaRole::ROLE_PA_TEAM_MEMBER;
 
     public const string ROLE_PROF = 'ROLE_PROF';
-    public const string ROLE_PROF_NAMED = 'ROLE_PROF_NAMED';
-    public const string ROLE_PROF_ADMIN = 'ROLE_PROF_ADMIN';
-    public const string ROLE_PROF_TEAM_MEMBER = 'ROLE_PROF_TEAM_MEMBER';
+    public const string ROLE_PROF_NAMED = DeputyRole::ROLE_PROF_NAMED;
+    public const string ROLE_PROF_ADMIN = ProRole::ROLE_PROF_ADMIN;
+    public const string ROLE_PROF_TEAM_MEMBER = ProRole::ROLE_PROF_TEAM_MEMBER;
 
     public const string ROLE_ORG_NAMED = 'ROLE_ORG_NAMED';
     public const string ROLE_ORG_ADMIN = 'ROLE_ORG_ADMIN';
@@ -623,6 +627,9 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $diffSeconds < $expiresSeconds;
     }
 
+    /**
+     * @return string
+     */
     public function getRoleName()
     {
         return $this->roleName;
@@ -660,6 +667,9 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->address3;
     }
 
+    /**
+     * @return string
+     */
     public function getAddressPostcode()
     {
         return $this->addressPostcode;
@@ -670,6 +680,9 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         return $this->addressCountry;
     }
 
+    /**
+     * @return string
+     */
     public function getPhoneMain()
     {
         return $this->phoneMain;

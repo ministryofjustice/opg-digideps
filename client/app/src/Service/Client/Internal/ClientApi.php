@@ -75,7 +75,7 @@ class ClientApi
     public function getFirstClient($jmsGroups = ['user', 'user-clients', 'client'])
     {
         $user = $this->userApi->getUserWithData($jmsGroups);
-        $clients = $user->getClients();
+        $clients = $user?->getClients();
 
         return (is_array($clients) && !empty($clients[0]) && $clients[0] instanceof Client) ? $clients[0] : null;
     }

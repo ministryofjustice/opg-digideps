@@ -31,12 +31,12 @@ class AdminUserLifeCycleSubscriber implements EventSubscriberInterface
         ];
     }
 
-    public function sendEmail(AdminUserCreatedEvent $event)
+    public function sendEmail(AdminUserCreatedEvent $event): void
     {
         $this->mailer->sendActivationEmail($event->getCreatedUser());
     }
 
-    public function logAdminManagerCreatedEvent(AdminManagerCreatedEvent $event)
+    public function logAdminManagerCreatedEvent(AdminManagerCreatedEvent $event): void
     {
         $adminManagerCreatedEvent = new AuditEvents($this->dateTimeProvider)
             ->adminManagerCreated(
@@ -47,7 +47,7 @@ class AdminUserLifeCycleSubscriber implements EventSubscriberInterface
         $this->logger->notice('', $adminManagerCreatedEvent);
     }
 
-    public function logAdminManagerDeletedEvent(AdminManagerDeletedEvent $event)
+    public function logAdminManagerDeletedEvent(AdminManagerDeletedEvent $event): void
     {
         $adminManagerDeletedEvent = new AuditEvents($this->dateTimeProvider)
             ->adminManagerDeleted(

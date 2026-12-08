@@ -7,6 +7,7 @@ namespace OPG\Digideps\Backend\Account;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManagerInterface;
 use OPG\Digideps\Backend\Entity\Deputy;
+use OPG\Digideps\Backend\Entity\Organisation;
 use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Common\Account\AcceptRequest;
 use OPG\Digideps\Common\Account\AcceptResponse;
@@ -14,6 +15,10 @@ use OPG\Digideps\Common\Account\AccountError;
 use OPG\Digideps\Common\Account\AccountRequest;
 use OPG\Digideps\Common\Account\AccountResponse;
 use OPG\Digideps\Common\Account\Area;
+use OPG\Digideps\Common\Account\Creation\AdminCreationRequest;
+use OPG\Digideps\Common\Account\Creation\DeputyCreationRequest;
+use OPG\Digideps\Common\Account\Creation\PaCreationRequest;
+use OPG\Digideps\Common\Account\Creation\ProCreationRequest;
 use OPG\Digideps\Common\Account\Email;
 use OPG\Digideps\Common\Account\ResetRequest;
 use OPG\Digideps\Common\Deputy\DeputyType;
@@ -76,6 +81,77 @@ final readonly class AccountService
         $this->entityManager->persist($user);
         $this->entityManager->flush();
         return new AcceptResponse();
+    }
+
+    public function createAdminAccount(AdminCreationRequest $request): AccountResponse|AccountError
+    {
+        $existingUser = $this->getUserFromEmail($request->email);
+        if ($existingUser !== null) {
+            return AccountError::AccountTaken;
+        }
+
+        $user = new User(
+            $request->firstName->value,
+            $request->lastName->value,
+            $request->email->value
+        )
+            ->setRoleName($request->role->value);
+
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        return $this->requestPasswordResetForUser($user);
+    }
+
+    public function createDeputyAccount(DeputyCreationRequest $request): AccountResponse|AccountError
+    {
+        $existingUser = $this->getUserFromEmail($request->email);
+        if ($existingUser !== null) {
+            return AccountError::AccountTaken;
+        }
+
+        $user = new User(
+            $request->firstName->value,
+            $request->lastName->value,
+            $request->email->value
+        )
+            ->setRoleName($request->role->value);
+
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        return $this->requestPasswordResetForUser($user);
+    }
+
+    public function createTeamAccount(PaCreationRequest|ProCreationRequest $request): AccountResponse|AccountError
+    {
+        $existingUser = $this->getUserFromEmail($request->email);
+        if ($existingUser !== null) {
+            return AccountError::AccountTaken;
+        }
+
+        $user = new User(
+            $request->firstName->value,
+            $request->lastName->value,
+            $request->email->value
+        )
+            ->setRoleName($request->role->value)
+            ->setPhoneMain($request->phoneNumber?->value)
+            ->setJobTitle($request->jobTitle?->value);
+
+        if ($request->organisationId !== null) {
+            $organisation = $this->entityManager->find(Organisation::class, $request->organisationId);
+            if ($organisation !== null) {
+                $user->addOrganisation($organisation);
+                $organisation->addUser($user);
+                $this->entityManager->persist($organisation);
+            }
+        }
+
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        return $this->requestPasswordResetForUser($user);
     }
 
     private function requestPasswordResetForUser(User $user): AccountResponse
