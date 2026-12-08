@@ -5,16 +5,11 @@ declare(strict_types=1);
 namespace OPG\Digideps\Frontend\Controller;
 
 use OPG\Digideps\Frontend\Entity\Client;
-use OPG\Digideps\Frontend\Entity\User;
-use OPG\Digideps\Frontend\Form\CoDeputyInviteType;
 use OPG\Digideps\Frontend\Service\Client\Internal\ClientApi;
 use OPG\Digideps\Frontend\Service\Client\Internal\DeputyApi;
 use OPG\Digideps\Frontend\Service\CourtOrderService;
 use Symfony\Bridge\Twig\Attribute\Template;
-use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\Routing\Annotation\Route;
 
 #[Route(path: '/courtorder')]
@@ -53,7 +48,6 @@ class CourtOrderController extends AbstractController
             'courtOrder' => $courtOrder,
             'reportType' => $courtOrder->getActiveReportType(),
             'client' => $client,
-            'inviteUrl' => $this->generateUrl('courtorder_invite', ['courtOrderUid' => $courtOrder->getCourtOrderUid()]),
         ];
 
         return $templateValues;
@@ -79,50 +73,5 @@ class CourtOrderController extends AbstractController
         }
 
         return ['deputyships' => $results];
-    }
-
-    /**
-     * Invite or re-invite a co-deputy to collaborate on a court order. They must exist in the pre_registration table
-     * for the invite to be sent successfully.
-     */
-    #[Route(path: '/{courtOrderUid}/invite', name: 'courtorder_invite', requirements: ['courtOrderUid' => '\d+'], methods: ['GET', 'POST'])]
-    #[Template('@App/CourtOrder/invite.html.twig')]
-    public function inviteLayDeputy(Request $request, string $courtOrderUid): array|RedirectResponse
-    {
-        $thisPageLink = $this->generateUrl('courtorder_by_uid', ['courtOrderUid' => $courtOrderUid]);
-
-        $invitedUser = new User();
-        $form = $this->createForm(CoDeputyInviteType::class, $invitedUser);
-        $form->handleRequest($request);
-
-        if (!($form->isSubmitted() && $form->isValid())) {
-            // get the client for the court order so we can retrieve their firstname
-            $courtOrder = $this->courtOrderService->getByUid($courtOrderUid);
-            $client = $courtOrder->getClient();
-
-            return [
-                'form' => $form->createView(),
-                'clientFirstName' => $client->getFirstName(),
-                'backLink' => $thisPageLink,
-            ];
-        }
-
-        /** @var User $invitingUser */
-        $invitingUser = $this->getUser();
-
-        $result = $this->courtOrderService->inviteLayDeputy($courtOrderUid, $invitedUser, $invitingUser);
-
-        /** @var Session $session */
-        $session = $request->getSession();
-
-        if (!$result->success) {
-            $session->getFlashBag()->add('error', 'Invitation to deputy could not be sent');
-
-            return new RedirectResponse($thisPageLink);
-        }
-
-        $session->getFlashBag()->add('notice', 'Deputy invitation has been sent');
-
-        return new RedirectResponse($thisPageLink);
     }
 }

@@ -56,14 +56,15 @@ final class AccountController extends AbstractController
     }
 
     #[Route('/account/create/admin', name: 'account_create_admin', methods: 'POST')]
-    #[IsGranted(AdminRole::ROLE_ADMIN_MANAGER)]
+    #[IsGranted(AdminRole::ROLE_ADMIN)]
     public function createAdmin(Request $request): JsonResponse
     {
         $creationRequest = AdminCreationRequest::jsonDeserialize($request->getContent());
-        if ($creationRequest->role !== AdminRole::CaseWorker && !$this->isGranted(AdminRole::ROLE_SUPER_ADMIN)) {
-            throw new AccessDeniedHttpException();
+        if ($creationRequest->role === AdminRole::CaseWorker || $this->isGranted(AdminRole::ROLE_SUPER_ADMIN)) {
+            return new JsonResponse($this->accountService->createAdminAccount($creationRequest));
         }
-        return new JsonResponse($this->accountService->createAdminAccount($creationRequest));
+
+        throw new AccessDeniedHttpException();
     }
 
     #[Route('/account/create/deputy', name: 'account_create_deputy', methods: 'POST')]
@@ -83,7 +84,7 @@ final class AccountController extends AbstractController
     }
 
     #[Route('/account/create/pro', name: 'account_create_pro', methods: 'POST')]
-    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_PRO_ADMIN')"))]
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_PROF_ADMIN')"))]
     public function createPro(Request $request): JsonResponse
     {
         $creationRequest = ProCreationRequest::jsonDeserialize($request->getContent());

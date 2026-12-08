@@ -73,12 +73,6 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
         self::ROLE_PROF_TEAM_MEMBER => 'Professional Deputy team member',
     ];
 
-    public const int ACTIVATE_TOKEN_EXPIRE_HOURS = 48;
-    public const int PASSWORD_TOKEN_EXPIRE_HOURS = 1;
-
-    public const string SELF_REGISTER = 'SELF_REGISTER';
-    public const string ADMIN_INVITE = 'ADMIN_INVITE';
-    public const string ORG_ADMIN_INVITE = 'ORG_ADMIN_INVITE';
     public const string CO_DEPUTY_INVITE = 'CO_DEPUTY_INVITE';
     public const string UNKNOWN_REGISTRATION_ROUTE = 'UNKNOWN';
     public const string ACCOUNT_REQUEST = 'ACCOUNT_REQUEST';

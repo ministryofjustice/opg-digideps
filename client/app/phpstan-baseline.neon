@@ -2917,24 +2917,6 @@ parameters:
 			path: src/Entity/Report/MoneyTransfer.php
 
 		-
-			message: '#^Binary operation "\+\=" between float and mixed results in an error\.$#'
-			identifier: assignOp.invalid
-			count: 2
-			path: src/Entity/Report/Report.php
-
-		-
-			message: '#^Cannot call method getAmountCharged\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Entity/Report/Report.php
-
-		-
-			message: '#^Cannot call method getAmountReceived\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Entity/Report/Report.php
-
-		-
 			message: '#^Cannot call method setReport\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -4625,36 +4607,6 @@ parameters:
 			identifier: method.nonObject
 			count: 1
 			path: src/Form/Report/ProfDeputyOtherCostSingleType.php
-
-		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Form\\Report\\ProfServiceFeeType\:\:getServiceFeeTypes\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Form\\Report\\ProfServiceFeeType\:\:getValidationGroups\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_flip expects array\<int\|string\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''translation_domain'' \(''translation_domain'', ''translation_domain''\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: src/Form/Report/ProfServicePreviousFeesEstimateType.php
 
 		-
 			message: '#^Parameter \#1 \$action of method Symfony\\Component\\Form\\FormConfigBuilderInterface\:\:setAction\(\) expects string, mixed given\.$#'

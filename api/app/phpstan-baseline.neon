@@ -1099,12 +1099,6 @@ parameters:
 			path: src/Controller/Report/ReportController.php
 
 		-
-			message: '#^Parameter \#1 \$profFeesEstimateSccoReason of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setProfFeesEstimateSccoReason\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
 			message: '#^Parameter \#1 \$reasonForNoContacts of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setReasonForNoContacts\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -7633,12 +7627,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
 
 		-
-			message: '#^Cannot access offset ''admin\[addressPostcode\]'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
-
-		-
 			message: '#^Cannot access offset ''admin\[email\]'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -7671,7 +7659,7 @@ parameters:
 		-
 			message: '#^Cannot call method getAddressPostcode\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
 
 		-
@@ -7767,6 +7755,12 @@ parameters:
 		-
 			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
 			identifier: argument.type
+			count: 1
+			path: tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
+
+		-
+			message: '#^Part \$addedUserEmail \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
 			count: 1
 			path: tests/Behat/bootstrap/v2/AdminManagement/AdminManagementFeatureContext.php
 
@@ -11713,12 +11707,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
-			message: '#^Cannot access offset ''admin\[addressPostcode\]'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
-
-		-
 			message: '#^Cannot access offset ''admin\[email\]'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -11919,7 +11907,7 @@ parameters:
 		-
 			message: '#^Cannot call method getAddressPostcode\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11991,7 +11979,7 @@ parameters:
 		-
 			message: '#^Cannot call method getDeputyPostCode\(\) on OPG\\Digideps\\Backend\\Entity\\PreRegistration\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -12591,6 +12579,12 @@ parameters:
 		-
 			message: '#^Parameter \$client of method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Helpers\\FixtureHelper\:\:createAndPersistCourtOrder\(\) expects OPG\\Digideps\\Backend\\Entity\\Client, OPG\\Digideps\\Backend\\Entity\\Client\|null given\.$#'
 			identifier: argument.type
+			count: 1
+			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
+
+		-
+			message: '#^Part \$addedUserEmail \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
 			count: 1
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
@@ -13261,12 +13255,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
-			message: '#^Cannot access offset ''admin\[addressPostcode\]'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
-
-		-
 			message: '#^Cannot access offset ''admin\[email\]'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -13317,7 +13305,7 @@ parameters:
 		-
 			message: '#^Cannot call method getAddressPostcode\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -13725,6 +13713,12 @@ parameters:
 		-
 			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
 			identifier: argument.type
+			count: 1
+			path: tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
+
+		-
+			message: '#^Part \$addedUserEmail \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
 			count: 1
 			path: tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
@@ -14701,12 +14695,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
 
 		-
-			message: '#^Cannot access offset ''admin\[addressPostcode\]'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
-
-		-
 			message: '#^Cannot access offset ''admin\[email\]'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -14817,7 +14805,7 @@ parameters:
 		-
 			message: '#^Cannot call method getAddressPostcode\(\) on OPG\\Digideps\\Backend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 2
 			path: tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
 
 		-
@@ -15248,6 +15236,12 @@ parameters:
 
 		-
 			message: '#^Part \$activated \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
+
+		-
+			message: '#^Part \$addedUserEmail \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
 			count: 1
 			path: tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php

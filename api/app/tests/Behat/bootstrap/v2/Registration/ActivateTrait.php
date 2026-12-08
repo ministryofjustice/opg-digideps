@@ -44,13 +44,11 @@ trait ActivateTrait
         $isLayUser = strtolower($typeOfUser) === 'lay';
         $firstName = $isLayUser ? $this->existingPreRegistration->getDeputyFirstname() : $this->faker->firstName();
         $lastName = $isLayUser ? $this->existingPreRegistration->getDeputySurname() : $this->faker->lastName();
-        $postCode = $isLayUser ? $this->existingPreRegistration->getDeputyPostCode() : $this->faker->postcode();
         $roleName = $isLayUser ? 'ROLE_LAY_DEPUTY' : 'ROLE_PROF_ADMIN';
 
         $this->fillInField('admin_email', $this->getUserForTestRun()['email']);
         $this->fillInField('admin_firstname', $firstName);
         $this->fillInField('admin_lastname', $lastName);
-        $this->fillInField('admin_addressPostcode', $postCode);
 
         $this->selectOption('admin[roleType]', 'deputy');
         $this->selectOption('admin[roleNameDeputy]', $roleName);

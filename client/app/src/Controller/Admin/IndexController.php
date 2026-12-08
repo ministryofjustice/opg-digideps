@@ -135,11 +135,7 @@ class IndexController extends AbstractController
                 $response = null;
 
                 if ($role = AdminRole::tryFrom($rawRole)) {
-                    if (
-                        ($role === AdminRole::SuperAdmin && $this->isGranted(AdminRole::ROLE_SUPER_ADMIN))
-                        || ($role === AdminRole::Manager && $this->isGranted(AdminRole::ROLE_SUPER_ADMIN))
-                        || ($role === AdminRole::CaseWorker && $this->isGranted(AdminRole::ROLE_ADMIN_MANAGER))
-                    ) {
+                    if ($role === AdminRole::CaseWorker || $this->isGranted(AdminRole::ROLE_SUPER_ADMIN)) {
                         $request = new AdminCreationRequest(
                             $role,
                             new NonEmptyString($user->getFirstname()),
