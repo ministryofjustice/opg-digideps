@@ -129,18 +129,20 @@ class ReportService
         $debts = [];
         $toReport->setHasDebts($fromReport->getHasDebts());
         foreach ($fromReport->getDebts() as $fromDebt) {
-            if ($toReport->getDebts()->count() > 0) {
-                // Covers reports if previous report is unsubmitted so we do not duplicate debts entries
-                foreach ($toReport->getDebts() as $toDebt) {
-                    if ($fromDebt->getDebtTypeId() === $toDebt->getDebtTypeId()) {
-                        $toDebt->setHasMoreDetails($fromDebt->getHasMoreDetails());
-                        $toDebt->setAmount($fromDebt->getAmount());
-                        $toDebt->setMoreDetails($fromDebt->getMoreDetails());
+            $matched = false;
 
-                        $debts[] = $toDebt;
-                    }
+            foreach ($toReport->getDebts() as $toDebt) {
+                if ($fromDebt->getDebtTypeId() === $toDebt->getDebtTypeId()) {
+                    $toDebt->setHasMoreDetails($fromDebt->getHasMoreDetails());
+                    $toDebt->setAmount($fromDebt->getAmount());
+                    $toDebt->setMoreDetails($fromDebt->getMoreDetails());
+
+                    $debts[] = $toDebt;
+                    $matched = true;
+                    break;
                 }
-            } else {
+            }
+            if (!$matched) {
                 $debts[] = $this->cloneDebt($fromDebt, $toReport);
             }
         }
