@@ -129,7 +129,6 @@ class Report
     public const string SECTION_PA_DEPUTY_EXPENSES = 'paDeputyExpenses'; // 106, AKA Fee and expenses
 
     // prof only
-    public const string SECTION_PROF_CURRENT_FEES = 'profCurrentFees';
     public const string SECTION_PROF_DEPUTY_COSTS = 'profDeputyCosts';
     public const string SECTION_PROF_DEPUTY_COSTS_ESTIMATE = 'profDeputyCostsEstimate';
 
@@ -331,14 +330,6 @@ class Report
     #[JMS\Groups(['report', 'current-prof-payments-received'])]
     #[ORM\Column(name: 'current_prof_payments_received', type: 'string', nullable: true)]
     private ?string $currentProfPaymentsReceived = null;
-
-    /**
-     * yes/no/null
-     */
-    #[JMS\Type('string')]
-    #[JMS\Groups(['report', 'report-prof-estimate-fees'])]
-    #[ORM\Column(name: 'previous_prof_fees_estimate_given', type: 'string', length: 3, nullable: true)]
-    private ?string $previousProfFeesEstimateGiven = null;
 
     #[JMS\Type('string')]
     #[JMS\Groups(['report', 'report-prof-estimate-fees'])]
@@ -839,18 +830,6 @@ class Report
     public function setCurrentProfPaymentsReceived(?string $currentProfPaymentsReceived): void
     {
         $this->currentProfPaymentsReceived = $currentProfPaymentsReceived;
-    }
-
-    public function getPreviousProfFeesEstimateGiven(): ?string
-    {
-        return $this->previousProfFeesEstimateGiven;
-    }
-
-    public function setPreviousProfFeesEstimateGiven(?string $previousProfFeesEstimateGiven): static
-    {
-        $this->previousProfFeesEstimateGiven = $previousProfFeesEstimateGiven;
-
-        return $this;
     }
 
     public function getProfFeesEstimateSccoReason(): ?string

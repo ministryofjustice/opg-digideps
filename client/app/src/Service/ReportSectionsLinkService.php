@@ -40,7 +40,6 @@ class ReportSectionsLinkService
             'profDeputyCosts' => ['section' => 'profDeputyCosts', 'link' => $this->router->generate('prof_deputy_costs', $routeParams)],
             'profDeputyCostsEstimate' => ['section' => 'profDeputyCostsEstimate', 'link' => $this->router->generate('prof_deputy_costs_estimate', $routeParams)],
             'paDeputyExpenses' => ['section' => 'paFeeExpense', 'link' => $this->router->generate('pa_fee_expense', $routeParams)],
-            'profCurrentFees' => ['section' => 'profCurrentFees', 'link' => $this->router->generate('prof_current_fees', $routeParams)],
             'visitsCare' => ['section' => 'visitsCare', 'link' => $this->router->generate('visits_care', $routeParams)],
         ];
 
@@ -65,7 +64,7 @@ class ReportSectionsLinkService
                 'gifts',
                 'moneyTransfers', 'moneyIn', 'moneyOut', 'moneyInShort', 'moneyOutShort',
                 'assets', 'debts',
-                'profCurrentFees', 'profDeputyCosts', 'profDeputyCostsEstimate',
+                'profDeputyCosts', 'profDeputyCostsEstimate',
                 'actions', 'otherInfo',
                 'documents',
             ];
