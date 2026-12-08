@@ -7,14 +7,12 @@ namespace Tests\OPG\Digideps\Frontend\Unit\Form\Admin;
 use OPG\Digideps\Frontend\Entity\Report\Report;
 use OPG\Digideps\Frontend\Entity\Report\ReviewChecklist;
 use OPG\Digideps\Frontend\Form\Admin\ReviewChecklistType;
-use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\Test\TypeTestCase;
 use Symfony\Component\Validator\Validation;
 
-#[AllowMockObjectsWithoutExpectations]
 class ReviewChecklistTypeTest extends TypeTestCase
 {
     protected function getExtensions(): array
