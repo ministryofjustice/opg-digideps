@@ -23,11 +23,9 @@ doctrine:
                 password: "%database_application_password%"
                 sslmode: "%database_ssl_mode%"
                 sslrootcert: "%kernel.project_dir%/certs/eu-west-1-bundle.pem"
-                server_version: 14.18
-                wrapper_class: App\DBAL\ConnectionWrapper
+                server_version: 16.15
+                wrapper_class: OPG\Digideps\Backend\DBAL\ConnectionWrapper
                 charset: UTF8
-                options:
-                    redis: "@snc_redis.default"
             migrations:
                 driver: pdo_pgsql
                 host: "%database_host%"
@@ -40,6 +38,8 @@ doctrine:
                 server_version: 16.15
                 wrapper_class: OPG\Digideps\Backend\DBAL\ConnectionWrapper
                 charset: UTF8
+                options:
+                    redis: "@snc_redis.default"
 
     orm:
         default_entity_manager: default
@@ -81,9 +81,9 @@ doctrine:
                 connection: migrations
                 mappings:
                     commonEntities:
-                        type: annotation
+                        type: attribute
                         dir: "%kernel.project_dir%/src/Entity"
-                        prefix: App\Entity
+                        prefix: OPG\Digideps\Backend\Entity
                         is_bundle: false
                 filters:
                     softdeleteable:
