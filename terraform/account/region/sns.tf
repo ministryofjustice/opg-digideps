@@ -69,7 +69,10 @@ resource "aws_sns_topic_subscription" "cis_aws_foundations_standard_lambda" {
 
   filter_policy = jsonencode({
     AlarmName = [{
-      "anything-but" = "CIS-3.1-UnauthorisedAPICalls"
+      "anything-but" = [
+        "CIS-3.1-UnauthorizedAPICalls",
+        "CIS-3.1-UnauthorisedAPICalls"
+      ]
     }]
   })
   filter_policy_scope = "MessageBody"
