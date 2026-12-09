@@ -1,8 +1,7 @@
 locals {
-  aurora_unusual_read_throughput_minimum  = 1000000 # Minimum read throughput considered unusual
-  aurora_unusual_network_transmit_minimum = 1000000 # Minimum network transmit considered unusual
-  aurora_unusual_read_iops_minimum        = 300     # Minimum read IOPS considered unusual
-  aurora_anomaly_detection_band_width     = 12      # The higher this value, the less sensitive the anomaly detection will be, while lower values make it more sensitive (and prone to more false alarms)
+  aurora_unusual_network_transmit_minimum = 20000000 # Minimum network transmit considered unusual
+  aurora_unusual_read_iops_minimum        = 300      # Minimum read IOPS considered unusual
+  aurora_anomaly_detection_band_width     = 12       # The higher this value, the less sensitive the anomaly detection will be, while lower values make it more sensitive (and prone to more false alarms)
 }
 
 resource "aws_cloudwatch_metric_alarm" "aurora_high_cpu" {
@@ -75,49 +74,18 @@ resource "aws_cloudwatch_log_metric_filter" "database_activity_in_progress" {
 resource "aws_cloudwatch_metric_alarm" "aurora_unusual_throughput" {
   for_each = var.account.environment.is_production == 1 ? module.database.instance_identifiers : tomap({})
 
-  alarm_name          = "${local.environment}-aurora-${each.key}-unusual-throughput"
-  alarm_description   = "Aurora instance ${each.value} has experienced unusually high read or network transmit throughput for at least 10 minutes."
+  alarm_name          = "${local.environment}-aurora-${each.key}-unusual-network-transmit"
+  alarm_description   = "Aurora instance ${each.value} has experienced unusually high network transmit throughput."
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  evaluation_periods  = 2
-  datapoints_to_alarm = 2
+  evaluation_periods  = 1
   threshold           = 1
   treat_missing_data  = "notBreaching"
 
   metric_query {
     id          = "unusual_throughput"
-    expression  = "IF(FILL(database_activity_running, 0) > 0, 0, IF((read_throughput > normal_read_throughput_limit AND read_throughput > ${local.aurora_unusual_read_throughput_minimum}) OR (network_transmit > normal_network_transmit_limit AND network_transmit > ${local.aurora_unusual_network_transmit_minimum}), 1, 0))"
-    label       = "Unusual database throughput"
+    expression  = "IF(FILL(database_activity_running, 0) > 0, 0, IF(network_transmit > ${local.aurora_unusual_network_transmit_minimum}, 1, 0))"
+    label       = "Unusual network transmit throughput"
     return_data = true
-  }
-
-  metric_query {
-    id          = "normal_read_throughput_limit"
-    expression  = "LAST(ANOMALY_DETECTION_BAND(read_throughput, ${local.aurora_anomaly_detection_band_width}))"
-    label       = "Normal read throughput limit"
-    return_data = false
-  }
-
-  metric_query {
-    id          = "normal_network_transmit_limit"
-    expression  = "LAST(ANOMALY_DETECTION_BAND(network_transmit, ${local.aurora_anomaly_detection_band_width}))"
-    label       = "Normal network transmit limit"
-    return_data = false
-  }
-
-  metric_query {
-    id          = "read_throughput"
-    return_data = false
-
-    metric {
-      namespace   = "AWS/RDS"
-      metric_name = "ReadThroughput"
-      period      = 300
-      stat        = "Average"
-
-      dimensions = {
-        DBInstanceIdentifier = each.value
-      }
-    }
   }
 
   metric_query {
@@ -127,8 +95,8 @@ resource "aws_cloudwatch_metric_alarm" "aurora_unusual_throughput" {
     metric {
       namespace   = "AWS/RDS"
       metric_name = "NetworkTransmitThroughput"
-      period      = 300
-      stat        = "Average"
+      period      = 60
+      stat        = "Maximum"
 
       dimensions = {
         DBInstanceIdentifier = each.value
@@ -143,7 +111,7 @@ resource "aws_cloudwatch_metric_alarm" "aurora_unusual_throughput" {
     metric {
       namespace   = aws_cloudwatch_log_metric_filter.database_activity_in_progress.metric_transformation[0].namespace
       metric_name = aws_cloudwatch_log_metric_filter.database_activity_in_progress.metric_transformation[0].name
-      period      = 300
+      period      = 60
       stat        = "Maximum"
     }
   }
@@ -152,7 +120,8 @@ resource "aws_cloudwatch_metric_alarm" "aurora_unusual_throughput" {
   ok_actions                = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   insufficient_data_actions = []
   actions_enabled           = var.account.environment.alarms_active
-  tags                      = var.default_tags
+
+  tags = var.default_tags
 }
 
 resource "aws_cloudwatch_metric_alarm" "aurora_unusual_read_iops" {
