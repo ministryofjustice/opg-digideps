@@ -10,13 +10,94 @@ import AdminClientDetailsPage from "./pages/AdminClientDetailsPage";
 import AdminRestoreReportPage from "./pages/AdminRestoreReportPage";
 import PageOpgBanner from "./pageComponents/PageOpgBanner";
 
-test("a PFA report on a closed court order can be restored over the active PFA report", async ({
-  page,
-}) => {
-  const runTest = async (scenario: Scenario) => {
-    const clientId = scenario["orders"][0]["clientId"];
-    const replaceableReportId = scenario["orders"][0]["reports"][0]["id"];
-    const restoreFromReportId = scenario["orders"][1]["reports"][0]["id"];
+const inactiveStartDate = "2024-07-01";
+const activeStartDate = "2025-07-01";
+
+function orderFixture(reportType: string, active: boolean, startDate: string) {
+  return {
+    reportType: reportType.replace(/-4$/, ""),
+    active,
+    single: !reportType.endsWith("-4"),
+    reports: [{ startDate: new Date(startDate) }],
+  };
+}
+
+for (const { fromReportType, toReportType, reportTypeLabel } of [
+  {
+    fromReportType: "OPG102",
+    toReportType: "OPG103",
+    reportTypeLabel: "Personal and Financial Affairs",
+  },
+  {
+    fromReportType: "OPG103",
+    toReportType: "OPG102",
+    reportTypeLabel: "Personal and Financial Affairs",
+  },
+  {
+    fromReportType: "OPG102",
+    toReportType: "OPG102-4",
+    reportTypeLabel: "Personal and Financial Affairs",
+  },
+  {
+    fromReportType: "OPG102-4",
+    toReportType: "OPG102",
+    reportTypeLabel: "Personal and Financial Affairs with Health and Welfare",
+  },
+  {
+    fromReportType: "OPG102-4",
+    toReportType: "OPG102-4",
+    reportTypeLabel: "Personal and Financial Affairs with Health and Welfare",
+  },
+  {
+    fromReportType: "OPG103",
+    toReportType: "OPG103-4",
+    reportTypeLabel: "Personal and Financial Affairs",
+  },
+  {
+    fromReportType: "OPG103-4",
+    toReportType: "OPG103",
+    reportTypeLabel: "Personal and Financial Affairs with Health and Welfare",
+  },
+  {
+    fromReportType: "OPG103-4",
+    toReportType: "OPG103-4",
+    reportTypeLabel: "Personal and Financial Affairs with Health and Welfare",
+  },
+  {
+    fromReportType: "OPG104",
+    toReportType: "OPG104",
+    reportTypeLabel: "Health and Welfare",
+  },
+]) {
+  test(`an ${fromReportType} report on a closed court order can be restored over an ${toReportType} report on the active court order`, async ({
+    page,
+  }) => {
+    const fixture = await setupFixture(
+      createFixtureViaApi("/fixtures/scenarios/generic", [
+        orderFixture(fromReportType, false, inactiveStartDate),
+        orderFixture(toReportType, true, activeStartDate),
+      ]),
+    );
+    const scenario = fixture.data as Scenario;
+    const clientId = scenario.client.id;
+
+    // A hybrid report appears under both of its court orders in the fixture.
+    const reports = scenario.orders.flatMap(({ reports }) => reports);
+    const activeReport = reports.find(
+      ({ startDate }) => startDate === activeStartDate,
+    );
+    const inactiveReport = reports.find(
+      ({ startDate }) => startDate === inactiveStartDate,
+    );
+    if (!activeReport || !inactiveReport) {
+      throw new Error("Fixture did not create both reports");
+    }
+    const courtOrderReferences = scenario.orders
+      .filter(({ reports }) =>
+        reports.some(({ id }) => id === inactiveReport.id),
+      )
+      .map(({ courtOrderUid }) => courtOrderUid)
+      .join(", ");
 
     const adminLoginPage = new AdminLoginPage(page);
     await adminLoginPage.loginAdmin(getAdminUserFixture());
@@ -28,28 +109,30 @@ test("a PFA report on a closed court order can be restored over the active PFA r
       .filter({ hasText: scenario.client.lastName })
       .innerText();
 
-    await adminClientDetailsPage.expectReport("active", "2025-2026", "OPG103");
+    await adminClientDetailsPage.expectReport(
+      "active",
+      "2025-2026",
+      toReportType,
+    );
     await adminClientDetailsPage.expectReport(
       "unsubmitted (closed court orders)",
       "2024-2025",
-      "OPG102",
+      fromReportType,
     );
 
-    // confirm that the report on the active court order is swappable with
-    // the report on the closed court order
     await adminClientDetailsPage.restoreReport("2024-2025");
 
     const adminRestoreReportPage = new AdminRestoreReportPage(
       page,
-      replaceableReportId,
-      restoreFromReportId,
+      activeReport.id,
+      inactiveReport.id,
       clientId,
     );
     await adminRestoreReportPage.isExpected();
     await adminRestoreReportPage.expectConfirmation({
-      courtOrderReferences: scenario.orders[1].courtOrderUid ?? "",
+      courtOrderReferences,
       clientName,
-      reportType: "Personal and Financial Affairs",
+      reportType: reportTypeLabel,
       period: "1 July 2024 to 30 June 2025",
     });
     await adminRestoreReportPage.confirmRestore();
@@ -57,40 +140,17 @@ test("a PFA report on a closed court order can be restored over the active PFA r
     await new PageOpgBanner(page).expectSuccessMessage(
       "Report restore complete",
     );
-    // the reports have swapped court orders, and each keeps its own dates, so
-    // the active report now has the dates of the report restored from; the
-    // restored report also takes the type of the report it replaced
-    await adminClientDetailsPage.expectReport("active", "2024-2025", "OPG103");
+
+    // Both reports keep their dates, and the restored report takes the active type.
+    await adminClientDetailsPage.expectReport(
+      "active",
+      "2024-2025",
+      toReportType,
+    );
     await adminClientDetailsPage.expectReport(
       "unsubmitted (closed court orders)",
       "2025-2026",
-      "OPG103",
+      toReportType,
     );
-  };
-
-  await setupFixture(
-    createFixtureViaApi("/fixtures/scenarios/generic", [
-      // unsubmitted report on closed court order (can replace active report)
-      {
-        reportType: "OPG102",
-        active: false,
-        reports: [
-          {
-            startDate: new Date("2024-07-01"),
-          },
-        ],
-      },
-      // unsubmitted report on active court order (can be replaced by report
-      // on closed order)
-      {
-        reportType: "OPG103",
-        active: true,
-        reports: [
-          {
-            startDate: new Date("2025-07-01"),
-          },
-        ],
-      },
-    ]),
-  ).then((fixture) => runTest(fixture.data as Scenario));
-});
+  });
+}
