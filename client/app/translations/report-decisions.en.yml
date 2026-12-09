@@ -2,15 +2,10 @@ startPage:
   htmlTitle: "Decisions - Complete the deputy report | GOV.UK"
   pageTitle: Decisions
   startButton: Start decisions
-  description1: "Use this section to tell us about %client%'s mental capacity and the significant decisions you've made on %client%'s behalf."
+  description1: "Use this section to tell us about %client%'s mental capacity to make decisions and the significant decisions you've made on %client%'s behalf." 
 
-  whatisMentalCapacitySummary: What is mental capacity?
-  whatisMentalCapacityPara1: |
-    'Mental capacity' means being able to make a specific decision at the time that it needs to be made.
-  whatisMentalCapacityPara2:
-    beforeMarkupText: "For more information, refer to the "
-    link: https://www.gov.uk/government/uploads/system/uploads/attachment_data/file/497253/Mental-capacity-act-code-of-practice.pdf
-    linkText: "Mental Capacity Code of Conduct (PDF download)"
+  header1: Before you start
+
   whatisdecisionSummary: What counts as a significant decision?
   whatisdecisionPara1: |
     Significant decisions are any important decisions you make for %client% - not
@@ -42,8 +37,12 @@ startPage:
   whatisdecisionListItem5-4: "buying or selling investments or shares"
   whatisdecisionListItem6-4: "taking holidays or frequent day trips"
   whatisdecisionListItem7-4: "making gifts on %client%'s behalf"
-  description2: |
-    You do not need to include small, day-to-day decisions like buying food or toiletries.
+
+  description2: "To complete this section, have ready any:" 
+
+  listitem1: documents you have relating to %client%'s latest mental capacity assessment 
+
+  listitem2: notes or records you made about your decision-making 
 
 mentalCapacity:
   htmlTitle: "Mental capacity - Complete the deputy report | GOV.UK"
