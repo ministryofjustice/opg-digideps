@@ -397,6 +397,43 @@ final class ReportServiceTest extends TestCase
         self::assertSame('from previous report', $toReportLoan->getMoreDetails());
     }
 
+    public function testClonePersistentResourcesHandlesMixedMatchingAndNonMatchingDebtTypes(): void
+    {
+        $client = new Client();
+        $client->setCourtDate(new \DateTime('2014-06-06'));
+
+        $fromReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2015-01-01'), new \DateTime('2015-12-31'));
+        $toReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2016-01-01'), new \DateTime('2016-12-31'));
+
+        $fromReport->setHasDebts('yes');
+        new Debt($fromReport, 'loans', true, '350.00', 'updated from source'); // matching
+        new Debt($fromReport, 'credit-cards', false, '120.25');                // non-matching
+
+        $existingLoan = new Debt($toReport, 'loans', false, '10.00');          // will be updated
+        $existingOther = new Debt($toReport, 'council-tax-arrears', true, '99.00', 'keep me'); // unaffected extra
+
+        $this->em->expects(self::exactly(2))->method('persist'); // updated matching + new non-matching
+
+        $this->sut->clonePersistentResources($toReport, $fromReport);
+
+        self::assertSame('yes', $toReport->getHasDebts());
+        self::assertCount(3, $toReport->getDebts());
+
+        // matching updated
+        self::assertSame('350.00', $existingLoan->getAmount());
+        self::assertTrue($existingLoan->getHasMoreDetails());
+        self::assertSame('updated from source', $existingLoan->getMoreDetails());
+
+        // non-matching created
+        $creditCard = $toReport->getDebtByTypeId('credit-cards');
+        self::assertNotNull($creditCard);
+        self::assertSame('120.25', $creditCard->getAmount());
+
+        // pre-existing unrelated debt unchanged
+        self::assertSame('99.00', $existingOther->getAmount());
+        self::assertSame('keep me', $existingOther->getMoreDetails());
+    }
+
     private function makeCourtOrder(Client $client): CourtOrder
     {
         return new CourtOrder('', CourtOrderType::PFA, CourtOrderReportType::OPG102, CourtOrderKind::Single, new \DateTime(), $client);
