@@ -201,6 +201,7 @@ class FixtureController extends AbstractController
      * Create one or more court orders with associated deputies and reports, all associated with the same
      * client.
      * Set `single` to false with OPG102 or OPG103 to create a hybrid pair that shares its reports.
+     * Set `dual` to true with OPG102 or OPG103 to create a dual pair (PFA and HW orders with separate reports).
      */
     #[Route('/fixtures/scenarios/generic', name: 'fixtures_scenarios_generic', methods: ['POST'])]
     #[IsGranted(attribute: 'ROLE_SUPER_ADMIN')]
@@ -297,6 +298,7 @@ class FixtureController extends AbstractController
                         'submitDate' => $report->getSubmitDate()?->format('Y-m-d') ?? null,
                         'unSubmitDate' => $report->getUnSubmitDate()?->format('Y-m-d') ?? null,
                         'startDate' => $report->getStartDate()->format('Y-m-d'),
+                        'type' => $report->getType(),
                         'documents' => array_map(fn ($document) => ['id' => $document->getId()], $report->getDocuments()->toArray()),
                     ], $order['reports']);
 
@@ -371,11 +373,15 @@ class FixtureController extends AbstractController
             );
         }
 
+        $deputySet = new DeputySet(...$deputyDescriptors);
+        $dual = $courtOrderPayload->getBooleanOrDefault('dual', false);
+
         return new CourtOrderDescriptor(
-            deputySet: new DeputySet(...$deputyDescriptors),
+            deputySet: $deputySet,
             reportType: $reportType,
             active: $courtOrderPayload->getBooleanOrDefault('active', true),
-            single: $courtOrderPayload->getBooleanOrDefault('single', true),
+            single: !$dual && $courtOrderPayload->getBooleanOrDefault('single', true),
+            siblingDeputySet: $dual ? $deputySet : null,
             reportList: new ReportList(true, ...$reportDescriptors)
         );
     }

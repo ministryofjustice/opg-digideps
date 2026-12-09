@@ -50,6 +50,34 @@ export default class AdminClientDetailsPage {
     await expect(periodCell).toHaveCount(countPeriod);
   }
 
+  async expectNoRestoreReportLink() {
+    await expect(
+      this.page.getByRole("link", { name: "Restore report", exact: true }),
+    ).toHaveCount(0);
+  }
+
+  async expectRestoreReportLinks(
+    replacements: {
+      replaceableReportId: number;
+      restoreFromReportId: number;
+    }[],
+  ) {
+    const links = this.page.getByRole("link", {
+      name: "Restore report",
+      exact: true,
+    });
+    await expect(links).toHaveCount(replacements.length);
+    for (const { replaceableReportId, restoreFromReportId } of replacements) {
+      await expect(
+        links.and(
+          this.page.locator(
+            `[href$="/admin/report/${String(replaceableReportId)}/restore?restoreFromReportId=${String(restoreFromReportId)}&clientId=${String(this.clientId)}"]`,
+          ),
+        ),
+      ).toHaveCount(1);
+    }
+  }
+
   async restoreReport(period: string) {
     await this.page
       .getByRole("row")
