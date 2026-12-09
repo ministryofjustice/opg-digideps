@@ -27,6 +27,7 @@ interface OrderSpec {
   reportType?: string;
   active?: boolean;
   single?: boolean;
+  dual?: boolean;
   reports?: ReportSpec[];
   deputies?: DeputySpec[];
 }
@@ -51,6 +52,7 @@ interface ReportDetails {
   id: number;
   submitted: boolean;
   startDate: string;
+  type: string;
   submitDate: Date;
   unSubmitDate: Date;
 }
