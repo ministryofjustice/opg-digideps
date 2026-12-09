@@ -83,12 +83,14 @@ class ClientAssembler
             $dto->setDeletedAt($deletedAt);
         }
 
-        $reports = [];
+        $reportsIndexed = [];
         foreach ($client->getCourtOrders() as $courtOrder) {
             foreach ($courtOrder->getReports() as $report) {
-                $reports[] = $this->reportDtoAssembler->assembleFromEntity($report);
+                $reportsIndexed[$report->getId()] = $this->reportDtoAssembler->assembleFromEntity($report);
             }
         }
+
+        $reports = array_values($reportsIndexed);
         $dto->setReports($reports);
         $dto->setReportCount(count($reports));
 
