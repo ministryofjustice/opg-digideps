@@ -200,6 +200,7 @@ class FixtureController extends AbstractController
     /**
      * Create one or more court orders with associated deputies and reports, all associated with the same
      * client.
+     * Set `single` to false with OPG102 or OPG103 to create a hybrid pair that shares its reports.
      */
     #[Route('/fixtures/scenarios/generic', name: 'fixtures_scenarios_generic', methods: ['POST'])]
     #[IsGranted(attribute: 'ROLE_SUPER_ADMIN')]
@@ -374,6 +375,7 @@ class FixtureController extends AbstractController
             deputySet: new DeputySet(...$deputyDescriptors),
             reportType: $reportType,
             active: $courtOrderPayload->getBooleanOrDefault('active', true),
+            single: $courtOrderPayload->getBooleanOrDefault('single', true),
             reportList: new ReportList(true, ...$reportDescriptors)
         );
     }
