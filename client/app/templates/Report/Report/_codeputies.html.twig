@@ -2,14 +2,6 @@
     <div class="govuk-grid-column-one-half">
         <h2 class="govuk-heading-l">Deputies</h2>
     </div>
-    <div class="govuk-grid-column-one-half text--right">
-        <a href="{{ inviteUrl }}" class="govuk-link govuk-body">
-            <strong>
-                <span class="icon icon-plus"></span>
-                {{ ('codeputy.inviteAnotherDeputy') | trans({}, 'report') }}
-            </strong>
-        </a>
-    </div>
 </div>
 
 <table class="govuk-table behat-region-codeputies">
@@ -20,9 +12,6 @@
             </th>
             <th scope="col" class="govuk-table__header">
                 Status
-            </th>
-            <th scope="col" class="govuk-table__header">
-                <span class="govuk-visually-hidden">{{ 'actions' | trans({}, 'common') }}</span>
             </th>
         </tr>
     </thead>
@@ -38,18 +27,12 @@
                     <td class="govuk-table__cell">
                         Registered
                     </td>
-                    <td></td>
                 {% else %}
                     <td class="govuk-table__cell" data-role="co-deputy-awaiting-registration">
                         {{ deputy.getEmail() }}
                     </td>
                     <td class="govuk-table__cell">
                         Awaiting registration
-                    </td>
-                    <td class="govuk-table__cell text--right">
-                        <a href="{{ path('codep_resend_activation', {'email': deputy.getEmail()}) }}" class="behat-link-resend-invite govuk-link">
-                            Edit/Resend invite
-                        </a>
                     </td>
                 {% endif %}
             </tr>
