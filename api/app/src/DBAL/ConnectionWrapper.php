@@ -35,17 +35,14 @@ final class ConnectionWrapper extends Connection
     ) {
         parent::__construct($params, $driver, $config, $eventManager);
 
-        // Read env once; allow sensible defaults
         $this->secretPrefix = getenv(self::SECRETS_PREFIX) ?: '';
         $this->secretEndpoint = getenv(self::SECRETS_ENDPOINT) ?: null;
 
         $this->setSecretsManagerClient();
 
-        $p = $this->getParams();
-        $this->params = $p;
-
-        $this->autoCommit = $config ? $config->getAutoCommit() : true;
+        $this->autoCommit = !$config || $config->getAutoCommit();
     }
+
 
     /**
      * Establishes the DB connection.
@@ -91,7 +88,11 @@ final class ConnectionWrapper extends Connection
     protected function refreshPassword(): void
     {
         // Determine secret name based on current user
-        $user = (string)($this->params['user'] ?? '');
+        $user = $this->params['user'] ?? '';
+
+        if (!is_string($user)) {
+            $user = '';
+        }
         $suffix = ($user === 'application') ? 'application-db-password' : 'database-password';
         $secretName = $this->secretPrefix . $suffix;
 
