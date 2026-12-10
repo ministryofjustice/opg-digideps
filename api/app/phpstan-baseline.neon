@@ -1099,12 +1099,6 @@ parameters:
 			path: src/Controller/Report/ReportController.php
 
 		-
-			message: '#^Parameter \#1 \$profFeesEstimateSccoReason of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setProfFeesEstimateSccoReason\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
 			message: '#^Parameter \#1 \$reasonForNoContacts of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setReasonForNoContacts\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1663,39 +1657,15 @@ parameters:
 			path: src/Controller/UserResearchController.php
 
 		-
-			message: '#^Binary operation "\." between ''DATABASE_PASSWORD\='' and mixed results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: src/DBAL/ConnectionWrapper.php
-
-		-
-			message: '#^Cannot call method getAutoCommit\(\) on Doctrine\\DBAL\\Configuration\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/DBAL/ConnectionWrapper.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Backend\\DBAL\\ConnectionWrapper\:\:setSecretsManagerClient\(\) has parameter \$secretPrefix with no type specified\.$#'
-			identifier: missingType.parameter
+			message: '#^Parameter \#1 \$params of method Doctrine\\DBAL\\Connection\:\:__construct\(\) expects array\{application_name\?\: string, charset\?\: string, dbname\?\: string, defaultTableOptions\?\: array\<string, mixed\>, default_dbname\?\: string, driver\?\: ''ibm_db2''\|''mysqli''\|''oci8''\|''pdo_mysql''\|''pdo_oci''\|''pdo_pgsql''\|''pdo_sqlite''\|''pdo_sqlsrv''\|''pgsql''\|''sqlite3''\|''sqlsrv'', driverClass\?\: class\-string\<Doctrine\\DBAL\\Driver\>, driverOptions\?\: array\<mixed\>, \.\.\.\}, array given\.$#'
+			identifier: argument.type
 			count: 1
 			path: src/DBAL/ConnectionWrapper.php
 
 		-
 			message: '#^Parameter \#1 \$params of method Doctrine\\DBAL\\Driver\:\:connect\(\) expects array\{application_name\?\: string, charset\?\: string, dbname\?\: string, defaultTableOptions\?\: array\<string, mixed\>, default_dbname\?\: string, driver\?\: ''ibm_db2''\|''mysqli''\|''oci8''\|''pdo_mysql''\|''pdo_oci''\|''pdo_pgsql''\|''pdo_sqlite''\|''pdo_sqlsrv''\|''pgsql''\|''sqlite3''\|''sqlsrv'', driverClass\?\: class\-string\<Doctrine\\DBAL\\Driver\>, driverOptions\?\: array\<mixed\>, \.\.\.\}, array given\.$#'
 			identifier: argument.type
-			count: 1
-			path: src/DBAL/ConnectionWrapper.php
-
-		-
-			message: '#^Parameter \#1 \$params of method Doctrine\\DBAL\\Driver\:\:connect\(\) expects array\{application_name\?\: string, charset\?\: string, dbname\?\: string, defaultTableOptions\?\: array\<string, mixed\>, default_dbname\?\: string, driver\?\: ''ibm_db2''\|''mysqli''\|''oci8''\|''pdo_mysql''\|''pdo_oci''\|''pdo_pgsql''\|''pdo_sqlite''\|''pdo_sqlsrv''\|''pgsql''\|''sqlite3''\|''sqlsrv'', driverClass\?\: class\-string\<Doctrine\\DBAL\\Driver\>, driverOptions\?\: array\<mixed\>, \.\.\.\}, non\-empty\-array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/DBAL/ConnectionWrapper.php
-
-		-
-			message: '#^Variable \$result might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
+			count: 2
 			path: src/DBAL/ConnectionWrapper.php
 
 		-
@@ -2543,6 +2513,24 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Kernel.php
+
+		-
+			message: '#^Call to method sendEmail\(\) on an unknown class Alphagov\\Notifications\\Client\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Mail/MailSender.php
+
+		-
+			message: '#^Parameter \$notifyClient of method OPG\\Digideps\\Backend\\Mail\\MailSender\:\:__construct\(\) has invalid type Alphagov\\Notifications\\Client\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Mail/MailSender.php
+
+		-
+			message: '#^Property OPG\\Digideps\\Backend\\Mail\\MailSender\:\:\$notifyClient has unknown class Alphagov\\Notifications\\Client as its type\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Mail/MailSender.php
 
 		-
 			message: '#^Class OPG\\Digideps\\Backend\\Repository\\AssetRepository extends generic class Doctrine\\Bundle\\DoctrineBundle\\Repository\\ServiceEntityRepository but does not specify its types\: T$#'
@@ -5017,12 +5005,6 @@ parameters:
 			path: src/v2/Fixture/Controller/FixtureController.php
 
 		-
-			message: '#^Cannot access offset ''courtOrder'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
 			message: '#^Cannot access offset ''deputyEmail'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -5060,12 +5042,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$caseNumber of method OPG\\Digideps\\Backend\\FixtureFactory\\PreRegistrationFactory\:\:createCoDeputy\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Parameter \#1 \$courtOrder of method OPG\\Digideps\\Backend\\Entity\\Deputy\:\:associateWithCourtOrder\(\) expects OPG\\Digideps\\Backend\\Entity\\CourtOrder, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/v2/Fixture/Controller/FixtureController.php
@@ -9813,7 +9789,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''address1'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
@@ -9837,7 +9813,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''country'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
@@ -9867,31 +9843,31 @@ parameters:
 		-
 			message: '#^Cannot access offset ''email'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 6
+			count: 4
 			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''firstName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
+			count: 3
 			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''lastName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 5
+			count: 4
 			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''phone'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''postcode'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
@@ -11709,7 +11685,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''address1'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11763,7 +11739,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''country'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11793,7 +11769,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''email'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 16
+			count: 15
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11805,7 +11781,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''firstName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
+			count: 3
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11817,19 +11793,19 @@ parameters:
 		-
 			message: '#^Cannot access offset ''lastName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 5
+			count: 4
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''phone'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''postcode'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -12141,7 +12117,7 @@ parameters:
 		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
-			count: 2
+			count: 1
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -18147,12 +18123,6 @@ parameters:
 		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertNotFalse\(\) with OPG\\Digideps\\Backend\\Entity\\CourtOrder and ''court order was not…'' will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: tests/Integration/Model/DeputyshipProcessingRawDbAccessIntegrationIntegrationTest.php
-
-		-
-			message: '#^Cannot access offset ''isActive'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Integration/Model/DeputyshipProcessingRawDbAccessIntegrationIntegrationTest.php
 

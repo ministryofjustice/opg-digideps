@@ -18,7 +18,7 @@ final class ConnectionWrapper extends Connection
     public const SECRETS_PREFIX = 'SECRETS_PREFIX';
     public const SECRETS_ENDPOINT = 'SECRETS_ENDPOINT';
 
-    private array $params;
+    private array $connectionParams;
 
     private readonly bool $autoCommit;
 
@@ -28,24 +28,23 @@ final class ConnectionWrapper extends Connection
     private readonly ?string $secretEndpoint;
 
     public function __construct(
-        array $params,
+        array $connectionParams,
         Driver $driver,
         ?Configuration $config = null,
         ?EventManager $eventManager = null,
     ) {
-        parent::__construct($params, $driver, $config, $eventManager);
+        parent::__construct($connectionParams, $driver, $config, $eventManager);
 
-        // Read env once; allow sensible defaults
+        $this->connectionParams = $connectionParams;
+
         $this->secretPrefix = getenv(self::SECRETS_PREFIX) ?: '';
         $this->secretEndpoint = getenv(self::SECRETS_ENDPOINT) ?: null;
 
         $this->setSecretsManagerClient();
 
-        $p = $this->getParams();
-        $this->params = $p;
-
-        $this->autoCommit = $config ? $config->getAutoCommit() : true;
+        $this->autoCommit = !$config || $config->getAutoCommit();
     }
+
 
     /**
      * Establishes the DB connection.
@@ -59,14 +58,14 @@ final class ConnectionWrapper extends Connection
         }
 
         try {
-            $params = $this->params;
+            $params = $this->connectionParams;
             $this->_conn = $this->_driver->connect($params);
         } catch (Driver\Exception) {
             // Attempt to refresh secret and retry once
             $this->refreshPassword();
 
             try {
-                $params = $this->params;
+                $params = $this->connectionParams;
                 $this->_conn = $this->_driver->connect($params);
             } catch (Driver\Exception $e) {
                 throw $this->convertException($e);
@@ -86,12 +85,17 @@ final class ConnectionWrapper extends Connection
     }
 
     /**
-     * Retrieves latest DB password from Secrets Manager and updates $this->params.
+     * Retrieves latest DB password from Secrets Manager and updates $this->connectionParams.
      */
     protected function refreshPassword(): void
     {
         // Determine secret name based on current user
-        $user = (string)($this->params['user'] ?? '');
+        $user = $this->connectionParams['user'] ?? '';
+
+        if (!is_string($user)) {
+            $user = '';
+        }
+
         $suffix = ($user === 'application') ? 'application-db-password' : 'database-password';
         $secretName = $this->secretPrefix . $suffix;
 
@@ -110,7 +114,7 @@ final class ConnectionWrapper extends Connection
         }
 
         // Update the connection params with the new password
-        $this->params['password'] = $secretValue;
+        $this->connectionParams['password'] = $secretValue;
     }
 
     /**
