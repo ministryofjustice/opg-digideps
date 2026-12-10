@@ -18,8 +18,6 @@ final class ConnectionWrapper extends Connection
     public const SECRETS_PREFIX = 'SECRETS_PREFIX';
     public const SECRETS_ENDPOINT = 'SECRETS_ENDPOINT';
 
-    private array $params;
-
     private readonly bool $autoCommit;
 
     private SecretsManagerClient $secretClient;
@@ -35,17 +33,14 @@ final class ConnectionWrapper extends Connection
     ) {
         parent::__construct($params, $driver, $config, $eventManager);
 
-        // Read env once; allow sensible defaults
         $this->secretPrefix = getenv(self::SECRETS_PREFIX) ?: '';
         $this->secretEndpoint = getenv(self::SECRETS_ENDPOINT) ?: null;
 
         $this->setSecretsManagerClient();
 
-        $p = $this->getParams();
-        $this->params = $p;
-
-        $this->autoCommit = $config ? $config->getAutoCommit() : true;
+        $this->autoCommit = !$config || $config->getAutoCommit();
     }
+
 
     /**
      * Establishes the DB connection.
@@ -88,10 +83,14 @@ final class ConnectionWrapper extends Connection
     /**
      * Retrieves latest DB password from Secrets Manager and updates $this->params.
      */
-    protected function refreshPassword(): void
+    private function refreshPassword(): void
     {
         // Determine secret name based on current user
-        $user = (string)($this->params['user'] ?? '');
+        $user = $this->params['user'] ?? '';
+
+        if (!is_string($user)) {
+            $user = '';
+        }
         $suffix = ($user === 'application') ? 'application-db-password' : 'database-password';
         $secretName = $this->secretPrefix . $suffix;
 
