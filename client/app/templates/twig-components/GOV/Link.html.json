@@ -5,13 +5,25 @@
         { "name": "noVisitedState", "type": "bool", "default": "false" },
         { "name": "inverse", "type": "bool", "default": "false" },
         { "name": "inNewTab", "type": "bool", "default": "false" },
-        { "name": "accessibilityText", "type": "string", "default": null },
-        { "name": "text", "type": "string", "default": null },
+        { "name": "accessibilityText", "type": "string", "default": "null" },
+        { "name": "text", "type": "string", "default": "null" },
         {
             "name": "class",
             "type": "string",
-            "default": null,
+            "default": "null",
             "info": "Extra classes to add to the <a> element, separated by whitespace"
+        },
+        {
+            "name": "ariaDescribedBy",
+            "type": "string",
+            "default": "null",
+            "info": "The aria-describedby attribute lists the ids of the elements that describe the object, separated by whitespace."
+        },
+        {
+            "name": "ariaLabel",
+            "type": "string",
+            "default": "null",
+            "info": "Defines a string value that can be used to name an element"
         }
     ],
     "examples": ["link"]

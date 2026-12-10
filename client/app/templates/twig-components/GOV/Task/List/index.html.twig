@@ -1,0 +1,28 @@
+{%- props list -%}
+
+<ul class="govuk-task-list">
+    {% for task in list %}
+        {% set taskStatusId = task.name ~ '-status' %}
+        {% set taskDescriptionId = (task.description is not null) ? task.name ~ '-hint' : '' %}
+
+        <li class="govuk-task-list__item govuk-task-list__item--with-link">
+            <div class="govuk-task-list__name-and-hint">
+                <twig:GOV:Link href="{{ task.url }}" text="{{ task.name }}" ariaLabel="{{ task.callToAction }}" ariaDescribedBy="{{ (taskStatusId ~ ' ' ~ taskDescriptionId) }}" className="govuk-link govuk-task-list__link" />
+            </div>
+            <div class="govuk-task-list__status" id="{{ taskStatusId }}">
+                {% if task.statusColour is defined  %}
+                    <strong class="govuk-tag govuk-tag--{{ task.statusColour }}">
+                        {{ task.status }}
+                    </strong>
+                {% else %}
+                    {{ task.status }}
+                {% endif %}
+            </div>
+            {% if task.description is not null %}
+                <div id="{{ taskDescriptionId }}" class="govuk-task-list__hint{{ (task.descriptionHidden) ? ' govuk-visually-hidden' : '' }}">
+                    {{ task.description }}
+                </div>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>{#--#}

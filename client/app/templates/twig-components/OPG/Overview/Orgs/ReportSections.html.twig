@@ -1,0 +1,10 @@
+{% set half = (list.tasks | length / 2) | round(0, 'floor') %}
+
+<twig:GOV:Layout:Row>
+    <twig:GOV:Layout:Column n="1" d="2">
+        <twig:GOV:Task:List list="{{ list.tasks | slice(0, half) }}"/>
+    </twig:GOV:Layout:Column>
+    <twig:GOV:Layout:Column n="1" d="2">
+        <twig:GOV:Task:List list="{{ list.tasks | slice(half) }}"/>
+    </twig:GOV:Layout:Column>
+</twig:GOV:Layout:Row>{#--#}
