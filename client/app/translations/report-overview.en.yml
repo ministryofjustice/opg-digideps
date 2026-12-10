@@ -67,6 +67,10 @@ labels:
   not-started: "Not started"
   incomplete: "Not finished"
   needs-attention: "Changes needed"
+  callToAction:
+    notStarted: "Start"
+    hasRecords: "Edit"
+    default: "View"
 
 heading.decisionsContacts: "Decisions and contacts"
 decisions:

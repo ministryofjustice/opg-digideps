@@ -15,6 +15,8 @@ class Link implements RenderableInterface
         private readonly bool $noVisitedState = false,
         private readonly bool $inNewTab = false,
         private readonly ?string $accessibilityText = null,
+        private readonly ?string $ariaDescribedBy = null,
+        private readonly ?string $ariaLabel = null,
     ) {
     }
 
@@ -30,6 +32,8 @@ class Link implements RenderableInterface
             'noVisitedState' => $this->noVisitedState,
             'inNewTab' => $this->inNewTab,
             'accessibilityText' => $this->accessibilityText,
+            'ariaDescribedBy' => $this->ariaDescribedBy,
+            'ariaLabel' => $this->ariaLabel,
         ];
     }
 }

@@ -21,7 +21,8 @@ class ReportSectionsMetaService
      *     link: string,
      *     needsAttention: bool,
      *     section: string,
-     *     status: string
+     *     status: string,
+     *     numOfRecords: int|null
      * }>
      */
     private function getOptions(Report $report): array
@@ -42,7 +43,7 @@ class ReportSectionsMetaService
                     default => 'get' . ucfirst($section->value) . 'State'
                 };
 
-                /** @var String[] $sectionState */
+                /** @var array{state: string, nOfRecords: int} $sectionState */
                 $sectionState = $status->$sectionStateFunction();
 
                 $config[] = [
@@ -50,6 +51,9 @@ class ReportSectionsMetaService
                     'needsAttention' => $report->isSectionFlaggedForAttention($section->value),
                     'section' => $section->value,
                     'status' => $sectionState['state'],
+                    'numOfRecords' => array_key_exists('nOfRecords', $sectionState) ?
+                        $sectionState['nOfRecords'] :
+                        null,
                 ];
             }
         }

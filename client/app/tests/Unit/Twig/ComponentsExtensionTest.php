@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
+use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -26,8 +27,9 @@ class ComponentsExtensionTest extends TestCase
     {
         $this->translator = self::createMock(TranslatorInterface::class);
         $reportSectionsLinkService = self::createMock(ReportSectionsMetaService::class);
+        $routerInterface = self::createMock(RouterInterface::class);
 
-        $this->sut = new ComponentsExtension($this->translator, $reportSectionsLinkService);
+        $this->sut = new ComponentsExtension($this->translator, $reportSectionsLinkService, $routerInterface);
     }
 
     /**
