@@ -202,20 +202,6 @@ class ClientController extends RestController
         );
     }
 
-    #[Route(path: '/{id}/delete', name: 'client_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    #[IsGranted(attribute: 'ROLE_ADMIN_MANAGER')]
-    public function delete(int $id): array
-    {
-        /** @var Client $client */
-        $client = $this->findEntityBy(Client::class, $id);
-
-        $client->setDeletedAt(new \DateTime());
-        $this->em->flush();
-        $this->em->clear();
-
-        return [];
-    }
-
     #[Route(path: '/{id}/unarchive', requirements: ['id' => '\d+'], methods: ['PUT'])]
     #[IsGranted(attribute: 'ROLE_ADMIN_MANAGER')]
     public function unarchiveClient(int $id): array
