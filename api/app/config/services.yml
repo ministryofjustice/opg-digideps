@@ -445,6 +445,10 @@ services:
                       "active",
                   ]
                 - [
+                      '@OPG\Digideps\Backend\Factory\ClientPurgeDataFactory',
+                      "active",
+                  ]
+                - [
                       '@OPG\Digideps\Backend\Factory\MissingDeputyDataFactory',
                       "active",
                   ]
