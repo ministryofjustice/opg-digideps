@@ -9,11 +9,6 @@
 
 {{ checklist_radios(form.clientBenefitsChecked) }}
 
-<details class="govuk-details" data-module="govuk-details">
-    <summary class="govuk-details__summary">
-        <span class="govuk-details__summary-text">{{ (page ~ '.revealTitle.clientBenefitsCheckSummary') | trans }}</span>
-    </summary>
-    <div class="govuk-details__text">
-        {% include '@App/Report/ClientBenefitsCheck/_answers.html.twig' %}
-    </div>
-</details>
+<twig:GOV:Details summary="{{ (page ~ '.revealTitle.clientBenefitsCheckSummary') | trans }}">
+    {% include '@App/Report/ClientBenefitsCheck/_answers.html.twig' %}
+</twig:GOV:Details>

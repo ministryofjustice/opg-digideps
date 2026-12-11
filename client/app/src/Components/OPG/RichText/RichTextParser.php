@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace OPG\Digideps\Frontend\Components\OPG\RichText;
 
+use OPG\Digideps\Frontend\Components\GOV\Details;
 use OPG\Digideps\Frontend\Components\GOV\List\ListBuilder;
 use OPG\Digideps\Frontend\Components\GOV\List\UnorderedList;
+use OPG\Digideps\Frontend\Components\GOV\Renderable\Heading;
 use OPG\Digideps\Frontend\Components\GOV\Renderable\Link;
 use OPG\Digideps\Frontend\Components\GOV\Renderable\Paragraph;
-use OPG\Digideps\Frontend\Components\GOV\Renderable\Heading;
 use OPG\Digideps\Frontend\Components\OPG\Renderable\RenderableArray;
 use OPG\Digideps\Frontend\Components\RenderableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -25,6 +26,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * Only one header level (a line starting with `# `) is supported. The tag to use is controlled with the `$h` parameter.
  * Inline links are supported inside plain paragraphs. Pass `$linkResolver` to handle them in a special way.
+ *
+ * Details blocks use `/// details | Summary` as an opening line and `///` as a closing line; they may be nested.
  */
 final readonly class RichTextParser
 {
@@ -48,15 +51,78 @@ final readonly class RichTextParser
     public function parse(string $key, string $domain, int $h = 1, string $size = 'm'): RenderableInterface
     {
         $raw = $this->translator->trans($key, [], $domain);
-        $lines = array_filter(explode("\n", $raw));
+        $lines = array_values(array_filter(explode("\n", $raw), static fn (string $line): bool => $line !== ''));
+
+        return new RenderableArray(...$this->parseLines($lines, $h, $size));
+    }
+
+    /**
+     * @param array<string> $lines
+     * @return array<RenderableInterface>
+     */
+    private function parseLines(array $lines, int $h, string $size): array
+    {
         $renderBuffer = [];
         $listBuffer = [];
-        foreach ($lines as $line) {
-            $this->parseLine($line, $listBuffer, $renderBuffer, $h, $size);
+
+        for ($index = 0, $count = count($lines); $index < $count; $index++) {
+            $summary = $this->detailsSummary($lines[$index]);
+            if ($summary !== null && ($endIndex = $this->findDetailsEnd($lines, $index)) !== null) {
+                if (!empty($listBuffer)) {
+                    $renderBuffer[] = $this->handleList(...$listBuffer);
+                    $listBuffer = [];
+                }
+
+                $content = array_slice($lines, $index + 1, $endIndex - $index - 1);
+                $renderBuffer[] = $this->handleDetails($summary, $content, $h, $size);
+                $index = $endIndex;
+            } else {
+                $this->parseLine($lines[$index], $listBuffer, $renderBuffer, $h, $size);
+            }
         }
         $this->parseLine(null, $listBuffer, $renderBuffer, $h, $size);
 
-        return new RenderableArray(...$renderBuffer);
+        return $renderBuffer;
+    }
+
+    /**
+     * @param array<string> $lines
+     */
+    private function findDetailsEnd(array $lines, int $startIndex): ?int
+    {
+        $depth = 1;
+
+        for ($index = $startIndex + 1, $count = count($lines); $index < $count; $index++) {
+            if ($this->detailsSummary($lines[$index]) !== null) {
+                $depth++;
+            } elseif (mb_trim($lines[$index]) === '///') {
+                $depth--;
+                if ($depth === 0) {
+                    return $index;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function detailsSummary(string $line): ?string
+    {
+        $matches = [];
+        return preg_match('~^\s*///\s+details\s+\|\s*(.+?)\s*$~u', $line, $matches) === 1
+            ? $matches[1]
+            : null;
+    }
+
+    /**
+     * @param array<string> $content
+     */
+    private function handleDetails(string $summary, array $content, int $h, string $size): Details
+    {
+        return new Details(
+            new RenderableArray(...$this->handleLine($summary)),
+            new RenderableArray(...$this->parseLines($content, $h, $size)),
+        );
     }
 
     /**
