@@ -5,9 +5,6 @@ startPage:
 mentalCapacity:
   htmlTitle: "Mental capacity - Complete the deputy report | GOV.UK"
   supportTitle: Decisions
-  definition: "Mental capacity means being able to make a specific decision at the time it needs to be made. For more information, refer to the Mental Capacity Code of Practice (opens in another tab)."
-  definitionLink: "https://www.gov.uk/government/publications/mental-capacity-act-code-of-practice"
-  definitionLinkText: "Mental Capacity Code of Practice"
   form:
     hasCapacityChanged:
       label: "Has %client%'s mental capacity to make financial decisions changed?"
