@@ -1,4 +1,4 @@
-{%- props href, text=null, noVisitedState=false, inverse=false, inNewTab=false, accessibilityText=null, class=null -%}
+{%- props href, text=null, noVisitedState=false, inverse=false, inNewTab=false, accessibilityText=null, class=null, ariaDescribedBy=null, ariaLabel=null -%}
 
 {% set className = "govuk-link" %}
 {% if class is not null %}
@@ -11,7 +11,7 @@
     {% set className = className ~ ' govuk-link--inverse' %}
 {% endif %}
 
-<a href="{{ href }}" class="{{ className }}"{% if inNewTab %} rel="noreferrer noopener" target="_blank"{% endif %}>
+<a href="{{ href }}" class="{{ className }}"{% if inNewTab %} rel="noreferrer noopener" target="_blank"{% endif %}{% if ariaDescribedBy %} aria-describedby="{{ ariaDescribedBy }}"{% endif %}{% if ariaLabel %} aria-label={{ ariaLabel }}{% endif %}>
     {%- if text is null -%}
         {%- with outerScope %}{% block content %}{% endblock %}{% endwith -%}
     {%- else -%}

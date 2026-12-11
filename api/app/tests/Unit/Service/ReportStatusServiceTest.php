@@ -188,7 +188,7 @@ final class ReportStatusServiceTest extends TestCase
     public function moneyTransfer(array $mocks, string $state): void
     {
         $object = new ReportStatusService($this->getReportStubbed($mocks));
-        $this->assertEquals($state, $object->getMoneyTransferState()['state']);
+        $this->assertEquals($state, $object->getMoneyTransfersState()['state']);
     }
 
     #[DataProvider('moneyInProvider')]
