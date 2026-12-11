@@ -151,7 +151,7 @@ class ReportService
             $this->em->persist($debt);
         }
 
-        $toReport->setDebtManagement($toReport->getDebtManagement() ?? $fromReport->getDebtManagement());
+        $toReport->setDebtManagement($fromReport->getDebtManagement());
     }
 
     private function checkAssetExists(Report $toReport, Asset $asset): bool
