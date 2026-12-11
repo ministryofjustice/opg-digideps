@@ -13,46 +13,60 @@ use Doctrine\DBAL\Driver;
 use Doctrine\DBAL\Event\ConnectionEventArgs;
 use Doctrine\DBAL\Events;
 
-class ConnectionWrapper extends Connection
+final class ConnectionWrapper extends Connection
 {
-    public const string DATABASE_PASSWORD = 'DATABASE_PASSWORD';
-    public const string SECRETS_PREFIX = 'SECRETS_PREFIX';
-    public const string SECRETS_ENDPOINT = 'SECRETS_ENDPOINT';
+    public const SECRETS_PREFIX = 'SECRETS_PREFIX';
+    public const SECRETS_ENDPOINT = 'SECRETS_ENDPOINT';
 
-    private array $params;
+    private array $connectionParams;
+
     private readonly bool $autoCommit;
+
     private SecretsManagerClient $secretClient;
 
+    private readonly string $secretPrefix;
+    private readonly ?string $secretEndpoint;
+
     public function __construct(
-        array $params,
+        array $connectionParams,
         Driver $driver,
         ?Configuration $config = null,
         ?EventManager $eventManager = null,
     ) {
-        parent::__construct($params, $driver, $config, $eventManager);
+        parent::__construct($connectionParams, $driver, $config, $eventManager);
 
-        $secretPrefix = getenv(self::SECRETS_PREFIX);
-        $this->setSecretsManagerClient($secretPrefix);
-        $this->params = $this->getParams();
-        $this->autoCommit = $config->getAutoCommit();
+        $this->connectionParams = $connectionParams;
+
+        $this->secretPrefix = getenv(self::SECRETS_PREFIX) ?: '';
+        $this->secretEndpoint = getenv(self::SECRETS_ENDPOINT) ?: null;
+
+        $this->setSecretsManagerClient();
+
+        $this->autoCommit = !$config || $config->getAutoCommit();
     }
 
+
+    /**
+     * Establishes the DB connection.
+     *
+     * @return bool TRUE if the connection was successfully established, FALSE if the connection is already open.
+     */
     public function connect(): bool
     {
         if ($this->_conn !== null) {
             return false;
         }
 
-        $db_password = getenv(self::DATABASE_PASSWORD);
-        // Where password isn't in env var, set one (will be set with real secret when it connects).
-        $this->params['password'] = ($db_password == null) ? 'initial_pw' : $db_password;
-
         try {
-            $this->_conn = $this->_driver->connect($this->params);
-        } catch (Driver\Exception $e) {
+            $params = $this->connectionParams;
+            $this->_conn = $this->_driver->connect($params);
+        } catch (Driver\Exception) {
+            // Attempt to refresh secret and retry once
+            $this->refreshPassword();
+
             try {
-                $this->refreshPassword();
-                $this->_conn = $this->_driver->connect($this->params);
+                $params = $this->connectionParams;
+                $this->_conn = $this->_driver->connect($params);
             } catch (Driver\Exception $e) {
                 throw $this->convertException($e);
             }
@@ -67,44 +81,57 @@ class ConnectionWrapper extends Connection
             $this->_eventManager->dispatchEvent(Events::postConnect, $eventArgs);
         }
 
-        return $this->isConnected();
+        return true;
     }
 
+    /**
+     * Retrieves latest DB password from Secrets Manager and updates $this->connectionParams.
+     */
     protected function refreshPassword(): void
     {
-        $secretPrefix = getenv(self::SECRETS_PREFIX);
-        $secretName = sprintf('%sdatabase-password', $secretPrefix);
+        // Determine secret name based on current user
+        $user = $this->connectionParams['user'] ?? '';
 
-        // Use the Secrets Manager client to retrieve the secret value
-        try {
-            $result = $this->secretClient->getSecretValue([
-                'SecretId' => $secretName,
-            ]);
-        } catch (SecretsManagerException $e) {
-            error_log($e->getMessage());
+        if (!is_string($user)) {
+            $user = '';
         }
-        // Update local env variable and params with latest password
-        // Subsequent connections will use new value stored in redis
-        $secretValue = $result['SecretString'];
 
-        putenv(self::DATABASE_PASSWORD . '=' . $secretValue);
-        $this->params['password'] = $secretValue;
+        $suffix = ($user === 'application') ? 'application-db-password' : 'database-password';
+        $secretName = $this->secretPrefix . $suffix;
+
+        try {
+            $result = $this->secretClient->getSecretValue(['SecretId' => $secretName]);
+        } catch (SecretsManagerException $e) {
+            error_log(sprintf('SecretsManager error for "%s": %s', $secretName, $e->getMessage()));
+            return;
+        }
+
+        $secretValue = $result['SecretString'] ?? null;
+
+        if ($secretValue === null) {
+            error_log(sprintf('Secret "%s" has no SecretString', $secretName));
+            return;
+        }
+
+        // Update the connection params with the new password
+        $this->connectionParams['password'] = $secretValue;
     }
 
-    public function setSecretsManagerClient($secretPrefix): void
+    /**
+     * Configures the Secrets Manager client (LocalStack or AWS).
+     */
+    private function setSecretsManagerClient(): void
     {
-        if ($secretPrefix == 'local/') {
-            $endpoint = getenv(self::SECRETS_ENDPOINT);
-            $this->secretClient = new SecretsManagerClient([
-                'region' => 'eu-west-1',
-                'version' => '2017-10-17',
-                'endpoint' => $endpoint,
-            ]);
-        } else {
-            $this->secretClient = new SecretsManagerClient([
-                'region' => 'eu-west-1',
-                'version' => '2017-10-17',
-            ]);
+        $base = [
+            'region' => 'eu-west-1',
+            'version' => '2017-10-17',
+        ];
+
+        // Simple local detection: prefix starts with "local/"
+        if ($this->secretEndpoint && str_starts_with($this->secretPrefix, 'local/')) {
+            $base['endpoint'] = $this->secretEndpoint;
         }
+
+        $this->secretClient = new SecretsManagerClient($base);
     }
 }
