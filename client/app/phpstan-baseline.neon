@@ -303,7 +303,7 @@ parameters:
 		-
 			message: '#^Cannot call method getDeputy\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 2
 			path: src/Controller/Admin/Client/ClientController.php
 
 		-
@@ -3031,24 +3031,6 @@ parameters:
 			path: src/Entity/Report/MoneyTransfer.php
 
 		-
-			message: '#^Binary operation "\+\=" between float and mixed results in an error\.$#'
-			identifier: assignOp.invalid
-			count: 2
-			path: src/Entity/Report/Report.php
-
-		-
-			message: '#^Cannot call method getAmountCharged\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Entity/Report/Report.php
-
-		-
-			message: '#^Cannot call method getAmountReceived\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Entity/Report/Report.php
-
-		-
 			message: '#^Cannot call method setReport\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -3703,12 +3685,6 @@ parameters:
 			path: src/Event/CSVUploadedEvent.php
 
 		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Event\\ClientDeletedEvent\:\:\$currentUser \(OPG\\Digideps\\Frontend\\Entity\\User\) does not accept Symfony\\Component\\Security\\Core\\User\\UserInterface\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/Event/ClientDeletedEvent.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Event\\ClientUpdatedEvent\:\:getPostUpdateClient\(\) should return OPG\\Digideps\\Frontend\\Entity\\Client but returns mixed\.$#'
 			identifier: return.type
 			count: 1
@@ -3875,12 +3851,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: src/EventSubscriber/CSVUploadedSubscriber.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\ClientDeletedSubscriber\:\:logEvent\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: src/EventSubscriber/ClientDeletedSubscriber.php
 
 		-
 			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getEmail\(\)\.$#'
@@ -4149,12 +4119,6 @@ parameters:
 		-
 			message: '#^Cannot access offset non\-falsy\-string on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Form/Admin/AddUserType.php
-
-		-
-			message: '#^Cannot call method getRoleName\(\) on Symfony\\Component\\Security\\Core\\User\\UserInterface\|null\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: src/Form/Admin/AddUserType.php
 
@@ -4807,36 +4771,6 @@ parameters:
 			path: src/Form/Report/ProfDeputyOtherCostSingleType.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Form\\Report\\ProfServiceFeeType\:\:getServiceFeeTypes\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Form\\Report\\ProfServiceFeeType\:\:getValidationGroups\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_flip expects array\<int\|string\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''translation_domain'' \(''translation_domain'', ''translation_domain''\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: src/Form/Report/ProfServicePreviousFeesEstimateType.php
-
-		-
 			message: '#^Parameter \#1 \$action of method Symfony\\Component\\Form\\FormConfigBuilderInterface\:\:setAction\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -5445,7 +5379,7 @@ parameters:
 		-
 			message: '#^Cannot call method getUser\(\) on Symfony\\Component\\Security\\Core\\Authentication\\Token\\TokenInterface\|null\.$#'
 			identifier: method.nonObject
-			count: 4
+			count: 3
 			path: src/Service/Client/Internal/ClientApi.php
 
 		-
@@ -5493,12 +5427,6 @@ parameters:
 		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\ClientApi\:\:updateDeputy\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: src/Service/Client/Internal/ClientApi.php
-
-		-
-			message: '#^Parameter \#1 \$clientWithUsers of class OPG\\Digideps\\Frontend\\Event\\ClientDeletedEvent constructor expects OPG\\Digideps\\Frontend\\Entity\\Client, mixed given\.$#'
-			identifier: argument.type
 			count: 1
 			path: src/Service/Client/Internal/ClientApi.php
 
@@ -8645,18 +8573,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: tests/Unit/Entity/Report/MoneyReceivedOnClientsBehalfTest.php
-
-		-
-			message: '#^Cannot call method format\(\) on DateTime\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Unit/EventSubscriber/ClientDeletedSubscriberTest.php
-
-		-
-			message: '#^Parameter \#1 \$deputy of method OPG\\Digideps\\Frontend\\Entity\\Client\:\:setDeputy\(\) expects OPG\\Digideps\\Frontend\\Entity\\Deputy, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/EventSubscriber/ClientDeletedSubscriberTest.php
 
 		-
 			message: '#^Parameter \#1 \$email of method OPG\\Digideps\\Frontend\\Entity\\Client\:\:setEmail\(\) expects string, null given\.$#'

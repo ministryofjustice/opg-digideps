@@ -461,34 +461,6 @@ trait AuthTrait
     }
 
     /**
-     * @Given /^they discharge the deputy from "([^"]*)" secondary client\(s\)$/
-     */
-    public function theyDischargeTheDeputyFromNonPrimaryClient($countOfClientAccounts): void
-    {
-        if (!in_array($this->loggedInUserDetails->getUserRole(), $this->loggedInUserDetails::ADMIN_ROLES)) {
-            throw new BehatException('Attempting to access an admin page as a non-admin user. Try logging in as an admin user instead');
-        }
-
-        $this->getActiveClientIds();
-
-        if ($countOfClientAccounts == 1) {
-            $this->iVisitClientDetailsUrl($this->activeClientIds[0]);
-
-            $this->clickLink('Discharge deputy');
-            $this->iAmOnAdminClientDischargePage();
-            $this->clickLink('Discharge deputy');
-        } else {
-            foreach ($this->activeClientIds as $clientId) {
-                $this->iVisitClientDetailsUrl($clientId);
-
-                $this->clickLink('Discharge deputy');
-                $this->iAmOnAdminClientDischargePage();
-                $this->clickLink('Discharge deputy');
-            }
-        }
-    }
-
-    /**
      * @Then /^should arrive on the client dashboard of their only active client$/
      */
     public function shouldArriveOnTheClientDashboardOfTheirOnlyActiveClient(): void
