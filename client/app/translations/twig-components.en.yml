@@ -204,6 +204,21 @@ opg:
         closed: unsubmitted (closed court orders)
       submitted: Submitted
       type: Type
+  decisions:
+    start:
+      content: |
+        Use this section to tell us about %client%'s mental capacity to make decisions and the significant decisions you've made on %client%'s behalf.
+
+        Mental capacity means being able to make a specific decision at the time it needs to be made.
+
+        For more information, refer to the [Mental Capacity Code of Practice (opens in another tab)](https://www.gov.uk/government/publications/mental-capacity-act-code-of-practice).
+
+        # Before you start
+
+        To complete this section, have ready any:
+
+        - documents you have relating to %client%'s latest mental capacity assessment
+        - notes or records you made about your decision-making
   optional: (optional)
   renderable:
     bankAccount:
