@@ -15,7 +15,6 @@ final class AuditEvents
     public const string EVENT_USER_EMAIL_CHANGED = 'USER_EMAIL_CHANGED';
     public const string EVENT_ROLE_CHANGED = 'ROLE_CHANGED';
     public const string EVENT_CLIENT_EMAIL_CHANGED = 'CLIENT_EMAIL_CHANGED';
-    public const string EVENT_CLIENT_DELETED = 'CLIENT_DELETED';
     public const string EVENT_DEPUTY_DELETED = 'DEPUTY_DELETED';
     public const string EVENT_USER_SELF_REGISTER_FAILED = 'USER_SELF_REGISTER_FAILED';
     public const string EVENT_USER_SELF_REGISTER_SUCCEEDED = 'USER_SELF_REGISTER_SUCCEEDED';
@@ -53,28 +52,6 @@ final class AuditEvents
     public function __construct(
         private readonly DateTimeProvider $dateTimeProvider
     ) {
-    }
-
-    /**
-     * @throws \Exception
-     */
-    public function clientDischarged(
-        string $trigger,
-        string $caseNumber,
-        string $dischargedBy,
-        string $deputyName,
-        ?\DateTime $deputyshipStartDate
-    ): array {
-        $event = [
-            'trigger' => $trigger,
-            'case_number' => $caseNumber,
-            'discharged_by' => $dischargedBy,
-            'deputy_name' => $deputyName,
-            'discharged_on' => $this->dateTimeProvider->getDateTime()->format(\DateTime::ATOM),
-            'deputyship_start_date' => $deputyshipStartDate?->format(\DateTime::ATOM),
-        ];
-
-        return $event + $this->baseEvent(AuditEvents::EVENT_CLIENT_DELETED);
     }
 
     public function userEmailChanged(

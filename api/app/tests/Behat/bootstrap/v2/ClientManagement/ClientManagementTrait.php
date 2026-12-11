@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace Tests\OPG\Digideps\Backend\Behat\v2\ClientManagement;
 
 use OPG\Digideps\Backend\Entity\Client;
-use OPG\Digideps\Backend\Entity\Organisation;
 use Tests\OPG\Digideps\Backend\Behat\BehatException;
 use Tests\OPG\Digideps\Backend\Behat\v2\Common\UserDetails;
 
 trait ClientManagementTrait
 {
     private ?int $clientCount = null;
-    private string $organisationEmail = '';
-    private int $dischargedClient = 0;
 
     /**
      * @When I search for an existing client by their first name
@@ -328,86 +325,6 @@ MESSAGE;
     }
 
     /**
-     * @When I attempt to discharge the client
-     */
-    public function iAttemptToDischargeTheClient(): void
-    {
-        $this->assertInteractingWithUserIsSet();
-
-        try {
-            $this->clickLink('Discharge deputy');
-            $this->iAmOnAdminClientDischargePage();
-            $this->clickLink('Discharge deputy');
-        } catch (\Throwable $e) {
-            // This step is used as part of testing the discharge button isnt here so swallow errors and assert on following step
-        }
-    }
-
-    /**
-     * @Then the client should be discharged
-     */
-    public function theClientShouldBeDischarged(): void
-    {
-        $this->assertInteractingWithUserIsSet();
-
-        $this->iVisitAdminClientDetailsPageForDeputyInteractingWith();
-
-        if ($this->interactingWithUserDetails->getOrganisationName() != null) {
-            $this->organisationEmail = $this->interactingWithUserDetails->getOrganisationEmailIdentifier();
-        }
-
-        $dischargedOnSelector = "//dt[normalize-space() = 'Discharged on']/..";
-        $clientDt = $this->getSession()->getPage()->find('xpath', $dischargedOnSelector);
-
-        if (!$clientDt) {
-            throw new BehatException('Could not find a dt element on the page with text "Discharged on".');
-        }
-
-        $clientDtHtml = $clientDt->getHtml();
-        $todayString = new \DateTime()->format('j M Y');
-
-        $clientIsDischarged = str_contains($clientDtHtml, $todayString);
-        ++$this->dischargedClient;
-
-        if (!$clientIsDischarged) {
-            throw new BehatException(sprintf('The client does not appear to be discharged. Expected: %s, got (HTML of discharged dt): %s', $todayString, $clientDtHtml));
-        }
-    }
-
-    /**
-     * @Then the client should not be discharged
-     */
-    public function theClientShouldNotBeDischarged(): void
-    {
-        $this->assertInteractingWithUserIsSet();
-
-        $this->iVisitAdminClientDetailsPageForDeputyInteractingWith();
-
-        $dischargedOnSelector = "//dt[normalize-space() = 'Discharged on']/..";
-        $dischargedOnVisible = $this->getSession()->getPage()->find('xpath', $dischargedOnSelector);
-
-        if (!is_null($dischargedOnVisible)) {
-            $clientDtHtml = $this->getSession()->getPage()->find('xpath', $dischargedOnSelector)->getHtml();
-
-            throw new BehatException(sprintf('The client appears to be discharged. Expected "Discharged on" not to appear, got (HTML of discharged dt): %s', $clientDtHtml));
-        }
-    }
-
-    /**
-     * @Given /^the client does not have a named deputy associated with them$/
-     */
-    public function theClientDoesNotHaveANamedDeputyAssociatedWithThem(): void
-    {
-        $this->assertInteractingWithUserIsSet();
-
-        $client = $this->em->find(Client::class, $this->interactingWithUserDetails->getClientId());
-        $client->setDeputy(null);
-
-        $this->em->persist($client);
-        $this->em->flush();
-    }
-
-    /**
      * @When I attempt to un-archive the client
      */
     public function iAttemptToUnarchiveTheClient(): void
@@ -532,33 +449,5 @@ MESSAGE;
     public function iShouldNotSeeValidationErrorsForCourtOrderDate(): void
     {
         $this->assertPageNotContainsText('Enter the date of your court order');
-    }
-
-    /**
-     * @Given /^I can see a count of active and discharged clients on the organisations page$/
-     */
-    public function iCanSeeTheActiveAndDishargedClientCountOnTheOrganisationsPage(): void
-    {
-        $this->visitAdminPath('/admin/organisations');
-
-        $organisation = $this->em->getRepository(Organisation::class)->findOneBy(['emailIdentifier' => $this->organisationEmail]);
-
-        $this->clickLink($organisation->getName());
-
-        $this->iAmOnAdminOrganisationOverviewPage();
-
-        $activeClients = $this->em->getRepository(Client::class)->findBy(['organisation' => $organisation->getId()]);
-
-        $xpath = "//div[contains(@class, 'govuk-summary-list__row')]";
-        $listSummaryRowItems = $this->getSession()->getPage()->findAll('xpath', $xpath);
-
-        $rows = [];
-        foreach ($listSummaryRowItems as $row) {
-            $rows[] = strtolower($row->getText());
-        }
-
-        $this->assertStringEqualsString(sprintf('clients %s', count($activeClients)), $rows[2], 'Asserting active and archived client count found on page');
-
-        $this->assertStringEqualsString("discharged clients $this->dischargedClient", $rows[3], 'Asserting discharged client count found on page');
     }
 }

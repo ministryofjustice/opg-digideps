@@ -23395,12 +23395,6 @@ parameters:
 			path: client/app/src/Event/CSVUploadedEvent.php
 
 		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Event\\ClientDeletedEvent\:\:\$currentUser \(OPG\\Digideps\\Frontend\\Entity\\User\) does not accept Symfony\\Component\\Security\\Core\\User\\UserInterface\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: client/app/src/Event/ClientDeletedEvent.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Event\\ClientUpdatedEvent\:\:getPostUpdateClient\(\) should return OPG\\Digideps\\Frontend\\Entity\\Client but returns mixed\.$#'
 			identifier: return.type
 			count: 1
@@ -23567,12 +23561,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: client/app/src/EventSubscriber/CSVUploadedSubscriber.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\ClientDeletedSubscriber\:\:logEvent\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/EventSubscriber/ClientDeletedSubscriber.php
 
 		-
 			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getEmail\(\)\.$#'
@@ -25185,12 +25173,6 @@ parameters:
 		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\ClientApi\:\:updateDeputy\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/ClientApi.php
-
-		-
-			message: '#^Parameter \#1 \$clientWithUsers of class OPG\\Digideps\\Frontend\\Event\\ClientDeletedEvent constructor expects OPG\\Digideps\\Frontend\\Entity\\Client, mixed given\.$#'
-			identifier: argument.type
 			count: 1
 			path: client/app/src/Service/Client/Internal/ClientApi.php
 
@@ -28337,18 +28319,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: client/app/tests/Unit/Entity/Report/MoneyReceivedOnClientsBehalfTest.php
-
-		-
-			message: '#^Cannot call method format\(\) on DateTime\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/tests/Unit/EventSubscriber/ClientDeletedSubscriberTest.php
-
-		-
-			message: '#^Parameter \#1 \$deputy of method OPG\\Digideps\\Frontend\\Entity\\Client\:\:setDeputy\(\) expects OPG\\Digideps\\Frontend\\Entity\\Deputy, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/tests/Unit/EventSubscriber/ClientDeletedSubscriberTest.php
 
 		-
 			message: '#^Parameter \#1 \$email of method OPG\\Digideps\\Frontend\\Entity\\Client\:\:setEmail\(\) expects string, null given\.$#'

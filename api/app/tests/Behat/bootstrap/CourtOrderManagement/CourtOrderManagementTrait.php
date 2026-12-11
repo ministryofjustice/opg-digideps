@@ -5,19 +5,6 @@ namespace Tests\OPG\Digideps\Backend\Behat\CourtOrderManagement;
 trait CourtOrderManagementTrait
 {
     /**
-     * @When a super admin discharges the deputy from :caseNumber
-     */
-    public function aSuperAdminDischargesDeputyFromClient($caseNumber): void
-    {
-        $this->iAmLoggedInToAdminAsWithPassword('super-admin@publicguardian.gov.uk', 'DigidepsPass1234');
-        $this->visitAdminPath("/admin/client/case-number/$caseNumber/details");
-
-        // next two lines are not a typo: the second click is to confirm the deputy discharge
-        $this->clickLink('Discharge deputy');
-        $this->clickLink('Discharge deputy');
-    }
-
-    /**
      * @Then a court order should exist between :deputy and :caseNumber
      */
     public function aCourtOrderShouldExistBetweenAnd($deputy, $caseNumber): void

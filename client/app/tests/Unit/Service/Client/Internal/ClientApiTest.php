@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\OPG\Digideps\Frontend\Unit\Service\Client\Internal;
 
-use OPG\Digideps\Frontend\Entity\Client;
-use OPG\Digideps\Frontend\Event\ClientDeletedEvent;
 use OPG\Digideps\Frontend\Event\ClientUpdatedEvent;
 use OPG\Digideps\Frontend\EventDispatcher\ObservableEventDispatcher;
 use OPG\Digideps\Frontend\Service\Client\Internal\ClientApi;
@@ -42,34 +40,6 @@ class ClientApiTest extends TestCase
             $this->eventDispatcher,
             $this->createStub(LoggerInterface::class),
         );
-    }
-
-    public function testDelete(): void
-    {
-        $clientWithUsers = ClientHelpers::createClientWithUsers();
-        $currentUser = UserHelpers::createUser();
-
-        $this->restClient->expects(self::once())
-            ->method('get')
-            ->with(sprintf('v2/client/%s', $clientWithUsers->getId()), Client::class, self::anything(), self::anything())
-            ->willReturn($clientWithUsers);
-
-        $usernamePasswordToken = new UsernamePasswordToken($currentUser, 'firewall', $currentUser->getRoles());
-        $this->tokenStorage->expects(self::once())
-            ->method('getToken')
-            ->willReturn($usernamePasswordToken);
-
-        $this->restClient->expects(self::once())
-            ->method('delete')
-            ->with(sprintf('client/%s/delete', $clientWithUsers->getId()));
-
-        $trigger = 'A_TRIGGER';
-        $clientDeletedEvent = new ClientDeletedEvent($clientWithUsers, $currentUser, $trigger);
-        $this->eventDispatcher->expects(self::once())
-            ->method('dispatch')
-            ->with($clientDeletedEvent, 'client.deleted');
-
-        $this->sut->delete($clientWithUsers->getId(), $trigger);
     }
 
     public function testUpdate(): void
