@@ -367,7 +367,7 @@ final class ReportServiceTest extends TestCase
         self::assertSame($fromReportOtherDebt->getMoreDetails(), $toReportOtherDebt->getMoreDetails());
     }
 
-    public function testClonePersistentResourcesUpdatesMatchingDebtWithoutCreatingDuplicateAndKeepsExistingDebtManagement(): void
+    public function testClonePersistentResourcesUpdatesMatchingDebtWithoutCreatingDuplicateAndCloneDebtManagementAnswer(): void
     {
         $client = new Client();
         $client->setCourtDate(new \DateTime('2014-06-06'));
@@ -390,7 +390,7 @@ final class ReportServiceTest extends TestCase
 
         self::assertCount(1, $toReport->getDebts());
         self::assertSame('yes', $toReport->getHasDebts());
-        self::assertSame('Keep this value', $toReport->getDebtManagement());
+        self::assertSame('Source debt management', $toReport->getDebtManagement());
 
         self::assertSame($fromReportLoan->getAmount(), $toReportLoan->getAmount());
         self::assertTrue($toReportLoan->getHasMoreDetails());
