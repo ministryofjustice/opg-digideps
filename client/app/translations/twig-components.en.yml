@@ -204,6 +204,17 @@ opg:
         closed: unsubmitted (closed court orders)
       submitted: Submitted
       type: Type
+  decisions:
+    start:
+      content: |
+        Use this section to tell us about %client%'s mental capacity to make decisions and the significant decisions you've made on %client%'s behalf.
+
+        # Before you start
+
+        To complete this section, have ready any:
+
+        - documents you have relating to %client%'s latest mental capacity assessment
+        - notes or records you made about your decision-making
   optional: (optional)
   renderable:
     bankAccount:
