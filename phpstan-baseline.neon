@@ -28093,24 +28093,6 @@ parameters:
 			path: client/app/src/Validator/Constraints/ClientBenefitsCheck/MoneyReceivedOnClientsBehalfValidator.php
 
 		-
-			message: '#^Access to an undefined property Symfony\\Component\\Validator\\Constraint\:\:\$message\.$#'
-			identifier: property.notFound
-			count: 1
-			path: client/app/src/Validator/Constraints/CommonPasswordValidator.php
-
-		-
-			message: '#^Parameter \#1 \$message of method Symfony\\Component\\Validator\\Context\\ExecutionContextInterface\:\:buildViolation\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Validator/Constraints/CommonPasswordValidator.php
-
-		-
-			message: '#^Parameter \#1 \$searchTerm of method OPG\\Digideps\\Frontend\\Validator\\Constraints\\CommonPasswordValidator\:\:passwordMatchesCommonPasswords\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Validator/Constraints/CommonPasswordValidator.php
-
-		-
 			message: '#^Property OPG\\Digideps\\Frontend\\Validator\\Constraints\\DUserPassword\:\:\$service has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
