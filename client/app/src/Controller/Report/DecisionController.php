@@ -45,12 +45,13 @@ class DecisionController extends AbstractController
     {
         $report = $this->reportApi->getReportIfNotSubmitted($reportId, self::$jmsGroups);
 
-        if ($report->getStatus()->getDecisionsState()['state'] != Status::STATE_NOT_STARTED) {
+        if ($report->getStatus()->getDecisionsState()['state'] !== Status::STATE_NOT_STARTED) {
             return $this->redirectToRoute('decisions_summary', ['reportId' => $reportId]);
         }
 
         return [
             'report' => $report,
+            'client' => $report->getClient()
         ];
     }
 

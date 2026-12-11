@@ -2,12 +2,6 @@ startPage:
   htmlTitle: "Decisions - Complete the deputy report | GOV.UK"
   pageTitle: Decisions
   startButton: Start decisions
-  description1: "Use this section to tell us about %client%'s mental capacity to make decisions and the significant decisions you've made on %client%'s behalf."
-  header1: Before you start
-  description2: "To complete this section, have ready any:"
-  listitem1: documents you have relating to %client%'s latest mental capacity assessment
-  listitem2: notes or records you made about your decision-making
-
 mentalCapacity:
   htmlTitle: "Mental capacity - Complete the deputy report | GOV.UK"
   supportTitle: Decisions
