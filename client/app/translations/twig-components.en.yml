@@ -190,6 +190,7 @@ opg:
     clientDetails:
       actions:
         checklist: Checklist
+        restore: Restore report
         viewSummary: View report
         manage: Manage
       actionsHeader: Actions
@@ -202,8 +203,40 @@ opg:
         submitted: submitted
         incomplete: incomplete
         closed: unsubmitted (closed court orders)
+      restoreConfirmation:
+        title: Are you sure you want to restore this report?
+        confirm:
+          label: Confirm
+        cancel:
+          label: Cancel
+        details: |
+          # Report details
+
+          Court order reference number(s): %references%
+
+          Name of client: %name%
+
+          Type of report: %type%
+
+          Reporting period: %startDate% to %endDate%
+
+          Please note:
+
+          - restoring this report will reinstate all the information previously entered by the deputy in their unsubmitted report
+          - you must have explained to the deputy that the information can then be viewed and edited by all deputies on the active court order for this report
+          - if the report type on the active court order is different from the unsubmitted report only shared sections will be restored
+          - the restored report type will be updated to match the type in the active court order
+        reportType:
+          pfa: Personal and Financial Affairs
+          hw: Health and Welfare
+          hybrid: Personal and Financial Affairs with Health and Welfare
       submitted: Submitted
       type: Type
+    report:
+      restore:
+        success: Report restore complete
+        failure: Report restore failed
+  helplineNumber: 0300 456 0300
   optional: (optional)
   renderable:
     bankAccount:

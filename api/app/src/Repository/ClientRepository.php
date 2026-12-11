@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OPG\Digideps\Backend\Repository;
 
-use OPG\Digideps\Backend\Entity\Client;
-use OPG\Digideps\Backend\Entity\User;
-use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Exception;
 use Doctrine\Persistence\ManagerRegistry;
 use Gedmo\SoftDeleteable\Filter\SoftDeleteableFilter;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
 
 class ClientRepository extends ServiceEntityRepository
 {
@@ -20,11 +22,11 @@ class ClientRepository extends ServiceEntityRepository
     /**
      * Search Clients.
      *
-     * @param string $query     Search query
-     * @param string $orderBy   field to order by
+     * @param string $query Search query
+     * @param string $orderBy field to order by
      * @param string $sortOrder order of field order ASC|DESC
-     * @param int    $limit     number of results to return
-     * @param int    $offset
+     * @param int $limit number of results to return
+     * @param int $offset
      */
     public function searchClients(string $query = '', string $orderBy = 'lastname', string $sortOrder = 'ASC', int $limit = 100, int $offset = 0): array
     {
@@ -94,6 +96,33 @@ class ClientRepository extends ServiceEntityRepository
         $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         return count($result) === 0 ? null : $result[0];
+    }
+
+    public function getEntityById(int $id): ?Client
+    {
+        /** @var SoftDeleteableFilter $filter */
+        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
+        $filter->disableForEntity(Client::class);
+
+        try {
+            $qb = $this->createQueryBuilder('c')
+                ->addSelect('nd', 'o', 'u', 'co', 'pfa_reports', 'hw_reports')
+                ->leftJoin('c.deputy', 'nd')
+                ->leftJoin('c.organisation', 'o')
+                ->leftJoin('c.users', 'u')
+                ->leftJoin('c.courtOrders', 'co')
+                ->leftJoin('co.pfaReports', 'pfa_reports')
+                ->leftJoin('co.hwReports', 'hw_reports')
+                ->where('c.id = :id')
+                ->setParameter('id', $id);
+
+            /** @var ?Client $client */
+            $client = $qb->getQuery()->getOneOrNullResult();
+
+            return $client;
+        } finally {
+            $this->getEntityManager()->getFilters()->enable('softdeleteable');
+        }
     }
 
     /**
