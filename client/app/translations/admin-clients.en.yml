@@ -16,6 +16,7 @@ clientDetails:
   supportTitle: Clients
   noResults: No reports found
   organisation: Organisation
+  organisations: Organisations
   organisationInactive: (Inactive)
   namedDeputy:
     title: Deputy details
