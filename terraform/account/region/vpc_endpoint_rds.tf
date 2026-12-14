@@ -19,6 +19,7 @@ data "aws_iam_policy_document" "rds_api_endpoint" {
     }
     actions = [
       "rds:Describe*",
+      "rds:List*",
       "rds:*Snapshot*"
     ]
     resources = ["*"]
