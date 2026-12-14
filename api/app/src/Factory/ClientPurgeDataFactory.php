@@ -34,13 +34,13 @@ final readonly class ClientPurgeDataFactory implements DataFactoryInterface
 
         $purged = $this->purge();
 
-        $this->fixDeletedWherePossible();
-        $this->fixCapitalTeeWherePossible();
+        $deleted = implode(', ', $this->fixDeletedWherePossible());
+        $capital = implode(', ', $this->fixCapitalTeeWherePossible());
 
         $purged += $this->purge();
 
         $errors = $this->verifyOutcome();
-        return new DataFactoryResult(messages: ['Success' => ["{$purged} client entities purged}"]], errorMessages: $errors);
+        return new DataFactoryResult(messages: ['Success' => ["{$purged} client entities purged; Fixed the following pairs with deleted client: {$deleted}; Fixed the following pairs with capital T: {$capital}"]], errorMessages: $errors);
     }
 
     private function verifyAssumptions(): ?DataFactoryResult
@@ -114,7 +114,7 @@ final readonly class ClientPurgeDataFactory implements DataFactoryInterface
         ");
     }
 
-    public function fixPair(int $deletedId, int $activeId): void
+    private function fixPair(int $deletedId, int $activeId): void
     {
         if ($deletedId === $activeId || $deletedId === 0 || $activeId === 0) {
             return;
@@ -140,7 +140,10 @@ final readonly class ClientPurgeDataFactory implements DataFactoryInterface
         ");
     }
 
-    private function fixDeletedWherePossible(): void
+    /**
+     * @return array<string>
+     */
+    private function fixDeletedWherePossible(): array
     {
         /**
          * @var array<array{active_id: string|int, deleted_id: string|int}> $fixablePairs
@@ -162,12 +165,19 @@ final readonly class ClientPurgeDataFactory implements DataFactoryInterface
                 AND COUNT(DISTINCT c2.id) = 1
        ")->fetchAllAssociative();
 
+        $outcome = [];
+
         foreach ($fixablePairs as ['active_id' => $activeId, 'deleted_id' => $deletedId]) {
             $this->fixPair((int)$deletedId, (int)$activeId);
+            $outcome[] = "{$deletedId} -> {$activeId}";
         }
+        return $outcome;
     }
 
-    private function fixCapitalTeeWherePossible(): void
+    /**
+     * @return array<string>
+     */
+    private function fixCapitalTeeWherePossible(): array
     {
         /**
          * @var array<array{active_id: string|int, deleted_id: string|int}> $fixablePairs
@@ -180,7 +190,7 @@ final readonly class ClientPurgeDataFactory implements DataFactoryInterface
             JOIN client c2
                 ON c1.id <> c2.id
                 AND c1.case_number <> c2.case_number
-                AND c1.case_number <> LOWER(c2.case_number)
+                AND c1.case_number = LOWER(c2.case_number)
             WHERE
                 c1.deleted_at IS NULL
             GROUP BY c1.case_number
@@ -189,9 +199,13 @@ final readonly class ClientPurgeDataFactory implements DataFactoryInterface
                 AND COUNT(DISTINCT c2.id) = 1
        ")->fetchAllAssociative();
 
+        $outcome = [];
+
         foreach ($fixablePairs as ['active_id' => $activeId, 'deleted_id' => $deletedId]) {
             $this->fixPair((int)$deletedId, (int)$activeId);
+            $outcome[] = "{$deletedId} -> {$activeId}";
         }
+        return $outcome;
     }
 
     /**
