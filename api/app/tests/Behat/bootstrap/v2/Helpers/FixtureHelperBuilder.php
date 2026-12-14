@@ -75,6 +75,7 @@ class FixtureHelperBuilder
         $organisation = $user->getOrganisations()->first();
         $deputy = $organisation?->getClients()[0]?->getDeputy();
 
+        $details = [];
         if ($deputy) {
             $details = [
                 'organisationName' => $organisation->getName(),
