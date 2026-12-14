@@ -26,10 +26,10 @@ class ComponentsExtensionTest extends TestCase
     public function setUp(): void
     {
         $this->translator = self::createMock(TranslatorInterface::class);
-        $reportSectionsLinkService = self::createMock(ReportSectionsMetaService::class);
+        $reportSectionsMetaService = self::createMock(ReportSectionsMetaService::class);
         $routerInterface = self::createMock(RouterInterface::class);
 
-        $this->sut = new ComponentsExtension($this->translator, $reportSectionsLinkService, $routerInterface);
+        $this->sut = new ComponentsExtension($this->translator, $reportSectionsMetaService, $routerInterface);
     }
 
     /**

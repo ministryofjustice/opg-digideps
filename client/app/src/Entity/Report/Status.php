@@ -33,7 +33,7 @@ class Status
     private array $bankAccountsState = ['state' => self::STATE_NOT_STARTED];
 
     #[JMS\Type('array')]
-    private array $moneyTransferState = ['state' => self::STATE_NOT_STARTED];
+    private array $moneyTransfersState = ['state' => self::STATE_NOT_STARTED];
 
     #[JMS\Type('array')]
     private array $moneyInState = ['state' => self::STATE_NOT_STARTED];
@@ -138,12 +138,12 @@ class Status
 
     public function getMoneyTransfersState(): array
     {
-        return $this->moneyTransferState;
+        return $this->moneyTransfersState;
     }
 
-    public function setMoneyTransferState(array $moneyTransferState): static
+    public function setMoneyTransfersState(array $moneyTransfersState): static
     {
-        $this->moneyTransferState = $moneyTransferState;
+        $this->moneyTransfersState = $moneyTransfersState;
 
         return $this;
     }

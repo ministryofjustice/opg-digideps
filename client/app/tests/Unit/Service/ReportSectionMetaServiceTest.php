@@ -28,104 +28,28 @@ class ReportSectionMetaServiceTest extends TestCase
         $this->sut = new ReportSectionsMetaService($router);
     }
 
-    public function testGetSectionParamsLay(): void
+    public function testGetSectionParams(): void
     {
-        $this->report->method('hasSection')->willReturnMap([
-            ['decisions', true],
-            ['contacts', true],
-            ['visitsCare', true],
-            ['lifestyle', true],
-            ['clientBenefitsCheck', true],
-            ['bankAccounts', true],
-            ['deputyExpenses', true],
-            ['gifts', true],
-            ['moneyTransfers', true],
-            ['moneyIn', true],
-            ['moneyOut', true],
-            ['moneyInShort', true],
-            ['moneyOutShort', true],
-            ['assets', true],
-            ['debts', true],
-            ['paDeputyExpenses', true],
-            ['actions', true],
-            ['otherInfo', true],
-            ['documents', true],
-            ['deputyExpenses', false],
-            ['profDeputyCosts', false],
-            ['profDeputyCostsEstimate', false],
-            ['paDeputyExpenses', false],
+        $this->report->method('getAvailableSections')->willReturn([
+            'bankAccounts',
+            'deputyExpenses',
+            'documents'
         ]);
 
-        $actual = $this->sut->getSectionParams($this->report, 'deputyExpenses', 1);
-        self::assertEquals('gifts', $actual['section']);
+        $actual = $this->sut->getSectionParams($this->report, 'bankAccounts', 1);
+        self::assertEquals('deputyExpenses', $actual['section']);
 
         $actual = $this->sut->getSectionParams($this->report, 'documents', +1);
         self::assertEquals([], $actual);
     }
 
-    public function testGetSectionParamsPa(): void
+    public function testGetSectionParamsReturnsEmptyForNonexistentSection(): void
     {
-        $this->report->method('isPAreport')->willReturn(true);
-
-        $this->report->method('hasSection')->willReturnMap([
-            ['decisions', true],
-            ['contacts', true],
-            ['visitsCare', true],
-            ['lifestyle', true],
-            ['clientBenefitsCheck', true],
-            ['bankAccounts', true],
-            ['gifts', true],
-            ['moneyTransfers', true],
-            ['moneyIn', true],
-            ['moneyOut', true],
-            ['moneyInShort', true],
-            ['moneyOutShort', true],
-            ['assets', true],
-            ['debts', true],
-            ['paDeputyExpenses', true],
-            ['actions', true],
-            ['otherInfo', true],
-            ['documents', true],
-            ['deputyExpenses', false],
-            ['profDeputyCosts', false],
-            ['profDeputyCostsEstimate', false],
+        $this->report->method('getAvailableSections')->willReturn([
+            'expenses',
         ]);
 
-        $actual = $this->sut->getSectionParams($this->report, 'paFeeExpense', +1);
-        self::assertEquals('actions', $actual['section']);
-    }
-
-    public function testGetSectionParamsProf(): void
-    {
-        $this->report->method('isPAreport')->willReturn(false);
-        $this->report->method('isProfReport')->willReturn(true);
-
-
-        $this->report->method('hasSection')->willReturnMap([
-            ['decisions', true],
-            ['contacts', true],
-            ['visitsCare', true],
-            ['lifestyle', true],
-            ['clientBenefitsCheck', true],
-            ['bankAccounts', true],
-            ['gifts', true],
-            ['moneyTransfers', true],
-            ['moneyIn', true],
-            ['moneyOut', true],
-            ['moneyInShort', true],
-            ['moneyOutShort', true],
-            ['assets', true],
-            ['debts', true],
-            ['profDeputyCosts', true],
-            ['profDeputyCostsEstimate', true],
-            ['actions', true],
-            ['otherInfo', true],
-            ['documents', true],
-            ['paDeputyExpenses', false],
-            ['deputyExpenses', false],
-        ]);
-
-        $actual = $this->sut->getSectionParams($this->report, 'profDeputyCosts', +1);
-        self::assertEquals('profDeputyCostsEstimate', $actual['section']);
+        $actual = $this->sut->getSectionParams($this->report, 'expenses');
+        self::assertEquals([], $actual);
     }
 }

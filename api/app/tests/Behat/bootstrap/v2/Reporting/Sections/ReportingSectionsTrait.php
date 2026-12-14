@@ -50,6 +50,16 @@ trait ReportingSectionsTrait
                         $statusCorrect = true;
                     }
                 }
+
+                if (!$statusCorrect) {
+                    $statuses = $reportSection->findAll('css', 'strong');
+
+                    foreach ($statuses as $sts) {
+                        if (trim(strtolower($sts->getHtml())) == $status) {
+                            $statusCorrect = true;
+                        }
+                    }
+                }
             }
         }
 
@@ -85,6 +95,7 @@ trait ReportingSectionsTrait
     private function getAllReportSections(): array
     {
         $xpath = "//div[normalize-space(@class)='opg-overview-section']|//li[contains(@class, 'opg-overview-section')]";
+        $xpath .= "|//li[contains(@class, 'govuk-task-list__item')]";
 
         return $this->findAllXpathElements($xpath);
     }

@@ -43,7 +43,7 @@ data-role="report-overview-subsection">
     {% endif %}
 
     {% set displayText = (state.state == 'not-started') ? 'start' : (sectionId != 'balance') ? 'edit' : 'view' %}
-    <a href="{{ linkToSubSection }}" class="opg-overview-section__link behat-link-edit-{{ sectionId }}" id="{{ edit }}-{{ sectionId }}">
+    <a href="{{ linkToSubSection }}" class="opg-overview-section__link behat-link-edit-{{ sectionId }}" id="{{ displayText }}-{{ sectionId }}">
         {{ displayText | trans({}, 'common') | capitalize }}
         <span class="govuk-visually-hidden">{{ (sectionId ~ '.subSectionTitle') | trans }}</span>
     </a>

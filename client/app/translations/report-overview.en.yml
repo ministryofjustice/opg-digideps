@@ -101,7 +101,7 @@ deputyExpenses:
   subSectionDescription: "Claim for things you paid for on %client%'s behalf"
   label:
     done: "{0} No expenses | {1} 1 expense | ]1,Inf[ %count% expenses"
-paFeeExpense:
+paDeputyExpenses:
   subSectionTitle: "Deputy fees and expenses"
   subSectionDescription: "Any fees or expenses you have charged in line with the practice direction"
   label:
