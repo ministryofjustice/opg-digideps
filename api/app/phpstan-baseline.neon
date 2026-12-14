@@ -16981,7 +16981,7 @@ parameters:
 			path: tests/Integration/ControllerReport/ReportControllerTest.php
 
 		-
-			message: '#^Cannot access offset ''actions_state''\|''assets_state''\|''balance_state''\|''bank_accounts_state''\|''contacts_state''\|''debts_state''\|''decisions_state''\|''expenses_state''\|''gifts_state''\|''money_in_short_state''\|''money_in_state''\|''money_out_short_state''\|''money_out_state''\|''money_transfer_state''\|''other_info_state''\|''pa_fees_expenses_state''\|''visits_care_state'' on mixed\.$#'
+			message: '#^Cannot access offset ''actions_state''\|''assets_state''\|''balance_state''\|''bank_accounts_state''\|''contacts_state''\|''debts_state''\|''decisions_state''\|''expenses_state''\|''gifts_state''\|''money_in_short_state''\|''money_in_state''\|''money_out_short_state''\|''money_out_state''\|''money_transfers_state''\|''other_info_state''\|''pa_fees_expenses_state''\|''visits_care_state'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Integration/ControllerReport/ReportControllerTest.php
