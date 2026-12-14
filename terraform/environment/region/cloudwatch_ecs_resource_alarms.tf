@@ -29,7 +29,7 @@ resource "aws_cloudwatch_metric_alarm" "ecs_high_cpu" {
     ServiceName = each.value
   }
 
-  alarm_actions             = [data.aws_sns_topic.alerts.arn]
+  alarm_actions             = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions                = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   insufficient_data_actions = []
   actions_enabled           = var.account.environment.resource_alarms_active
@@ -56,7 +56,7 @@ resource "aws_cloudwatch_metric_alarm" "ecs_high_memory" {
     ServiceName = each.value
   }
 
-  alarm_actions             = [data.aws_sns_topic.alerts.arn]
+  alarm_actions             = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions                = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   insufficient_data_actions = []
   actions_enabled           = var.account.environment.resource_alarms_active

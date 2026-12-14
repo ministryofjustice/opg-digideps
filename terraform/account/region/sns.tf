@@ -11,6 +11,10 @@ data "aws_sns_topic" "custom_cloudwatch_alarms" {
   name = "custom_cloudwatch_alarms"
 }
 
+data "aws_sns_topic" "extended_support_alarms" {
+  name = "extended-support-sns-topic"
+}
+
 #trivy:ignore:avd-aws-0095 - Can't do cross region SNS encryption
 resource "aws_sns_topic" "availability-alert" {
   provider     = aws.global

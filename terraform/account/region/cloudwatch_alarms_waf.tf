@@ -27,7 +27,7 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests_high_volume" {
   comparison_operator = "GreaterThanOrEqualToThreshold"
   threshold           = 25000
 
-  alarm_actions      = [aws_sns_topic.alerts.arn]
+  alarm_actions      = [aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions         = var.account.pagerduty_enabled ? [aws_sns_topic.alerts.arn] : []
   treat_missing_data = "notBreaching"
   actions_enabled    = true
