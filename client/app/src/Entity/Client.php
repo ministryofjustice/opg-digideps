@@ -186,6 +186,10 @@ class Client
     #[JMS\Type('OPG\Digideps\Frontend\Entity\Organisation')]
     private $organisation;
 
+    /** @var list<Organisation> */
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Organisation>')]
+    private array $organisations = [];
+
     /**
      * @var int
      */
@@ -760,6 +764,20 @@ class Client
     public function setOrganisation(Organisation $organisation): static
     {
         $this->organisation = $organisation;
+
+        return $this;
+    }
+
+    /** @return list<Organisation> */
+    public function getOrganisations(): array
+    {
+        return $this->organisations;
+    }
+
+    /** @param list<Organisation> $organisations */
+    public function setOrganisations(array $organisations): static
+    {
+        $this->organisations = $organisations;
 
         return $this;
     }
