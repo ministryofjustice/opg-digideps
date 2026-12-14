@@ -20,14 +20,9 @@
 
 {% if report.hasSection('moneyTransfers') %}
     {% if report.enoughBankAccountForTransfers %}
-        <details class="govuk-details govuk-!-margin-bottom-0" data-module="govuk-details">
-            <summary class="govuk-details__summary">
-                <span class="govuk-details__summary-text">{{ (page ~ '.revealTitle.moneyTransfersSummary') | trans }}</span>
-            </summary>
-            <div class="govuk-details__text">
-                {% include '@App/Report/MoneyTransfer/_list.html.twig' %}
-            </div>
-        </details>
+        <twig:GOV:Details summary="{{ (page ~ '.revealTitle.moneyTransfersSummary') | trans }}" class="govuk-!-margin-bottom-0">
+            {% include '@App/Report/MoneyTransfer/_list.html.twig' %}
+        </twig:GOV:Details>
     {% else %}
         <p class="govuk-body govuk-!-margin-bottom-0">
             {{ (page ~ '.noTransferToShow') | trans }}
@@ -36,23 +31,13 @@
 {% endif %}
 
 {% if moneyInSummary is defined %}
-    <details class="govuk-details govuk-!-margin-bottom-0" data-module="govuk-details">
-        <summary class="govuk-details__summary">
-            <span class="govuk-details__summary-text">{{ (page ~ '.revealTitle.moneyInSummary') | trans }}</span>
-        </summary>
-        <div class="govuk-details__text">
-            {% include moneyInSummary %}
-        </div>
-    </details>
+    <twig:GOV:Details summary="{{ (page ~ '.revealTitle.moneyInSummary') | trans }}" class="govuk-!-margin-bottom-0">
+        {% include moneyInSummary %}
+    </twig:GOV:Details>
 {% endif %}
 
 {% if moneyOutSummary is defined %}
-    <details class="govuk-details {{ (collapseMargin is defined and collapseMargin) ? 'govuk-!-margin-bottom-0' : '' }}" data-module="govuk-details">
-        <summary class="govuk-details__summary">
-            <span class="govuk-details__summary-text">{{ (page ~ '.revealTitle.moneyOutSummary') | trans }}</span>
-        </summary>
-        <div class="govuk-details__text">
-            {% include moneyOutSummary %}
-        </div>
-    </details>
+    <twig:GOV:Details summary="{{ (page ~ '.revealTitle.moneyOutSummary') | trans }}" class="{{ (collapseMargin is defined and collapseMargin) ? 'govuk-!-margin-bottom-0' : '' }}">
+        {% include moneyOutSummary %}
+    </twig:GOV:Details>
 {% endif %}

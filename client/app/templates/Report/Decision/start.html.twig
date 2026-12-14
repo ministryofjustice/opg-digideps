@@ -18,41 +18,31 @@
 {% block pageContent %}
     <p class="govuk-body">{{ (page ~ '.description1') | trans(transOptions) }}</p>
 
-    <details class="govuk-details" data-module="govuk-details">
-        <summary class="govuk-details__summary">
-            <span class="govuk-details__summary-text">{{ (page ~ '.whatisMentalCapacitySummary') | trans }}</span>
-        </summary>
-        <div class="govuk-details__text">
-            <p class="govuk-body">{{ (page ~ '.whatisMentalCapacityPara1') | trans(transOptions) }}</p>
-            <p class="govuk-body">
-                {{ (page ~ '.whatisMentalCapacityPara2.beforeMarkupText') | trans(transOptions) }}
-                <a href="{{ (page ~ '.whatisMentalCapacityPara2.link') | trans(transOptions) }}">
-                    {{ (page ~ '.whatisMentalCapacityPara2.linkText') | trans(transOptions) }}
-                </a>.
-            </p>
-        </div>
-    </details>
+    <twig:GOV:Details summary="{{ (page ~ '.whatisMentalCapacitySummary') | trans }}">
+        <twig:GOV:Paragraph>{{ (page ~ '.whatisMentalCapacityPara1') | trans(transOptions, 'report-decisions') }}</twig:GOV:Paragraph>
+        <twig:GOV:Paragraph>
+            {{ (page ~ '.whatisMentalCapacityPara2.beforeMarkupText') | trans(transOptions, 'report-decisions') }}
+            <twig:GOV:Link href="{{ (page ~ '.whatisMentalCapacityPara2.link') | trans(transOptions, 'report-decisions') }}">
+                {{ (page ~ '.whatisMentalCapacityPara2.linkText') | trans(transOptions, 'report-decisions') }}
+            </twig:GOV:Link>.
+        </twig:GOV:Paragraph>
+    </twig:GOV:Details>
 
-    <details class="govuk-details" data-module="govuk-details">
-        <summary class="govuk-details__summary">
-            <span class="govuk-details__summary-text">{{ (page ~ '.whatisdecisionSummary') | trans }}</span>
-        </summary>
-        <div class="govuk-details__text">
-            <p class="govuk-body">{{ (page ~ '.whatisdecisionPara1' ~ append104) | trans(transOptions) }}</p>
-            <p class="govuk-body">{{ (page ~ '.whatisdecisionPara2' ~ append104) | trans(transOptions) }}</p>
-            <ul class="govuk-list govuk-list--bullet">
-                <li>{{ (page ~ '.whatisdecisionListItem1' ~ append104) | trans(transOptions) }}</li>
-                <li>{{ (page ~ '.whatisdecisionListItem2' ~ append104) | trans(transOptions) }}</li>
-                <li>{{ (page ~ '.whatisdecisionListItem3' ~ append104) | trans(transOptions) }}</li>
-                {% if '104' not in report.type %}
-                    <li>{{ (page ~ '.whatisdecisionListItem4' ~ append104) | trans(transOptions) }}</li>
-                    <li>{{ (page ~ '.whatisdecisionListItem5' ~ append104) | trans(transOptions) }}</li>
-                    <li>{{ (page ~ '.whatisdecisionListItem6' ~ append104) | trans(transOptions) }}</li>
-                    <li>{{ (page ~ '.whatisdecisionListItem7' ~ append104) | trans(transOptions) }}</li>
-                {% endif %}
-            </ul>
-        </div>
-    </details>
+    <twig:GOV:Details summary="{{ (page ~ '.whatisdecisionSummary') | trans }}">
+        <twig:GOV:Paragraph>{{ (page ~ '.whatisdecisionPara1' ~ append104) | trans(transOptions, 'report-decisions') }}</twig:GOV:Paragraph>
+        <twig:GOV:Paragraph>{{ (page ~ '.whatisdecisionPara2' ~ append104) | trans(transOptions, 'report-decisions') }}</twig:GOV:Paragraph>
+        <ul class="govuk-list govuk-list--bullet">
+            <li>{{ (page ~ '.whatisdecisionListItem1' ~ append104) | trans(transOptions, 'report-decisions') }}</li>
+            <li>{{ (page ~ '.whatisdecisionListItem2' ~ append104) | trans(transOptions, 'report-decisions') }}</li>
+            <li>{{ (page ~ '.whatisdecisionListItem3' ~ append104) | trans(transOptions, 'report-decisions') }}</li>
+            {% if '104' not in report.type %}
+                <li>{{ (page ~ '.whatisdecisionListItem4' ~ append104) | trans(transOptions, 'report-decisions') }}</li>
+                <li>{{ (page ~ '.whatisdecisionListItem5' ~ append104) | trans(transOptions, 'report-decisions') }}</li>
+                <li>{{ (page ~ '.whatisdecisionListItem6' ~ append104) | trans(transOptions, 'report-decisions') }}</li>
+                <li>{{ (page ~ '.whatisdecisionListItem7' ~ append104) | trans(transOptions, 'report-decisions') }}</li>
+            {% endif %}
+        </ul>
+    </twig:GOV:Details>
 
     {% if '104' not in report.type %}
         <p class="govuk-body">{{ (page ~ '.description2') | trans }}</p>

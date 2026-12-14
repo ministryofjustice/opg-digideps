@@ -4,7 +4,7 @@
     {%- for inner in self -%}
         <twig:Render self="{{ inner }}"/>
     {%- endfor -%}
-{%- elseif not self.componentName or not self.props -%}
+{%- elseif self.componentName is not defined or self.props is not defined or not self.componentName or not self.props -%}
     {{- self -}}
 {%- else -%}
     {{- component(self.componentName, {...self.props}) -}}

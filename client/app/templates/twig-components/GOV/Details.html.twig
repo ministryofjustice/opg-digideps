@@ -1,0 +1,16 @@
+{% props summary, content=null, open=false %}
+<details {{ attributes.defaults({class: 'govuk-details', 'data-module': 'govuk-details'}) }} {% if open %}open{% endif %}>
+    <summary class="govuk-details__summary">
+        <span class="govuk-details__summary-text">
+            <twig:Render self="{{ summary }}"/>
+        </span>
+    </summary>
+
+    <div class="govuk-details__text">
+        {%- if content === null -%}
+            {% with outerScope %}{% block content %}{% endblock %}{% endwith %}
+        {%- else -%}
+            <twig:Render self="{{ content }}"/>
+        {%- endif -%}
+    </div>
+</details>{#--#}
