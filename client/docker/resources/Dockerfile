@@ -1,4 +1,4 @@
-FROM node:26.12.1-alpine3.24@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS node-base
+FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS node-base
 
 # TODO Remove as temporary workaround until Alpine ships the patched package
 RUN apk update && apk add --upgrade "zlib==1.4-r0"
@@ -7,6 +7,7 @@ WORKDIR /app
 COPY client/resources/package.json .
 COPY client/resources/package-lock.json .
 COPY client/resources/deps-builder.js .
+COPY client/resources/.npmrc .
 COPY client/resources/assets assets
 
 # Install NPM dependencies

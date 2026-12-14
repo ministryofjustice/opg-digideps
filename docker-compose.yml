@@ -240,7 +240,10 @@ services:
       ]
 
   composer:
-    image: composer:2.2.30@sha256:db5a72680c556826fdf498dc16e67b55c10da56928de06929cbc431b81271efb
+    image: composer:2.11.2@sha256:9dbd9dbfaafc69223912121cebc09f7167d68d25b767bcdb9be07769847892bb
+
+  node:
+    image: node:lts-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 
   custom-sql-query:
     image: custom-sql-query:latest

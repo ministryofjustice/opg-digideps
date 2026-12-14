@@ -168,14 +168,20 @@ composer-client: ##@application Runs composer on Client
 composer-common: ##@application Runs composer on Common
 	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/common:/app composer install ${COMPOSER_ARGS}
 
-composer-api-audit: ##@application Runs audit composer on Api
-	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/api/app:/app --volume ${PWD}/common:/common composer audit ${COMPOSER_ARGS}
+composer-client-update: ##@application Updates packages on Client
+	docker compose run --rm --volume ~/.composer:/tmp --volume "${PWD}/client/app:/app" --volume "${PWD}/common:/common" composer sh -c 'composer update --with-all-dependencies && composer bump'
+
+composer-api-update: ##@application Updates packages on Api
+	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/api/app:/app --volume ${PWD}/common:/common composer sh -c 'composer update --with-all-dependencies && composer bump'
 
 composer-client-audit: ##@application Runs audit composer on Client
 	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/client/app:/app --volume ${PWD}/common:/common composer audit ${COMPOSER_ARGS}
 
 composer-common-audit: ##@application Runs audit composer on Common
 	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/common:/app composer audit ${COMPOSER_ARGS}
+
+composer-api-audit: ##@application Runs audit composer on Api
+	docker compose run --rm --volume ~/.composer:/tmp --volume ${PWD}/api/app:/app --volume ${PWD}/common:/common composer audit ${COMPOSER_ARGS}
 
 composer-client-fix: ##@application Runs fix composer package on Client (eg make composer-client-fix package=mypackage)
 	docker compose run --rm \
@@ -196,6 +202,12 @@ composer-common-fix: ##@application Runs fix composer package on Common (eg make
 	--volume ~/.composer:/tmp \
 	--volume ${PWD}/common:/app \
 	composer sh -c 'composer update $(package) --with-all-dependencies --no-scripts && composer bump'
+
+js-update: ##@javascript Update JS dependencies
+	docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run --rm \
+		-v "${PWD}/client/resources:/app" \
+		-e NODE_ENV=development \
+		node-js npm update
 
 js-lint: ##@javascript Lint JS resources
 	docker compose -f docker-compose.yml ${ADDITIONAL_CONFIG} run --rm node-js npm run lint
