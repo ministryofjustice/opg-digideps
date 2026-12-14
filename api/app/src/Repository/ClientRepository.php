@@ -155,10 +155,10 @@ class ClientRepository extends ServiceEntityRepository
         // BASE QUERY BUILDER with filters (for both count and results)
         $qb = $this->createQueryBuilder('c');
         $qb->join('c.courtOrders', 'co');
-        $qb->join('co.courtOrderDeputyRelationships', 'cod', Join::WITH, 'cod.isActive');
+        $qb->join('co.courtOrderDeputyRelationships', 'cod', Join::WITH, 'cod.isActive = true');
         $qb->join('cod.deputy', 'd');
         $qb->join('d.organisation', 'o');
-        $qb->andWhere('c.organisation = :id');
+        $qb->andWhere('o.id = :id');
         $qb->setParameter('id', $id);
 
         // search filter
@@ -167,14 +167,12 @@ class ClientRepository extends ServiceEntityRepository
                 'lower(c.firstname) LIKE :qLike',
                 'lower(c.lastname) LIKE :qLike',
             ]));
-
             $qb->setParameter('qLike', '%' . strtolower($q) . '%');
-            $qb->setParameter('q', strtolower($q));
         }
 
         // get results (base query + ordered + pagination + status filter)
         $qbSelect = clone $qb;
-        $qbSelect->select('c');
+        $qbSelect->select('c')->distinct();
         $qbSelect
             ->addOrderBy('c.lastname', 'ASC')
             ->addOrderBy('c.firstname', 'ASC')
