@@ -114,7 +114,7 @@ final readonly class ClientPurgeDataFactory implements DataFactoryInterface
         ");
     }
 
-    public function fixPair(int $deletedId, int $activeId): void
+    private function fixPair(int $deletedId, int $activeId): void
     {
         if ($deletedId === $activeId || $deletedId === 0 || $activeId === 0) {
             return;
