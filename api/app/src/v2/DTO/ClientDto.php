@@ -2,8 +2,6 @@
 
 namespace OPG\Digideps\Backend\v2\DTO;
 
-use OPG\Digideps\Backend\Entity\Organisation;
-
 class ClientDto
 {
     private ?int $id = null;
@@ -15,7 +13,8 @@ class ClientDto
     private ?\DateTime $deletedAt = null;
     private int $reportCount = 0;
     private ?array $reports = null;
-    private Organisation|OrganisationDto|array|null $organisation = null;
+    /** @var array<OrganisationDto>|null */
+    private ?array $organisations = null;
     private ?DeputyDto $deputy = null;
     private ?array $deputies = null;
 
@@ -64,9 +63,10 @@ class ClientDto
         return $this->reports;
     }
 
-    public function getOrganisation(): Organisation|OrganisationDto|array|null
+    /** @return array<OrganisationDto>|null */
+    public function getOrganisations(): ?array
     {
-        return $this->organisation;
+        return $this->organisations;
     }
 
     public function getDeputy(): ?DeputyDto
@@ -137,9 +137,10 @@ class ClientDto
         return $this;
     }
 
-    public function setOrganisation(Organisation|OrganisationDto|array|null $organisation): static
+    /** @param array<OrganisationDto> $organisations */
+    public function setOrganisations(array $organisations): static
     {
-        $this->organisation = $organisation;
+        $this->organisations = $organisations;
 
         return $this;
     }
