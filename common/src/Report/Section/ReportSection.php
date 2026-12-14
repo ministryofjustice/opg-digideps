@@ -25,7 +25,6 @@ enum ReportSection: string
     case MONEY_TRANSFERS = 'moneyTransfers';
     case OTHER_INFO = 'otherInfo';
     case PA_DEPUTY_EXPENSES = 'paDeputyExpenses'; // 106, AKA Fee and expenses
-    case PROF_CURRENT_FEES = 'profCurrentFees';
     case PROF_DEPUTY_COSTS = 'profDeputyCosts';
     case PROF_DEPUTY_COSTS_ESTIMATE = 'profDeputyCostsEstimate';
     case VISITS_CARE = 'visitsCare';
