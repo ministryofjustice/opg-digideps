@@ -714,7 +714,7 @@ trait UserManagementTrait
         $orgUserToBeDeletedEmail = '';
 
         foreach ($orgUsersArray as $orgUser) {
-            if ($orgUser !== $this->loggedInUserDetails->getUserEmail()) {
+            if ($orgUser['email'] !== $this->loggedInUserDetails->getUserEmail()) {
                 $orgUserToBeDeletedEmail = $this->em->getRepository(User::class)->find($orgUser['id'])->getEmail();
             }
         }
@@ -760,7 +760,7 @@ trait UserManagementTrait
         $otherOrgUserDetails = [];
 
         foreach ($orgIdAndUsersArray['users'] as $orgUser) {
-            if ($orgUser !== $this->loggedInUserDetails->getUserEmail()) {
+            if ($orgUser['email'] !== $this->loggedInUserDetails->getUserEmail()) {
                 $otherOrgUserDetails[] = $orgUser['id'];
                 $otherOrgUserDetails[] = $orgUser['email'];
             }
@@ -789,7 +789,7 @@ trait UserManagementTrait
         $orgUserIdToBeEdited = '';
 
         foreach ($orgIdAndUsersArray['users'] as $orgUser) {
-            if ($orgUser !== $this->loggedInUserDetails->getUserEmail()) {
+            if ($orgUser['email'] !== $this->loggedInUserDetails->getUserEmail()) {
                 $orgUserIdToBeEdited = $orgUser['id'];
             }
         }
