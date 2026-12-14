@@ -273,6 +273,10 @@ class FixtureHelper
         }
 
         $this->em->flush();
+
+        // Deputy::setOrganisation() doesn't update the inverse Organisation::$deputies collection,
+        // which Organisation::getClients() relies on, so reload it from the DB
+        $this->em->refresh($organisation);
     }
 
     public function getLoggedInUserDetails(string $email): array
