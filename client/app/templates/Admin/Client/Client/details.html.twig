@@ -28,19 +28,23 @@
             </div>
         {% endif %}
 
-        {% if client.organisation is not empty %}
-            <dt class="govuk-summary-list__key">
-                {{ 'clientDetails.organisation' | trans({}, 'admin-clients') }}
-            </dt>
-            <dd class="govuk-summary-list__value behat-region-assigned-organisation">
-                <a href="{{ path('admin_organisation_view', {id: client.organisation.id}) }}">{{ client.organisation.name }}</a>
-                ({{ client.organisation.emailIdentifier }})
+        {% if client.organisations is not empty %}
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">
+                    {{ (client.organisations | length == 1 ? 'clientDetails.organisation' : 'clientDetails.organisations') | trans({}, 'admin-clients') }}
+                </dt>
+                <dd class="govuk-summary-list__value behat-region-assigned-organisation">
+                    {% for organisation in client.organisations %}
+                        <a href="{{ path('admin_organisation_view', {id: organisation.id}) }}">{{ organisation.name }}</a>
+                        ({{ organisation.emailIdentifier }})
 
-                {% if not client.organisation.isActivated %}
-                    {{ 'clientDetails.organisationInactive' | trans({}, 'admin-clients') }}
-                {% endif %}
-                <br/>
-            </dd>
+                        {% if not organisation.isActivated %}
+                            {{ 'clientDetails.organisationInactive' | trans({}, 'admin-clients') }}
+                        {% endif %}
+                        {% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </dd>
+            </div>
         {% endif %}
 
         {% if deputy %}
