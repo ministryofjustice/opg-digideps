@@ -74,15 +74,12 @@ class ClientRepository extends ServiceEntityRepository
 
         $table = Client::class;
         $dql = <<<DQL
-        SELECT c, r, o, nd, u, hwCo, pfaCo
+        SELECT c, r, nd, u, hwCo, pfaCo
         FROM {$table} c
-        LEFT JOIN c.courtOrders co
         LEFT JOIN c.reports r
         LEFT JOIN r.hwCourtOrder hwCo
         LEFT JOIN r.pfaCourtOrder pfaCo
-        LEFT JOIN co.courtOrderDeputyRelationships cod
-        LEFT JOIN cod.deputy nd
-        LEFT JOIN nd.organisation o
+        LEFT JOIN c.deputy nd
         LEFT JOIN c.users u
         WHERE c.id = ?1
         DQL;

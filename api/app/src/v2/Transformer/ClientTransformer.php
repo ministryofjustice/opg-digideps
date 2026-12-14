@@ -4,6 +4,7 @@ namespace OPG\Digideps\Backend\v2\Transformer;
 
 use OPG\Digideps\Backend\v2\DTO\ClientDto;
 use OPG\Digideps\Backend\v2\DTO\DeputyDto;
+use OPG\Digideps\Backend\v2\DTO\OrganisationDto;
 use OPG\Digideps\Backend\v2\DTO\ReportDto;
 use OPG\Digideps\Backend\v2\DTO\UserDto;
 
@@ -15,7 +16,7 @@ class ClientTransformer
     ) {
     }
 
-    public function transform(ClientDto $dto, array $exclude = [], ?array $org = null): array
+    public function transform(ClientDto $dto, array $exclude = []): array
     {
         $transformed = [
             'id' => $dto->getId(),
@@ -32,8 +33,16 @@ class ClientTransformer
             $transformed['reports'] = $this->transformReports($dto->getReports());
         }
 
-        if (!in_array('organisation', $exclude) && $org !== null) {
-            $transformed['organisation'] = $org;
+        if (!in_array('organisations', $exclude) && $dto->getOrganisations() !== null) {
+            $transformed['organisations'] = array_map(
+                static fn (OrganisationDto $organisation) => [
+                    'id' => $organisation->getId(),
+                    'name' => $organisation->getName(),
+                    'email_identifier' => $organisation->getEmailIdentifier(),
+                    'is_activated' => $organisation->isActivated(),
+                ],
+                $dto->getOrganisations()
+            );
         }
 
         if (!in_array('deputy', $exclude) && $dto->getDeputy() instanceof DeputyDto) {
