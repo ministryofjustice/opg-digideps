@@ -51,7 +51,7 @@ class MoneyTransferController extends RestController
         $report->updateSectionsStatusCache($this->sectionIds);
         $this->em->flush();
 
-        $this->formatter->setJmsSerialiserGroups(['money-transfer']);
+        $this->formatter->setJmsSerialiserGroups(['money-transfers']);
 
         return $transfer->getId();
     }

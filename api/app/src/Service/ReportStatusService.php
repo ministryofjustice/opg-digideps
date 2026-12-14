@@ -122,7 +122,7 @@ class ReportStatusService
 
     #[JMS\VirtualProperty]
     #[JMS\Type('array')]
-    #[JMS\Groups(['status', 'money-transfer-state'])]
+    #[JMS\Groups(['status', 'money-transfers-state'])]
     public function getMoneyTransfersState(): array
     {
         $hasAtLeastOneTransfer = count($this->report->getMoneyTransfers()) >= 1;

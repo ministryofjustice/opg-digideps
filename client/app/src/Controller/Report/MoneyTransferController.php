@@ -26,8 +26,8 @@ class MoneyTransferController extends AbstractController
 {
     private static array $jmsGroups = [
         'account',
-        'money-transfer',
-        'money-transfer-state',
+        'money-transfers',
+        'money-transfers-state',
     ];
 
     public function __construct(
@@ -180,13 +180,13 @@ class MoneyTransferController extends AbstractController
                     'Entry edited'
                 );
 
-                $this->restClient->put('/report/' . $reportId . '/money-transfers/' . $transferId, $transfer, ['money-transfer']);
+                $this->restClient->put('/report/' . $reportId . '/money-transfers/' . $transferId, $transfer, ['money-transfers']);
 
                 return $this->redirectToRoute('money_transfers_summary', ['reportId' => $reportId]);
             }
 
             // add
-            $this->restClient->post('/report/' . $reportId . '/money-transfers', $transfer, ['money-transfer']);
+            $this->restClient->post('/report/' . $reportId . '/money-transfers', $transfer, ['money-transfers']);
 
             $validatingForm = new ValidatingForm($form);
             $addAnother = $validatingForm->getStringOrNull('addAnother');
