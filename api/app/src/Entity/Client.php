@@ -572,13 +572,13 @@ class Client
      */
     #[JMS\VirtualProperty(name: 'organisations')]
     #[JMS\Groups(['client-organisations'])]
-    public function getOrganisations(): array
+    public function getOrganisations(bool $activatedOnly = true): array
     {
         $organisations = [];
         foreach ($this->getActiveCourtOrders() as $order) {
             foreach ($order->getActiveDeputies() as $deputy) {
                 $organisation = $deputy->getOrganisation();
-                if ($organisation !== null && $organisation->isActivated()) {
+                if ($organisation !== null && (!$activatedOnly || $organisation->isActivated())) {
                     $organisations[$organisation->getId()] = $organisation;
                 }
             }

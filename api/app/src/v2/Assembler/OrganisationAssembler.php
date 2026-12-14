@@ -84,8 +84,7 @@ class OrganisationAssembler
             if ($client instanceof Client) {
                 $dtos[] = $this->clientDtoAssembler->assembleFromEntity($client);
             } else {
-                $orgDto = $this->assembleFromArray($client['organisation']);
-                $dtos[] = $this->clientDtoAssembler->assembleFromArray($client, $orgDto);
+                $dtos[] = $this->clientDtoAssembler->assembleFromArray($client);
             }
         }
 
