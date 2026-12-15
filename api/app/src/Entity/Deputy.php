@@ -515,12 +515,13 @@ class Deputy
         $result = [];
 
         foreach ($this->courtOrderDeputyRelationships as $element) {
-            if ($element->isActive()) {
-                $result[] = $element->getCourtOrder();
+            $courtOrder = $element->getCourtOrder();
+            if ($element->isActive() && $courtOrder->isActive()) {
+                $result[$courtOrder->getId()] = $courtOrder;
             }
         }
 
-        return $result;
+        return array_values($result);
     }
 
     public function getOrganisation(): ?Organisation
