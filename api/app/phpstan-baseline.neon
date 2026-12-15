@@ -2649,7 +2649,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$string of function strtolower expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: src/Repository/ClientRepository.php
 
 		-
@@ -4801,12 +4801,6 @@ parameters:
 			path: src/v2/Assembler/DeputyAssembler.php
 
 		-
-			message: '#^Cannot access offset ''organisation'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/v2/Assembler/OrganisationAssembler.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Backend\\v2\\Assembler\\OrganisationAssembler\:\:setPropertiesFromData\(\) has parameter \$dto with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
@@ -4814,12 +4808,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$data of method OPG\\Digideps\\Backend\\v2\\Assembler\\ClientAssembler\:\:assembleFromArray\(\) expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/v2/Assembler/OrganisationAssembler.php
-
-		-
-			message: '#^Parameter \#1 \$data of method OPG\\Digideps\\Backend\\v2\\Assembler\\OrganisationAssembler\:\:assembleFromArray\(\) expects array, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/v2/Assembler/OrganisationAssembler.php
@@ -4873,19 +4861,7 @@ parameters:
 			path: src/v2/Assembler/UserAssembler.php
 
 		-
-			message: '#^Cannot access offset ''organisation'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/v2/Controller/ClientController.php
-
-		-
 			message: '#^Parameter \#1 \$data of method OPG\\Digideps\\Backend\\v2\\Assembler\\ClientAssembler\:\:assembleFromArray\(\) expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/v2/Controller/ClientController.php
-
-		-
-			message: '#^Parameter \#1 \$data of method OPG\\Digideps\\Backend\\v2\\Assembler\\OrganisationAssembler\:\:assembleFromArray\(\) expects array, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/v2/Controller/ClientController.php
@@ -4893,7 +4869,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$criteriaOrId of method OPG\\Digideps\\Backend\\Controller\\RestController\:\:findEntityBy\(\) expects array\|int, mixed given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: src/v2/Controller/ClientController.php
 
 		-
@@ -7947,7 +7923,7 @@ parameters:
 		-
 			message: '#^Cannot call method getCurrentReportDueDate\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
 		-
@@ -7995,7 +7971,7 @@ parameters:
 		-
 			message: '#^Cannot call method getOrganisationName\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 3
 			path: tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
 		-
@@ -8128,12 +8104,6 @@ parameters:
 			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, array\|null given\.$#'
 			identifier: argument.type
 			count: 2
-			path: tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, DateTime\|null given\.$#'
-			identifier: argument.type
-			count: 1
 			path: tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
 		-
@@ -11281,12 +11251,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/Helpers/FixtureHelperBuilder.php
 
 		-
-			message: '#^Variable \$details might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: tests/Behat/bootstrap/v2/Helpers/FixtureHelperBuilder.php
-
-		-
 			message: '#^Cannot call method click\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -11331,7 +11295,7 @@ parameters:
 		-
 			message: '#^Cannot call method getCurrentReportDueDate\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
 
 		-
@@ -11361,7 +11325,7 @@ parameters:
 		-
 			message: '#^Cannot call method getOrganisationName\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 3
 			path: tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
 
 		-
@@ -11458,12 +11422,6 @@ parameters:
 			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, array\|null given\.$#'
 			identifier: argument.type
 			count: 2
-			path: tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, DateTime\|null given\.$#'
-			identifier: argument.type
-			count: 1
 			path: tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
 
 		-
@@ -13257,7 +13215,7 @@ parameters:
 		-
 			message: '#^Cannot call method getCurrentReportDueDate\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -13317,7 +13275,7 @@ parameters:
 		-
 			message: '#^Cannot call method getOrganisationName\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 3
 			path: tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -13582,12 +13540,6 @@ parameters:
 			message: '#^Parameter \#2 \.\.\.\$arrays of function array_merge expects array, array\|null given\.$#'
 			identifier: argument.type
 			count: 2
-			path: tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, DateTime\|null given\.$#'
-			identifier: argument.type
-			count: 1
 			path: tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -14613,7 +14565,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''email'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 13
+			count: 16
 			path: tests/Behat/bootstrap/v2/UserManagement/UserManagementFeatureContext.php
 
 		-
@@ -17537,6 +17489,48 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: tests/Integration/DBAL/ConnectionWrapperTest.php
+
+		-
+			message: '#^Call to method getOrganisations\(\) on an unknown class OPG\\Digideps\\Frontend\\Entity\\Client\.$#'
+			identifier: class.notFound
+			count: 1
+			path: tests/Integration/Entity/ClientIntegrationTest.php
+
+		-
+			message: '#^Cannot call method getId\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Integration/Entity/ClientIntegrationTest.php
+
+		-
+			message: '#^Cannot call method getName\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Integration/Entity/ClientIntegrationTest.php
+
+		-
+			message: '#^Class OPG\\Digideps\\Frontend\\Entity\\Client not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: tests/Integration/Entity/ClientIntegrationTest.php
+
+		-
+			message: '#^PHPDoc tag @var for variable \$client contains unknown class OPG\\Digideps\\Frontend\\Entity\\Client\.$#'
+			identifier: class.notFound
+			count: 1
+			path: tests/Integration/Entity/ClientIntegrationTest.php
+
+		-
+			message: '#^Parameter \#2 \$array of function array_map expects array, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Integration/Entity/ClientIntegrationTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Integration/Entity/ClientIntegrationTest.php
 
 		-
 			message: '#^Call to an undefined method object\:\:getDeletedAt\(\)\.$#'
