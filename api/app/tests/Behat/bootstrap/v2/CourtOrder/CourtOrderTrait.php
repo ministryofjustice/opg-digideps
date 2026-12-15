@@ -169,6 +169,8 @@ trait CourtOrderTrait
     }
 
     /**
+     * $arg1 is either "I am" or "I am not"
+     *
      * @When /^I visit the page of a court order that \'([^\']*)\' associated with$/
      */
     public function iVisitTheCourtOrderPageThatIAmAssociatedWith($arg1): void
@@ -340,57 +342,11 @@ trait CourtOrderTrait
     }
 
     /**
-     * @Given /^I invite a co-deputy to the court order$/
-     */
-    public function iInviteACoDeputyToTheCourtOrder(): void
-    {
-        // add user to be invited to the pre-reg table, associated with the case number of the court order
-        $preregUser = $this->fixtureHelper->createPreRegistration(caseNumber: $this->courtOrder->getClient()->getCaseNumber());
-
-        $this->invitedDeputy = [
-            'email' => strtolower($preregUser->getDeputyFirstname()) . '.' . strtolower($preregUser->getDeputySurname()) . '@opg.gov.uk',
-            'firstname' => $preregUser->getDeputyFirstname(),
-            'lastname' => $preregUser->getDeputySurname(),
-        ];
-
-        // fill in invitee details and submit
-        $this->fillInField('co_deputy_invite_firstname', $this->invitedDeputy['firstname']);
-        $this->fillInField('co_deputy_invite_lastname', $this->invitedDeputy['lastname']);
-        $this->fillInField('co_deputy_invite_email', $this->invitedDeputy['email']);
-        $this->pressButton('co_deputy_invite_submit');
-    }
-
-    /**
-     * @Given /^I should be on the page for the court order$/
-     */
-    public function iShouldBeOnCourtOrderPage(): void
-    {
-        $this->iAmOnPage('|/courtorder/' . $this->courtOrder->getCourtOrderUid() . '$|');
-    }
-
-    /**
-     * @Given /^I visit the court order invite page$/
-     */
-    public function iVisitTheCourtOrderInvitePage(): void
-    {
-        $this->visit('/courtorder/' . $this->courtOrder->getCourtOrderUid() . '/invite');
-    }
-
-    /**
      * @Given /^the latest unsubmitted report for the court order is a Pfa High Assets report$/
      */
     public function latestUnsubmittedCourtOrderReportIsPfaHigh(): void
     {
         $this->fixtureHelper->setCourtOrderLatestReportType($this->courtOrder, Report::LAY_PFA_LOW_ASSETS_TYPE);
-    }
-
-    /**
-     * @Given I should see the first name of the client on the court order as the invitee
-     */
-    public function courtOrderInvitePageShouldIncludeClientsFirstName(): void
-    {
-        $clientFirstname = $this->courtOrder->getClient()->getFirstname();
-        $this->assertPageContainsText($clientFirstname);
     }
 
     /**
