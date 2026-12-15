@@ -67,6 +67,25 @@ class OrganisationRepository extends ServiceEntityRepository
             WHERE o.id = ?1')
             ->setParameter(1, $id);
 
+        if (!empty($query->getArrayResult())) {
+            return true;
+        }
+
+        $query = $this->getEntityManager()
+            ->createQuery("SELECT DISTINCT c.id
+                FROM OPG\Digideps\Backend\Entity\Organisation o
+                INNER JOIN o.deputies d
+                INNER JOIN d.courtOrderDeputyRelationships cod
+                INNER JOIN cod.courtOrder co
+                INNER JOIN co.client c
+                WHERE o.id = ?1
+                AND cod.isActive = true
+                AND co.status = 'ACTIVE'
+                AND c.deletedAt IS NULL
+                AND c.archivedAt IS NULL")
+            ->setParameter(1, $id)
+            ->setMaxResults(1);
+
         return !empty($query->getArrayResult());
 
     }
