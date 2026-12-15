@@ -180,13 +180,7 @@ class Client
     #[JMS\Groups(['total-report-count'])]
     private $totalReportCount;
 
-    /**
-     * @var Organisation
-     */
-    #[JMS\Type('OPG\Digideps\Frontend\Entity\Organisation')]
-    private $organisation;
-
-    /** @var list<Organisation> */
+    /** @var array<Organisation> */
     #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Organisation>')]
     private array $organisations = [];
 
@@ -753,28 +747,13 @@ class Client
         return $this->activeTo;
     }
 
-    /**
-     * @return Organisation
-     */
-    public function getOrganisation()
-    {
-        return $this->organisation;
-    }
-
-    public function setOrganisation(Organisation $organisation): static
-    {
-        $this->organisation = $organisation;
-
-        return $this;
-    }
-
-    /** @return list<Organisation> */
+    /** @return array<Organisation> */
     public function getOrganisations(): array
     {
         return $this->organisations;
     }
 
-    /** @param list<Organisation> $organisations */
+    /** @param array<Organisation> $organisations */
     public function setOrganisations(array $organisations): static
     {
         $this->organisations = $organisations;
