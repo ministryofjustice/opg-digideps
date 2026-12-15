@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\OPG\Digideps\Backend\Integration\Entity\Repository;
 
-use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
+use Doctrine\DBAL\Logging\DebugStack;
+use Doctrine\ORM\PersistentCollection;
+use OPG\Digideps\Backend\Entity\CourtOrderDeputy;
 use OPG\Digideps\Backend\Entity\Organisation;
 use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Repository\OrganisationRepository;
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\CourtOrder\CourtOrderType;
+use Tests\OPG\Digideps\Backend\Integration\ApiIntegrationTestCase;
 use Tests\OPG\Digideps\Backend\Integration\Fixtures;
 
 class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
@@ -112,5 +117,126 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
 
         $result = self::$sut->findByEmailIdentifier($orgs[0]->getEmailIdentifier());
         self::assertEquals($orgs[0]->getId(), $result->getId());
+    }
+
+    public function testFindWithCountsDoesNotLoadRelationships(): void
+    {
+        $orgs = self::$fixtures->createOrganisations(2);
+        $organisation = $orgs[0];
+        $organisation->addUser(self::$fixtures->createUser());
+        $organisation->addUser(self::$fixtures->createUser());
+        $deputy = self::$fixtures->createDeputy(['setOrganisation' => $organisation]);
+        $otherDeputy = self::$fixtures->createDeputy(['setOrganisation' => $organisation]);
+        $outsideDeputy = self::$fixtures->createDeputy(['setOrganisation' => $orgs[1]]);
+        $client = self::$fixtures->createClient();
+
+        $order = self::$fixtures->createCourtOrder(
+            'count-shared',
+            CourtOrderType::PFA,
+            CourtOrderKind::Single,
+            'ACTIVE',
+            deputy: $deputy,
+            client: $client
+        );
+        self::$entityManager->persist(new CourtOrderDeputy()
+            ->setDeputy($otherDeputy)->setCourtOrder($order)->setIsActive(true));
+        self::$fixtures->createCourtOrder(
+            'count-duplicate',
+            CourtOrderType::HW,
+            CourtOrderKind::Single,
+            'ACTIVE',
+            deputy: $deputy,
+            client: $client
+        );
+        $archivedClient = self::$fixtures->createClient(settersMap: ['setArchivedAt' => new \DateTime()]);
+        self::$fixtures->createCourtOrder(
+            'count-archived',
+            CourtOrderType::PFA,
+            CourtOrderKind::Single,
+            'ACTIVE',
+            deputy: $deputy,
+            client: $archivedClient
+        );
+        self::$fixtures->createCourtOrder(
+            'count-inactive-order',
+            CourtOrderType::PFA,
+            CourtOrderKind::Single,
+            'INACTIVE',
+            deputy: $deputy
+        );
+        $inactiveLinkOrder = self::$fixtures->createCourtOrder(
+            'count-inactive-link',
+            CourtOrderType::PFA,
+            CourtOrderKind::Single,
+            'ACTIVE'
+        );
+        self::$entityManager->persist(new CourtOrderDeputy()
+            ->setDeputy($deputy)->setCourtOrder($inactiveLinkOrder)->setIsActive(false));
+        $deletedClient = self::$fixtures->createClient(settersMap: ['setDeletedAt' => new \DateTime('-1 day')]);
+        self::$fixtures->createCourtOrder(
+            'count-deleted',
+            CourtOrderType::PFA,
+            CourtOrderKind::Single,
+            'ACTIVE',
+            deputy: $deputy,
+            client: $deletedClient
+        );
+        self::$fixtures->createCourtOrder(
+            'count-outside',
+            CourtOrderType::PFA,
+            CourtOrderKind::Single,
+            'ACTIVE',
+            deputy: $outsideDeputy
+        );
+        self::$entityManager->flush();
+        $id = $organisation->getId();
+        self::$entityManager->clear();
+
+        $configuration = self::$entityManager->getConnection()->getConfiguration();
+        $previousLogger = $configuration->getSQLLogger();
+        $logger = new DebugStack();
+        $configuration->setSQLLogger($logger);
+        try {
+            $result = self::$sut->findWithCounts($id);
+        } finally {
+            $configuration->setSQLLogger($previousLogger);
+        }
+
+        self::assertCount(1, $logger->queries);
+        self::assertNotNull($result);
+        self::assertSame(2, $result['totalClientCount']);
+        self::assertSame(2, $result['totalUserCount']);
+        $users = $result['organisation']->getUsers();
+        self::assertInstanceOf(PersistentCollection::class, $users);
+        self::assertFalse($users->isInitialized());
+        $deputies = new \ReflectionProperty(Organisation::class, 'deputies')->getValue($result['organisation']);
+        self::assertInstanceOf(PersistentCollection::class, $deputies);
+        self::assertFalse($deputies->isInitialized());
+    }
+
+    public function testFindWithCountsReturnsZeroForEmptyOrganisation(): void
+    {
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        self::$entityManager->flush();
+
+        $result = self::$sut->findWithCounts($organisation->getId());
+
+        self::assertNotNull($result);
+        self::assertSame(0, $result['totalClientCount']);
+        self::assertSame(0, $result['totalUserCount']);
+    }
+
+    public function testFindWithCountsReturnsNullForMissingOrganisation(): void
+    {
+        self::assertNull(self::$sut->findWithCounts(0));
+    }
+
+    public function testFindWithCountsReturnsNullForDeletedOrganisation(): void
+    {
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        $organisation->setDeletedAt(new \DateTime('-1 day'));
+        self::$entityManager->flush();
+
+        self::assertNull(self::$sut->findWithCounts($organisation->getId()));
     }
 }
