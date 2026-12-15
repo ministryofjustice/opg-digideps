@@ -41,15 +41,15 @@ class DeputyChangedOrgSubscriberTest extends TestCase
         $clientOrg = OrganisationHelpers::createActivatedOrganisation();
         $deputy = DeputyHelper::createDeputy();
         $client->setDeputy($deputy);
-        $client->setOrganisation($clientOrg);
+        $client->setOrganisations([$clientOrg]);
 
         $deputyId = $client->getDeputy()->getId();
-        $previousOrgId = $client->getOrganisation()->getId();
+        $previousOrgId = $client->getOrganisations()[0]->getId();
 
         // New organisation linked to client
         $newOrg = OrganisationHelpers::createActivatedOrganisation();
-        $client->setOrganisation($newOrg);
-        $newOrgId = $client->getOrganisation()->getId();
+        $client->setOrganisations([$newOrg]);
+        $newOrgId = $client->getOrganisations()[0]->getId();
         $clientId = $client->getId();
 
         $deputyChangedOrgEvent = new DeputyChangedOrgEvent($trigger, $deputyId, $previousOrgId, $newOrgId, $clientId);

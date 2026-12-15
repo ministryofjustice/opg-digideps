@@ -146,11 +146,11 @@ class ReportRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return iterable<Report>
+     * @return array<Report>
      */
-    public function getAllByUserId(int $userId, ParameterBag $query, string $status): iterable
+    public function getAllByUserId(int $userId, ParameterBag $query, string $status): array
     {
-        /** @var iterable<Report> $result */
+        /** @var array<Report> $result */
         $result = $this->getAllByUserIdQuery($userId, $query, 'reports', $status)
             ?->setFirstResult($query->getInt('offset', 0))
             ?->setMaxResults($query->getInt('limit', 15))
