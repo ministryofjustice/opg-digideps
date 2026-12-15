@@ -25,7 +25,7 @@ class ClientAssembler
     {
         $dto = new ClientDto();
 
-        // exclude reports and deputies as these will be assembled separately
+        // exclude reports, organisations, and deputies as these will be assembled separately
         $this->setPropertiesFromData($dto, $data, ['reports', 'deputy', 'organisations']);
 
         if (isset($data['reports']) && is_array($data['reports'])) {
