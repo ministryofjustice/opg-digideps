@@ -135,10 +135,11 @@ class ReportSubmissionRepository extends ServiceEntityRepository
         ?\DateTime $toDate = null
     ): array {
         $now = new \DateTime();
+
         $fromDateStrFormatted = ($fromDate ?? $now)->format('Ymd') . ' 000000';
         $toDateStrFormatted = ($toDate ?? $now)->format('Ymd') . ' 235959';
 
-        $submittedReportsQuery = <<<SQL
+        $submittedReportsQuery = <<<'SQL'
         SELECT
             r0_.id AS report_submission_id,
             c3_.case_number AS case_number,
@@ -155,20 +156,27 @@ class ReportSubmissionRepository extends ServiceEntityRepository
         LEFT JOIN report r2_ ON r0_.report_id = r2_.id
         LEFT JOIN client c3_ ON r2_.client_id = c3_.id
         LEFT JOIN document d6_ ON r0_.id = d6_.report_submission_id
-        WHERE r0_.created_on >= '$fromDateStrFormatted'
-            AND r0_.created_on <= '$toDateStrFormatted'
-            AND r0_.created_on >= r2_.submit_date
-            AND r2_.submitted = true
-            AND r2_.submit_date IS NOT NULL
-        ORDER BY d6_.is_report_pdf, r0_.id DESC;
-        SQL;
+        WHERE r0_.created_on >= :fromDate
+        AND r0_.created_on <= :toDate
+        AND r0_.created_on >= r2_.submit_date
+        AND r2_.submitted = true
+        AND r2_.submit_date IS NOT NULL
+        ORDER BY d6_.is_report_pdf, r0_.id DESC
+    SQL;
 
         $conn = $this->getEntityManager()->getConnection();
 
-        $docStmt = $conn->prepare($submittedReportsQuery);
-        $result = $docStmt->executeQuery();
+        $result = $conn->executeQuery(
+            $submittedReportsQuery,
+            [
+                'fromDate' => $fromDateStrFormatted,
+                'toDate' => $toDateStrFormatted,
+            ]
+        );
 
-        return $this->transformReportSubmissionsRawSql($result->fetchAllAssociative());
+        return $this->transformReportSubmissionsRawSql(
+            $result->fetchAllAssociative()
+        );
     }
 
     /**

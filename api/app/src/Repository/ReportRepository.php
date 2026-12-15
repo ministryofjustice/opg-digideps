@@ -161,10 +161,9 @@ class ReportRepository extends ServiceEntityRepository
     {
         $em = $this->getEntityManager();
 
-        $qualified = Report::class;
-        $dql = <<<DQL
-SELECT c.id as checklist_id, r.id as report_id
-FROM $qualified r
+        $dql = <<<'DQL'
+SELECT c.id AS checklist_id, r.id AS report_id
+FROM OPG\Digideps\Backend\Entity\Report\Report r
 JOIN r.checklist c
 WHERE c.synchronisationStatus = :status
 DQL;
@@ -373,7 +372,7 @@ END deputy_type";
 
     public function findReportsByCourtOrderUid(string $uid): array
     {
-        $sql = <<<SQL
+        $sql = <<<'SQL'
         SELECT DISTINCT r.*
         FROM court_order co
         INNER JOIN court_order_deputy cod ON cod.court_order_id = co.id
@@ -383,11 +382,14 @@ END deputy_type";
         WHERE co.court_order_uid = :courtOrderUid
         AND cod.is_active = TRUE;
         SQL;
+
         $query = $this
             ->getEntityManager()
             ->getConnection()
-            ->prepare($sql)
-            ->executeQuery(['courtOrderUid' => $uid]);
+            ->executeQuery(
+                $sql,
+                ['courtOrderUid' => $uid]
+            );
 
         return $query->fetchAllAssociative();
     }
