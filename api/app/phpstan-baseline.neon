@@ -853,31 +853,7 @@ parameters:
 			path: src/Controller/Report/ReportController.php
 
 		-
-			message: '#^Cannot access offset ''caseNumber'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot access offset ''client'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 5
-			path: src/Controller/Report/ReportController.php
-
-		-
 			message: '#^Cannot access offset ''debt_type_id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot access offset ''dueDate'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot access offset ''endDate'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: src/Controller/Report/ReportController.php
@@ -889,25 +865,7 @@ parameters:
 			path: src/Controller/Report/ReportController.php
 
 		-
-			message: '#^Cannot access offset ''firstname'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
 			message: '#^Cannot access offset ''has_more_details'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot access offset ''id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot access offset ''lastname'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: src/Controller/Report/ReportController.php
@@ -916,18 +874,6 @@ parameters:
 			message: '#^Cannot access offset ''more_details'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 3
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot access offset ''name'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot access offset ''organisation'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
 			path: src/Controller/Report/ReportController.php
 
 		-
@@ -943,33 +889,9 @@ parameters:
 			path: src/Controller/Report/ReportController.php
 
 		-
-			message: '#^Cannot access offset ''reportStatusCached'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot access offset ''type'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
 			message: '#^Cannot access offset ''type_id'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot access offset ''unSubmitDate'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Cannot call method format\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
 			path: src/Controller/Report/ReportController.php
 
 		-
@@ -1135,12 +1057,6 @@ parameters:
 			path: src/Controller/Report/ReportController.php
 
 		-
-			message: '#^Parameter \#1 \$status of method OPG\\Digideps\\Backend\\Service\\ReportService\:\:adjustReportStatus\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
 			message: '#^Parameter \#1 \$submitted of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setSubmitted\(\) expects bool\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1208,12 +1124,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$details of method OPG\\Digideps\\Backend\\Entity\\Report\\Fee\:\:setAmountAndDetails\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Parameter \#2 \$endDate of method OPG\\Digideps\\Backend\\Service\\ReportService\:\:adjustReportStatus\(\) expects DateTime, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Controller/Report/ReportController.php
@@ -4957,39 +4867,9 @@ parameters:
 			path: src/v2/Fixture/Controller/FixtureController.php
 
 		-
-			message: '#^Cannot access offset ''address'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Cannot access offset ''address2'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
 			message: '#^Cannot access offset ''adminType'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Cannot access offset ''caseNumber'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Cannot access offset ''county'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Cannot access offset ''deputyEmail'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
 			path: src/v2/Fixture/Controller/FixtureController.php
 
 		-
@@ -5001,23 +4881,11 @@ parameters:
 		-
 			message: '#^Cannot access offset ''firstName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Cannot access offset ''lastName'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Cannot access offset ''phone'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: src/v2/Fixture/Controller/FixtureController.php
 
 		-
-			message: '#^Cannot access offset ''postCode'' on mixed\.$#'
+			message: '#^Cannot access offset ''lastName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: src/v2/Fixture/Controller/FixtureController.php
@@ -5043,7 +4911,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$data of method OPG\\Digideps\\Backend\\v2\\Fixture\\Controller\\FixtureController\:\:buildSuccessResponse\(\) expects array, mixed given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 2
 			path: src/v2/Fixture/Controller/FixtureController.php
 
 		-
@@ -5060,12 +4928,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$string of function substr expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Parameter \#1 \$userEmail of method OPG\\Digideps\\Backend\\v2\\Fixture\\Controller\\FixtureController\:\:createUserByExistingUser\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/v2/Fixture/Controller/FixtureController.php
@@ -5092,12 +4954,6 @@ parameters:
 			message: '#^Parameter \#2 \$subject of function preg_match expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
-			path: src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 2
 			path: src/v2/Fixture/Controller/FixtureController.php
 
 		-
@@ -6207,7 +6063,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''userEmail'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
+			count: 1
 			path: tests/Behat/bootstrap/FeatureContext.php
 
 		-
@@ -7017,7 +6873,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
 			identifier: argument.type
-			count: 4
+			count: 3
 			path: tests/Behat/bootstrap/FeatureContext.php
 
 		-
@@ -7303,12 +7159,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/ACL/ACLFeatureContext.php
 
 		-
-			message: '#^Cannot call method getClient\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Behat/bootstrap/v2/ACL/ACLFeatureContext.php
-
-		-
 			message: '#^Cannot call method getClientId\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -7317,7 +7167,7 @@ parameters:
 		-
 			message: '#^Cannot call method getCourtOrderUid\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 1
 			path: tests/Behat/bootstrap/v2/ACL/ACLFeatureContext.php
 
 		-
@@ -9817,12 +9667,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
-			message: '#^Cannot call method getClient\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
-
-		-
 			message: '#^Cannot call method getClientId\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -9831,7 +9675,7 @@ parameters:
 		-
 			message: '#^Cannot call method getCourtOrderUid\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 1
 			path: tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
@@ -11797,12 +11641,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
-			message: '#^Cannot call method getClient\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
-
-		-
 			message: '#^Cannot call method getClientId\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -11817,7 +11655,7 @@ parameters:
 		-
 			message: '#^Cannot call method getCourtOrderUid\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 1
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -12553,12 +12391,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/ReportManagement/ReportManagementFeatureContext.php
 
 		-
-			message: '#^Cannot call method getClient\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Behat/bootstrap/v2/ReportManagement/ReportManagementFeatureContext.php
-
-		-
 			message: '#^Cannot call method getClientFirstName\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
 			count: 5
@@ -12573,7 +12405,7 @@ parameters:
 		-
 			message: '#^Cannot call method getCourtOrderUid\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 1
 			path: tests/Behat/bootstrap/v2/ReportManagement/ReportManagementFeatureContext.php
 
 		-
@@ -12907,12 +12739,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/ReportSubmission/ReportSubmissionFeatureContext.php
 
 		-
-			message: '#^Cannot call method getClient\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Behat/bootstrap/v2/ReportSubmission/ReportSubmissionFeatureContext.php
-
-		-
 			message: '#^Cannot call method getClientId\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -12921,7 +12747,7 @@ parameters:
 		-
 			message: '#^Cannot call method getCourtOrderUid\(\) on OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 1
 			path: tests/Behat/bootstrap/v2/ReportSubmission/ReportSubmissionFeatureContext.php
 
 		-
@@ -17491,48 +17317,6 @@ parameters:
 			path: tests/Integration/DBAL/ConnectionWrapperTest.php
 
 		-
-			message: '#^Call to method getOrganisations\(\) on an unknown class OPG\\Digideps\\Frontend\\Entity\\Client\.$#'
-			identifier: class.notFound
-			count: 1
-			path: tests/Integration/Entity/ClientIntegrationTest.php
-
-		-
-			message: '#^Cannot call method getId\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Integration/Entity/ClientIntegrationTest.php
-
-		-
-			message: '#^Cannot call method getName\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Integration/Entity/ClientIntegrationTest.php
-
-		-
-			message: '#^Class OPG\\Digideps\\Frontend\\Entity\\Client not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: tests/Integration/Entity/ClientIntegrationTest.php
-
-		-
-			message: '#^PHPDoc tag @var for variable \$client contains unknown class OPG\\Digideps\\Frontend\\Entity\\Client\.$#'
-			identifier: class.notFound
-			count: 1
-			path: tests/Integration/Entity/ClientIntegrationTest.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_map expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: tests/Integration/Entity/ClientIntegrationTest.php
-
-		-
-			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Integration/Entity/ClientIntegrationTest.php
-
-		-
 			message: '#^Call to an undefined method object\:\:getDeletedAt\(\)\.$#'
 			identifier: method.notFound
 			count: 2
@@ -17779,7 +17563,31 @@ parameters:
 			path: tests/Integration/Entity/Repository/ReportRepositoryIntegrationTest.php
 
 		-
+			message: '#^Cannot access offset 0 on iterable\<OPG\\Digideps\\Backend\\Entity\\Report\\Report\>\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/Entity/Repository/ReportRepositoryIntegrationTest.php
+
+		-
 			message: '#^Cannot access offset 1 on array\|OPG\\Digideps\\Backend\\Entity\\Report\\Checklist\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/Entity/Repository/ReportRepositoryIntegrationTest.php
+
+		-
+			message: '#^Cannot access offset 1 on iterable\<OPG\\Digideps\\Backend\\Entity\\Report\\Report\>\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/Entity/Repository/ReportRepositoryIntegrationTest.php
+
+		-
+			message: '#^Cannot access offset 2 on iterable\<OPG\\Digideps\\Backend\\Entity\\Report\\Report\>\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/Entity/Repository/ReportRepositoryIntegrationTest.php
+
+		-
+			message: '#^Cannot access offset 3 on iterable\<OPG\\Digideps\\Backend\\Entity\\Report\\Report\>\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Integration/Entity/Repository/ReportRepositoryIntegrationTest.php
