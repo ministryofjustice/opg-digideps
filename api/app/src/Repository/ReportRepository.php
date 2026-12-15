@@ -145,15 +145,21 @@ class ReportRepository extends ServiceEntityRepository
         return (int)$count;
     }
 
-    public function getAllByUserId(int $userId, ParameterBag $query, string $status): array
+    /**
+     * @return iterable<Report>
+     */
+    public function getAllByUserId(int $userId, ParameterBag $query, string $status): iterable
     {
-        return $this->getAllByUserIdQuery($userId, $query, 'reports', $status)
+        /** @var iterable<Report> $result */
+        $result = $this->getAllByUserIdQuery($userId, $query, 'reports', $status)
             ?->setFirstResult($query->getInt('offset', 0))
             ?->setMaxResults($query->getInt('limit', 15))
             ?->addOrderBy('r.dueDate', 'ASC')
             ?->addOrderBy('c.caseNumber', 'ASC')
             ?->getQuery()
-            ?->getArrayResult() ?? [];
+            ?->getResult() ?? [];
+
+        return $result;
     }
 
     public function getReportsIdsWithQueuedChecklistsAndSetChecklistsToInProgress(int $limit): array
