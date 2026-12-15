@@ -5,7 +5,12 @@ namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\Deputy;
 use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Fixture\CourtOrderDescriptor;
+use OPG\Digideps\Backend\Fixture\DeputySet;
+use OPG\Digideps\Backend\Fixture\DeputyDescriptor;
 use OPG\Digideps\Backend\Fixture\Scenario;
+use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
+use OPG\Digideps\Common\Deputy\DeputyType;
 
 class ClientControllerTest extends AbstractTestController
 {
@@ -256,6 +261,36 @@ class ClientControllerTest extends AbstractTestController
         $this->assertEquals($client->getId(), $data['id']);
         $this->assertEquals($client->getFirstname(), $data['firstname']);
         $this->assertEquals($report->getId(), $data['current_report']['id']);
+    }
+
+    public function testV2FindByIdReturnsAllOrganisationsForClient(): void
+    {
+        $scenario = new Scenario(new CourtOrderDescriptor(
+            new DeputySet(
+                new DeputyDescriptor('first-pro', DeputyType::PRO, emailDomain: 'first-org'),
+                new DeputyDescriptor('second-pro', DeputyType::PRO, emailDomain: 'second-org'),
+            ),
+            CourtOrderReportType::OPG103
+        ));
+        $fixture = self::$fixtureService->instantiateScenario($scenario);
+        $client = $fixture['client'];
+        $expectedOrganisations = array_values(array_map(
+            static fn ($organisation) => $organisation->getName(),
+            $fixture['persons']['organisations']
+        ));
+
+        /** @var array $data */
+        $data = $this->assertJsonRequest('GET', '/v2/client/' . $client->getId(), [
+            'mustSucceed' => true,
+            'AuthToken' => $this->loginAsAdmin(),
+        ])['data'];
+
+        /** @var array $orgs */
+        $orgs = $data['organisations'] ?? [];
+
+        self::assertArrayHasKey('organisations', $data);
+        self::assertSame($expectedOrganisations, array_column($orgs, 'name'));
+        self::assertArrayNotHasKey('organisation', $data);
     }
 
     public function testArchiveClientAuth(): void
