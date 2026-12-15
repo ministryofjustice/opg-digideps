@@ -63,8 +63,9 @@ class OrganisationRepository extends ServiceEntityRepository
         $query = $this
             ->getEntityManager()
             ->createQuery('SELECT o, u FROM OPG\Digideps\Backend\Entity\Organisation o
-            INNER JOIN o.users u
-            WHERE o.id = ?1')
+                INNER JOIN o.users u
+                WHERE o.id = ?1'
+            )
             ->setParameter(1, $id);
 
         $result = $query->getArrayResult();
@@ -73,12 +74,12 @@ class OrganisationRepository extends ServiceEntityRepository
             return true;
         }
 
-        $query = $this
-            ->getEntityManager()
+        $query = $this->getEntityManager()
             ->createQuery('SELECT o, c FROM OPG\Digideps\Backend\Entity\Organisation o
-            INNER JOIN o.clients c
-            WHERE o.id = ?1
-            AND c.archivedAt is null')
+                INNER JOIN o.clients c
+                WHERE o.id = ?1
+                AND c.archivedAt is null'
+            )
             ->setParameter(1, $id);
 
         $result = $query->getArrayResult();

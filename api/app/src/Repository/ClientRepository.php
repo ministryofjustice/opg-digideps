@@ -151,7 +151,7 @@ class ClientRepository extends ServiceEntityRepository
     ): array {
         // BASE QUERY BUILDER with filters (for both count and results)
         $qb = $this->createQueryBuilder('c');
-        $qb->join('c.courtOrders', 'co');
+        $qb->join('c.courtOrders', 'co', Join::WITH, "co.status = 'ACTIVE'");
         $qb->join('co.courtOrderDeputyRelationships', 'cod', Join::WITH, 'cod.isActive = true');
         $qb->join('cod.deputy', 'd');
         $qb->join('d.organisation', 'o');
