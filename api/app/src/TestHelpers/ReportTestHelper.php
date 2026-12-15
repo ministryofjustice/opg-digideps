@@ -31,13 +31,12 @@ class ReportTestHelper
     public static function generateReport(
         CourtOrder $courtOrder,
         ?\DateTime $startDate = null,
-        ?\DateTime $endDate = null,
-        bool $dateChecks = true
+        ?\DateTime $endDate = null
     ): Report {
         $startDate = $startDate ?: new \DateTime('2 years ago');
         $endDate = $endDate ?: (clone $startDate)->add(new \DateInterval('P1Y'));
 
-        $report = new Report($courtOrder, "{$courtOrder->getDesiredReportType()}", $startDate, $endDate, dateChecks: $dateChecks);
+        $report = new Report($courtOrder, "{$courtOrder->getDesiredReportType()}", $startDate, $endDate);
         self::completeBankAccounts($report);
 
         return $report;

@@ -71,8 +71,7 @@ class ClientAssembler
 
     public function assembleFromOrgDeputyshipDto(OrgDeputyshipDto $dto): Client
     {
-        $client = new Client()
-            ->setCaseNumber($dto->getCaseNumber())
+        $client = new Client($dto->getCaseNumber())
             ->setFirstname($dto->getClientFirstname())
             ->setLastname($dto->getClientLastname())
             ->setAddress($dto->getClientAddress1() ?: null)
@@ -93,8 +92,7 @@ class ClientAssembler
 
     public function assembleFromLayDeputyshipDto(LayDeputyshipDto $dto): Client
     {
-        $client = new Client()
-            ->setCaseNumber($dto->getCaseNumber())
+        $client = new Client($dto->getCaseNumber())
             ->setFirstname($dto->getClientFirstname() ?: null)
             ->setLastname($dto->getClientSurname())
             ->setAddress($dto->getClientAddress1() ?: null)

@@ -329,7 +329,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     {
         $query = $this
             ->getEntityManager()
-            ->createQuery("SELECT u.deputyUid FROM OPG\Digideps\Backend\Entity\User u INNER JOIN u.clients c where c.id = ?1 AND u.deputyUid IS NOT NULL AND c.deletedAt IS NULL ORDER BY u.id")
+            ->createQuery("SELECT u.deputyUid FROM OPG\Digideps\Backend\Entity\User u INNER JOIN u.clients c where c.id = ?1 AND u.deputyUid IS NOT NULL ORDER BY u.id")
             ->setParameter(1, $clientId);
 
         return $query->getArrayResult();
@@ -339,7 +339,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     {
         $query = $this
             ->getEntityManager()
-            ->createQuery("SELECT COUNT(u) FROM OPG\Digideps\Backend\Entity\User u INNER JOIN u.clients c where c.archivedAt IS NULL and c.deletedAt IS NULL AND u.deputyUid = :deputyUid")
+            ->createQuery("SELECT COUNT(u) FROM OPG\Digideps\Backend\Entity\User u INNER JOIN u.clients c where c.archivedAt IS NULL AND u.deputyUid = :deputyUid")
             ->setParameter('deputyUid', $deputyUid);
 
         return $query->getSingleScalarResult();

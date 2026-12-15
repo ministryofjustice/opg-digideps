@@ -10,20 +10,23 @@ class ClientFactory
 {
     public function create(array $data): Client
     {
-        $client = new Client();
+        /**
+         * @var string $caseNumber
+         */
+        $caseNumber = $data['firstName'] ?? $data['id'];
+        $client = new Client($caseNumber);
         $dateFormat = 'Y-m-d';
 
-        $courtDate = isset($data['courtDate']) ? $data['courtDate'] : new \DateTime()->format($dateFormat);
+        $courtDate = $data['courtDate'] ?? new \DateTime()->format($dateFormat);
 
         $client
-            ->setCaseNumber(isset($data['firstName']) ? $data['firstName'] : $data['id'])
-            ->setFirstname(isset($data['firstName']) ? $data['firstName'] : 'John')
-            ->setLastname(isset($data['lastName']) ? $data['lastName'] : $data['id'] . '-client')
-            ->setPhone(isset($data['phone']) ? $data['phone'] : '022222222222222')
-            ->setAddress(isset($data['address']) ? $data['address'] : 'Victoria road')
-            ->setAddress2(isset($data['address2']) ? $data['address2'] : 'Birmingham')
-            ->setAddress3(isset($data['address3']) ? $data['address3'] : 'West Midlands')
-            ->setPostcode(isset($data['postCode']) ? $data['postCode'] : 'B4 6HQ')
+            ->setFirstname($data['firstName'] ?? 'John')
+            ->setLastname($data['lastName'] ?? $data['id'] . '-client')
+            ->setPhone($data['phone'] ?? '022222222222222')
+            ->setAddress($data['address'] ?? 'Victoria road')
+            ->setAddress2($data['address2'] ?? 'Birmingham')
+            ->setAddress3($data['address3'] ?? 'West Midlands')
+            ->setPostcode($data['postCode'] ?? 'B4 6HQ')
             ->setCountry('GB')
             ->setCourtDate(\DateTime::createFromFormat($dateFormat, $courtDate));
 
@@ -35,8 +38,7 @@ class ClientFactory
      */
     public function createGenericOrgClient(Deputy $deputy, Organisation $organisation, ?string $courtDate): Client
     {
-        $client = new Client()
-            ->setCaseNumber(self::createValidCaseNumber())
+        $client = new Client(self::createValidCaseNumber())
             ->setFirstname('John')
             ->setLastname('Smith')
             ->setPhone('0212112345')

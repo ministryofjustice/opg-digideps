@@ -28,9 +28,8 @@ final class UserServiceTest extends TestCase
         $this->user = new User('', '', '');
         $this->user->setRoleName(User::ROLE_LAY_DEPUTY);
 
-        $client = new Client();
+        $client = new Client('12345678');
         $client->addUser($this->user);
-        $client->setCaseNumber('12345678');
         $client->setCourtDate(new \DateTime('2014-06-06'));
 
         $this->em = self::createMock(EntityManager::class);

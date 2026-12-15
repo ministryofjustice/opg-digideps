@@ -295,8 +295,7 @@ class ReportService
             $oldReport->getCourtOrder(),
             $newReportType, // report comes from casrec, or last year report, if not found
             $startDate,
-            $endDate,
-            false
+            $endDate
         );
 
         $this->clonePersistentResources($newReport, $oldReport);
@@ -427,7 +426,6 @@ class ReportService
             type: "{$courtOrder->getDesiredReportType()}",
             startDate: \DateTime::createFromImmutable($startDate),
             endDate: \DateTime::createFromImmutable($startDate)->modify('+12 months -1 day'),
-            dateChecks: false,
         );
 
         $newReport->updateSectionsStatusCache($newReport->getAvailableSections());

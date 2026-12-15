@@ -2,17 +2,15 @@
 
 namespace OPG\Digideps\Backend\Repository;
 
-use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\Report\Document;
 use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
 use OPG\Digideps\Backend\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Gedmo\SoftDeleteable\Filter\SoftDeleteableFilter;
 
 class ReportSubmissionRepository extends ServiceEntityRepository
 {
-    public function __construct(private ManagerRegistry $registry)
+    public function __construct(private readonly ManagerRegistry $registry)
     {
         parent::__construct($this->registry, ReportSubmission::class);
     }
@@ -92,7 +90,6 @@ class ReportSubmissionRepository extends ServiceEntityRepository
             ->setFirstResult($offset)
             ->setMaxResults($limit);
         $this->getEntityManager()->getFilters()->getFilter('softdeleteable')->disableForEntity(User::class); // disable softdelete for createdBy, needed from admin area
-        $this->getEntityManager()->getFilters()->getFilter('softdeleteable')->disableForEntity(Client::class); // disable softdelete for createdBy, needed from admin area
         $records = $qbSelect->getQuery()->getResult(); /* @var $records ReportSubmission[] */
         $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
@@ -203,10 +200,6 @@ class ReportSubmissionRepository extends ServiceEntityRepository
         string $orderBy = 'createdOn',
         string $order = 'ASC'
     ): array {
-        /** @var SoftDeleteableFilter $filter */
-        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
-        $filter->disableForEntity(Client::class);
-
         $qb = $this->createQueryBuilder('rs');
         $qb->leftJoin('rs.createdBy', 'cb')
             ->leftJoin('rs.report', 'r')
@@ -224,8 +217,6 @@ class ReportSubmissionRepository extends ServiceEntityRepository
             ->setParameter(':fromDate', $this->determineCreatedFromDate($fromDate))
             ->setParameter(':toDate', $this->determineCreatedToDate($toDate))
             ->orderBy('rs.' . $orderBy, $order);
-
-        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         /**
          * @var array<ReportSubmission> $result;
@@ -251,12 +242,10 @@ class ReportSubmissionRepository extends ServiceEntityRepository
 
     public function findOneByIdUnfiltered($id): ?ReportSubmission
     {
-        $this->getEntityManager()->getFilters()->getFilter('softdeleteable')->disableForEntity(Client::class); // disable softdelete for createdBy, needed from admin area
         /**
          * @var null|ReportSubmission $reportSubmission
          */
         $reportSubmission = $this->find($id);
-        $this->getEntityManager()->getFilters()->enable('softdeleteable');
         return $reportSubmission;
     }
 

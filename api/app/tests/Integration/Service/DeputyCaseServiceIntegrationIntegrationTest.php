@@ -40,7 +40,7 @@ class DeputyCaseServiceIntegrationIntegrationTest extends ApiIntegrationTestCase
         self::$entityManager->persist($preReg);
 
         // client with same case number
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $client->setCaseNumber($caseNumber);
 
         self::$entityManager->persist($client);
