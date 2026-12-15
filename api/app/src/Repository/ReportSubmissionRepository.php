@@ -2,6 +2,8 @@
 
 namespace OPG\Digideps\Backend\Repository;
 
+use Doctrine\ORM\Query\Expr\Join;
+use OPG\Digideps\Backend\Entity\CourtOrder;
 use OPG\Digideps\Backend\Entity\Report\Document;
 use OPG\Digideps\Backend\Entity\Report\ReportSubmission;
 use OPG\Digideps\Backend\Entity\User;
@@ -51,7 +53,8 @@ class ReportSubmissionRepository extends ServiceEntityRepository
         $qb->leftJoin('rs.report', 'r')
             ->leftJoin('rs.archivedBy', 'ab')
             ->leftJoin('rs.createdBy', 'cb')
-            ->leftJoin('r.client', 'c');
+            ->leftJoin(CourtOrder::class, 'co', Join::WITH, 'co.id = r.hwCourtOrder OR co.id = r.pfaCourtOrder')
+            ->leftJoin('co.client', 'c');
 
         // search filter
         $q = is_string($q) ? strtolower(trim($q)) : '';
@@ -151,7 +154,8 @@ class ReportSubmissionRepository extends ServiceEntityRepository
         FROM report_submission r0_
         LEFT JOIN dd_user d1_ ON r0_.created_by = d1_.id
         LEFT JOIN report r2_ ON r0_.report_id = r2_.id
-        LEFT JOIN client c3_ ON r2_.client_id = c3_.id
+        LEFT JOIN court_order co7_ ON r2_.pfa_court_order_id = co7_.id OR r2_.hw_court_order_id = co7_.id
+        LEFT JOIN client c3_ ON co7_.client_id = c3_.id
         LEFT JOIN document d6_ ON r0_.id = d6_.report_submission_id
         WHERE r0_.created_on >= :fromDate
         AND r0_.created_on <= :toDate

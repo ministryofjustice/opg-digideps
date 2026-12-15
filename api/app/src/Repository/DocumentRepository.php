@@ -35,7 +35,10 @@ class DocumentRepository extends ServiceEntityRepository
             FROM document as d
             LEFT JOIN report as r on d.report_id = r.id
             LEFT JOIN report_submission as rs on d.report_submission_id  = rs.id
-            LEFT JOIN client as c1 on r.client_id = c1.id
+            LEFT JOIN court_order co
+                ON r.pfa_court_order_id = co.id OR r.hw_court_order_id = co.id
+            LEFT JOIN client c1
+                ON co.client_id = c1.id
             WHERE (
             :queryType = 'queued'
             AND d.synchronisation_status = 'QUEUED'

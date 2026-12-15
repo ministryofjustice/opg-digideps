@@ -40,15 +40,6 @@ class Client
     #[ORM\ManyToMany(targetEntity: User::class, inversedBy: 'clients', fetch: 'EXTRA_LAZY')]
     private Collection $users;
 
-    /**
-     * @var Collection<int, Report>
-     */
-    #[JMS\Groups(['client-reports'])]
-    #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\Report>')]
-    #[ORM\OneToMany(targetEntity: Report::class, mappedBy: 'client', cascade: ['persist', 'remove'])]
-    #[ORM\OrderBy(['submitDate' => 'DESC'])]
-    private Collection $reports;
-
     #[JMS\Type('string')]
     #[JMS\Groups(['client', 'client-case-number', 'deputy-court-order-basic'])]
     #[ORM\Column(name: 'case_number', type: 'string', length: 8, unique: true)]
@@ -148,11 +139,15 @@ class Client
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'clients')]
     private ?Organisation $organisation = null;
 
+    /**
+     * @var ?array<Report> $cachedReports internal cache
+     */
+    private ?array $cachedReports = null;
+
     public function __construct(string $caseNumber)
     {
         $this->caseNumber = strtolower($caseNumber);
         $this->users = new ArrayCollection();
-        $this->reports = new ArrayCollection();
         $this->courtOrders = new ArrayCollection();
     }
 
@@ -302,27 +297,32 @@ class Client
         return $this;
     }
 
-    public function addReport(Report $report): static
-    {
-        if (!$this->reports->contains($report)) {
-            $this->reports->add($report);
-        }
-        $report->setClient($this);
-
-        return $this;
-    }
-
     /**
-     * @return Collection<int, Report>
+     * @return array<Report>
      */
-    public function getReports(): Collection
+    #[JMS\VirtualProperty]
+    #[JMS\Type('array<OPG\\Digideps\\Backend\\Entity\\Report\\Report>')]
+    #[JMS\SerializedName('reports')]
+    #[JMS\Groups(['client-reports'])]
+    public function getReports(): array
     {
-        return $this->reports;
+        if ($this->cachedReports === null) {
+            $reports = [];
+            foreach ($this->getCourtOrders() as $courtOrder) {
+                foreach ($courtOrder->getReports() as $report) {
+                    $reports[$report->getId()] = $report;
+                }
+            }
+            usort($reports, fn (Report $left, Report $right) => $right->getSubmitDate() <=> $left->getSubmitDate());
+            $this->cachedReports = $reports;
+        }
+
+        return $this->cachedReports;
     }
 
     public function getReportByEndDate(\DateTime $endDate): ?Report
     {
-        return $this->getReports()->findFirst(fn ($_, $report): bool => $endDate->format('Y-m-d') == $report->getEndDate()->format('Y-m-d'));
+        return array_find($this->getReports(), fn ($report): bool => $endDate->format('Y-m-d') == $report->getEndDate()->format('Y-m-d'));
     }
 
     /**
@@ -334,9 +334,10 @@ class Client
      */
     public function getSubmittedReports(): Collection
     {
-        $reports = $this->getReports()->filter(fn ($report): bool => $report->getSubmitted() === true)->toArray();
+        $reports = array_filter($this->getReports(), fn ($report): bool => $report->getSubmitted() === true);
         // Sort by submitted date so the most recently submitted are first
         uasort($reports, fn ($first, $second): int => $first->getSubmitDate() < $second->getSubmitDate() ? 1 : -1);
+
         return new ArrayCollection($reports);
     }
 
@@ -486,7 +487,9 @@ class Client
     #[JMS\Exclude]
     public function getUnsubmittedReports(): Collection
     {
-        return $this->getReports()->filter(fn (Report $report): bool => $report->getSubmitted() === null || $report->getSubmitted() === false);
+        return new ArrayCollection(array_filter($this->getReports(), function (Report $report): bool {
+            return $report->getSubmitted() === null || $report->getSubmitted() === false;
+        }));
     }
 
     /**
@@ -610,12 +613,15 @@ class Client
 
     public function filterReports(int ...$reportIds): void
     {
-        $this->reports = $this->reports->filter(fn (Report $report) => in_array($report->getId(), $reportIds));
+        $this->cachedReports = array_filter($this->getReports(), fn (Report $report) => in_array($report->getId(), $reportIds));
     }
 
     public function addCourtOrder(CourtOrder $courtOrder): static
     {
-        $this->courtOrders->add($courtOrder);
+        if (!$this->courtOrders->contains($courtOrder)) {
+            $this->courtOrders->add($courtOrder);
+            $this->cachedReports = null;
+        }
         return $this;
     }
 }

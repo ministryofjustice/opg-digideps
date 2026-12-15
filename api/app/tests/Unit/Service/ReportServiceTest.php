@@ -112,7 +112,6 @@ final class ReportServiceTest extends TestCase
         // A report for the next report period should already exist
         $client = $this->report->getClient();
         $nextReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2016-01-01'), new \DateTime('2016-12-31'));
-        $client->addReport($nextReport);
 
         $reportService = new ReportService($this->em, new NullLogger());
 
@@ -149,7 +148,6 @@ final class ReportServiceTest extends TestCase
         // Submit a report where next year's dates don't match
         $client = $this->report->getClient();
         $nextReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2016-01-17'), new \DateTime('2017-01-16'));
-        $client->addReport($nextReport);
 
         $report->setUnSubmitDate(new \DateTime('2018-02-14'));
         $report->setAgreedBehalfDeputy('only_deputy');

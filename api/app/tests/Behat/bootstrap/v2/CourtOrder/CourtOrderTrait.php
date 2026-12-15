@@ -114,7 +114,6 @@ trait CourtOrderTrait
 
             $now = new \DateTime();
             $report = new Report($courtOrder, $type, $now, $now);
-            $report->setClient($client);
 
             $this->em->persist($report);
             $this->em->flush();
@@ -490,7 +489,6 @@ trait CourtOrderTrait
         if (!$courtOrder instanceof CourtOrder) {
             throw new BehatException("Unable to find any CourtOrder with courtOrderUid {$courtOrderUid}");
         }
-        $client = $courtOrder->getClient();
 
         // create a new report
         $type = ($orderType === CourtOrderType::PFA->value) ?
@@ -499,7 +497,6 @@ trait CourtOrderTrait
 
         $now = new \DateTime();
         $report = new Report($courtOrder, $type, $now, $now);
-        $report->setClient($client);
 
         $courtOrder->addReport($report);
 

@@ -25,6 +25,9 @@ class ClientsQuery extends Query
             END deputyType,
             r.type reportType
         FROM client c
-        LEFT JOIN report r ON r.client_id = c.id";
+        LEFT JOIN court_order co
+            ON co.client_id = c.id
+        LEFT JOIN report r
+            ON r.pfa_court_order_id = co.id OR r.hw_court_order_id = co.id";
     }
 }

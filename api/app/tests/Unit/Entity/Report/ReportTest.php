@@ -272,10 +272,6 @@ final class ReportTest extends TestCase
         $reportLatest = new Report($courtOrder, Report::LAY_PFA_LOW_ASSETS_TYPE, $now, $now);
         $reportLatest->setId(10);
 
-        $client->addReport($reportTwoYearsAgo);
-        $client->addReport($reportLastYear);
-        $client->addReport($reportLatest);
-
         $bankAccount0 = new BankAccount($reportTwoYearsAgo);
         $bankAccount0->setId(1);
         $bankAccount0->setBank('bank0');
@@ -321,10 +317,6 @@ final class ReportTest extends TestCase
         $reportLatest->setId(10);
         $reportLatest->setSubmitted(true);
         $reportLatest->setSubmitDate(new \DateTime('2026-01-01'));
-
-        $client->addReport($reportTwoYearsAgo);
-        $client->addReport($reportLastYear);
-        $client->addReport($reportLatest);
 
         // assert empty as no report prior to the first report, completed two years ago
         $this->assertEmpty($reportTwoYearsAgo->getPreviousReportData());
@@ -388,9 +380,6 @@ final class ReportTest extends TestCase
         $report2->setSubmitted(true);
         $report2->setSubmitDate(new \DateTime('2026-01-01'));
 
-        $client->addReport($report1);
-        $client->addReport($report2);
-
         // assert two report do not share a reporting boundary
         $this->assertEmpty($report2->getPreviousReportData());
 
@@ -408,9 +397,6 @@ final class ReportTest extends TestCase
         $reportLastYear->setId(9);
         $reportLastYear->setSubmitted(true);
         $reportLastYear->setSubmitDate(new \DateTime('2026-01-01'));
-
-        $client->addReport($reportTwoYearsAgo);
-        $client->addReport($reportLastYear);
 
         // assert two years ago report is a HW report, so no previous report data should be returned
         $this->assertEmpty($reportLastYear->getPreviousReportData());
@@ -433,10 +419,6 @@ final class ReportTest extends TestCase
         $reportLatest->setId(10);
         $reportLatest->setSubmitted(true);
         $reportLatest->setSubmitDate(new \DateTime('2026-01-01'));
-
-        $client->addReport($reportPFALastYear);
-        $client->addReport($reportHWLastYear);
-        $client->addReport($reportLatest);
 
         // when there is a HW and PFA report last year, the previous report data should be returned from the last PFA report
         $currentReportPreviousData = $reportLatest->getPreviousReportData();

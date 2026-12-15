@@ -596,10 +596,10 @@ class BaseFeatureContext extends MinkContext
      */
     public function createLayPfaHighNotStartedMultiClientDeputy(): void
     {
-        $deputyUid = random_int(10000000, 99999999);
+        $deputyUid = random_int(1000000, 99999999);
         $primaryUserDetails = new UserDetails($this->fixtureHelper->createLayPfaHighAssetsNotStarted($this->testRunId, null, $deputyUid));
 
-        $deputyUid = random_int(10000000, 99999999);
+        $deputyUid = random_int(1000000, 99999999);
         $primaryUserNoCourtOrders = new UserDetails($this->fixtureHelper->createLayPfaHighAssetsNotStarted($this->testRunId . '999', null, $deputyUid, false));
 
         $this->fixtureUsers[] = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser = $primaryUserDetails;

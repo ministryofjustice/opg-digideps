@@ -577,7 +577,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[JMS\SerializedName('number_of_submitted_reports')]
     public function getNumberOfSubmittedReports(): int
     {
-        return count($this->getFirstClient()?->getReports()?->filter(fn ($report) => $report->getSubmitDate() !== null) ?? []);
+        return count(array_filter($this->getFirstClient()?->getReports() ?? [], fn ($report) => $report->getSubmitDate() !== null));
     }
 
     public function getFirstClient(): ?Client

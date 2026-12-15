@@ -43,7 +43,6 @@ final class LayClientMatcherTest extends TestCase
 
         $client = new Client('1234567T');
         $report = new Report($this->makeCourtOrder($client), '102', new \DateTime(), new \DateTime());
-        $client->addReport($report);
 
         $clientRepository = $this->createMock(ClientRepository::class);
         $clientRepository->expects($this->once())
@@ -94,7 +93,6 @@ final class LayClientMatcherTest extends TestCase
 
         $client = new Client('1234567T');
         $report = new Report($this->makeCourtOrder($client), '102', new \DateTime(), new \DateTime());
-        $client->addReport($report);
 
         $clientRepository = $this->createMock(ClientRepository::class);
         $clientRepository->expects($this->once())
@@ -123,7 +121,6 @@ final class LayClientMatcherTest extends TestCase
 
         $client = new Client('1234567T');
         $report = new Report($this->makeCourtOrder($client), '102', new \DateTime(), new \DateTime());
-        $client->addReport($report);
 
         $clientRepository = $this->createMock(ClientRepository::class);
         $clientRepository->expects($this->once())

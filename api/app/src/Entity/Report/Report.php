@@ -215,12 +215,6 @@ class Report
     #[ORM\Column(name: 'type', type: 'string', length: 10, nullable: false)]
     private string $type;
 
-    #[JMS\Groups(['report-client'])]
-    #[JMS\Type('OPG\Digideps\Backend\Entity\Client')]
-    #[ORM\JoinColumn(name: 'client_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
-    #[ORM\ManyToOne(targetEntity: Client::class, cascade: ['persist'], inversedBy: 'reports')]
-    private Client $client;
-
     #[JMS\Groups(['visits-care'])]
     #[JMS\Type('OPG\Digideps\Backend\Entity\Report\VisitsCare')]
     #[ORM\OneToOne(targetEntity: VisitsCare::class, mappedBy: 'report', cascade: ['persist', 'remove'], fetch: 'LAZY')]
@@ -422,7 +416,6 @@ class Report
         $this->reportType = $reportType;
         $this->sections = Sections::new($this->reportType);
         $this->type = $type;
-        $this->client = $courtOrder->getClient();
         $this->startDate = new \DateTime($startDate->format('Y-m-d'), new \DateTimeZone('Europe/London'));
         $this->endDate = new \DateTime($endDate->format('Y-m-d'), new \DateTimeZone('Europe/London'));
         $this->updateDueDateBasedOnEndDate();
@@ -602,21 +595,17 @@ class Report
         return $this;
     }
 
-    public function setClient(Client $client): static
-    {
-        $this->client = $client;
-
-        return $this;
-    }
-
+    #[JMS\VirtualProperty(name: 'client')]
+    #[JMS\Groups(['report-client'])]
+    #[JMS\Type('OPG\Digideps\Backend\Entity\Client')]
     public function getClient(): Client
     {
-        return $this->client;
+        return $this->getCourtOrder()->getClient();
     }
 
     public function getClientId(): int
     {
-        return $this->client->getId();
+        return $this->getClient()->getId();
     }
 
     public function getVisitsCare(): ?VisitsCare

@@ -253,6 +253,8 @@ class ClientController extends RestController
         } elseif (!$user->hasAdminRole()) {
             $reportIds = $this->reportAccessService->getVisibleReportIdsGivenUserId($user->getId());
             $client->filterReports(...$reportIds);
+        } else {
+            $client->getReports();
         }
     }
 }

@@ -136,8 +136,6 @@ class FixtureHelper
         $deputy = $this->getOrAddDeputy($user);
         if ($withOrder) {
             $deputy->associateWithCourtOrder($courtOrder);
-            $client->addReport($report);
-            $report->setClient($client);
         }
         $user->addClient($client);
         $user->setRegistrationDate($startDate);
@@ -247,8 +245,6 @@ class FixtureHelper
         $this->em->refresh($courtOrder);
 
         $report = $this->reportTestHelper->generateReport($courtOrder, $startDate);
-        $client->addReport($report);
-        $report->setClient($client);
 
         if ($completed) {
             $this->reportTestHelper->completeReport($report, $this->em);

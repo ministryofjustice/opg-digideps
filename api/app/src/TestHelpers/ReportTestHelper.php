@@ -132,9 +132,6 @@ class ReportTestHelper
         $client = $report->getClient();
         $newReport = self::generateReport($report->getCourtOrder(), $newReportStartDate, $newReportEndDate);
 
-        $client->addReport($newReport);
-        $newReport->setClient($client);
-
         $em->persist($client);
         $em->persist($newReport);
 
