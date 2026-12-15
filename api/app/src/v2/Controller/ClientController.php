@@ -47,6 +47,7 @@ class ClientController extends RestController
             }
         }
 
+        // note we have to do this here to prevent a circular dependency between the ClientAssembler and OrganisationAssembler
         $dto->setOrganisations($this->clientAssembler->assembleOrganisationsFromEntity($client));
 
         return $this->buildSuccessResponse($this->clientTransformer->transform($dto));
