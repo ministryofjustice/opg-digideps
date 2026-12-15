@@ -48,7 +48,7 @@ class UserRegistrationService
 
         // Check the client is unique and has no deputies attached
         if ($existingClient instanceof Client) {
-            if ($existingClient->hasDeputies() || !empty($existingClient->getOrganisations())) {
+            if ($existingClient->hasDeputies() || !empty($existingClient->getOrganisations(activatedOnly: false))) {
                 $message = sprintf('User registration: Case number %s already used', $existingClient->getCaseNumber());
                 throw new \RuntimeException(json_encode($message) ?: '', 425);
             } else {
