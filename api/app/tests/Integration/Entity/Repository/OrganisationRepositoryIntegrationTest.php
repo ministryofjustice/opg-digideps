@@ -31,6 +31,12 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
         self::$sut = $sut;
     }
 
+    public function tearDown(): void
+    {
+        self::purgeDatabase();
+        parent::tearDown();
+    }
+
     public function testGetAllArray(): void
     {
         self::$fixtures->createOrganisations(5);
@@ -78,55 +84,87 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
 
     public function testHasActiveEntitiesSoftDeletedClientInOrgReturnsFalse(): void
     {
-        $orgs = self::$fixtures->createOrganisations(1);
-        $user = self::$fixtures->createUser(roleName: User::ROLE_PA);
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        $this->linkClientToOrganisation($organisation, '1212121212', ['setDeletedAt' => new \DateTime('-1 day')]);
         self::$entityManager->flush();
 
-        $result = self::$sut->hasActiveEntities($orgs[0]->getId());
-        self::assertFalse($result);
+        self::assertFalse(self::$sut->hasActiveEntities($organisation->getId()));
     }
 
     public function testHasActiveEntitiesArchivedClientInOrgReturnsFalse(): void
     {
-        $orgs = self::$fixtures->createOrganisations(1);
-        $user = self::$fixtures->createUser(roleName: User::ROLE_PA);
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        $this->linkClientToOrganisation($organisation, '2323232323', ['setArchivedAt' => new \DateTime()]);
         self::$entityManager->flush();
 
-        self::$entityManager->flush();
-        $result = self::$sut->hasActiveEntities($orgs[0]->getId());
-        self::assertFalse($result);
+        self::assertFalse(self::$sut->hasActiveEntities($organisation->getId()));
     }
 
     public function testHasActiveEntitiesArchivedAndSoftDeletedClientsInOrgReturnsFalse(): void
     {
-        $orgs = self::$fixtures->createOrganisations(1);
-        $user = self::$fixtures->createUser(roleName: User::ROLE_PA);
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        $this->linkClientToOrganisation($organisation, '3434343434', ['setArchivedAt' => new \DateTime()]);
+        $this->linkClientToOrganisation($organisation, '5656565656', ['setDeletedAt' => new \DateTime('-1 day')]);
         self::$entityManager->flush();
 
-        $result = self::$sut->hasActiveEntities($orgs[0]->getId());
-        self::assertFalse($result);
+        self::assertFalse(self::$sut->hasActiveEntities($organisation->getId()));
+    }
+
+    public function testHasActiveEntitiesClientWithInactiveOrderReturnsFalse(): void
+    {
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        $this->linkClientToOrganisation($organisation, '78787878', orderStatus: 'INACTIVE');
+        self::$entityManager->flush();
+
+        self::assertFalse(self::$sut->hasActiveEntities($organisation->getId()));
+    }
+
+    public function testHasActiveEntitiesClientWithInactiveDeputyLinkReturnsFalse(): void
+    {
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        $this->linkClientToOrganisation($organisation, '89898989', isLinkActive: false);
+        self::$entityManager->flush();
+
+        self::assertFalse(self::$sut->hasActiveEntities($organisation->getId()));
+    }
+
+    public function testHasActiveEntitiesActiveClientWithoutOrgUsersReturnsTrue(): void
+    {
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        $this->linkClientToOrganisation($organisation, '9293918239');
+        self::$entityManager->flush();
+
+        self::assertCount(0, $organisation->getUsers());
+        self::assertTrue(self::$sut->hasActiveEntities($organisation->getId()));
+    }
+
+    public function testHasActiveEntitiesActiveClientInAnotherOrgReturnsFalse(): void
+    {
+        [$organisation, $otherOrganisation] = self::$fixtures->createOrganisations(2);
+        $this->linkClientToOrganisation($otherOrganisation, '9999999999');
+        self::$entityManager->flush();
+
+        self::assertFalse(self::$sut->hasActiveEntities($organisation->getId()));
     }
 
     public function testHasActiveEntitiesArchivedAndSoftDeletedClientsAndUserInOrgReturnsTrue(): void
     {
-        $orgs = self::$fixtures->createOrganisations(1);
-        $user = self::$fixtures->createUser(roleName: User::ROLE_PA);
-        $orgs[0]->addUser($user);
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        $organisation->addUser(self::$fixtures->createUser(roleName: User::ROLE_PA));
+        $this->linkClientToOrganisation($organisation, '1919191919', ['setArchivedAt' => new \DateTime()]);
+        $this->linkClientToOrganisation($organisation, '2828282828', ['setDeletedAt' => new \DateTime('-1 day')]);
         self::$entityManager->flush();
 
-        $result = self::$sut->hasActiveEntities($orgs[0]->getId());
-        self::assertTrue($result);
+        self::assertTrue(self::$sut->hasActiveEntities($organisation->getId()));
     }
 
-    public function testHasActiveEntitiesActiveClientAndUserInOrgReturnsTrue(): void
+    public function testHasActiveEntitiesUserInOrgReturnsTrue(): void
     {
-        $orgs = self::$fixtures->createOrganisations(1);
-        $user = self::$fixtures->createUser(roleName: User::ROLE_PA);
-        $orgs[0]->addUser($user);
+        $organisation = self::$fixtures->createOrganisations(1)[0];
+        $organisation->addUser(self::$fixtures->createUser(roleName: User::ROLE_PA));
         self::$entityManager->flush();
 
-        $result = self::$sut->hasActiveEntities($orgs[0]->getId());
-        self::assertTrue($result);
+        self::assertTrue(self::$sut->hasActiveEntities($organisation->getId()));
     }
 
     public function testFindByEmailIdentifier(): void
@@ -254,8 +292,33 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
     {
         $organisation = self::$fixtures->createOrganisations(1)[0];
         $organisation->setDeletedAt(new \DateTime('-1 day'));
+        $orgId = $organisation->getId();
+        self::$entityManager->persist($organisation);
         self::$entityManager->flush();
+        self::$entityManager->clear();
 
-        self::assertNull(self::$sut->findWithCounts($organisation->getId()));
+        self::assertNull(self::$sut->findWithCounts($orgId));
+    }
+
+    private function linkClientToOrganisation(
+        Organisation $organisation,
+        string $orderUid,
+        array $clientSetters = [],
+        string $orderStatus = 'ACTIVE',
+        bool $isLinkActive = true,
+    ): void {
+        $deputy = self::$fixtures->createDeputy(['setOrganisation' => $organisation]);
+        $client = self::$fixtures->createClient(settersMap: $clientSetters);
+        $order = self::$fixtures->createCourtOrder(
+            $orderUid,
+            CourtOrderType::PFA,
+            CourtOrderKind::Single,
+            $orderStatus,
+            client: $client,
+        );
+        self::$entityManager->persist(new CourtOrderDeputy()
+            ->setDeputy($deputy)
+            ->setCourtOrder($order)
+            ->setIsActive($isLinkActive));
     }
 }
