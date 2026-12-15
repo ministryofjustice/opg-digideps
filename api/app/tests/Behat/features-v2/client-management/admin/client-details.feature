@@ -12,9 +12,11 @@ Feature: Admin - View client details
   @admin @prof-admin-health-welfare-submitted
   Scenario: An admin user views client details associated with an Org deputy
     Given an admin user accesses the admin app
+    And the client is linked to a second organisation via a deputy
     When I visit the admin client details page for an existing client linked to a deputy in an Organisation
     Then I should see the clients court order number
     And I should see the organisation the deputy belongs to
+    And I should see all organisations associated with the client
     And I should see the name and email of the named deputy
     And I should see the reports associated with the client
 
