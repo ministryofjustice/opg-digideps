@@ -526,14 +526,13 @@ class ReportController extends RestController
         /** @var User $user */
         $user = $this->getUser();
 
-        $data = $this->repository->getAllByUserId($user->getId(), $request->query, $request->query->getString('status'));
+        $reports = $this->repository->getAllByUserId($user->getId(), $request->query, $request->query->getString('status'));
         $this->updateReportStatusCache($user->getId());
 
-        $result = [];
-        $result['reports'] = $this->transformReports($data);
-        $result['counts'] = $this->getReportCountsByStatus($request, $user->getId());
-
-        return $result;
+        return [
+            'reports' => $this->transformReports($reports),
+            'counts' => $this->getReportCountsByStatus($request, $user->getId())
+        ];
     }
 
     /**
@@ -565,33 +564,33 @@ class ReportController extends RestController
         }
     }
 
-    private function transformReports(array $reportData): array
+    /**
+     * @param iterable<Report> $reports
+     */
+    private function transformReports(iterable $reports): array
     {
-        $reports = [];
-        foreach ($reportData as $reportDatum) {
-            $reports[] = [
-                'id' => $reportDatum['id'],
-                'type' => $reportDatum['type'],
-                'un_submit_date' => $reportDatum['unSubmitDate'] instanceof \DateTime ?
-                    $reportDatum['unSubmitDate']->format('Y-m-d') : null,
+        $transformedReports = [];
+        foreach ($reports as $report) {
+            $transformedReports[] = [
+                'id' => $report->getId(),
+                'type' => $report->getType(),
+                'un_submit_date' => $report->getUnSubmitDate()?->format('Y-m-d'),
                 'status' => [
                     // adjust report status cached using end date
-                    'status' => $this->reportService->adjustReportStatus($reportDatum['reportStatusCached'], $reportDatum['endDate']),
+                    'status' => $this->reportService->adjustReportStatus($report->getReportStatusCached() ?? '', $report->getEndDate()),
                 ],
-                'due_date' => $reportDatum['dueDate']->format('Y-m-d'),
+                'due_date' => $report->getDueDate()?->format('Y-m-d'),
                 'client' => [
-                    'id' => $reportDatum['client']['id'],
-                    'firstname' => $reportDatum['client']['firstname'],
-                    'lastname' => $reportDatum['client']['lastname'],
-                    'case_number' => $reportDatum['client']['caseNumber'],
-                    'organisation' => [
-                        'name' => $reportDatum['client']['organisation']['name'] ?? '',
-                    ],
+                    'id' => $report->getClient()->getId(),
+                    'firstname' => $report->getClient()->getFirstname(),
+                    'lastname' => $report->getClient()->getLastname(),
+                    'case_number' => $report->getClient()->getCaseNumber(),
+                    'organisations' => $report->getClient()->getOrganisations()
                 ],
             ];
         }
 
-        return $reports;
+        return $transformedReports;
     }
 
     /**
