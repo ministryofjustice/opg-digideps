@@ -365,73 +365,6 @@ class FixtureController extends AbstractController
         return new Response();
     }
 
-    /**
-     * @throws \Throwable
-     */
-    #[Route(path: '/createClientAttachDeputy', name: 'fixtures_create_client_attach_deputy', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
-    public function createClientAndAttachToDeputy(Request $request): Response
-    {
-        if (!$this->fixturesEnabled) {
-            throw $this->createNotFoundException();
-        }
-
-        $this
-            ->restClient
-            ->post(
-                'v2/fixture/createClientAttachDeputy',
-                json_encode(
-                    [
-                        'firstName' => $request->query->get('firstName'),
-                        'lastName' => $request->query->get('lastName'),
-                        'phone' => $request->query->get('phone'),
-                        'address' => $request->query->get('address'),
-                        'address2' => $request->query->get('address2'),
-                        'county' => $request->query->get('county'),
-                        'postCode' => $request->query->get('postCode'),
-                        'caseNumber' => $request->query->get('caseNumber'),
-                        'deputyEmail' => $request->query->get('deputyEmail'),
-                    ]
-                )
-            );
-
-        return new Response();
-    }
-
-    /**
-     * @throws \Throwable
-     */
-    #[Route(path: '/createClientAttachOrgs', name: 'fixtures_create_client_attach_org', methods: ['GET'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
-    public function createClientAndAttachToOrg(Request $request): Response
-    {
-        if (!$this->fixturesEnabled) {
-            throw $this->createNotFoundException();
-        }
-
-        $this
-            ->restClient
-            ->post(
-                'v2/fixture/createClientAttachOrgs',
-                json_encode(
-                    [
-                        'firstName' => $request->query->get('firstName'),
-                        'lastName' => $request->query->get('lastName'),
-                        'phone' => $request->query->get('phone'),
-                        'address' => $request->query->get('address'),
-                        'address2' => $request->query->get('address2'),
-                        'county' => $request->query->get('county'),
-                        'postCode' => $request->query->get('postCode'),
-                        'caseNumber' => $request->query->get('caseNumber'),
-                        'orgEmailIdentifier' => $request->query->get('orgEmailIdentifier'),
-                        'deputyEmail' => $request->query->get('deputyEmail'),
-                    ]
-                )
-            );
-
-        return new Response();
-    }
-
     #[Route(path: '/user-registration-token', name: 'fixtures_get_user_registration_token', methods: ['GET'])]
     #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function getUserRegistrationToken(Request $request): Response
@@ -500,30 +433,6 @@ class FixtureController extends AbstractController
             $this->reportApi->unsubmit($report, $user, 'Fixture tests');
         } catch (\Throwable $e) {
             throw new \Exception(sprintf('Could not unsubmit report %s: %s', $reportId, $e->getMessage()));
-        }
-    }
-
-    #[Route(path: '/move-users-clients-to-users-org/{userEmail}', name: 'move_users_clients_to_org', methods: ['GET'])]
-    #[IsGranted(attribute: 'ROLE_ADMIN')]
-    public function moveUsersClientsToUsersOrg(string $userEmail): Response
-    {
-        if (!$this->fixturesEnabled) {
-            throw $this->createNotFoundException();
-        }
-
-        try {
-            /** @var \GuzzleHttp\Psr7\Response $response */
-            $response = $this
-                ->restClient
-                ->get("v2/fixture/move-users-clients-to-users-org/$userEmail", 'response');
-
-            if ($response->getStatusCode() > 399) {
-                return new Response(sprintf('Could not move %s clients to users org: %s', $userEmail, $response->getBody()->getContents()), 500);
-            }
-
-            return new Response('Clients added to Users org');
-        } catch (\Throwable $e) {
-            return new Response(sprintf('Could not move %s clients to users org: %s', $userEmail, $e->getMessage()), 500);
         }
     }
 

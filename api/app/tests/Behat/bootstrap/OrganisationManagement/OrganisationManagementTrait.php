@@ -55,22 +55,6 @@ trait OrganisationManagementTrait
     }
 
     /**
-     * @Given the following users clients are in the users organisation:
-     */
-    public function usersClientsAreInUsersOrg(TableNode $table): void
-    {
-        $this->iAmLoggedInToAdminAsWithPassword('admin@publicguardian.gov.uk', 'DigidepsPass1234');
-
-        foreach ($table as $inputs) {
-            $this->visitAdminPath(sprintf('/admin/fixtures/move-users-clients-to-users-org/%s', $inputs['userEmail']));
-
-            if ($this->getSession()->getStatusCode() > 399) {
-                throw new \Exception($this->getSession()->getPage()->getContent());
-            }
-        }
-    }
-
-    /**
      * @Given the :orgName organisation is activated
      */
     public function theOrgIsActivated(string $orgName): void
