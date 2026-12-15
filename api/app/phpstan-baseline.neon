@@ -17665,12 +17665,6 @@ parameters:
 			path: tests/Integration/Entity/Repository/ReportRepositoryIntegrationTest.php
 
 		-
-			message: '#^Cannot access offset ''id'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
-			path: tests/Integration/Entity/Repository/ReportRepositoryIntegrationTest.php
-
-		-
 			message: '#^Cannot access offset 0 on array\|OPG\\Digideps\\Backend\\Entity\\Report\\Checklist\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1

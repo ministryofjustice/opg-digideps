@@ -102,10 +102,10 @@ class ReportRepositoryIntegrationTest extends ApiIntegrationTestCase
         $reports = self::$sut->getAllByUserId($persons['users']['pro-member-1']->getId(), new ParameterBag(), 'notStarted');
 
         self::assertCount(4, $reports);
-        self::assertEquals($reports[0]['id'], $dualReport1->getId());
-        self::assertEquals($reports[1]['id'], $report2->getId());
-        self::assertEquals($reports[2]['id'], $dualReport2->getId());
-        self::assertEquals($reports[3]['id'], $report1->getId());
+        self::assertEquals($reports[0]->getId(), $dualReport1->getId());
+        self::assertEquals($reports[1]->getId(), $report2->getId());
+        self::assertEquals($reports[2]->getId(), $dualReport2->getId());
+        self::assertEquals($reports[3]->getId(), $report1->getId());
     }
 
     public function testFetchQueuedChecklists(): void
