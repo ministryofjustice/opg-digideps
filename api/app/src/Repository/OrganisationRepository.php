@@ -58,6 +58,50 @@ class OrganisationRepository extends ServiceEntityRepository
         return count($result) === 0 ? null : $result[0];
     }
 
+    /**
+     * @return array{organisation: Organisation, totalClientCount: int, totalUserCount: int}|null
+     */
+    public function findWithCounts(int $id): ?array
+    {
+        /** @var ?array $result */
+        $result = $this->getEntityManager()->createQuery(
+            "SELECT o,
+                (SELECT COUNT(DISTINCT c.id)
+                    FROM OPG\Digideps\Backend\Entity\Deputy d
+                    JOIN d.courtOrderDeputyRelationships cod
+                    JOIN cod.courtOrder co
+                    JOIN co.client c
+                    WHERE d.organisation = o AND cod.isActive = true AND co.status = 'ACTIVE'
+                ) AS totalClientCount,
+                (SELECT COUNT(u.id)
+                    FROM OPG\Digideps\Backend\Entity\Organisation userOrganisation
+                    JOIN userOrganisation.users u
+                    WHERE userOrganisation = o
+                ) AS totalUserCount
+                FROM OPG\Digideps\Backend\Entity\Organisation o
+                WHERE o.id = :id"
+        )->setParameter('id', $id)->getOneOrNullResult();
+
+        if ($result === null) {
+            return null;
+        }
+
+        /** @var Organisation $org */
+        $org = $result[0];
+
+        /** @var int $totalClientCount */
+        $totalClientCount = $result['totalClientCount'];
+
+        /** @var int $totalUserCount */
+        $totalUserCount = $result['totalUserCount'];
+
+        return [
+            'organisation' => $org,
+            'totalClientCount' => $totalClientCount,
+            'totalUserCount' => $totalUserCount,
+        ];
+    }
+
     public function hasActiveEntities(int $id): bool
     {
         $query = $this
