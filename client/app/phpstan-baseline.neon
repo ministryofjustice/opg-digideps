@@ -8581,43 +8581,13 @@ parameters:
 			path: tests/Unit/EventSubscriber/ClientUpdatedSubscriberTest.php
 
 		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Frontend\\Entity\\Client\:\:getOrganisation\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: tests/Unit/EventSubscriber/DeputyChangedOrgSubscriberTest.php
-
-		-
-			message: '#^Call to an undefined method OPG\\Digideps\\Frontend\\Entity\\Client\:\:setOrganisation\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: tests/Unit/EventSubscriber/DeputyChangedOrgSubscriberTest.php
-
-		-
 			message: '#^Cannot call method getId\(\) on OPG\\Digideps\\Frontend\\Entity\\Deputy\|OPG\\Digideps\\Frontend\\Entity\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: tests/Unit/EventSubscriber/DeputyChangedOrgSubscriberTest.php
 
 		-
-			message: '#^Cannot call method getId\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Unit/EventSubscriber/DeputyChangedOrgSubscriberTest.php
-
-		-
 			message: '#^Parameter \#1 \$deputy of method OPG\\Digideps\\Frontend\\Entity\\Client\:\:setDeputy\(\) expects OPG\\Digideps\\Frontend\\Entity\\Deputy, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/EventSubscriber/DeputyChangedOrgSubscriberTest.php
-
-		-
-			message: '#^Parameter \#3 \$previousOrgId of class OPG\\Digideps\\Frontend\\Event\\DeputyChangedOrgEvent constructor expects int, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/EventSubscriber/DeputyChangedOrgSubscriberTest.php
-
-		-
-			message: '#^Parameter \#4 \$newOrgId of class OPG\\Digideps\\Frontend\\Event\\DeputyChangedOrgEvent constructor expects int, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Unit/EventSubscriber/DeputyChangedOrgSubscriberTest.php
