@@ -56,7 +56,7 @@ class PreRegistrationController extends RestController
 
         // Check the client is unique and has no deputies attached
         if ($existingClient instanceof Client) {
-            if ($existingClient->hasDeputies() || !empty($existingClient->getOrganisations())) {
+            if ($existingClient->hasDeputies() || !empty($existingClient->getOrganisations(activatedOnly: false))) {
                 throw new \RuntimeException(json_encode(sprintf('User registration: Case number %s already used', $existingClient->getCaseNumber())), 425);
             } else {
                 // soft delete client
