@@ -264,6 +264,13 @@ services:
     tags:
       - { name: validator.constraint_validator, alias: email_same_domain }
 
+  validator.not_compromised_password:
+    class: Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator
+    arguments:
+      $httpClient: "@pwned_passwords.client"
+    tags:
+      - { name: validator.constraint_validator }
+
   GuzzleHttp\Client:
     arguments:
       $config:
