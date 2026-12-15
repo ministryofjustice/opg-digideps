@@ -265,11 +265,15 @@ services:
       - { name: validator.constraint_validator, alias: email_same_domain }
 
   validator.not_compromised_password:
-    class: Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator
+    class: OPG\Digideps\Frontend\Validator\Constraints\RetryableNotCompromisedPasswordValidator
     arguments:
       $httpClient: "@pwned_passwords.client"
+      $serviceUnavailableMessage: "user.password.breachCheckUnavailable"
     tags:
-      - { name: validator.constraint_validator }
+      - {
+          name: validator.constraint_validator,
+          alias: Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator,
+        }
 
   GuzzleHttp\Client:
     arguments:
