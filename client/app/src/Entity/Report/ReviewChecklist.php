@@ -21,6 +21,7 @@ class ReviewChecklist
     #[JMS\Type('OPG\Digideps\Frontend\Model\FullReviewChecklist')]
     private ?FullReviewChecklist $answers = null;
 
+    #[Assert\NotBlank(message: 'checklist.finalDecision.notBlank')]
     #[JMS\Type('string')]
     private ?string $decision = null;
 

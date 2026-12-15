@@ -4,6 +4,8 @@
 # exit on error
 set -e
 
+rm -rf var/cache/*
+
 php vendor/bin/phpunit -c tests/Unit tests/Unit/ --coverage-php tests/coverage/api-unit.cov
 
 case "$1" in

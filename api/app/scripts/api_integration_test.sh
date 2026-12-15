@@ -2,6 +2,8 @@
 # exit on error
 set -e
 
+rm -rf var/cache/*
+
 ATTEMPTS=0
 
 while curl -s http://localstack:4566/_localstack/init | grep -v "\"stage\": \"READY\", \"name\": \"init.sh\", \"state\": \"SUCCESSFUL\"" ; do

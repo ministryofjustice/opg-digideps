@@ -73,10 +73,7 @@
 {% endblock %}
 
 {% block panel %}
-    <details open>
-        <summary>
-            <h2>GovUK classes</h2>
-        </summary>
+    <twig:GOV:Details summary="GovUK classes" open>
         <table>
             {% for class, count in collector.data.govuk %}
             <tr>
@@ -85,12 +82,9 @@
             </tr>
             {% endfor %}
         </table>
-    </details>
+    </twig:GOV:Details>
 
-    <details open>
-        <summary>
-            <h2>MOJ classes</h2>
-        </summary>
+    <twig:GOV:Details summary="MOJ classes" open>
         <table>
             {% for class, count in collector.data.moj %}
             <tr>
@@ -99,12 +93,9 @@
             </tr>
             {% endfor %}
         </table>
-    </details>
+    </twig:GOV:Details>
 
-    <details open>
-        <summary>
-            <h2>OPG classes</h2>
-        </summary>
+    <twig:GOV:Details summary="OPG classes" open>
         <table>
             {% for class, count in collector.data.app %}
             <tr>
@@ -113,12 +104,9 @@
             </tr>
             {% endfor %}
         </table>
-    </details>
+    </twig:GOV:Details>
 
-    <details open>
-        <summary>
-            <h2>Other classes</h2>
-        </summary>
+    <twig:GOV:Details summary="Other classes" open>
         <table>
             {% for class, count in collector.data.other %}
             <tr>
@@ -127,5 +115,5 @@
             </tr>
             {% endfor %}
         </table>
-    </details>
+    </twig:GOV:Details>
 {% endblock %}

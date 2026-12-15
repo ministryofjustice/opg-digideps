@@ -588,6 +588,8 @@ checklist:
     notBlank: Please choose an option
   finalDecision:
     notBlank: Please choose an option
+  finalDecisionExplanation:
+    notBlank: Please enter a reason for the final decision
   lodgingSummary:
     notBlank: Please enter all your concerns and decisions
   satisfiedWithPaExpenses:

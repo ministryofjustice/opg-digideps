@@ -3,14 +3,9 @@
 
 {% if report.hasSection('deputyExpenses') %}
     {% set hideEditLink = true %}
-    <details class="govuk-details" data-module="govuk-details">
-        <summary class="govuk-details__summary">
-            <span class="govuk-details__summary-text">{{ (page ~ '.revealTitle.deputyExpensesSummary') | trans }}</span>
-        </summary>
-        <div class="govuk-details__text">
-            {% include '@App/Report/DeputyExpense/_list.html.twig' %}
-        </div>
-    </details>
+    <twig:GOV:Details summary="{{ (page ~ '.revealTitle.deputyExpensesSummary') | trans }}">
+        {% include '@App/Report/DeputyExpense/_list.html.twig' %}
+    </twig:GOV:Details>
 {% elseif report.hasSection('paDeputyExpenses') %}
     {% set contents %}
         {% include '@App/Report/PaFeeExpense/_yn_questions.html.twig' with {

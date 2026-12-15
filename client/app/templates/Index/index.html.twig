@@ -2,147 +2,117 @@
 
 {% import '@App/Macros/macros.html.twig' as macros %}
 
-{% set translationDomain = "home" %}
-{% trans_default_domain translationDomain %}
-
-{% block htmlTitle %}
-    {{ 'htmlTitle' | trans }}
-{% endblock %}
-{% block pageTitle %}
-    {{ 'pageTitle' | trans }}
-{% endblock %}
-
+{% block htmlTitle %}{{ 'htmlTitle' | trans({}, 'home') }}{% endblock %}
+{% block pageTitle %}{{ 'pageTitle' | trans({}, 'home') }}{% endblock %}
 
 {% block pageContent %}
 
     {% if environment == 'development' %}
         {{ macros.warningBanner('This is a non-production environment for training purposes. Do not use real data in this environment!') }}
     {% endif %}
+
     <div class="govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">
             <div class="text">
-                <p class="govuk-body-l">{{ 'intro.lede' |trans }}</p>
-                {{ macros.notification('info', 'intro.para01' |trans) }}
-                <p class="govuk-body">{{ 'intro.para02' |trans }}</p>
+                <p class="govuk-body-l">{{ 'intro.lede' | trans({}, 'home') }}</p>
+                {{ macros.notification('info', 'intro.para01' | trans({}, 'home')) }}
+                <p class="govuk-body">{{ 'intro.para02' | trans({}, 'home') }}</p>
             </div>
 
             <div class="govuk-grid-column-one-half govuk-!-padding-left-0">
-                    <h2 class="govuk-heading-m flush--top">{{ 'iwanttocreate' | trans }}</h2>
+                <h2 class="govuk-heading-m flush--top">{{ 'iwanttocreate' | trans({}, 'home') }}</h2>
             </div>
 
             <div class="govuk-grid-column-one-half">
                 <p class="govuk-body govuk-!-margin-0">
-                    <a id="creat-account-button" class="govuk-button govuk-!-margin-bottom-4" href="{{ path('account_request') }}">{{ 'createaccount' | trans }}</a>
+                    <a id="creat-account-button" class="govuk-button govuk-!-margin-bottom-4" href="{{ path('account_request') }}">{{ 'createaccount' | trans({}, 'home') }}</a>
                 </p>
 
-                <details class="govuk-details" data-module="govuk-details">
-                    <summary class="govuk-details__summary">
-                        <span class="govuk-details__summary-text">{{ 'whatyouneed' |trans }}</span>
-                    </summary>
-                    <div class="govuk-details__text">
-                        <ul class="govuk-list govuk-list--bullet">
-                            <li>{{ 'whatyouneedListItem1' | trans }}</li>
-                            <li>{{ 'whatyouneedListItem2' | trans }}</li>
-                            <li>{{ 'whatyouneedListItem3' | trans }}</li>
-                        </ul>
-                    </div>
-                </details>
+                <twig:GOV:Details summary="{{ 'whatyouneed' | trans({}, 'home') }}">
+                    <ul class="govuk-list govuk-list--bullet">
+                        <li>{{ 'whatyouneedListItem1' | trans({}, 'home') }}</li>
+                        <li>{{ 'whatyouneedListItem2' | trans({}, 'home') }}</li>
+                        <li>{{ 'whatyouneedListItem3' | trans({}, 'home') }}</li>
+                    </ul>
+                </twig:GOV:Details>
             </div>
 
             <div class="govuk-grid-column-one-half govuk-!-padding-left-0">
-                <h2 class="govuk-heading-m flush--top">{{ 'ialready' |trans }}</h2>
+                <h2 class="govuk-heading-m flush--top">{{ 'ialready' | trans({}, 'home') }}</h2>
             </div>
+
             <div class="govuk-grid-column-one-half">
                 <p class="govuk-body">
-                    <a href="{{ path('login') }}" class="govuk-button">{{ 'signin' |trans }}</a>
+                    <a href="{{ path('login') }}" class="govuk-button">{{ 'signin' | trans({}, 'home') }}</a>
                 </p>
             </div>
 
             <div class="govuk-grid-column-one-half govuk-!-padding-left-0">
+                <twig:GOV:Details summary="{{ 'whyWeNeed.summary' | trans({}, 'home') }}">
+                    <twig:GOV:Paragraph>{{ 'whyWeNeed.para01' | trans({}, 'home') }}</twig:GOV:Paragraph>
+                </twig:GOV:Details>
 
-                <details class="govuk-details" data-module="govuk-details">
-                    <summary class="govuk-details__summary">
-                        <span class="govuk-details__summary-text">{{ 'whyWeNeed.summary' |trans }}</span>
-                    </summary>
-                    <div class="govuk-details__text">
-                        <p class="govuk-body">{{ 'whyWeNeed.para01' |trans }}</p>
-                    </div>
-                </details>
+                <twig:GOV:Details summary="{{ 'provideDetails.summary' | trans({}, 'home') }}">
+                    <twig:GOV:Paragraph>{{ 'provideDetails.para01' | trans({}, 'home') }}</twig:GOV:Paragraph>
 
-                <details class="govuk-details" data-module="govuk-details">
-                    <summary class="govuk-details__summary">
-                        <span class="govuk-details__summary-text">{{ 'provideDetails.summary' |trans }}</span>
-                    </summary>
-                    <div class="govuk-details__text">
-                        <p class="govuk-body">{{ 'provideDetails.para01' |trans }}</p>
-                        <ul class="govuk-list govuk-list--bullet">
-                            <li>{{ 'provideDetails.listItem01' |trans }}</li>
-                            <li>{{ 'provideDetails.listItem02' |trans }}</li>
-                            <li>{{ 'provideDetails.listItem03' |trans }}</li>
-                        </ul>
-                        <p class="govuk-body">{{ 'provideDetails.para02' |trans }}</p>
-                        <ul class="govuk-list govuk-list--bullet">
-                            <li>{{ 'provideDetails.listItem04' |trans }}</li>
-                            <li>{{ 'provideDetails.listItem05' |trans }}</li>
-                            <li>{{ 'provideDetails.listItem06' |trans }}</li>
-                        </ul>
-                    </div>
-                </details>
+                    <ul class="govuk-list govuk-list--bullet">
+                        <li>{{ 'provideDetails.listItem01' | trans({}, 'home') }}</li>
+                        <li>{{ 'provideDetails.listItem02' | trans({}, 'home') }}</li>
+                        <li>{{ 'provideDetails.listItem03' | trans({}, 'home') }}</li>
+                    </ul>
 
-                <details class="govuk-details" data-module="govuk-details">
-                    <summary class="govuk-details__summary">
-                        <span class="govuk-details__summary-text">{{ 'moreThanOne.summary' |trans }}</span>
-                    </summary>
-                    <div class="govuk-details__text">
-                        <p class="govuk-body">{{ 'moreThanOne.para01' |trans }}</p>
-                    </div>
-                </details>
+                    <twig:GOV:Paragraph>{{ 'provideDetails.para02' | trans({}, 'home') }}</twig:GOV:Paragraph>
 
-                <details class="govuk-details" data-module="govuk-details">
-                    <summary class="govuk-details__summary">
-                        <span class="govuk-details__summary-text">{{ 'afterISubmit.summary' |trans }}</span>
-                    </summary>
-                    <div class="govuk-details__text">
-                        <p class="govuk-body">{{ 'afterISubmit.para01' |trans }}</p>
-                    </div>
-                </details>
+                    <ul class="govuk-list govuk-list--bullet">
+                        <li>{{ 'provideDetails.listItem04' | trans({}, 'home') }}</li>
+                        <li>{{ 'provideDetails.listItem05' | trans({}, 'home') }}</li>
+                        <li>{{ 'provideDetails.listItem06' | trans({}, 'home') }}</li>
+                    </ul>
+                </twig:GOV:Details>
 
+                <twig:GOV:Details summary="{{ 'moreThanOne.summary' | trans({}, 'home') }}">
+                    <twig:GOV:Paragraph>{{ 'moreThanOne.para01' | trans({}, 'home') }}</twig:GOV:Paragraph>
+                </twig:GOV:Details>
+
+                <twig:GOV:Details summary="{{ 'afterISubmit.summary' | trans({}, 'home') }}">
+                    <twig:GOV:Paragraph>{{ 'afterISubmit.para01' | trans({}, 'home') }}</twig:GOV:Paragraph>
+                </twig:GOV:Details>
             </div>
-
         </div>
+
         <div class="govuk-grid-column-one-third">
             <div class="opg-related-items">
-                <h2 id="related-items-title" class="govuk-heading-m">{{ 'relatedLinks.heading' |trans }}</h2>
+                <h2 id="related-items-title" class="govuk-heading-m">{{ 'relatedLinks.heading' | trans({}, 'home') }}</h2>
                 <nav role="navigation" aria-labelledby="related-items-title">
                     <ul class="govuk-list govuk-!-font-size-16">
                         <li>
-                            <a href="{{ 'relatedLinks.link01Src' |trans }}" class="govuk-link">
-                                {{ 'relatedLinks.link01Text' |trans }}
+                            <a href="{{ 'relatedLinks.link01Src' | trans({}, 'home') }}" class="govuk-link">
+                                {{ 'relatedLinks.link01Text' | trans({}, 'home') }}
                             </a>
                         </li>
                         <li>
-                            <a href="{{ 'relatedLinks.link02Src' |trans }}" class="govuk-link">
-                                {{ 'relatedLinks.link02Text' |trans }}
+                            <a href="{{ 'relatedLinks.link02Src' | trans({}, 'home') }}" class="govuk-link">
+                                {{ 'relatedLinks.link02Text' | trans({}, 'home') }}
                             </a>
                         </li>
                         <li>
-                            <a href="{{ 'relatedLinks.link03Src' |trans }}" class="govuk-link">
-                                {{ 'relatedLinks.link03Text' |trans }}
+                            <a href="{{ 'relatedLinks.link03Src' | trans({}, 'home') }}" class="govuk-link">
+                                {{ 'relatedLinks.link03Text' | trans({}, 'home') }}
                             </a>
                         </li>
                         <li>
-                            <a href="{{ 'relatedLinks.link04Src' |trans }}" class="govuk-link">
-                                {{ 'relatedLinks.link04Text' |trans }}
+                            <a href="{{ 'relatedLinks.link04Src' | trans({}, 'home') }}" class="govuk-link">
+                                {{ 'relatedLinks.link04Text' | trans({}, 'home') }}
                             </a>
                         </li>
                         <li>
-                            <a href="{{ 'relatedLinks.link05Src' |trans }}" class="govuk-link">
-                                {{ 'relatedLinks.link05Text' |trans }}
+                            <a href="{{ 'relatedLinks.link05Src' | trans({}, 'home') }}" class="govuk-link">
+                                {{ 'relatedLinks.link05Text' | trans({}, 'home') }}
                             </a>
                         </li>
                         <li>
-                            <a href="{{ 'relatedLinks.link06Src' |trans }}" class="govuk-link">
-                                {{ 'relatedLinks.link06Text' |trans }}
+                            <a href="{{ 'relatedLinks.link06Src' | trans({}, 'home') }}" class="govuk-link">
+                                {{ 'relatedLinks.link06Text' | trans({}, 'home') }}
                             </a>
                         </li>
                     </ul>

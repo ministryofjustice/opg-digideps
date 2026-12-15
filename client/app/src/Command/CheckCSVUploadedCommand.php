@@ -84,10 +84,17 @@ class CheckCSVUploadedCommand extends DaemonableCommand
             if (!empty($logEvents)) {
                 // Check and alert for CSV types which have not been uploaded
                 $messages = array_column($logEvents, 'message');
-                $this->checkCsvsHaveBeenUploadedAndAlert($messages);
+                $csvMissing = $this->checkCsvsHaveBeenUploadedAndAlert($messages);
+                if ($csvMissing) {
+                    return 0;
+                }
             }
+        } else {
+            $output->writeln('check_csv_uploaded - success - Bank Holiday so no uploads expected');
+            return 0;
         }
 
+        $output->writeln('check_csv_uploaded - success - All CSVs successfully uploaded');
         return 0;
     }
 
@@ -141,19 +148,22 @@ class CheckCSVUploadedCommand extends DaemonableCommand
         }
     }
 
-    private function checkCsvsHaveBeenUploadedAndAlert(array $events): void
+    private function checkCsvsHaveBeenUploadedAndAlert(array $events): bool
     {
         $typesAndRegexes = [
             self::LAY_CSV => '/"role_type":"LAY"/',
             self::ORG_CSV => '/"role_type":"ORG"/',
         ];
 
+        $csvUploadError = false;
         foreach ($typesAndRegexes as $type => $regex) {
             $uploadEvents = preg_grep($regex, $events);
 
             if (empty($uploadEvents)) {
                 $this->logger->error(sprintf(self::CSV_NOT_UPLOADED_MESSAGE, $type));
+                $csvUploadError = true;
             }
         }
+        return $csvUploadError;
     }
 }
