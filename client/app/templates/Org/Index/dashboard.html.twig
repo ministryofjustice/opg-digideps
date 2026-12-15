@@ -7,6 +7,7 @@
 {% block htmlTitle %}{{ 'htmlTitle' | trans }}{% endblock %}
 {% block pageTitle %}{{ 'pageTitle' | trans }}{% endblock %}
 
+{% set showOrganisationNamesHeading = (reports | map(r => r.client.organisations | length > 1) | length) > 1 %}
 
 {% block pageContent %}
 
@@ -74,8 +75,8 @@
         <thead class="govuk-table__head">
             <tr class="govuk-table__row">
                 <th scope="col" class="govuk-table__header">{{ 'client' | trans({}, 'common') }}</th>
-                {% if app.user.organisations | length > 1 %}
-                    <th scope="col" class="govuk-table__header">{{ 'organisation' | trans({}, 'common') }}</th>
+                {% if showOrganisationNamesHeading %}
+                    <th scope="col" class="govuk-table__header">{{ 'organisations' | trans({}, 'common') }}</th>
                 {% endif %}
                 <th scope="col" class="govuk-table__header">{{ 'caseNumber' | trans({}, 'common') }}</th>
                 <th scope="col" class="govuk-table__header">{{ 'reportDueDate' | trans({}, 'common') }}</th>
@@ -101,9 +102,9 @@
                 <td class="govuk-table__cell">
                     <a href="{{ linkToReportOverviewPage }}" class="behat-link-pa-report-open behat-link-pa-report-{{ report.getPeriod() | behat_namify }}-open">{{ report.client.lastName | title | striptags }}, {{ report.client.firstName | title | striptags }}</a>
                 </td>
-                {% if app.user.organisations | length > 1 %}
+                {% if report.client.organisations | length > 1 %}
                     <td class="govuk-table__cell">
-                        {{ report.client.organisation.name }}
+                        {{ report.client.organisations | map(o => o.name) | join(', ') }}
                     </td>
                 {% endif %}
                 <td class="govuk-table__cell">
