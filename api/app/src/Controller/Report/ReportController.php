@@ -535,6 +535,8 @@ class ReportController extends RestController
         /** @var User $user */
         $user = $this->getUser();
 
+        $this->formatter->setJmsSerialiserGroups(['client-organisations']);
+
         $reports = $this->repository->getAllByUserId($user->getId(), $request->query, $request->query->getString('status'));
         $this->updateReportStatusCache($user->getId());
 
