@@ -18,20 +18,20 @@
 
     {{ form_start(form, {attr: {novalidate: 'novalidate' }}) }}
 
-    {{ form_known_date(form.mentalAssessmentDate, (page ~ '.form.mentalAssessmentDate'), {
-        'showDay': 'false',
-        'legendParameters': transOptions,
-        legend: {
-            isPageHeading: true,
-            caption: (page ~ '.supportTitle') | trans
-        }
-    }) }}
+        {{ form_known_date(form.mentalAssessmentDate, (page ~ '.form.mentalAssessmentDate'), {
+            'showDay': 'false',
+            'legendParameters': transOptions,
+            legend: {
+                isPageHeading: true,
+                caption: (page ~ '.supportTitle') | trans
+            }
+        }) }}
 
-    {{ macros.saveAndContinueButton(form.save) }}
+        {{ macros.saveAndContinueButton(form.save) }}
 
-    {% if skipLink %}
-        <a href="{{ skipLink }}" class="govuk-link button-link behat-link-step-skip">{{ 'skipLink' | trans({}, 'common') }}</a>
-    {% endif %}
+        {% if skipLink %}
+            <a href="{{ skipLink }}" class="govuk-link button-link behat-link-step-skip">{{ 'skipLink' | trans({}, 'common') }}</a>
+        {% endif %}
 
     {{ form_end(form) }}
 

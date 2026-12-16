@@ -205,13 +205,17 @@ opg:
       submitted: Submitted
       type: Type
   decisions:
+    mentalCapacity:
+      caption: Decisions
+      legend:
+        pfa: Has %client%'s mental capacity to make financial decisions changed?
+        hw: Has %client%'s mental capacity to make health and welfare decisions changed?
+        hybrid: Has %client%'s mental capacity to make financial or health and welfare decisions changed?
+      content: |
+        Mental capacity means being able to make a specific decision at the time it needs to be made. For more information, refer to the [Mental Capacity Code of Practice (opens in another tab)](https://www.gov.uk/government/publications/mental-capacity-act-code-of-practice).
     start:
       content: |
         Use this section to tell us about %client%'s mental capacity to make decisions and the significant decisions you've made on %client%'s behalf.
-
-        Mental capacity means being able to make a specific decision at the time it needs to be made.
-
-        For more information, refer to the [Mental Capacity Code of Practice (opens in another tab)](https://www.gov.uk/government/publications/mental-capacity-act-code-of-practice).
 
         # Before you start
 

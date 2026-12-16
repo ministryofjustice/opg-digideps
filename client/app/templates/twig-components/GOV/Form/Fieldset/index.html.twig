@@ -1,11 +1,14 @@
-{%- props id, hasError=false, hasHint=false, legend, h=null, size='m' -%}
+{%- props id, hasError=false, hasHint=false, legend, h=null, size='m', caption=null -%}
 
-<fieldset
-    class="govuk-fieldset"
+<fieldset id="{{ id }}" class="govuk-fieldset"
     {%- if hasError or hasHint -%}
         aria-describedby="{% if hasHint %}{{ id }}-hint {% endif %}{% if hasError %}{{ id }}-error{% endif %}"
     {%- endif -%}
 >
-    <twig:GOV:Form:Fieldset:Legend legend="{{ legend }}"/>
+    <twig:GOV:Form:Fieldset:Legend legend="{{ legend }}">
+        {%- if caption !== null -%}
+            <twig:GOV:Form:Fieldset:Caption caption="{{ caption }}"/>
+        {%- endif -%}
+    </twig:GOV:Form:Fieldset:Legend>
     {% with outerScope %}{% block content %}{% endblock %}{% endwith %}
 </fieldset>
