@@ -153,7 +153,7 @@ final readonly class AccountService
                 AND d.lastname = ?
                 AND d.address_postcode = ?
         ", [
-            strlen($request->caseNumber->value) === 10 ? substr($request->caseNumber->value, 0, 8) : $request->caseNumber->value,
+            $request->caseNumber,
             $request->clientLastName,
             $request->deputyFirstName,
             $request->deputyLastName,
