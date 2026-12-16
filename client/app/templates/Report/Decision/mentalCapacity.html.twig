@@ -2,13 +2,10 @@
 
 {% import '@App/Macros/macros.html.twig' as macros %}
 
-{% set translationDomain = "report-decisions" %}
-{% trans_default_domain translationDomain %}
-{% set page = 'mentalCapacity' %}
-{% set transOptions = {'%client%': report.client.firstname | striptags } %}
-{% set append104 = report.get104TransSuffix %}
+{# TODO figure this out properly #}
+{% set reportType = 'pfa' %}
 
-{% block htmlTitle %}{{ (page ~ '.htmlTitle') | trans }}{% endblock %}
+{% block htmlTitle %}{{ 'mentalCapacity.htmlTitle' | trans({}, 'report-decisions') }}{% endblock %}
 {% block pageHeader %}{% endblock %}
 
 {% block linkBack %}
@@ -18,33 +15,32 @@
 {% block pageContent %}
 
     {{ form_start(form, {attr: {novalidate: 'novalidate' }}) }}
+        <twig:GOV:Form:Fieldset id="mentalAssessmentFieldset"
+            legend="{{ { 'text': 'opg.decisions.mentalCapacity.legend.' ~ reportType | trans({'%client%': report.client.firstname | striptags }, 'twig-components'), 'size': 'xl', 'h': 1 } }}"
+            caption="{{ { 'text': 'opg.decisions.mentalCapacity.caption' | trans({}, 'twig-components') } }}">
 
-        <div class="govuk-form-group {% if not form.hasCapacityChanged.vars.valid %}govuk-form-group--error{% endif %}">
-            {% set conditionalCapacityChanged %}
-                {{ form_input(form.hasCapacityChangedDetails, (page ~ '.form.hasCapacityChangedDetails'), {
-                    'labelClass': 'required',
-                    'labelParameters': transOptions,
-                    'hintText' : (page ~ '.form.hasCapacityChangedDetails.hint') | trans(transOptions, translationDomain)
-            }) }}
-            {% endset %}
+            <twig:OPG:Decisions:MentalCapacity/>
 
-            {{ form_checkbox_group(form.hasCapacityChanged, (page ~ '.form.hasCapacityChanged'), {
-                'useFormGroup': false,
-                'legendText' : (page ~ '.form.hasCapacityChanged.label' ~ append104) | trans(transOptions, translationDomain),
-                legend: {
-                    isPageHeading: true,
-                    caption: (page ~ '.supportTitle') | trans
-                },
-                'items': [{'conditional': conditionalCapacityChanged}]
-            }) }}
-    </div>
+            <div class="govuk-form-group {% if not form.hasCapacityChanged.vars.valid %}govuk-form-group--error{% endif %}">
+                {% set conditionalCapacityChanged %}
+                    {{ form_input(form.hasCapacityChangedDetails, 'mentalCapacity.form.hasCapacityChangedDetails', {
+                        'labelClass': 'required',
+                        'hintText' : ('mentalCapacity.form.hasCapacityChangedDetails.hint') | trans({}, 'report-decisions')
+                    }) }}
+                {% endset %}
 
-    {{ macros.saveAndContinueButton(form.save) }}
+                {{ form_checkbox_group(form.hasCapacityChanged, 'mentalCapacity.form.hasCapacityChanged', {
+                    'useFormGroup': false,
+                    'items': [{'conditional': conditionalCapacityChanged}]
+                }) }}
+            </div>
+        </twig:GOV:Form:Fieldset>
 
-    {% if skipLink %}
-        <a href="{{ skipLink }}" class="govuk-link button-link behat-link-step-skip">{{ 'skipLink' | trans({}, 'common') }}</a>
-    {% endif %}
+        {{ macros.saveAndContinueButton(form.save) }}
 
+        {% if skipLink %}
+            <a href="{{ skipLink }}" class="govuk-link button-link behat-link-step-skip">{{ 'skipLink' | trans({}, 'common') }}</a>
+        {% endif %}
     {{ form_end(form) }}
 
 {% endblock %}

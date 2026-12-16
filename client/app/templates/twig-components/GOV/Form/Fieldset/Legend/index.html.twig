@@ -1,11 +1,12 @@
 {%- props legend -%}
 
 <legend class="govuk-fieldset__legend govuk-fieldset__legend--{{ legend.size }}">
+    {% with outerScope %}{% block content %}{% endblock %}{% endwith %}
     {%- if legend.h is not null -%}
         <twig:GOV:Form:Fieldset:Legend:Heading h="{{ legend.h }}">
             {{- legend.text -}}
         </twig:GOV:Form:Fieldset:Legend:Heading>
-    {%-else -%}
+    {%- else -%}
         {{- legend.text -}}
     {%- endif -%}
 </legend>{#--#}
