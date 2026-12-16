@@ -1,10 +1,10 @@
 # -------------------------
 # 1) Go builder
 # -------------------------
-FROM golang:1.27.5-alpine3.24sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS gobuilder
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS gobuilder
 
 # TODO Remove as temporary workaround until Alpine ships the patched package
-RUN apk update && apk add --upgrade "zlib==1.4-r0" && apk add --upgrade "sqlite-libs==3.54.1-r1"
+RUN apk update && apk add --upgrade "zlib==1.4-r0"
 
 COPY sleep_mode /app/sleep_mode
 WORKDIR /app/sleep_mode
