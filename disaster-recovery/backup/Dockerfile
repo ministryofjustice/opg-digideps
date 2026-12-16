@@ -1,4 +1,4 @@
-FROM python:3.14.9-alpine3.24@sha256:dbeb11d16bb95c3a7e3c25c842cb9f20cbc8c18f8be0461a4a0dcc861ad386a0
+FROM python:3.15.3-alpine3.24@sha256:8dd93c7c85ffa0a934cdbc771f47a0ed90866abb0a0a06ecc3a158764db1d9f1
 
 # TODO Remove as temporary workaround until Alpine ships the patched package
 RUN apk update && apk add --upgrade "zlib==1.4-r0" && apk add --upgrade "sqlite-libs==3.54.1-r0"
