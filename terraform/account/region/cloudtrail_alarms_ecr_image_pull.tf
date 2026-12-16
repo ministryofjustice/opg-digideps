@@ -28,7 +28,7 @@ resource "aws_cloudwatch_metric_alarm" "ecr_image_not_found" {
   namespace   = aws_cloudwatch_log_metric_filter.ecr_image_not_found.metric_transformation[0].namespace
   metric_name = aws_cloudwatch_log_metric_filter.ecr_image_not_found.metric_transformation[0].name
 
-  alarm_actions      = [aws_sns_topic.alerts.arn]
+  alarm_actions      = [aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions         = var.account.pagerduty_enabled ? [aws_sns_topic.alerts.arn] : []
   treat_missing_data = "notBreaching"
   actions_enabled    = true

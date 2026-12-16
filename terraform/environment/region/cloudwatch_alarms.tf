@@ -3,6 +3,9 @@ data "aws_sns_topic" "alerts" {
   name = "alerts"
 }
 
+data "aws_sns_topic" "extended_support_alarms" {
+  name = "extended-support-sns-topic"
+}
 # ========== External Outage Detected ==========
 
 resource "aws_cloudwatch_log_metric_filter" "pingdom_health_checks" {
@@ -37,7 +40,7 @@ resource "aws_cloudwatch_metric_alarm" "pingdom_health_checks_missing" {
 
   treat_missing_data = "breaching"
 
-  alarm_actions   = [data.aws_sns_topic.alerts.arn]
+  alarm_actions   = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions      = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled = var.account.environment.is_production == 1 ? true : false
 
@@ -69,7 +72,7 @@ resource "aws_cloudwatch_metric_alarm" "php_critical_errors" {
   threshold           = 1
   period              = 60
   namespace           = aws_cloudwatch_log_metric_filter.php_critical_errors.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
@@ -98,7 +101,7 @@ resource "aws_cloudwatch_metric_alarm" "php_errors" {
   threshold           = 1
   period              = 60
   namespace           = aws_cloudwatch_log_metric_filter.php_errors.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
@@ -130,7 +133,7 @@ resource "aws_cloudwatch_metric_alarm" "frontend_5xx_errors" {
   period              = 60
   treat_missing_data  = "notBreaching"
   namespace           = aws_cloudwatch_log_metric_filter.frontend_5xx_errors.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
@@ -160,7 +163,7 @@ resource "aws_cloudwatch_metric_alarm" "admin_5xx_errors" {
   period              = 60
   treat_missing_data  = "notBreaching"
   namespace           = aws_cloudwatch_log_metric_filter.admin_5xx_errors.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
@@ -190,7 +193,7 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_errors" {
   period              = 60
   treat_missing_data  = "notBreaching"
   namespace           = aws_cloudwatch_log_metric_filter.api_5xx_errors.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
@@ -202,7 +205,7 @@ resource "aws_cloudwatch_metric_alarm" "frontend_alb_5xx_errors" {
   alarm_name          = "${local.environment}-frontend-alb-5xx-errors"
   alarm_description   = "Number of 5XX Errors returned to Public Users from the ${local.environment} Frontend ALB."
   actions_enabled     = var.account.environment.alarms_active
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   comparison_operator = "GreaterThanThreshold"
   dimensions = {
@@ -223,7 +226,7 @@ resource "aws_cloudwatch_metric_alarm" "admin_alb_5xx_errors" {
   alarm_name          = "${local.environment}-admin-alb-5xx-errors"
   alarm_description   = "Number of 5XX Errors returned to Internal Users from the ${local.environment} Admin ALB."
   actions_enabled     = var.account.environment.alarms_active
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   comparison_operator = "GreaterThanThreshold"
   dimensions = {
@@ -245,7 +248,7 @@ resource "aws_cloudwatch_metric_alarm" "frontend_alb_average_response_time" {
   alarm_name          = "${local.environment}-frontend-alb-response-time"
   alarm_description   = "Response Time for Frontend ALB in ${local.environment}"
   actions_enabled     = var.account.environment.alarms_active
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   comparison_operator = "GreaterThanThreshold"
   dimensions = {
@@ -278,7 +281,7 @@ resource "aws_cloudwatch_log_metric_filter" "pre_registration_add_in_progress" {
 
 resource "aws_cloudwatch_metric_alarm" "admin_alb_average_response_time" {
   alarm_name                = "${local.environment}-admin-alb-response-time"
-  alarm_actions             = [data.aws_sns_topic.alerts.arn]
+  alarm_actions             = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions                = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   comparison_operator       = "GreaterThanOrEqualToThreshold"
   alarm_description         = "Response Time for Admin ALB in ${local.environment} (ignoring csv upload)"
@@ -329,7 +332,7 @@ resource "aws_cloudwatch_metric_alarm" "api_task_count_max" {
   alarm_name          = "${local.environment}-api-task-count-max"
   alarm_description   = "API ECS task has hit maximum scaling ${local.environment}."
   actions_enabled     = var.account.environment.alarms_active
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   comparison_operator = "GreaterThanThreshold"
   dimensions = {
@@ -349,7 +352,7 @@ resource "aws_cloudwatch_metric_alarm" "front_task_count_max" {
   alarm_name          = "${local.environment}-front-task-count-max"
   alarm_description   = "API ECS task has hit maximum scaling ${local.environment}."
   actions_enabled     = var.account.environment.alarms_active
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   comparison_operator = "GreaterThanThreshold"
   dimensions = {
@@ -378,7 +381,7 @@ resource "aws_cloudwatch_metric_alarm" "admin_ddos_attack_external" {
   threshold           = "0"
   alarm_description   = "Triggers when AWS Shield Advanced detects a DDoS attack"
   treat_missing_data  = "notBreaching"
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   dimensions = {
     ResourceArn = aws_lb.admin.arn
@@ -396,7 +399,7 @@ resource "aws_cloudwatch_metric_alarm" "front_ddos_attack_external" {
   threshold           = "0"
   alarm_description   = "Triggers when AWS Shield Advanced detects a DDoS attack"
   treat_missing_data  = "notBreaching"
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   dimensions = {
     ResourceArn = aws_lb.front.arn
@@ -467,7 +470,7 @@ resource "aws_cloudwatch_metric_alarm" "document_queued_more_than_hour" {
   evaluation_periods  = 1
   treat_missing_data  = "notBreaching"
   namespace           = aws_cloudwatch_log_metric_filter.document_queued_more_than_hour.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
@@ -483,7 +486,7 @@ resource "aws_cloudwatch_metric_alarm" "document_progress_more_than_hour" {
   evaluation_periods  = 1
   treat_missing_data  = "notBreaching"
   namespace           = aws_cloudwatch_log_metric_filter.document_in_progress_more_than_hour.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
@@ -499,7 +502,7 @@ resource "aws_cloudwatch_metric_alarm" "document_temporary_error" {
   evaluation_periods  = 1
   treat_missing_data  = "notBreaching"
   namespace           = aws_cloudwatch_log_metric_filter.document_temporary_error.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
@@ -515,7 +518,7 @@ resource "aws_cloudwatch_metric_alarm" "document_permanent_error" {
   evaluation_periods  = 1
   treat_missing_data  = "notBreaching"
   namespace           = aws_cloudwatch_log_metric_filter.document_permanent_error.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
@@ -549,7 +552,7 @@ resource "aws_cloudwatch_metric_alarm" "authentication_breach" {
   threshold           = 1
   period              = 60
   namespace           = aws_cloudwatch_log_metric_filter.authentication_breach.metric_transformation[0].namespace
-  alarm_actions       = [data.aws_sns_topic.alerts.arn]
+  alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   actions_enabled     = var.account.environment.alarms_active
   tags                = var.default_tags
