@@ -16,6 +16,7 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Doctrine\DBAL\ParameterType;
 
 class ApiComparison extends Command
 {
@@ -62,6 +63,11 @@ class ApiComparison extends Command
             ->addArgument('userIds', InputArgument::REQUIRED, 'User IDs');
     }
 
+
+    /**
+     * @param array<int<0, max>|string, mixed> $params
+     * @return array<array<string, mixed>>
+     */
     protected function getIdsToUse(string $sqlStatement, array $params = []): array
     {
         try {

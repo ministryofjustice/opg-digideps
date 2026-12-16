@@ -64,7 +64,13 @@ class ChecklistRepository extends ServiceEntityRepository
             $ids = [];
 
             foreach ($checklists as $data) {
-                $ids[] = (int) $data['checklist_id'];
+                $id = $data['checklist_id'];
+
+                if (!is_int($id) && !is_string($id)) {
+                    throw new \UnexpectedValueException('Invalid checklist ID');
+                }
+
+                $ids[] = (int) $id;
             }
 
             $updateStatusQuery = "

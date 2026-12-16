@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OPG\Digideps\Backend\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\ParameterType;
@@ -258,13 +259,12 @@ class DocumentRepository extends ServiceEntityRepository
     ";
 
         $conn = $this->getEntityManager()->getConnection();
-
-        return $conn->executeStatement(
+        return (int) $conn->executeStatement(
             $updateStatusQuery,
             [
                 'status' => Document::SYNC_STATUS_PERMANENT_ERROR,
                 'syncErrorMessage' => $syncErrorMessage,
-                'ids' => array_map('intval', $reportSubmissionIds),
+                'ids' => array_map($this->toIntId(...), $reportSubmissionIds),
             ],
             [
                 'ids' => ArrayParameterType::INTEGER,
@@ -289,7 +289,7 @@ class DocumentRepository extends ServiceEntityRepository
         WHERE report_submission_id IN (:submissionIds)
         ORDER BY created_on ASC
         ",
-                ['submissionIds' => array_map('intval', $submissionIds)],
+                ['submissionIds' => array_map($this->toIntId(...), $submissionIds)],
                 ['submissionIds' => ArrayParameterType::INTEGER]
             );
 
@@ -396,7 +396,7 @@ class DocumentRepository extends ServiceEntityRepository
             $ids = [];
 
             foreach ($documents as $data) {
-                $ids[] = (int) $data['document_id'];
+                $ids[] = $this->toIntId($data['document_id']);
             }
 
             $updateStatusQuery = "
@@ -424,7 +424,7 @@ class DocumentRepository extends ServiceEntityRepository
             $ids = [];
 
             foreach ($documents as $data) {
-                $ids[] = (int) $data['document_id'];
+                $ids[] = $this->toIntId($data['document_id']);
             }
 
             $updateStatusQuery = "
@@ -476,5 +476,14 @@ class DocumentRepository extends ServiceEntityRepository
         }
 
         return $documents;
+    }
+
+    private function toIntId(mixed $id): int
+    {
+        if (!is_int($id) && !is_string($id)) {
+            throw new \UnexpectedValueException('Invalid database ID');
+        }
+
+        return (int) $id;
     }
 }
