@@ -63,9 +63,11 @@ class ApiComparison extends Command
             ->addArgument('userIds', InputArgument::REQUIRED, 'User IDs');
     }
 
-
     /**
-     * @param array<int<0, max>|string, mixed> $params
+     * @param array{
+     *     allUsers?: bool,
+     *     userIds?: list<int>
+     * } $params
      * @return array<array<string, mixed>>
      */
     protected function getIdsToUse(string $sqlStatement, array $params = []): array
@@ -73,10 +75,6 @@ class ApiComparison extends Command
         try {
             $conn = $this->entityManager->getConnection();
 
-
-            // SQL is provided by trusted ResponseComparer implementations.
-            // User-controlled values are passed separately as bound parameters.
-            // nosemgrep: php.doctrine.security.audit.doctrine-dbal-dangerous-query.doctrine-dbal-dangerous-query
             $result = $conn->executeQuery(
                 $sqlStatement,
                 $params,
@@ -234,7 +232,7 @@ class ApiComparison extends Command
         if (!$allUsers) {
             foreach ($userIdsArray as $id) {
                 if (!ctype_digit($id)) {
-                    throw new \InvalidArgumentException(
+                    throw new \DomainException(
                         'User IDs must be integers or "all".'
                     );
                 }
