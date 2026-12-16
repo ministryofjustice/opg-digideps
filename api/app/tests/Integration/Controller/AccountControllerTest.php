@@ -12,11 +12,13 @@ use OPG\Digideps\Backend\Fixture\Scenario;
 use OPG\Digideps\Common\Account\AccountError;
 use OPG\Digideps\Common\Account\AccountRequest;
 use OPG\Digideps\Common\Account\AccountResponse;
+use OPG\Digideps\Common\Account\CaseNumber;
 use OPG\Digideps\Common\Account\Email;
 use OPG\Digideps\Common\Account\NonEmptyString;
 use OPG\Digideps\Common\Account\Password;
 use OPG\Digideps\Common\Account\PasswordRequest;
 use OPG\Digideps\Common\Account\PasswordResponse;
+use OPG\Digideps\Common\Account\PostCode;
 use OPG\Digideps\Common\Account\ResetRequest;
 use OPG\Digideps\Common\Account\Token;
 use OPG\Digideps\Common\Account\ValidationKey;
@@ -35,10 +37,10 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay', hasLogin: false))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new CaseNumber($client->getCaseNumber() ?? ''),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname() . 'X'),
-            new NonEmptyString($deputy->getAddressPostcode() ?? ''),
+            new PostCode($deputy->getAddressPostcode() ?? ''),
             new Email($email),
             new NonEmptyString($client->getLastname() ?? '')
         )]);
@@ -53,10 +55,10 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay'))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new CaseNumber($client->getCaseNumber() ?? ''),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname()),
-            new NonEmptyString($deputy->getAddressPostcode() ?? ''),
+            new PostCode($deputy->getAddressPostcode() ?? ''),
             new Email($deputy->getEmail1()),
             new NonEmptyString($client->getLastname() ?? '')
         )]);
@@ -72,10 +74,10 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay'))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new CaseNumber($client->getCaseNumber() ?? ''),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname()),
-            new NonEmptyString($deputy->getAddressPostcode() ?? ''),
+            new PostCode($deputy->getAddressPostcode() ?? ''),
             new Email($email),
             new NonEmptyString($client->getLastname() ?? '')
         )]);
@@ -91,10 +93,10 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay', hasLogin: false))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new CaseNumber($client->getCaseNumber() ?? ''),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname()),
-            new NonEmptyString($deputy->getAddressPostcode() ?? ''),
+            new PostCode($deputy->getAddressPostcode() ?? ''),
             new Email($email),
             new NonEmptyString($client->getLastname() ?? '')
         )]);
@@ -208,10 +210,10 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay', hasLogin: false))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new CaseNumber($client->getCaseNumber() ?? ''),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname()),
-            new NonEmptyString($deputy->getAddressPostcode() ?? ''),
+            new PostCode($deputy->getAddressPostcode() ?? ''),
             new Email($email),
             new NonEmptyString($client->getLastname() ?? '')
         )]);
