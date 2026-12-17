@@ -11,6 +11,7 @@ use OPG\Digideps\Backend\Entity\CourtOrder;
 use OPG\Digideps\Backend\Entity\PreRegistration;
 use OPG\Digideps\Backend\Entity\Report\AssetProperty;
 use OPG\Digideps\Backend\Entity\Report\BankAccount;
+use OPG\Digideps\Backend\Entity\Report\Debt;
 use OPG\Digideps\Backend\Entity\Report\Document;
 use OPG\Digideps\Backend\Entity\Report\Report;
 use OPG\Digideps\Backend\Entity\User;
@@ -327,6 +328,110 @@ final class ReportServiceTest extends TestCase
                 ['2026-09-15 00:00:00', '2023-06-15 00:00:00', '2026-06-15 00:00:00'],
             ]
         );
+    }
+
+    public function testClonePersistentResourcesCopiesDebtsAndDebtManagementWhenNewReportHasNoDebts(): void
+    {
+        $client = new Client();
+        $client->setCourtDate(new \DateTime('2014-06-06'));
+
+        $fromReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2015-01-01'), new \DateTime('2015-12-31'));
+        $toReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2016-01-01'), new \DateTime('2016-12-31'));
+
+        $fromReport->setHasDebts('yes');
+        $fromReport->setDebtManagement('Debt management notes');
+
+        $fromReportCreditCard = new Debt($fromReport, 'credit-cards', false, '120.25');
+        $fromReportOtherDebt = new Debt($fromReport, 'other', true, '42', 'Other debt details');
+
+        $this->em->expects(self::exactly(2))
+            ->method('persist')
+            ->with(self::isInstanceOf(Debt::class));
+
+        $this->sut->clonePersistentResources($toReport, $fromReport);
+
+        self::assertSame('yes', $toReport->getHasDebts());
+        self::assertCount(2, $toReport->getDebts());
+        self::assertSame('Debt management notes', $toReport->getDebtManagement());
+
+        $toReportCreditCardDebt = $toReport->getDebtByTypeId('credit-cards');
+        self::assertNotNull($toReportCreditCardDebt);
+        self::assertSame($fromReportCreditCard->getAmount(), $toReportCreditCardDebt->getAmount());
+        self::assertFalse($toReportCreditCardDebt->getHasMoreDetails());
+        self::assertNull($toReportCreditCardDebt->getMoreDetails());
+
+        $toReportOtherDebt = $toReport->getDebtByTypeId('other');
+        self::assertNotNull($toReportOtherDebt);
+        self::assertSame($fromReportOtherDebt->getAmount(), $toReportOtherDebt->getAmount());
+        self::assertTrue($toReportOtherDebt->getHasMoreDetails());
+        self::assertSame($fromReportOtherDebt->getMoreDetails(), $toReportOtherDebt->getMoreDetails());
+    }
+
+    public function testClonePersistentResourcesUpdatesMatchingDebtWithoutCreatingDuplicateAndCloneDebtManagementAnswer(): void
+    {
+        $client = new Client();
+        $client->setCourtDate(new \DateTime('2014-06-06'));
+
+        $fromReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2015-01-01'), new \DateTime('2015-12-31'));
+        $toReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2016-01-01'), new \DateTime('2016-12-31'));
+
+        $fromReport->setHasDebts('yes');
+        $fromReport->setDebtManagement('Source debt management');
+        $fromReportLoan = new Debt($fromReport, 'loans', true, '350.00', 'from previous report');
+
+        $toReportLoan = new Debt($toReport, 'loans', false, '10.00');
+        $toReport->setDebtManagement('Keep this value');
+
+        $this->em->expects(self::once())
+            ->method('persist')
+            ->with($toReportLoan);
+
+        $this->sut->clonePersistentResources($toReport, $fromReport);
+
+        self::assertCount(1, $toReport->getDebts());
+        self::assertSame('yes', $toReport->getHasDebts());
+        self::assertSame('Source debt management', $toReport->getDebtManagement());
+
+        self::assertSame($fromReportLoan->getAmount(), $toReportLoan->getAmount());
+        self::assertTrue($toReportLoan->getHasMoreDetails());
+        self::assertSame('from previous report', $toReportLoan->getMoreDetails());
+    }
+
+    public function testClonePersistentResourcesHandlesMixedMatchingAndNonMatchingDebtTypes(): void
+    {
+        $client = new Client();
+        $client->setCourtDate(new \DateTime('2014-06-06'));
+
+        $fromReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2015-01-01'), new \DateTime('2015-12-31'));
+        $toReport = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2016-01-01'), new \DateTime('2016-12-31'));
+
+        $fromReport->setHasDebts('yes');
+        new Debt($fromReport, 'loans', true, '350.00', 'updated from source'); // matching
+        new Debt($fromReport, 'credit-cards', false, '120.25');                // non-matching
+
+        $existingLoan = new Debt($toReport, 'loans', false, '10.00');          // will be updated
+        $existingOther = new Debt($toReport, 'council-tax-arrears', true, '99.00', 'keep me'); // unaffected extra
+
+        $this->em->expects(self::exactly(2))->method('persist'); // updated matching + new non-matching
+
+        $this->sut->clonePersistentResources($toReport, $fromReport);
+
+        self::assertSame('yes', $toReport->getHasDebts());
+        self::assertCount(3, $toReport->getDebts());
+
+        // matching updated
+        self::assertSame('350.00', $existingLoan->getAmount());
+        self::assertTrue($existingLoan->getHasMoreDetails());
+        self::assertSame('updated from source', $existingLoan->getMoreDetails());
+
+        // non-matching created
+        $creditCard = $toReport->getDebtByTypeId('credit-cards');
+        self::assertNotNull($creditCard);
+        self::assertSame('120.25', $creditCard->getAmount());
+
+        // pre-existing unrelated debt unchanged
+        self::assertSame('99.00', $existingOther->getAmount());
+        self::assertSame('keep me', $existingOther->getMoreDetails());
     }
 
     private function makeCourtOrder(Client $client): CourtOrder
