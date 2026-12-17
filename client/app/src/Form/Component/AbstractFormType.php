@@ -9,20 +9,29 @@ use OPG\Digideps\Frontend\Components\GOV\Form;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * @template T of ?object = null
+ */
 abstract class AbstractFormType extends AbstractType
 {
     /**
-     * @var array<AbstractInput> $inputs
+     * @var array<string, AbstractInput>
      */
-    private array $inputs;
+    private array $inputs = [];
 
     abstract protected string $translationDomain {get;}
     abstract protected string $translationPrefix {get;}
 
     public function __construct(private readonly TranslatorInterface $translator)
     {
+    }
+
+    final public function configureOptions(OptionsResolver $resolver): void
+    {
+        parent::configureOptions($resolver);
     }
 
     /**
@@ -32,12 +41,12 @@ abstract class AbstractFormType extends AbstractType
     abstract protected function defineInputs(callable $t): array;
 
     /**
-     * @return array<AbstractInput>
+     * @return array<string, AbstractInput>
      */
     private function getInputs(): array
     {
         if (empty($this->inputs)) {
-            $inputs = $this->defineInputs(fn (?string $key, array $parameters = []) =>  $key === null ? '' : $this->translator->trans("{$this->translationPrefix}.{$key}", $parameters, $this->translationDomain));
+            $inputs = $this->defineInputs(fn (?string $key, array $parameters = []) => $key === null ? '' : $this->translator->trans("{$this->translationPrefix}.{$key}", $parameters, $this->translationDomain), );
             $namedInputs = [];
             foreach ($inputs as $input) {
                 $namedInputs[$input->name] = $input;
@@ -50,7 +59,6 @@ abstract class AbstractFormType extends AbstractType
     final public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         foreach ($this->getInputs() as $input) {
-
             if ($input instanceof AbstractRepeatedInput) {
                 $this->buildInput($input->primary, $builder);
                 $this->buildInput($input->repeat, $builder);

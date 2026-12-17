@@ -1,13 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OPG\Digideps\Backend\Repository;
 
-use OPG\Digideps\Backend\Entity\Client;
-use OPG\Digideps\Backend\Entity\User;
-use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Exception;
 use Doctrine\Persistence\ManagerRegistry;
+use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
 
 class ClientRepository extends ServiceEntityRepository
 {
@@ -19,11 +21,11 @@ class ClientRepository extends ServiceEntityRepository
     /**
      * Search Clients.
      *
-     * @param string $query     Search query
-     * @param string $orderBy   field to order by
+     * @param string $query Search query
+     * @param string $orderBy field to order by
      * @param string $sortOrder order of field order ASC|DESC
-     * @param int    $limit     number of results to return
-     * @param int    $offset
+     * @param int $limit number of results to return
+     * @param int $offset
      */
     public function searchClients(string $query = '', string $orderBy = 'lastname', string $sortOrder = 'ASC', int $limit = 100, int $offset = 0): array
     {
@@ -55,32 +57,23 @@ class ClientRepository extends ServiceEntityRepository
         );
     }
 
-    /**
-     * @param int $id
-     */
-    public function getArrayById($id)
+    public function getEntityById(int $id): ?Client
     {
-        $table = Client::class;
-        $dql = <<<DQL
-        SELECT c, r, o, nd, u, hwCo, pfaCo
-        FROM {$table} c
-        LEFT JOIN c.reports r
-        LEFT JOIN c.deputy nd
-        LEFT JOIN c.organisation o
-        LEFT JOIN c.users u
-        LEFT JOIN r.hwCourtOrder hwCo
-        LEFT JOIN r.pfaCourtOrder pfaCo
-        WHERE c.id = ?1
-        DQL;
+        $qb = $this->createQueryBuilder('c')
+            ->addSelect('nd', 'o', 'u', 'co', 'pfa_reports', 'hw_reports')
+            ->leftJoin('c.deputy', 'nd')
+            ->leftJoin('c.organisation', 'o')
+            ->leftJoin('c.users', 'u')
+            ->leftJoin('c.courtOrders', 'co')
+            ->leftJoin('co.pfaReports', 'pfa_reports')
+            ->leftJoin('co.hwReports', 'hw_reports')
+            ->where('c.id = :id')
+            ->setParameter('id', $id);
 
-        $query = $this
-            ->getEntityManager()
-            ->createQuery($dql)
-            ->setParameter(1, $id);
+        /** @var ?Client $client */
+        $client = $qb->getQuery()->getOneOrNullResult();
 
-        $result = $query->getArrayResult();
-
-        return count($result) === 0 ? null : $result[0];
+        return $client;
     }
 
     /**
