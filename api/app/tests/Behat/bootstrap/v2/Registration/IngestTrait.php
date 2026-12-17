@@ -638,7 +638,7 @@ trait IngestTrait
 
         $this->clientAfterCsvUpload = $this->em
             ->getRepository(Client::class)
-            ->findOneBy(['caseNumber' => $this->entityUids['client_case_numbers'][0], 'deletedAt' => null]);
+            ->findOneBy(['caseNumber' => $this->entityUids['client_case_numbers'][0]]);
     }
 
     /**

@@ -17,17 +17,6 @@
             </dd>
         </div>
 
-        {% if client.deletedAt %}
-            <div class="govuk-summary-list__row">
-                <dt class="govuk-summary-list__key">
-                    {{ 'dischargedOn' | trans({}, 'common') }}
-                </dt>
-                <dd class="govuk-summary-list__value behat-region-discharged-on">
-                    {{ client.deletedAt | date("j M Y") }}
-                </dd>
-            </div>
-        {% endif %}
-
         {% if client.organisations is not empty %}
             <div class="govuk-summary-list__row">
                 <dt class="govuk-summary-list__key">

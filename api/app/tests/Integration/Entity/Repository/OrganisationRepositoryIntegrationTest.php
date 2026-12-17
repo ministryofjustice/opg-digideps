@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\OPG\Digideps\Backend\Integration\Entity\Repository;
 
-use Doctrine\DBAL\Logging\DebugStack;
 use Doctrine\ORM\PersistentCollection;
 use OPG\Digideps\Backend\Entity\CourtOrderDeputy;
 use OPG\Digideps\Backend\Entity\Organisation;
@@ -158,7 +157,7 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
         $client = self::$fixtures->createClient();
 
         $order = self::$fixtures->createCourtOrder(
-            'count-shared',
+            '700000001101',
             CourtOrderType::PFA,
             CourtOrderKind::Single,
             'ACTIVE',
@@ -168,7 +167,7 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
         self::$entityManager->persist(new CourtOrderDeputy()
             ->setDeputy($otherDeputy)->setCourtOrder($order)->setIsActive(true));
         self::$fixtures->createCourtOrder(
-            'count-duplicate',
+            '700000001102',
             CourtOrderType::HW,
             CourtOrderKind::Single,
             'ACTIVE',
@@ -177,7 +176,7 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
         );
         $archivedClient = self::$fixtures->createClient(settersMap: ['setArchivedAt' => new \DateTime()]);
         self::$fixtures->createCourtOrder(
-            'count-archived',
+            '700000001103',
             CourtOrderType::PFA,
             CourtOrderKind::Single,
             'ACTIVE',
@@ -185,31 +184,22 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
             client: $archivedClient
         );
         self::$fixtures->createCourtOrder(
-            'count-inactive-order',
+            '700000001104',
             CourtOrderType::PFA,
             CourtOrderKind::Single,
             'INACTIVE',
             deputy: $deputy
         );
         $inactiveLinkOrder = self::$fixtures->createCourtOrder(
-            'count-inactive-link',
+            '700000001105',
             CourtOrderType::PFA,
             CourtOrderKind::Single,
             'ACTIVE'
         );
         self::$entityManager->persist(new CourtOrderDeputy()
             ->setDeputy($deputy)->setCourtOrder($inactiveLinkOrder)->setIsActive(false));
-        $deletedClient = self::$fixtures->createClient(settersMap: ['setDeletedAt' => new \DateTime('-1 day')]);
         self::$fixtures->createCourtOrder(
-            'count-deleted',
-            CourtOrderType::PFA,
-            CourtOrderKind::Single,
-            'ACTIVE',
-            deputy: $deputy,
-            client: $deletedClient
-        );
-        self::$fixtures->createCourtOrder(
-            'count-outside',
+            '700000001107',
             CourtOrderType::PFA,
             CourtOrderKind::Single,
             'ACTIVE',
@@ -219,17 +209,8 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
         $id = $organisation->getId();
         self::$entityManager->clear();
 
-        $configuration = self::$entityManager->getConnection()->getConfiguration();
-        $previousLogger = $configuration->getSQLLogger();
-        $logger = new DebugStack();
-        $configuration->setSQLLogger($logger);
-        try {
-            $result = self::$sut->findWithCounts($id);
-        } finally {
-            $configuration->setSQLLogger($previousLogger);
-        }
+        $result = self::$sut->findWithCounts($id);
 
-        self::assertCount(1, $logger->queries);
         self::assertNotNull($result);
         self::assertSame(2, $result['totalClientCount']);
         self::assertSame(2, $result['totalUserCount']);

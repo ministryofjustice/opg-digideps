@@ -436,24 +436,6 @@ MESSAGE;
     }
 
     /**
-     * @Given /^the deputy I am interacting with has been discharged$/
-     */
-    public function theDeputyHasBeenDischarged(): void
-    {
-        $this->assertInteractingWithUserIsSet();
-
-        $client = $this->em->find(Client::class, $this->interactingWithUserDetails->getClientId());
-
-        // NB discharging a deputy is the same as soft-deleting them (sets deletedAt to datetime)
-        $client->setDeletedAt(new \DateTime('yesterday'));
-        $this->em->persist($client);
-        $this->em->flush();
-
-        // necessary to ensure that the next time this client is referenced, it is re-fetched from the db
-        $this->em->detach($client);
-    }
-
-    /**
      * @Given /^I select the first client from the Choose a Client page$/
      */
     public function iSelectTheFirstClient(): void

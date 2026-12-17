@@ -10,7 +10,6 @@ class ClientDto
     private ?string $lastName = null;
     private ?string $email = null;
     private ?\DateTime $archivedAt = null;
-    private ?\DateTime $deletedAt = null;
     private int $reportCount = 0;
     private ?array $reports = null;
     /** @var array<OrganisationDto>|null */
@@ -46,11 +45,6 @@ class ClientDto
     public function getArchivedAt(): ?\DateTime
     {
         return $this->archivedAt;
-    }
-
-    public function getDeletedAt(): ?\DateTime
-    {
-        return $this->deletedAt;
     }
 
     public function getReportCount(): ?int
@@ -112,13 +106,6 @@ class ClientDto
     public function setArchivedAt(\DateTime $archivedAt): static
     {
         $this->archivedAt = $archivedAt;
-
-        return $this;
-    }
-
-    public function setDeletedAt(\DateTime $deletedAt): static
-    {
-        $this->deletedAt = $deletedAt;
 
         return $this;
     }

@@ -6,14 +6,12 @@ use JMS\Serializer\Annotation as JMS;
 use OPG\Digideps\Common\Deputy\DeputyType;
 use OPG\Digideps\Frontend\Entity\Report\Report;
 use OPG\Digideps\Frontend\Entity\Traits\ActiveAudit;
-use OPG\Digideps\Frontend\Entity\Traits\IsSoftDeleteableEntity;
 use OPG\Digideps\Frontend\Validator\Constraints\YearMustBeFourDigitsAndValid;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[YearMustBeFourDigitsAndValid(groups: ['client-court-date'])]
 class Client
 {
-    use IsSoftDeleteableEntity;
     use ActiveAudit;
 
     /**
@@ -770,17 +768,7 @@ class Client
             return $this->deputy;
         }
 
-        if ($this->getDeletedAt() instanceof \DateTime) {
-            return null;
-        }
-
-        foreach ($this->getUsers() as $user) {
-            if ($user->isLayDeputy() && !is_null($user->getDeputyUid())) {
-                return $user;
-            }
-        }
-
-        return null;
+        return array_find($this->getUsers(), fn ($user) => $user->isLayDeputy() && !is_null($user->getDeputyUid()));
     }
 
     /**
