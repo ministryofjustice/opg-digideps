@@ -607,29 +607,6 @@ class BaseFeatureContext extends MinkContext
     }
 
     /**
-     * @BeforeScenario @lay-pfa-high-started-multi-client-deputy-primary-client-discharged-two-active-clients
-     */
-    public function createLayPfaHighNotStartedMultiClientDeputyWithActiveAndDischargedClients(): void
-    {
-        $deputyUid = random_int(10000000, 99999999);
-
-        // generate a second test run id for second non-primary user
-        $testRunId = (string) (time() + rand());
-
-        $primaryUserDetails = new UserDetails($this->fixtureHelper->createLayPfaHighAssetsNotStarted($this->testRunId, null, $deputyUid));
-
-        // Discharge client linked to primary account
-        $primaryDischargedClientId = $primaryUserDetails->getClientId();
-        $client = $this->em->getRepository(Client::class)->find($primaryDischargedClientId);
-        $client->setDeletedAt(new \DateTime('now'));
-        $this->em->persist($client);
-        $this->em->flush();
-        $this->em->detach($client);
-
-        $this->fixtureUsers[] = $this->layPfaHighNotStartedMultiClientDeputyPrimaryUser = $primaryUserDetails;
-    }
-
-    /**
      * @BeforeScenario @lay-pfa-high-completed-no-client-details
      */
     public function createPfaHighCompletedWithNoClientDetails(): void

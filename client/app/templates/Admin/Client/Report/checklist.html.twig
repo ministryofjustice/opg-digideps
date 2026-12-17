@@ -38,16 +38,6 @@
                 {{ ('reportTitles.' ~ report.reportTitle) | trans({}, 'report') }}
             </dd>
         </div>
-        {% if report.client.deletedAt %}
-            <div class="govuk-summary-list__row">
-                <dt class="govuk-summary-list__key">
-                    {{ 'dischargedOn' | trans({}, 'common') }}:
-                </dt>
-                <dd class="govuk-summary-list__value behat-region-discharged-on">
-                    {{ report.client.deletedAt | date("j M Y") }}
-                </dd>
-            </div>
-        {% endif %}
     </dl>
 
     <a name="anchor-lodging-checklist"></a>

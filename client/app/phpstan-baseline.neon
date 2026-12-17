@@ -519,7 +519,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$mixed of method OPG\\Digideps\\Frontend\\Service\\Client\\RestClient\:\:post\(\) expects array\|object\|string, string\|false given\.$#'
 			identifier: argument.type
-			count: 9
+			count: 7
 			path: src/Controller/Admin/FixtureController.php
 
 		-

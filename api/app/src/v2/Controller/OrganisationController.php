@@ -85,10 +85,21 @@ class OrganisationController extends AbstractController
     }
 
     #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
-    #[IsGranted(attribute: 'view', subject: 'organisation')]
-    public function getById(Organisation $organisation): JsonResponse
+    public function getById(int $id): JsonResponse
     {
-        $dto = $this->assembler->assembleFromEntity($organisation);
+        $result = $this->organisationRepository->findWithCounts($id);
+        if ($result === null) {
+            throw $this->createNotFoundException('Organisation not found');
+        }
+
+        $organisation = $result['organisation'];
+        $this->denyAccessUnlessGranted('view', $organisation);
+
+        $dto = $this->assembler->assembleFromEntity(
+            $organisation,
+            $result['totalClientCount'],
+            $result['totalUserCount']
+        );
         $transformedDto = $this->transformer->transform($dto);
 
         return $this->buildSuccessResponse($transformedDto);

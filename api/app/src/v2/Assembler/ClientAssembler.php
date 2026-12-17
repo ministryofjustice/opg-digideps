@@ -3,7 +3,6 @@
 namespace OPG\Digideps\Backend\v2\Assembler;
 
 use OPG\Digideps\Backend\Entity\Client;
-use OPG\Digideps\Backend\Entity\Organisation;
 use OPG\Digideps\Backend\v2\Assembler\Report\ReportSummaryAssembler;
 use OPG\Digideps\Backend\v2\DTO\ClientDto;
 use OPG\Digideps\Backend\v2\DTO\DtoPropertySetterTrait;
@@ -22,14 +21,12 @@ class ClientAssembler
     ) {
     }
 
-    public function assembleFromArray(
-        array $data,
-        Organisation|OrganisationDto|array|null $orgDto = null,
-    ): ClientDto {
+    public function assembleFromArray(array $data): ClientDto
+    {
         $dto = new ClientDto();
 
-        // exclude reports and deputies as these will be assembled separately
-        $this->setPropertiesFromData($dto, $data, ['reports', 'deputy']);
+        // exclude reports, organisations, and deputies as these will be assembled separately
+        $this->setPropertiesFromData($dto, $data, ['reports', 'deputy', 'organisations']);
 
         if (isset($data['reports']) && is_array($data['reports'])) {
             $dtos = [];
@@ -41,10 +38,6 @@ class ClientAssembler
             $dto->setReportCount(count($dtos));
         }
 
-        if (isset($data['organisation']) && is_array($data['organisation'])) {
-            $dto->setOrganisation($orgDto);
-        }
-
         if (isset($data['deputy']) && is_array($data['deputy'])) {
             $dto->setDeputy($this->deputyAssembler->assembleFromArray($data['deputy']));
         }
@@ -54,6 +47,19 @@ class ClientAssembler
         }
 
         return $dto;
+    }
+
+    /** @return array<OrganisationDto> */
+    public function assembleOrganisationsFromEntity(Client $client): array
+    {
+        return array_map(
+            static fn ($organisation) => new OrganisationDto()
+                ->setId($organisation->getId())
+                ->setName($organisation->getName())
+                ->setEmailIdentifier($organisation->getEmailIdentifier())
+                ->setIsActivated($organisation->isActivated()),
+            $client->getOrganisations(activatedOnly: false)
+        );
     }
 
     public function assembleFromEntity(Client $client): ClientDto

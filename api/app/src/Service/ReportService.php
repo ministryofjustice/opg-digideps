@@ -390,8 +390,8 @@ class ReportService
     }
 
     /**
-     * If the report is ready to submit, but is not yet due, return notFinished instead
-     * In all the cases, return original $status.
+     * If the report is ready to submit, but is not yet due, return notFinished.
+     * In all other cases, return original $status.
      */
     public function adjustReportStatus(string $status, \DateTime $endDate): string
     {

@@ -6,9 +6,7 @@ use OPG\Digideps\Backend\Controller\RestController;
 use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Repository\ClientRepository;
 use OPG\Digideps\Backend\v2\Assembler\ClientAssembler;
-use OPG\Digideps\Backend\v2\Assembler\OrganisationAssembler;
 use OPG\Digideps\Backend\v2\Transformer\ClientTransformer;
-use OPG\Digideps\Backend\v2\Transformer\OrganisationTransformer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -24,9 +22,7 @@ class ClientController extends RestController
     public function __construct(
         private readonly ClientRepository $repository,
         private readonly ClientAssembler $clientAssembler,
-        private readonly OrganisationAssembler $orgAssembler,
         private readonly ClientTransformer $clientTransformer,
-        private readonly OrganisationTransformer $orgTransformer,
         EntityManagerInterface $em
     ) {
         parent::__construct($em);
@@ -42,17 +38,8 @@ class ClientController extends RestController
 
         $dto = $this->clientAssembler->assembleFromArray($data);
 
-        $transformedOrg = null;
-
-        if (isset($data['organisation'])) {
-            $orgDto = $this->orgAssembler->assembleFromArray($data['organisation']);
-            $transformedOrg = $this->orgTransformer->transform($orgDto, ['total_user_count', 'total_client_count', 'users', 'clients']);
-        }
-
-        $transformedDto = $this->clientTransformer->transform($dto, [], $transformedOrg);
-
         /* @var Client $client */
-        $client = $this->findEntityBy(Client::class, $transformedDto['id']);
+        $client = $this->findEntityBy(Client::class, $id);
 
         if (!$this->isGranted('view', $client)) {
             if (!$this->checkIfUserHasAccessViaDeputyUid($client->getId())) {
@@ -60,7 +47,10 @@ class ClientController extends RestController
             }
         }
 
-        return $this->buildSuccessResponse($transformedDto);
+        // note we have to do this here to prevent a circular dependency between the ClientAssembler and OrganisationAssembler
+        $dto->setOrganisations($this->clientAssembler->assembleOrganisationsFromEntity($client));
+
+        return $this->buildSuccessResponse($this->clientTransformer->transform($dto));
     }
 
     #[Route(path: '/case-number/{caseNumber}', methods: ['GET'])]
@@ -73,7 +63,7 @@ class ClientController extends RestController
 
         $dto = $this->clientAssembler->assembleFromArray($data);
 
-        $transformedDto = $this->clientTransformer->transform($dto, ['reports', 'organisation', 'deputy']);
+        $transformedDto = $this->clientTransformer->transform($dto, ['reports', 'organisations', 'deputy']);
 
         if ($transformedDto['archived_at']) {
             throw $this->createAccessDeniedException('Cannot access archived reports');

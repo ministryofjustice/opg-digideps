@@ -3,7 +3,6 @@
 namespace OPG\Digideps\Backend\Controller;
 
 use OPG\Digideps\Backend\Entity\Client;
-use OPG\Digideps\Backend\Entity\Organisation;
 use OPG\Digideps\Backend\Entity\PreRegistration;
 use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Repository\PreRegistrationRepository;
@@ -57,7 +56,7 @@ class PreRegistrationController extends RestController
 
         // Check the client is unique and has no deputies attached
         if ($existingClient instanceof Client) {
-            if ($existingClient->hasDeputies() || $existingClient->getOrganisation() instanceof Organisation) {
+            if ($existingClient->hasDeputies() || !empty($existingClient->getOrganisations())) {
                 throw new \RuntimeException(json_encode(sprintf('User registration: Case number %s already used', $existingClient->getCaseNumber())), 425);
             } else {
                 // soft delete client

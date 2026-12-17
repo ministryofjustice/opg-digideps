@@ -5,12 +5,43 @@ declare(strict_types=1);
 namespace Tests\OPG\Digideps\Backend\Behat\v2\ClientManagement;
 
 use OPG\Digideps\Backend\Entity\Client;
+use OPG\Digideps\Backend\Entity\CourtOrder;
 use Tests\OPG\Digideps\Backend\Behat\BehatException;
 use Tests\OPG\Digideps\Backend\Behat\v2\Common\UserDetails;
 
 trait ClientManagementTrait
 {
     private ?int $clientCount = null;
+    private ?string $additionalClientOrganisationName = null;
+
+    /**
+     * @Given the client is linked to a second organisation via a deputy
+     */
+    public function theClientIsLinkedToASecondOrganisation(): void
+    {
+        $clientId = $this->profAdminDeputyHealthWelfareSubmittedDetails->getClientId();
+        $client = $this->em->getRepository(Client::class)->find($clientId);
+        if (!$client instanceof Client) {
+            throw new BehatException(sprintf('Client %s was not found', $clientId));
+        }
+
+        $courtOrder = $client->getActiveCourtOrders()->first();
+        if (!$courtOrder instanceof CourtOrder) {
+            throw new BehatException(sprintf('Client %s has no active court order', $clientId));
+        }
+
+        $this->additionalClientOrganisationName = sprintf('Additional Organisation %s', $this->testRunId);
+        $organisation = $this->fixtureHelper->createAndPersistOrganisation(
+            $this->additionalClientOrganisationName,
+            sprintf('additional-%s@example.test', $this->testRunId)
+        );
+
+        $deputy = $this->fixtureHelper->createDeputyOnOrder($courtOrder);
+        $deputy->setOrganisation($organisation);
+
+        $this->em->persist($deputy);
+        $this->em->flush();
+    }
 
     /**
      * @When I search for an existing client by their first name
@@ -288,14 +319,42 @@ MESSAGE;
     {
         $this->assertInteractingWithUserIsSet();
 
-        $xpathSelector = sprintf("//a[text() = '%s']", $this->interactingWithUserDetails->getOrganisationName());
+        $xpathSelector = sprintf("//a[text() = '%s']", $this->interactingWithUserDetails?->getOrganisationName());
 
         $linkHtml = $this->getSession()->getPage()->find('xpath', $xpathSelector)->getHtml();
 
-        $orgNameLinkVisible = str_contains($linkHtml, $this->interactingWithUserDetails->getOrganisationName());
+        $orgNameLinkVisible = str_contains($linkHtml, $this->interactingWithUserDetails?->getOrganisationName());
 
         if (!$orgNameLinkVisible) {
-            throw new BehatException(sprintf('Expected to find a link with the text "%s" visible but it does not appear on the page. Got (full HTML): %s', $this->interactingWithUserDetails->getCurrentReportDueDate(), $this->getSession()->getPage()->find('css', 'main#main-content')->getHtml()));
+            throw new BehatException(sprintf('Expected to find a link with the text "%s" visible but it does not appear on the page. Got (full HTML): %s', $this->interactingWithUserDetails?->getOrganisationName(), $this->getSession()->getPage()->find('css', 'main#main-content')->getHtml()));
+        }
+    }
+
+    /**
+     * @Then I should see all organisations associated with the client
+     */
+    public function iShouldSeeAllOrganisationsAssociatedWithTheClient(): void
+    {
+        $expectedOrganisationNames = [
+            $this->profAdminDeputyHealthWelfareSubmittedDetails->getOrganisationName(),
+            $this->additionalClientOrganisationName,
+        ];
+
+        $organisationLinks = $this->getSession()->getPage()->findAll('css', '.behat-region-assigned-organisation a');
+        $visibleOrganisationNames = array_map(
+            static fn ($link) => trim($link->getText()),
+            $organisationLinks
+        );
+
+        if (
+            count($organisationLinks) !== count($expectedOrganisationNames)
+            || count(array_diff($expectedOrganisationNames, $visibleOrganisationNames)) > 0
+        ) {
+            throw new BehatException(sprintf(
+                'Expected to see all client organisations (%s); found (%s)',
+                implode(', ', $expectedOrganisationNames),
+                implode(', ', $visibleOrganisationNames)
+            ));
         }
     }
 
@@ -374,24 +433,6 @@ MESSAGE;
 
         // Expecting to be redirected to the client archived page
         $this->iAmOnAdminClientArchivedPage();
-    }
-
-    /**
-     * @Given /^the deputy I am interacting with has been discharged$/
-     */
-    public function theDeputyHasBeenDischarged(): void
-    {
-        $this->assertInteractingWithUserIsSet();
-
-        $client = $this->em->find(Client::class, $this->interactingWithUserDetails->getClientId());
-
-        // NB discharging a deputy is the same as soft-deleting them (sets deletedAt to datetime)
-        $client->setDeletedAt(new \DateTime('yesterday'));
-        $this->em->persist($client);
-        $this->em->flush();
-
-        // necessary to ensure that the next time this client is referenced, it is re-fetched from the db
-        $this->em->detach($client);
     }
 
     /**
