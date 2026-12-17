@@ -759,10 +759,13 @@ trait UserManagementTrait
 
         $otherOrgUserDetails = [];
 
+        /** @var array $orgUser */
         foreach ($orgIdAndUsersArray['users'] as $orgUser) {
-            if ($orgUser['email'] !== $this->loggedInUserDetails->getUserEmail()) {
-                $otherOrgUserDetails[] = $orgUser['id'];
-                $otherOrgUserDetails[] = $orgUser['email'];
+            $orgUserEmail = $orgUser['email'] ?? null;
+            $orgUserId = $orgUser['id'] ?? null;
+            if ($orgUserEmail !== null && $orgUserId !== null && $orgUserEmail !== $this->loggedInUserDetails->getUserEmail()) {
+                $otherOrgUserDetails[] = $orgUserId;
+                $otherOrgUserDetails[] = $orgUserEmail;
             }
         }
 
@@ -788,6 +791,7 @@ trait UserManagementTrait
 
         $orgUserIdToBeEdited = '';
 
+        /** @var array $orgUser */
         foreach ($orgIdAndUsersArray['users'] as $orgUser) {
             if ($orgUser['email'] !== $this->loggedInUserDetails->getUserEmail()) {
                 $orgUserIdToBeEdited = $orgUser['id'];

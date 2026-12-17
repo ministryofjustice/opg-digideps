@@ -319,14 +319,14 @@ MESSAGE;
     {
         $this->assertInteractingWithUserIsSet();
 
-        $xpathSelector = sprintf("//a[text() = '%s']", $this->interactingWithUserDetails->getOrganisationName());
+        $xpathSelector = sprintf("//a[text() = '%s']", $this->interactingWithUserDetails?->getOrganisationName());
 
         $linkHtml = $this->getSession()->getPage()->find('xpath', $xpathSelector)->getHtml();
 
-        $orgNameLinkVisible = str_contains($linkHtml, $this->interactingWithUserDetails->getOrganisationName());
+        $orgNameLinkVisible = str_contains($linkHtml, $this->interactingWithUserDetails?->getOrganisationName());
 
         if (!$orgNameLinkVisible) {
-            throw new BehatException(sprintf('Expected to find a link with the text "%s" visible but it does not appear on the page. Got (full HTML): %s', $this->interactingWithUserDetails->getOrganisationName(), $this->getSession()->getPage()->find('css', 'main#main-content')->getHtml()));
+            throw new BehatException(sprintf('Expected to find a link with the text "%s" visible but it does not appear on the page. Got (full HTML): %s', $this->interactingWithUserDetails?->getOrganisationName(), $this->getSession()->getPage()->find('css', 'main#main-content')->getHtml()));
         }
     }
 
