@@ -106,7 +106,8 @@ class OrganisationRepository extends ServiceEntityRepository
     {
         $query = $this
             ->getEntityManager()
-            ->createQuery('SELECT o, u FROM OPG\Digideps\Backend\Entity\Organisation o
+            ->createQuery(
+                'SELECT o, u FROM OPG\Digideps\Backend\Entity\Organisation o
                 INNER JOIN o.users u
                 WHERE o.id = ?1'
             )
@@ -119,20 +120,22 @@ class OrganisationRepository extends ServiceEntityRepository
         }
 
         $query = $this->getEntityManager()
-            ->createQuery('SELECT o, c FROM OPG\Digideps\Backend\Entity\Organisation o
-                INNER JOIN o.clients c
+            ->createQuery(
+                "SELECT DISTINCT c.id
+                FROM OPG\Digideps\Backend\Entity\Organisation o
+                INNER JOIN o.deputies d
+                INNER JOIN d.courtOrderDeputyRelationships cod
+                INNER JOIN cod.courtOrder co
+                INNER JOIN co.client c
                 WHERE o.id = ?1
-                AND c.archivedAt is null'
+                AND cod.isActive = true
+                AND co.status = 'ACTIVE'
+                AND c.archivedAt IS NULL"
             )
-            ->setParameter(1, $id);
+            ->setParameter(1, $id)
+            ->setMaxResults(1);
 
-        $result = $query->getArrayResult();
-
-        if (count($result) > 0) {
-            return true;
-        }
-
-        return false;
+        return !empty($query->getArrayResult());
     }
 
     public function findByEmailIdentifier(string $email): ?Organisation

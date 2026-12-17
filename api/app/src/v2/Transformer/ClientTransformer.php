@@ -25,7 +25,6 @@ class ClientTransformer
             'lastname' => $dto->getLastName(),
             'email' => $dto->getEmail(),
             'archived_at' => $this->transformArchivedAt($dto),
-            'deleted_at' => $this->transformDeletedAt($dto),
             'total_report_count' => $dto->getReportCount(),
         ];
 
@@ -56,17 +55,9 @@ class ClientTransformer
         return $transformed;
     }
 
-    /**
-     * @return string|null
-     */
     private function transformArchivedAt(ClientDto $dto): ?string
     {
         return $dto->getArchivedAt() instanceof \DateTime ? $dto->getArchivedAt()->format('Y-m-d H:i:s') : null;
-    }
-
-    private function transformDeletedAt(ClientDto $dto): ?string
-    {
-        return $dto->getDeletedAt() instanceof \DateTime ? $dto->getDeletedAt()->format('Y-m-d H:i:s') : null;
     }
 
     private function transformReports(array $reports): array

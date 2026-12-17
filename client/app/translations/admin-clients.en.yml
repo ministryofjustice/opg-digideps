@@ -10,7 +10,6 @@ clientSearch:
       line02: Use search to filter the wanted clients.
     noResults: No clients found
     activeFrom: Active from
-    discharged: Discharged
 clientDetails:
   htmlTitle: Administration - Clients
   supportTitle: Clients
