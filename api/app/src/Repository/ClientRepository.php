@@ -57,59 +57,23 @@ class ClientRepository extends ServiceEntityRepository
         );
     }
 
-    /**
-     * @param int $id
-     */
-    public function getArrayById($id)
-    {
-        $table = Client::class;
-        $dql = <<<DQL
-        SELECT c, r, o, nd, u, hwCo, pfaCo
-        FROM {$table} c
-        LEFT JOIN c.reports r
-        LEFT JOIN c.deputy nd
-        LEFT JOIN c.organisation o
-        LEFT JOIN c.users u
-        LEFT JOIN r.hwCourtOrder hwCo
-        LEFT JOIN r.pfaCourtOrder pfaCo
-        WHERE c.id = ?1
-        DQL;
-
-        $query = $this
-            ->getEntityManager()
-            ->createQuery($dql)
-            ->setParameter(1, $id);
-
-        $result = $query->getArrayResult();
-
-        return count($result) === 0 ? null : $result[0];
-    }
-
     public function getEntityById(int $id): ?Client
     {
-        /** @var SoftDeleteableFilter $filter */
-        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
-        $filter->disableForEntity(Client::class);
+        $qb = $this->createQueryBuilder('c')
+            ->addSelect('nd', 'o', 'u', 'co', 'pfa_reports', 'hw_reports')
+            ->leftJoin('c.deputy', 'nd')
+            ->leftJoin('c.organisation', 'o')
+            ->leftJoin('c.users', 'u')
+            ->leftJoin('c.courtOrders', 'co')
+            ->leftJoin('co.pfaReports', 'pfa_reports')
+            ->leftJoin('co.hwReports', 'hw_reports')
+            ->where('c.id = :id')
+            ->setParameter('id', $id);
 
-        try {
-            $qb = $this->createQueryBuilder('c')
-                ->addSelect('nd', 'o', 'u', 'co', 'pfa_reports', 'hw_reports')
-                ->leftJoin('c.deputy', 'nd')
-                ->leftJoin('c.organisation', 'o')
-                ->leftJoin('c.users', 'u')
-                ->leftJoin('c.courtOrders', 'co')
-                ->leftJoin('co.pfaReports', 'pfa_reports')
-                ->leftJoin('co.hwReports', 'hw_reports')
-                ->where('c.id = :id')
-                ->setParameter('id', $id);
+        /** @var ?Client $client */
+        $client = $qb->getQuery()->getOneOrNullResult();
 
-            /** @var ?Client $client */
-            $client = $qb->getQuery()->getOneOrNullResult();
-
-            return $client;
-        } finally {
-            $this->getEntityManager()->getFilters()->enable('softdeleteable');
-        }
+        return $client;
     }
 
     /**
