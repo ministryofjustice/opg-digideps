@@ -5,14 +5,13 @@
 {% endif %}
 
     <fieldset class="govuk-fieldset {{ fieldSetClass }}" {% if hintText %}aria-describedby="{{ element.vars.id }}-hint"{% endif %}>
-        <legend class="govuk-fieldset__legend {{ legendClass }} {{ legend.isPageHeading ? "govuk-fieldset__legend--xl" : "" }}">
+        <legend class="govuk-fieldset__legend {{ legendClass }} {{ legend.isPageHeading ? ('govuk-fieldset__legend--' ~ legend.headingSize) : '' }}">
             {% if legend.isPageHeading %}
                 {% if legend.caption %}
                     <span class="govuk-caption-xl">{{ legend.caption }}</span>
                 {% endif %}
-                <h1 class="govuk-fieldset__heading">{{ legendText }}</h1>
-            {% else %}
-                {{ legendText }}
+                {% set l = legend.headingLevel %}
+                <h{{ l }} class="govuk-fieldset__heading">{{ legendText }}</h{{ l }}>
             {% endif %}
         </legend>
 

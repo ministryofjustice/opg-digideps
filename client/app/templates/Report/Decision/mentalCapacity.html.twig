@@ -6,16 +6,21 @@
 {% trans_default_domain translationDomain %}
 {% set page = 'mentalCapacity' %}
 {% set transOptions = {'%client%': report.client.firstname | striptags } %}
-{% set append104 = report.get104TransSuffix %}
 
 {% block htmlTitle %}{{ (page ~ '.htmlTitle') | trans }}{% endblock %}
-{% block pageHeader %}{% endblock %}
+{% block pageTitle %}{{ (page ~ '.pageTitle') | trans }}{% endblock %}
+
+{% block supportTitleTop %}
+    <span class="heading-secondary">{{ (page ~ '.supportTitle') | trans }}</span>
+{% endblock %}
 
 {% block linkBack %}
     {{ macros.linkBackStep(backLink, 'back' | trans({}, 'common')) }}
 {% endblock %}
 
 {% block pageContent %}
+
+    <twig:OPG:Decisions:MentalCapacity/>
 
     {{ form_start(form, {attr: {novalidate: 'novalidate' }}) }}
 
@@ -30,10 +35,11 @@
 
             {{ form_checkbox_group(form.hasCapacityChanged, (page ~ '.form.hasCapacityChanged'), {
                 'useFormGroup': false,
-                'legendText' : (page ~ '.form.hasCapacityChanged.label' ~ append104) | trans(transOptions, translationDomain),
+                'legendText' : (page ~ '.form.hasCapacityChanged.label.' ~ reportType) | trans(transOptions, translationDomain),
                 legend: {
                     isPageHeading: true,
-                    caption: (page ~ '.supportTitle') | trans
+                    headingLevel: 2,
+                    headingSize: 'm'
                 },
                 'items': [{'conditional': conditionalCapacityChanged}]
             }) }}

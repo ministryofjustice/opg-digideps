@@ -4,12 +4,14 @@ startPage:
   startButton: Start decisions
 mentalCapacity:
   htmlTitle: "Mental capacity - Complete the deputy report | GOV.UK"
+  pageTitle: Mental capacity
   supportTitle: Decisions
   form:
     hasCapacityChanged:
-      label: "Has %client%'s mental capacity to make financial decisions changed?"
-      label-104: "Has %client%'s mental capacity to make health and welfare decisions changed?"
-      label-4: "Has %client%'s mental capacity to make financial or health and welfare decisions changed?"
+      label:
+        pfa: "Has %client%'s mental capacity to make financial decisions changed?"
+        hw: "Has %client%'s mental capacity to make health and welfare decisions changed?"
+        hybrid: "Has %client%'s mental capacity to make financial or health and welfare decisions changed?"
       hint: ""
       choices:
         changed: Changed

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OPG\Digideps\Frontend\Controller\Report;
 
+use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
+use OPG\Digideps\Common\Report\ReportType;
 use OPG\Digideps\Frontend\Controller\AbstractController;
 use OPG\Digideps\Frontend\Entity\Report\Decision;
 use OPG\Digideps\Frontend\Entity\Report\MentalCapacity;
@@ -82,11 +84,17 @@ class DecisionController extends AbstractController
             return $this->redirectToRoute($fromSummaryPage ? 'decisions_summary' : 'decisions_mental_assessment', ['reportId' => $reportId]);
         }
 
+        $reportType = ReportType::from($report->getType());
+
         return [
             'form' => $form->createView(),
             'backLink' => $this->generateUrl($fromSummaryPage ? 'decisions_summary' : 'decisions', ['reportId' => $report->getId()]),
             'skipLink' => $fromSummaryPage ? null : $this->generateUrl('decisions_mental_assessment', ['reportId' => $report->getId()]),
             'report' => $report,
+            'reportType' => match ($reportType->courtOrderKind) {
+                CourtOrderKind::Hybrid => CourtOrderKind::Hybrid->value,
+                CourtOrderKind::Single, CourtOrderKind::Dual => $reportType->courtOrderType->value,
+            },
         ];
     }
 

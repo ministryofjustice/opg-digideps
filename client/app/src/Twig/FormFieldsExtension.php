@@ -168,6 +168,8 @@ class FormFieldsExtension extends AbstractExtension
             'legend' => array_merge([
                 'text' => $legendText,
                 'isPageHeading' => false,
+                'headingLevel' => 1,
+                'headingSize' => 'xl',
                 'caption' => false,
             ], $legend),
             'legendClass' => $vars['legendClass'] ?? null,
