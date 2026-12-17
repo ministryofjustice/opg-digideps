@@ -12,3 +12,7 @@ ignore:
     - '*':
         reason: "No fix currently"
         expires: '2027-01-01T00:00:00.000Z'
+  SNYK-ALPINE324-SQLITE-24443809:
+    - '*':
+        reason: "No fix currently"
+        expires: '2027-02-01T00:00:00.000Z'

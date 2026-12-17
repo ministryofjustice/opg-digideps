@@ -1,6 +1,25 @@
+data "aws_iam_role" "sns_success_feedback" {
+  name = "SNSSuccessFeedback"
+}
+
+data "aws_iam_role" "sns_failure_feedback" {
+  name = "SNSFailureFeedback"
+}
+
 resource "aws_sns_topic" "alerts" {
   name              = "alerts"
   kms_master_key_id = module.sns_kms.eu_west_1_target_key_arn
+
+  # Lambda delivery logging
+  lambda_failure_feedback_role_arn    = data.aws_iam_role.sns_failure_feedback.arn
+  lambda_success_feedback_role_arn    = data.aws_iam_role.sns_success_feedback.arn
+  lambda_success_feedback_sample_rate = 100
+
+  # HTTPS delivery logging (PagerDuty)
+  http_failure_feedback_role_arn    = data.aws_iam_role.sns_failure_feedback.arn
+  http_success_feedback_role_arn    = data.aws_iam_role.sns_success_feedback.arn
+  http_success_feedback_sample_rate = 100
+
   tags = merge(
     var.default_tags,
     { Name = "alerts-${var.account.name}" },
@@ -9,6 +28,10 @@ resource "aws_sns_topic" "alerts" {
 
 data "aws_sns_topic" "custom_cloudwatch_alarms" {
   name = "custom_cloudwatch_alarms"
+}
+
+data "aws_sns_topic" "extended_support_alarms" {
+  name = "extended-support-sns-topic"
 }
 
 #trivy:ignore:avd-aws-0095 - Can't do cross region SNS encryption

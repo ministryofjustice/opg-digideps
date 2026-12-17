@@ -25,7 +25,7 @@ resource "aws_cloudwatch_metric_alarm" "redis_high_cpu" {
     Role               = "Primary"
   }
 
-  alarm_actions             = [aws_sns_topic.alerts.arn]
+  alarm_actions             = [aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions                = var.account.pagerduty_enabled ? [aws_sns_topic.alerts.arn] : []
   insufficient_data_actions = []
   actions_enabled           = var.account.alarms_active
@@ -67,7 +67,7 @@ resource "aws_cloudwatch_metric_alarm" "redis_high_evictions" {
     }
   }
 
-  alarm_actions             = [aws_sns_topic.alerts.arn]
+  alarm_actions             = [aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions                = var.account.pagerduty_enabled ? [aws_sns_topic.alerts.arn] : []
   insufficient_data_actions = []
   actions_enabled           = var.account.alarms_active
