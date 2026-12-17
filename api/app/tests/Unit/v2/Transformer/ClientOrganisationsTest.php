@@ -26,7 +26,7 @@ final class ClientOrganisationsTest extends TestCase
 {
     public function testClientOrganisationsAreDerivedAndDeduplicated(): void
     {
-        $client = new Client();
+        $client = new Client('74582372');
         $active = new Organisation('Active', 'active.example', true)->setId(1);
         $inactive = new Organisation('Inactive', 'inactive.example', false)->setId(2);
         $past = new Organisation('Past', 'past.example', true)->setId(3);
