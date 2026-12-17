@@ -9,28 +9,32 @@ class CourtOrderResponseComparer extends ResponseComparer
     private const string LEGACY_SECONDARY_URL = "/v2/client/%s?groups%%5B0%%5D=client&groups%%5B1%%5D=client-users&groups%%5B2%%5D=user&groups%%5B3%%5D=client-reports&groups%%5B6%%5D=report&groups%%5B7%%5D=status&groups%%5B8%%5D=client-deputy&groups%%5B9%%5D=deputy&groups%%5B10%%5D=client-organisations&groups%%5B11%%5D=organisation";
     private const string NEW_SECONDARY_URL = "/v2/courtorder/%s?inactive=true";
 
-    public function getSqlStatement(string $userIds): string
+    public function getSqlStatement(): string
     {
-        $inClause = $userIds !== 'all' ? " AND id IN ($userIds)" : '';
-
-        return "
-        SELECT DISTINCT d.id as user_id, d.deputy_uid as id1
+        return <<<'SQL'
+        SELECT DISTINCT d.id AS user_id, d.deputy_uid AS id1
         FROM dd_user d
         INNER JOIN deputy_case dc ON dc.user_id = d.id
         INNER JOIN court_order co ON co.client_id = dc.client_id
-        INNER JOIN deputy de on de.user_id = d.id
-        INNER JOIN court_order_deputy cod ON cod.deputy_id = de.id AND cod.court_order_id = co.id
+        INNER JOIN deputy de ON de.user_id = d.id
+        INNER JOIN court_order_deputy cod
+            ON cod.deputy_id = de.id
+            AND cod.court_order_id = co.id
         INNER JOIN report r
-            ON co.id = r.pfa_court_order_id AND co.order_type = 'pfa'
-            OR co.id = r.hw_court_order_id AND co.order_type = 'hw'
+            ON (
+                co.id = r.pfa_court_order_id AND co.order_type = 'pfa'
+            )
+            OR (
+                co.id = r.hw_court_order_id AND co.order_type = 'hw'
+            )
         WHERE d.deputy_uid IS NOT NULL
-          AND d.deputy_uid != 0
-          AND d.role_name = 'ROLE_LAY_DEPUTY'
-          AND d.active = true
-          AND co.status = 'ACTIVE'
-          AND cod.is_active = true
-          $inClause
-    ";
+        AND d.deputy_uid != 0
+        AND d.role_name = 'ROLE_LAY_DEPUTY'
+        AND d.active = true
+        AND co.status = 'ACTIVE'
+        AND cod.is_active = true
+        AND (:allUsers = true OR d.id IN (:userIds))
+    SQL;
     }
 
     public function getRoute(): string

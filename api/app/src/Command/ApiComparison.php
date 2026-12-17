@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OPG\Digideps\Backend\Command;
 
 use OPG\Digideps\Backend\Entity\User;
+use Doctrine\DBAL\ArrayParameterType;
 use OPG\Digideps\Backend\Service\ResponseComparison\ResponseComparer;
 use Doctrine\ORM\EntityManagerInterface;
 use GuzzleHttp\ClientInterface;
@@ -15,6 +16,7 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Doctrine\DBAL\ParameterType;
 
 class ApiComparison extends Command
 {
@@ -61,30 +63,42 @@ class ApiComparison extends Command
             ->addArgument('userIds', InputArgument::REQUIRED, 'User IDs');
     }
 
-    protected function getIdsToUse(string $sqlStatement): array
+    /**
+     * @param array{
+     *     allUsers?: bool,
+     *     userIds?: list<int>
+     * } $params
+     * @return array<array<string, mixed>>
+     */
+    protected function getIdsToUse(string $sqlStatement, array $params = []): array
     {
         try {
             $conn = $this->entityManager->getConnection();
 
-            if (!$conn->isConnected()) {
-                $conn->connect();
+            $result = $conn->executeQuery(
+                $sqlStatement,
+                $params,
+                [
+                    'allUsers' => ParameterType::BOOLEAN,
+                    'userIds' => ArrayParameterType::INTEGER,
+                ]
+            );
+
+            $rows = $result->fetchAllAssociative();
+
+            assert(count($rows) > 0, 'Expected at least one row from the SQL query');
+
+            foreach ($rows as $row) {
+                assert(array_key_exists('user_id', $row));
             }
 
-            $result = $conn->executeQuery($sqlStatement);
-            $arrayAssociative = $result->fetchAllAssociative();
-
-            assert(count($arrayAssociative) > 0, 'Expected at least one row from the SQL query');
-
-            foreach ($arrayAssociative as $row) {
-                assert(is_array($row), 'Each result row should be an array');
-                assert(array_key_exists('user_id', $row), 'Each row must contain a user_id field');
-            }
-
-            return $arrayAssociative;
-        } catch (\Doctrine\DBAL\Exception $e) {
-            throw new \RuntimeException('Database query failed: ' . $e->getMessage(), 0, $e);
-        } catch (\Throwable $t) {
-            throw new \RuntimeException('Unexpected error during DB query: ' . $t->getMessage(), 0, $t);
+            return $rows;
+        } catch (\Throwable $e) {
+            throw new \RuntimeException(
+                'Database query failed: ' . $e->getMessage(),
+                0,
+                $e
+            );
         }
     }
 
@@ -209,7 +223,31 @@ class ApiComparison extends Command
 
         $comparer = $this->comparerMap[$legacyRoute] ?? throw new \InvalidArgumentException("No comparer defined for route: $legacyRoute");
 
-        $rows = $this->getIdsToUse($comparer->getSqlStatement($userIds));
+        $allUsers = strtolower(trim($userIds)) === 'all';
+
+        $userIdsArray = $allUsers
+            ? [0]
+            : array_map('trim', explode(',', $userIds));
+
+        if (!$allUsers) {
+            foreach ($userIdsArray as $id) {
+                if (!ctype_digit($id)) {
+                    throw new \DomainException(
+                        'User IDs must be integers or "all".'
+                    );
+                }
+            }
+        }
+
+        $userIdsArray = array_map('intval', $userIdsArray);
+
+        $rows = $this->getIdsToUse(
+            $comparer->getSqlStatement(),
+            [
+                'allUsers' => $allUsers,
+                'userIds' => $userIdsArray,
+            ]
+        );
 
         $counts = [
             'success' => 0,

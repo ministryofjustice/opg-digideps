@@ -88,7 +88,7 @@ class Fixtures
 
     public function createCoDeputyClient($users, array $settersMap = []): Client
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $client->setEmail('temp@temp.com');
         foreach ($settersMap as $k => $v) {
             $client->$k($v);
@@ -132,7 +132,7 @@ class Fixtures
     public function createClient(?User $user = null, array $settersMap = []): Client
     {
         // add clent, cot, report, needed for assets
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $client->setEmail('temp@temp.com');
         foreach ($settersMap as $k => $v) {
             $client->$k($v);
@@ -447,7 +447,7 @@ class Fixtures
             $courtOrderReportType ?? ($kind === CourtOrderKind::Hybrid || $type == CourtOrderType::PFA ? CourtOrderReportType::OPG102 : CourtOrderReportType::OPG104),
             $kind,
             $madeDate,
-            $client ?? new Client(),
+            $client ?? new Client(random_int(1000000, 9999999) . 't'),
             $status
         );
 

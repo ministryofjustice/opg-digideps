@@ -73,12 +73,6 @@ parameters:
 			path: api/app/src/Command/ApiComparison.php
 
 		-
-			message: '#^Property OPG\\Digideps\\Backend\\Command\\ApiComparison\:\:\$defaultName has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: api/app/src/Command/ApiComparison.php
-
-		-
 			message: '#^Binary operation "\+\=" between mixed and int\<0, max\> results in an error\.$#'
 			identifier: assignOp.invalid
 			count: 1
@@ -844,12 +838,6 @@ parameters:
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 6
-			path: api/app/src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Call to an undefined method Doctrine\\ORM\\Query\\Filter\\SQLFilter\:\:disableForEntity\(\)\.$#'
-			identifier: method.notFound
-			count: 1
 			path: api/app/src/Controller/Report/ReportController.php
 
 		-
@@ -1783,6 +1771,12 @@ parameters:
 			path: api/app/src/Domain/Deputyship/DeputyshipProcessingRawDbAccess.php
 
 		-
+			message: '#^Parameter \#1 \$array \(list\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: api/app/src/Entity/Client.php
+
+		-
 			message: '#^Method OPG\\Digideps\\Backend\\Entity\\PreRegistration\:\:getCaseNumber\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -2089,12 +2083,6 @@ parameters:
 			path: api/app/src/EventListener/RestInputOutputFormatter.php
 
 		-
-			message: '#^Parameter \#2 \$caseNumber of method OPG\\Digideps\\Backend\\Service\\Audit\\AuditEvents\:\:clientArchived\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/EventSubscriber/ClientArchivedSubscriber.php
-
-		-
 			message: '#^Property OPG\\Digideps\\Backend\\Exception\\InvalidRegistrationTokenException\:\:\$code has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
@@ -2318,12 +2306,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$address3 of method OPG\\Digideps\\Backend\\Entity\\Client\:\:setAddress3\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/FixtureFactory/ClientFactory.php
-
-		-
-			message: '#^Parameter \#1 \$caseNumber of method OPG\\Digideps\\Backend\\Entity\\Client\:\:setCaseNumber\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/src/FixtureFactory/ClientFactory.php
@@ -2599,12 +2581,6 @@ parameters:
 			path: api/app/src/Repository/ClientBenefitsCheckRepository.php
 
 		-
-			message: '#^Call to an undefined method Doctrine\\ORM\\Query\\Filter\\SQLFilter\:\:disableForEntity\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: api/app/src/Repository/ClientRepository.php
-
-		-
 			message: '#^Class OPG\\Digideps\\Backend\\Repository\\ClientRepository extends generic class Doctrine\\Bundle\\DoctrineBundle\\Repository\\ServiceEntityRepository but does not specify its types\: T$#'
 			identifier: missingType.generics
 			count: 1
@@ -2625,12 +2601,6 @@ parameters:
 		-
 			message: '#^Method OPG\\Digideps\\Backend\\Repository\\ClientRepository\:\:findByFiltersWithCounts\(\) has parameter \$q with no type specified\.$#'
 			identifier: missingType.parameter
-			count: 1
-			path: api/app/src/Repository/ClientRepository.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Backend\\Repository\\ClientRepository\:\:findByIdIncludingDischarged\(\) should return OPG\\Digideps\\Backend\\Entity\\Client\|null but returns object\|null\.$#'
-			identifier: return.type
 			count: 1
 			path: api/app/src/Repository/ClientRepository.php
 
@@ -2895,7 +2865,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Doctrine\\ORM\\Query\\Filter\\SQLFilter\:\:disableForEntity\(\)\.$#'
 			identifier: method.notFound
-			count: 3
+			count: 1
 			path: api/app/src/Repository/ReportSubmissionRepository.php
 
 		-
@@ -4789,12 +4759,6 @@ parameters:
 			path: api/app/src/v2/Assembler/ClientAssembler.php
 
 		-
-			message: '#^Parameter \#1 \$caseNumber of method OPG\\Digideps\\Backend\\v2\\DTO\\ClientDto\:\:setCaseNumber\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/v2/Assembler/ClientAssembler.php
-
-		-
 			message: '#^Parameter \#1 \$object_or_class of function method_exists expects object\|string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -4913,24 +4877,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: api/app/src/v2/Controller/ClientController.php
-
-		-
-			message: '#^Parameter \#1 \$email of class OPG\\Digideps\\Backend\\v2\\DTO\\InviteeDto constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/v2/Controller/CourtOrderController.php
-
-		-
-			message: '#^Parameter \#2 \$firstname of class OPG\\Digideps\\Backend\\v2\\DTO\\InviteeDto constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/v2/Controller/CourtOrderController.php
-
-		-
-			message: '#^Parameter \#3 \$lastname of class OPG\\Digideps\\Backend\\v2\\DTO\\InviteeDto constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/v2/Controller/CourtOrderController.php
 
 		-
 			message: '#^Cannot access offset 0 on mixed\.$#'
@@ -17545,18 +17491,6 @@ parameters:
 			path: api/app/tests/Integration/DBAL/ConnectionWrapperTest.php
 
 		-
-			message: '#^Call to an undefined method object\:\:getDeletedAt\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: api/app/tests/Integration/Entity/ClientSoftDeleteableIntegrationTest.php
-
-		-
-			message: '#^Call to an undefined method object\:\:setDeletedAt\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Integration/Entity/ClientSoftDeleteableIntegrationTest.php
-
-		-
 			message: '#^Cannot call method getCourtOrderUid\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -18370,90 +18304,6 @@ parameters:
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Binary operation "\." between mixed and '' '' results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 2
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method contains\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getClients\(\) on object\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getDeputy\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getOrganisation\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getReports\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getType\(\) on OPG\\Digideps\\Backend\\Entity\\Report\\Report\|false\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getType\(\) on OPG\\Digideps\\Backend\\Entity\\Report\\Report\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$data of function gzcompress expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$email1 of method OPG\\Digideps\\Backend\\Entity\\Deputy\:\:setEmail1\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$row of method OPG\\Digideps\\Backend\\v2\\Registration\\Assembler\\SiriusToOrgDeputyshipDtoAssembler\:\:assembleSingleDtoFromArray\(\) expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$string of function base64_encode expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#2 \$string of function explode expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
 			path: api/app/tests/Integration/v2/Controller/CourtOrderControllerTest.php
 
 		-
@@ -19219,12 +19069,6 @@ parameters:
 			path: api/app/tests/Unit/Transformer/ReportSubmission/ReportSubmissionSummaryTransformerTest.php
 
 		-
-			message: '#^Parameter \#1 \$caseNumber of method OPG\\Digideps\\Backend\\Entity\\Client\:\:setCaseNumber\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Unit/Transformer/ReportSubmission/ReportSubmissionSummaryTransformerTest.php
-
-		-
 			message: '#^Parameter \#1 \$document of method Tests\\OPG\\Digideps\\Backend\\Unit\\Transformer\\ReportSubmission\\ReportSubmissionSummaryTransformerTest\:\:buildDocumentWith\(\) expects array, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -19455,25 +19299,25 @@ parameters:
 		-
 			message: '#^Call to an undefined method Doctrine\\ORM\\EntityManagerInterface\:\:expects\(\)\.$#'
 			identifier: method.notFound
-			count: 5
+			count: 4
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayClientMatcherTest.php
 
 		-
 			message: '#^Cannot call method method\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayClientMatcherTest.php
 
 		-
 			message: '#^Cannot call method willReturn\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayClientMatcherTest.php
 
 		-
 			message: '#^Cannot call method with\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayClientMatcherTest.php
 
 		-
@@ -19547,12 +19391,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipUploaderTest.php
-
-		-
-			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 6
-			path: api/app/tests/Unit/v2/Service/CourtOrderInviteServiceTest.php
 
 		-
 			message: '#^Property OPG\\Digideps\\Backend\\Domain\\Deputyship\\DeputyshipProcessingRawDbAccessResult\:\:\$data \(Doctrine\\DBAL\\Result\|int\|null\) does not accept mixed\.$#'
@@ -19702,12 +19540,6 @@ parameters:
 			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, array\|bool\|float\|int\|string\|UnitEnum\|null given\.$#'
 			identifier: argument.type
 			count: 2
-			path: client/app/src/Command/ProcessLayCSVCommand.php
-
-		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Command\\ProcessLayCSVCommand\:\:\$defaultName has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
 			path: client/app/src/Command/ProcessLayCSVCommand.php
 
 		-
@@ -28697,12 +28529,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: client/app/tests/Unit/Sync/Command/ChecklistSyncCommandTest.php
-
-		-
-			message: '#^Call to an undefined static method OPG\\Digideps\\Frontend\\Sync\\Command\\DocumentSyncCommand\:\:getDefaultName\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: client/app/tests/Unit/Sync/Command/DocumentSyncCommandTest.php
 
 		-
 			message: '#^Method Tests\\OPG\\Digideps\\Frontend\\Unit\\Sync\\Command\\DocumentSyncCommandTest\:\:testSleepsWhenTurnedOff\(\) has no return type specified\.$#'

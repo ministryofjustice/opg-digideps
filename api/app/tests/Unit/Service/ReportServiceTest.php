@@ -40,9 +40,8 @@ final class ReportServiceTest extends TestCase
     public function setUp(): void
     {
         $this->user = new User('', '', '');
-        $client = new Client();
+        $client = new Client('12345678');
         $client->addUser($this->user);
-        $client->setCaseNumber('12345678');
         $client->setCourtDate(new \DateTime('2014-06-06'));
 
         $this->report = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2015-01-01'), new \DateTime('2015-12-31'));
@@ -242,23 +241,19 @@ final class ReportServiceTest extends TestCase
         $prof = new User('', '', '')->setRoleName(User::ROLE_PROF_ADMIN);
         $pa = new User('', '', '')->setRoleName(User::ROLE_PA_ADMIN);
 
-        $layClient = new Client()
+        $layClient = new Client('12345678')
             ->addUser($lay)
-            ->setCaseNumber('12345678')
             ->setCourtDate(new \DateTime('2014-06-06'));
 
-        $profClient = new Client()
+        $profClient = new Client('12345678')
             ->addUser($prof)
-            ->setCaseNumber('12345678')
             ->setCourtDate(new \DateTime('2014-06-06'));
 
-        $paClient = new Client()
+        $paClient = new Client('12345678')
             ->addUser($pa)
-            ->setCaseNumber('12345678')
             ->setCourtDate(new \DateTime('2014-06-06'));
 
-        $noUserClient = new Client()
-            ->setCaseNumber('12345678')
+        $noUserClient = new Client('12345678')
             ->setCourtDate(new \DateTime('2014-06-06'));
 
         return [

@@ -21,22 +21,22 @@ class ReportSubmissionControllerTest extends AbstractTestController
         Fixtures::deleteReportsData();
         ['orders' => [['pfa' => ['reports' => [$report0]]]], 'persons' => $persons] = self::$fixtureService->instantiateScenario(new Scenario(new CourtOrderDescriptor(DeputySet::oneNamedPa(), reportList: ReportList::manyReports())));
         $report0->getReportSubmissions()->first() ?: throw new \LogicException("This must exist");
-        $caseNumber0 = $report0->getClient()->getCaseNumber() ?? '';
+        $caseNumber0 = $report0->getClient()->getCaseNumber();
         ['orders' => [['pfa' => ['reports' => [$report1]]]]] = self::$fixtureService->instantiateScenario(new Scenario(new CourtOrderDescriptor(DeputySet::oneNamedPa(), reportList: ReportList::manyReports())), $persons);
         $report1->getReportSubmissions()->first() ?: throw new \LogicException("This must exist");
-        $caseNumber1 = $report1->getClient()->getCaseNumber() ?? '';
+        $caseNumber1 = $report1->getClient()->getCaseNumber();
         ['orders' => [['pfa' => ['reports' => [$report2]]]]] = self::$fixtureService->instantiateScenario(new Scenario(new CourtOrderDescriptor(DeputySet::oneNamedPa(), reportList: ReportList::manyReports())), $persons);
         $submission2 = $report2->getReportSubmissions()->first() ?: throw new \LogicException("This must exist");
-        $caseNumber2 = $report2->getClient()->getCaseNumber() ?? '';
+        $caseNumber2 = $report2->getClient()->getCaseNumber();
         self::$fixtureService->persist(new Document($report2, 'file1.pdf')
             ->setStorageReference('storageref1')
             ->setReportSubmission($submission2)
             ->setSynchronisationStatus(Document::SYNC_STATUS_QUEUED));
         ['orders' => [['pfa' => ['reports' => [$report3]]]]] = self::$fixtureService->instantiateScenario(new Scenario(new CourtOrderDescriptor(DeputySet::oneLay(), reportList: ReportList::manyReports())), $persons);
         $report3->getReportSubmissions()->first() ?: throw new \LogicException("This must exist");
-        $caseNumber3 = $report3->getClient()->getCaseNumber() ?? '';
+        $caseNumber3 = $report3->getClient()->getCaseNumber();
         ['orders' => [['pfa' => ['reports' => [$report4]]]]] = self::$fixtureService->instantiateScenario(new Scenario(new CourtOrderDescriptor(DeputySet::oneLay(), reportList: ReportList::manyReports())), $persons);
-        $caseNumber4 = $report4->getClient()->getCaseNumber() ?? '';
+        $caseNumber4 = $report4->getClient()->getCaseNumber();
         $submission4 = $report4->getReportSubmissions()->first() ?: throw new \LogicException("This must exist");
         self::$fixtureService->persist(new Document($report4, 'file1.pdf')
             ->setStorageReference('storageref1')
@@ -179,7 +179,7 @@ class ReportSubmissionControllerTest extends AbstractTestController
             ['fromDate' => $fromDate, 'toDate' => $toDate]
         );
 
-        $caseNumbers = [$client1->getCaseNumber() ?? '', $client2->getCaseNumber() ?? ''];
+        $caseNumbers = [$client1->getCaseNumber(), $client2->getCaseNumber()];
 
         $this->assertCount($expectedOutcomes['count'], $data);
 
@@ -237,7 +237,7 @@ class ReportSubmissionControllerTest extends AbstractTestController
         self::$fixtureService->flush();
 
         $result = $this->makeRequestAndReturnResults('/report-submission/pre-registration-data', []);
-        $this->assertResponseIncludesReportWithCaseNumber($result, $client->getCaseNumber() ?? '');
+        $this->assertResponseIncludesReportWithCaseNumber($result, $client->getCaseNumber());
     }
 
     public function testUpdatePersistsUuidWhenProvided(): void

@@ -35,7 +35,7 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay', hasLogin: false))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new NonEmptyString($client->getCaseNumber()),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname() . 'X'),
             new NonEmptyString($deputy->getAddressPostcode() ?? ''),
@@ -53,7 +53,7 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay'))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new NonEmptyString($client->getCaseNumber()),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname()),
             new NonEmptyString($deputy->getAddressPostcode() ?? ''),
@@ -72,7 +72,7 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay'))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new NonEmptyString($client->getCaseNumber()),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname()),
             new NonEmptyString($deputy->getAddressPostcode() ?? ''),
@@ -91,7 +91,7 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay', hasLogin: false))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new NonEmptyString($client->getCaseNumber()),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname()),
             new NonEmptyString($deputy->getAddressPostcode() ?? ''),
@@ -208,7 +208,7 @@ class AccountControllerTest extends AbstractTestController
             new DeputySet(new DeputyDescriptor('lay', hasLogin: false))
         )));
         $decoded = $this->assertJsonRequest('POST', '/account/request', ['data' => new AccountRequest(
-            new NonEmptyString($client->getCaseNumber() ?? ''),
+            new NonEmptyString($client->getCaseNumber()),
             new NonEmptyString($deputy->getFirstname()),
             new NonEmptyString($deputy->getLastname()),
             new NonEmptyString($deputy->getAddressPostcode() ?? ''),

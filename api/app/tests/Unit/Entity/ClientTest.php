@@ -17,7 +17,7 @@ final class ClientTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->object = new Client();
+        $this->object = new Client(random_int(1000000, 9999999) . 't');
     }
 
     public function testGetFullName(): void
@@ -112,9 +112,9 @@ final class ClientTest extends TestCase
 
     public function testSetCaseNumberEnforcesLowercase(): void
     {
-        $sut = new Client();
-        $sut->setCaseNumber('ABC123dF');
-
+        $sut = new Client('ABC123dF');
         self::assertEquals('abc123df', $sut->getCaseNumber());
+        $sut->setCaseNumber('XYZ123dF');
+        self::assertEquals('xyz123df', $sut->getCaseNumber());
     }
 }

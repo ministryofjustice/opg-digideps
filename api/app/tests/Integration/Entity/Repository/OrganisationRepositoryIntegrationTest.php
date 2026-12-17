@@ -71,18 +71,6 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
         self::assertFalse($result);
     }
 
-    public function testHasActiveEntitiesSoftDeletedClientInOrgReturnsFalse(): void
-    {
-        $orgs = self::$fixtures->createOrganisations(1);
-        $user = self::$fixtures->createUser(roleName: User::ROLE_PA);
-        $clientDeleted = self::$fixtures->createClient($user, ['setDeletedAt' => new \DateTime()]);
-        $clientDeleted->setOrganisation($orgs[0]);
-        self::$entityManager->flush();
-
-        $result = self::$sut->hasActiveEntities($orgs[0]->getId());
-        self::assertFalse($result);
-    }
-
     public function testHasActiveEntitiesArchivedClientInOrgReturnsFalse(): void
     {
         $orgs = self::$fixtures->createOrganisations(1);
@@ -100,9 +88,7 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
     {
         $orgs = self::$fixtures->createOrganisations(1);
         $user = self::$fixtures->createUser(roleName: User::ROLE_PA);
-        $clientDeleted = self::$fixtures->createClient($user, ['setDeletedAt' => new \DateTime()]);
         $clientArchived = self::$fixtures->createClient($user, ['setArchivedAt' => new \DateTime()]);
-        $clientDeleted->setOrganisation($orgs[0]);
         $clientArchived->setOrganisation($orgs[0]);
         self::$entityManager->flush();
 
@@ -115,11 +101,9 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
         $orgs = self::$fixtures->createOrganisations(1);
         $user = self::$fixtures->createUser(roleName: User::ROLE_PA);
         $clientActive = self::$fixtures->createClient($user);
-        $clientDeleted = self::$fixtures->createClient($user, ['setDeletedAt' => new \DateTime()]);
         $clientArchived = self::$fixtures->createClient($user, ['setArchivedAt' => new \DateTime()]);
         $clientActive->setOrganisation($orgs[0]);
         $clientArchived->setOrganisation($orgs[0]);
-        $clientDeleted->setOrganisation($orgs[0]);
         self::$entityManager->flush();
 
         $result = self::$sut->hasActiveEntities($orgs[0]->getId());
@@ -130,10 +114,8 @@ class OrganisationRepositoryIntegrationTest extends ApiIntegrationTestCase
     {
         $orgs = self::$fixtures->createOrganisations(1);
         $user = self::$fixtures->createUser(roleName: User::ROLE_PA);
-        $clientDeleted = self::$fixtures->createClient($user, ['setDeletedAt' => new \DateTime()]);
         $clientArchived = self::$fixtures->createClient($user, ['setArchivedAt' => new \DateTime()]);
         $orgs[0]->addUser($user);
-        $clientDeleted->setOrganisation($orgs[0]);
         $clientArchived->setOrganisation($orgs[0]);
         self::$entityManager->flush();
 

@@ -36,7 +36,7 @@ final class DeputyCostsEstimateReportUpdateHandlerTest extends TestCase
                 CourtOrderReportType::OPG102,
                 CourtOrderKind::Single,
                 new \DateTime(),
-                new Client()
+                new Client('12345678')
             ), Report::LAY_PFA_HIGH_ASSETS_TYPE, $date, $date])
             ->onlyMethods(['updateSectionsStatusCache'])
             ->getMock();

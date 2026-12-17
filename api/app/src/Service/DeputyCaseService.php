@@ -34,7 +34,6 @@ class DeputyCaseService
         WHERE dc.client_id IS NULL
         AND dc.user_id IS NULL
         AND c.archived_at IS NULL
-        AND c.deleted_at IS NULL
         AND ddu.active IS true;
     SQL;
 

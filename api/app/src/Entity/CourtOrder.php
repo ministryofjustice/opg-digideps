@@ -116,6 +116,7 @@ class CourtOrder
         $this->client = $client;
         $this->orderKind = $orderKind->value;
         $this->status = $status;
+        $this->client->addCourtOrder($this);
     }
 
     /**

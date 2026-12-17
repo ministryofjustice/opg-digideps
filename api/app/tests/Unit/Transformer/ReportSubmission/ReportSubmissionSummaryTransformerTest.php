@@ -117,7 +117,11 @@ final class ReportSubmissionSummaryTransformerTest extends TestCase
     {
         $report = $this->createStub(Report::class);
 
-        $client = new Client()->setCaseNumber($data['client']['case_number']);
+        /**
+         * @var string $caseNumber
+         */
+        $caseNumber = $data['client']['case_number'];
+        $client = new Client($caseNumber);
         $report->method('getClient')->willReturn($client);
 
         return $report;

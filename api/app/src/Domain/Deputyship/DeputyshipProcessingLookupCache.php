@@ -65,7 +65,7 @@ class DeputyshipProcessingLookupCache
 
         // CLIENTS
         // note that case numbers are lowercased in this mapping
-        $this->clientCasenumberToId = $this->clientRepository->getActiveCasenumberToIdMapping();
+        $this->clientCasenumberToId = $this->clientRepository->getActiveCaseNumberToIdMapping();
 
         $this->isInitialised = true;
 
