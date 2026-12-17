@@ -10,6 +10,7 @@ use OPG\Digideps\Frontend\Components\GOV\List\ListBuilder;
 use OPG\Digideps\Frontend\Components\GOV\Summary\SummaryListBuilder;
 use OPG\Digideps\Frontend\Components\GOV\Table\Table;
 use OPG\Digideps\Frontend\Components\GOV\Table\TableBuilder;
+use OPG\Digideps\Frontend\Components\GOV\Task\TaskListBuilder;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
@@ -101,6 +102,12 @@ final class Documentation
 
     private function makeExtraProps(): array
     {
+        $taskList = new TaskListBuilder()
+            ->addItem('Take Car', 'Complete', '#', 'view', 'green')
+            ->addItem('Go to Mum\'s', 'Pending', '#', 'start')
+            ->addItem('Kill phill', 'Pending', '#', 'start', 'red', 'Only if he is a zombie')
+            ->addItem('Go to the winchester', 'Waiting', '#', 'start', 'red', 'Wait for this all to blow over', true)
+            ->makeList();
         $summaryList = new SummaryListBuilder()
             ->addItem('Question 1', 'Alpha')
             ->addItem('Question 2', 'Beta')
@@ -136,6 +143,7 @@ final class Documentation
             ->addSection('Gamma', ['The quick brown fox jumps over the lazy dog', 'The quick brown fox jumps over the lazy dog'], true, 'Expanded')
             ->makeAccordion();
         return [
+            'tasks' => $taskList,
             'list' => $summaryList,
             'orderedList' => $orderedList,
             'unorderedList' => $unorderedList,

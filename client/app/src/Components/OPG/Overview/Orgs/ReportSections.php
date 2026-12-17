@@ -15,7 +15,6 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent]
 final class ReportSections
 {
-    public string $componentName;
     public ?TaskList $list = null;
 
     /**
@@ -29,7 +28,6 @@ final class ReportSections
         private readonly TranslatorInterface $translator,
         private readonly ReportSectionsMetaService $metaService,
     ) {
-        $this->componentName = 'OPG:Overview:Orgs:ReportSections';
     }
 
     public function mount(Report $report): void
@@ -48,6 +46,8 @@ final class ReportSections
         $builder = new TaskListBuilder();
         foreach ($report->getAvailableSections() as $section) {
             $sectionConfig = $this->sectionsConfig($report, $section);
+            // TODO work around due to no status updates after section is done/submitted, remove after DDLS-1916
+            $statusTagColour = $sectionConfig['needsAttention'] ? 'needs-attention' : $sectionConfig['status'];
 
             if (!empty($sectionConfig)) {
                 $builder->addItem(
@@ -55,7 +55,7 @@ final class ReportSections
                     $this->text[$section]['status'],
                     $sectionConfig['link'],
                     $this->text[$section]['callToAction'],
-                    Filters::statusToTagColour($sectionConfig['status']),
+                    Filters::statusToTagColour($statusTagColour),
                     $this->text[$section]['description'],
                     true
                 );
@@ -78,7 +78,7 @@ final class ReportSections
             $statusText = match(true) {
                 $sectionConfig['needsAttention'] =>
                     $this->translate('labels.needs-attention'),
-                $section == 'balance',
+                $section === 'balance',
                 $sectionConfig['status'] === 'done',
                 $sectionConfig['status'] === 'low-assets-done' =>
                     $this->translate("{$section}.label.{$sectionConfig['status']}"),

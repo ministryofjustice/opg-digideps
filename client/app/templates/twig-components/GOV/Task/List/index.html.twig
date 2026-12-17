@@ -11,9 +11,7 @@
             </div>
             <div class="govuk-task-list__status" id="{{ taskStatusId }}">
                 {% if task.statusColour is defined  %}
-                    <strong class="govuk-tag govuk-tag--{{ task.statusColour }}">
-                        {{ task.status }}
-                    </strong>
+                    <twig:GOV:Tag text="{{ task.status }}" colour="{{ task.statusColour }}"/>
                 {% else %}
                     {{ task.status }}
                 {% endif %}
