@@ -20,7 +20,7 @@ class ClientVoterTest extends ApiIntegrationTestCase
 {
     public function testDeniesAccessToUnauthenticatedUsers(): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $security = $this->createStub(Security::class);
         $voter = new ClientVoter($security);
         $token = $this->createMock(TokenInterface::class);
@@ -34,7 +34,7 @@ class ClientVoterTest extends ApiIntegrationTestCase
     {
         $user = new User('', '', '');
         $user->setRoleName(User::ROLE_ADMIN);
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $token = $this->createMock(TokenInterface::class);
         $token->expects($this->atLeastOnce())->method('getUser')->willReturn($user);
         $security = $this->getMockBuilder(Security::class)->disableOriginalConstructor()->getMock();

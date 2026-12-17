@@ -63,7 +63,7 @@ class UserRegistrationService
         $user = $this->createUser($selfRegisterData);
         $user->recreateRegistrationToken();
 
-        $client = new Client();
+        $client = new Client($selfRegisterData->getCaseNumber() ?? throw new \LogicException('Error in obsolete code'));
         $this->populateClient($client, $selfRegisterData);
 
         // if validation fails, this throws a runtime exception which propagates to callers of this method

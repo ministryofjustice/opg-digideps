@@ -57,8 +57,7 @@ class DeputyshipCandidateConverterIntegrationIntegrationTest extends ApiIntegrat
         $orderUid = '42526746';
         $caseNumber = '52363467';
 
-        $client = new Client();
-        $client->setCaseNumber($caseNumber);
+        $client = new Client($caseNumber);
         self::$entityManager->persist($client);
 
         $deputy = new Deputy(
@@ -108,8 +107,7 @@ class DeputyshipCandidateConverterIntegrationIntegrationTest extends ApiIntegrat
         $orderUid = '14255666';
         $caseNumber = '51223467';
 
-        $client = new Client();
-        $client->setCaseNumber($caseNumber);
+        $client = new Client($caseNumber);
         self::$entityManager->persist($client);
 
         $courtOrder = new CourtOrder(

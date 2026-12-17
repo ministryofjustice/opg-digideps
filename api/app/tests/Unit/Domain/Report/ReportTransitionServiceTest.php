@@ -36,7 +36,7 @@ final class ReportTransitionServiceTest extends TestCase
     {
         $startDate = new \DateTime();
         $endDate = $startDate->add(new \DateInterval('P364D'));
-        return new Report($courtOrder, $type, $startDate, $endDate, false)->setId($id);
+        return new Report($courtOrder, $type, $startDate, $endDate)->setId($id);
     }
 
     private function makeCourtOrder(
@@ -54,7 +54,7 @@ final class ReportTransitionServiceTest extends TestCase
             $orderReportType,
             $kind,
             new \DateTime('2020-01-01'),
-            new Client()
+            new Client(random_int(1000000, 9999999) . 't')
         );
 
         $courtOrder->setOrderReportType($orderReportType);

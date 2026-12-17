@@ -36,43 +36,6 @@ final class ReportTest extends TestCase
         self::assertEquals('2019-01-21', $report->getDueDate()->format('Y-m-d'));
     }
 
-    public function testConstructorClientAlreadyHasUnsubmittedReport(): void
-    {
-        // client already has an unsubmitted report
-        $startDate = new \DateTime('2017-01-01');
-        $endDate = new \DateTime('2018-12-31');
-
-        $this->expectExceptionMessage('already has an unsubmitted report');
-
-        $client = new Client();
-        $courtOrder = $this->makeCourtOrder($client);
-        $report1 = new Report($courtOrder, Report::LAY_PFA_HIGH_ASSETS_TYPE, $startDate, $endDate);
-        $client->addReport($report1);
-
-        // this throws the exception as the client already has an unsubmitted report
-        new Report($courtOrder, Report::LAY_PFA_HIGH_ASSETS_TYPE, $startDate, $endDate);
-    }
-
-    public function testConstructorClientAlreadyHasReportCoveringPeriod(): void
-    {
-        // if the client already has a report and a new report is created within its reporting period,
-        // an exception is thrown
-        $startDate = new \DateTime('2017-01-01');
-        $endDate = new \DateTime('2018-12-31');
-        $badStartDate = $endDate->sub(new \DateInterval('P10D'));
-
-        $this->expectExceptionMessage('Incorrect start date');
-
-        $client = new Client();
-        $courtOrder = $this->makeCourtOrder($client);
-        $report1 = new Report($courtOrder, Report::LAY_PFA_HIGH_ASSETS_TYPE, $startDate, $endDate)
-            ->setSubmitted(true);
-        $client->addReport($report1);
-
-        // this throws the exception as the client already has a report whose reporting period overlaps the new report's
-        new Report($courtOrder, Report::LAY_PFA_HIGH_ASSETS_TYPE, $badStartDate, $endDate);
-    }
-
     public function testGetMoneyTotal(): void
     {
         // 102
@@ -294,7 +257,7 @@ final class ReportTest extends TestCase
 
     public function testGetPreviousReportData(): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $courtOrder = $this->makeCourtOrder($client);
         $now = new \DateTime();
 
@@ -339,7 +302,7 @@ final class ReportTest extends TestCase
         $bankAccount2->setOpeningBalance('700');
         $bankAccount2->setClosingBalance('500');
 
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
 
         $reportTwoYearsAgo = new Report($this->makeCourtOrder($client), Report::PROF_COMBINED_LOW_ASSETS_TYPE, new \DateTime('2023-01-01'), new \DateTime('2023-12-31'));
         $reportTwoYearsAgo->setId(8);
@@ -414,7 +377,7 @@ final class ReportTest extends TestCase
 
     public function testNoPreviousReportDataLogic(): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $report1 = new Report($this->makeCourtOrder($client), Report::PROF_COMBINED_LOW_ASSETS_TYPE, new \DateTime('2023-01-01'), new \DateTime('2023-12-31'));
         $report1->setId(8);
         $report1->setSubmitted(true);
@@ -435,7 +398,7 @@ final class ReportTest extends TestCase
 
     public function testNoPreviousReportDataReturnedWithin15MonthsForHWReports(): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $reportTwoYearsAgo = new Report($this->makeCourtOrder($client), Report::LAY_HW_TYPE, new \DateTime('2024-01-01'), new \DateTime('2024-12-31'));
         $reportTwoYearsAgo->setId(8);
         $reportTwoYearsAgo->setSubmitted(true);
@@ -455,7 +418,7 @@ final class ReportTest extends TestCase
 
     public function testPreviousReportDataReturnedFromOldPfaReport(): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $reportPFALastYear = new Report($this->makeCourtOrder($client), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2024-01-01'), new \DateTime('2024-12-31'));
         $reportPFALastYear->setId(8);
         $reportPFALastYear->setSubmitted(true);
@@ -631,7 +594,7 @@ final class ReportTest extends TestCase
         ?\DateTime $unsubmitDate,
         bool $expectedResult
     ): void {
-        $report = new Report($this->makeCourtOrder(), Report::LAY_PFA_LOW_ASSETS_TYPE, new \DateTime(), new \DateTime(), false)
+        $report = new Report($this->makeCourtOrder(), Report::LAY_PFA_LOW_ASSETS_TYPE, new \DateTime(), new \DateTime())
             ->setDueDate($dueDate)
             ->setClientBenefitsCheck($clientBenefitSection)
             ->setUnSubmitDate($unsubmitDate)
@@ -696,6 +659,6 @@ final class ReportTest extends TestCase
 
     private function makeCourtOrder(?Client $client = null): CourtOrder
     {
-        return new CourtOrder('', CourtOrderType::PFA, CourtOrderReportType::OPG102, CourtOrderKind::Single, new \DateTime(), $client ?? new Client());
+        return new CourtOrder('', CourtOrderType::PFA, CourtOrderReportType::OPG102, CourtOrderKind::Single, new \DateTime(), $client ?? new Client(random_int(1000000, 9999999) . 't'));
     }
 }

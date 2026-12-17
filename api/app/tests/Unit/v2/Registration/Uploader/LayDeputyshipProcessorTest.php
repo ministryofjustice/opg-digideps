@@ -83,7 +83,7 @@ final class LayDeputyshipProcessorTest extends TestCase
 
         // Expectations
         $layDeputyshipDto = new LayDeputyshipDto();
-        $existingClient = new Client();
+        $existingClient = new Client('1234567T');
 
         $existingReport = new Report(new CourtOrder(
             '',
@@ -92,7 +92,7 @@ final class LayDeputyshipProcessorTest extends TestCase
             CourtOrderKind::Single,
             new \DateTime(),
             $existingClient
-        ), '102', new \DateTime(), new \DateTime(), false)->setId(1);
+        ), '102', new \DateTime(), new \DateTime())->setId(1);
 
         $clientMatch = new ClientMatch(
             client: $existingClient,

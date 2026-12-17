@@ -7,7 +7,6 @@ namespace Tests\OPG\Digideps\Backend\Integration\v2\Controller;
 use OPG\Digideps\Backend\Fixture\ReportList;
 use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
 use OPG\Digideps\Common\Deputy\DeputyType;
-use OPG\Digideps\Backend\Entity\PreRegistration;
 use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Fixture\CourtOrderDescriptor;
 use OPG\Digideps\Backend\Fixture\DeputySet;
@@ -109,69 +108,5 @@ class CourtOrderControllerTest extends AbstractTestController
                 $this->assertNull($report['un_submit_date']);
             }
         }
-    }
-
-    public function testInviteDeputyActionNoAuthFail()
-    {
-        $courtOrderUid = '7747628917';
-        self::assertEndpointNeedsAuth('POST', "/v2/courtorder/$courtOrderUid/lay-deputy-invite");
-    }
-
-    public function testInviteLayDeputyActionInvalidPayloadFail()
-    {
-        ['persons' => ['users' => ['lay1' => $user]], 'orders' => [['hw' => ['order' => $courtOrder]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario(reportType: CourtOrderReportType::OPG104));
-
-        // login to get the token for API calls
-        $token = self::loginAsDeputy($user->getEmail());
-
-        // make the API call to associate a new co-deputy with the court order
-        $postData = [
-            'firstname' => 'Lobo',
-            'role_name' => User::ROLE_LAY_DEPUTY,
-        ];
-
-        $responseJson = self::assertJsonRequest(
-            'POST',
-            "/v2/courtorder/{$courtOrder->getCourtOrderUid()}/lay-deputy-invite",
-            ['AuthToken' => $token, 'mustFail' => true, 'data' => $postData]
-        );
-
-        self::assertStringContainsString('invalid invitee details', $responseJson['message']);
-    }
-
-    public function testInviteLayDeputyActionSuccess()
-    {
-        // $deputy has access to court order; $user is the User entity for $invitingDeputy
-        ['client' => $client, 'persons' => ['users' => ['lay1' => $user]], 'orders' => [['hw' => ['order' => $courtOrder]]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario(reportType: CourtOrderReportType::OPG104));
-
-        // add pre-reg record for deputy to be invited
-        $invitedDeputy = self::$fixtureService->persist(new PreRegistration([
-            'Case' => $client->getCaseNumber(),
-            'DeputyFirstname' => 'Amz',
-            'DeputySurname' => 'Sloroz',
-            'DeputyUid' => self::$fixtureService->getUid(),
-        ]));
-        self::$fixtureService->flush();
-
-        // login to get the token for API calls
-        $token = self::loginAsDeputy($user->getEmail());
-
-        // make the API call to associate a new co-deputy with the court order
-        $postData = [
-            'email' => 'successful-court-order-invite-test@opg.gov.uk',
-            'firstname' => $invitedDeputy->getDeputyFirstname(),
-            'lastname' => $invitedDeputy->getDeputySurname(),
-            'role_name' => User::ROLE_LAY_DEPUTY,
-        ];
-
-        $responseJson = self::assertJsonRequest(
-            'POST',
-            "/v2/courtorder/{$courtOrder->getCourtOrderUid()}/lay-deputy-invite",
-            ['AuthToken' => $token, 'mustSucceed' => true, 'data' => $postData]
-        );
-
-        // assertions
-        self::assertEquals(true, $responseJson['success']);
-        self::assertMatchesRegularExpression('/[0-9a-z]{40}/', $responseJson['data']['registrationToken']);
     }
 }

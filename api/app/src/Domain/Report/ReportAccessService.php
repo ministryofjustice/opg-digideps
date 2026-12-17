@@ -57,7 +57,6 @@ final class ReportAccessService
             WHERE
                 (d.user_id = ? OR ou.user_id = ?)
                 AND c.archived_at IS NULL
-                AND c.deleted_at IS NULL
         ";
         /**
          * @var array<int|string> $reportIds;

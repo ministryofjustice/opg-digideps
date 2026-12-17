@@ -30,10 +30,6 @@ class LayClientMatcher
 
         /** @var Client $potentialClient */
         foreach ($potentialClients as $potentialClient) {
-            if ($potentialClient->isDeleted()) {
-                continue;
-            }
-
             $activeClientExistsForCase = true;
 
             // If there is an undeleted Client, we might be able to just use that Client,

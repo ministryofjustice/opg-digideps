@@ -41,9 +41,9 @@ class ReportSubmissionSummaryTransformer
         return $reportSubmission->getId();
     }
 
-    private function getCaseNumber(?Report $report): string
+    private function getCaseNumber(?Report $report): ?string
     {
-        return $report?->getClient()->getCaseNumber() ?? '';
+        return $report?->getClient()->getCaseNumber();
     }
 
     private function getDateReceived(ReportSubmission $reportSubmission): ?string
