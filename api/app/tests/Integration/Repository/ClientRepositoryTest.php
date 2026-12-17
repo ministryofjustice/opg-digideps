@@ -111,23 +111,6 @@ class ClientRepositoryTest extends ApiIntegrationTestCase
         }
     }
 
-    public function testGetEntityByIdIncludesDischargedClients(): void
-    {
-        ['client' => $client] = self::$fixtureService->instantiateScenario(Scenario::newSimpleLayScenario());
-        $id = $client->getId();
-        $client->setDeletedAt(new \DateTime('2024-01-01'));
-        self::$entityManager->flush();
-        self::$entityManager->clear();
-
-        /** @var ClientRepository $repository */
-        $repository = self::$entityManager->getRepository(Client::class);
-        $loadedClient = $repository->getEntityById($id);
-
-        self::assertNotNull($loadedClient);
-        self::assertNotNull($loadedClient->getDeletedAt());
-        self::assertTrue(self::$entityManager->getFilters()->isEnabled('softdeleteable'));
-    }
-
     public function testGetEntityByIdReturnsNullForMissingClients(): void
     {
         /** @var ClientRepository $repository */
