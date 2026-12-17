@@ -9,10 +9,10 @@ use OPG\Digideps\Common\Validating\ValidatingArray;
 final readonly class AccountRequest implements \JsonSerializable
 {
     public function __construct(
-        public NonEmptyString $caseNumber,
+        public CaseNumber $caseNumber,
         #[\SensitiveParameter] public NonEmptyString $deputyFirstName,
         #[\SensitiveParameter] public NonEmptyString $deputyLastName,
-        #[\SensitiveParameter] public NonEmptyString $deputyPostCode,
+        #[\SensitiveParameter] public PostCode $deputyPostCode,
         #[\SensitiveParameter] public Email $deputyEmail,
         #[\SensitiveParameter] public NonEmptyString $clientLastName,
     ) {
@@ -34,10 +34,10 @@ final readonly class AccountRequest implements \JsonSerializable
     {
         $data = new ValidatingArray((array)json_decode($json, true));
         return new AccountRequest(
-            new NonEmptyString($data->getStringOrThrow('caseNumber')),
+            new CaseNumber($data->getStringOrThrow('caseNumber')),
             new NonEmptyString($data->getStringOrThrow('deputyFirstName')),
             new NonEmptyString($data->getStringOrThrow('deputyLastName')),
-            new NonEmptyString($data->getStringOrThrow('deputyPostCode')),
+            new PostCode($data->getStringOrThrow('deputyPostCode')),
             new Email($data->getStringOrThrow('deputyEmail')),
             new NonEmptyString($data->getStringOrThrow('clientLastName')),
         );

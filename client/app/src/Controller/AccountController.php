@@ -7,11 +7,13 @@ namespace OPG\Digideps\Frontend\Controller;
 use OPG\Digideps\Common\Account\AcceptRequest;
 use OPG\Digideps\Common\Account\AccountError;
 use OPG\Digideps\Common\Account\AccountRequest;
+use OPG\Digideps\Common\Account\CaseNumber;
 use OPG\Digideps\Common\Account\Email;
 use OPG\Digideps\Common\Account\MaximumTokenAge;
 use OPG\Digideps\Common\Account\NonEmptyString;
 use OPG\Digideps\Common\Account\Password;
 use OPG\Digideps\Common\Account\PasswordRequest;
+use OPG\Digideps\Common\Account\PostCode;
 use OPG\Digideps\Common\Account\ResetRequest;
 use OPG\Digideps\Common\Account\Token;
 use OPG\Digideps\Common\Account\ValidationKey;
@@ -56,10 +58,10 @@ class AccountController extends AbstractController
         // ingest hasn't happened yet)
         if ($form->handleRequest($request)) {
             $accountRequest = new AccountRequest(
-                new NonEmptyString(strtolower($form->getStringOrThrow('caseNumber'))),
+                new CaseNumber(substr(strtolower($form->getStringOrThrow('caseNumber')), 0, 8)),
                 new NonEmptyString($form->getStringOrThrow('deputyFirstName')),
                 new NonEmptyString($form->getStringOrThrow('deputyLastName')),
-                new NonEmptyString($form->getStringOrThrow('deputyPostCode')),
+                new PostCode($form->getStringOrThrow('deputyPostCode')),
                 new Email(strtolower($form->getStringOrThrow('deputyEmail'))),
                 new NonEmptyString($form->getStringOrThrow('clientLastName'))
             );
