@@ -464,10 +464,6 @@ services:
                       "active",
                   ]
                 - [
-                      '@OPG\Digideps\Backend\Factory\ClientIdFixDataFactory',
-                      "active",
-                  ]
-                - [
                       '@OPG\Digideps\Backend\Factory\FixClientOrganisationFactory',
                       "active",
                   ]
