@@ -156,7 +156,7 @@ class ReportControllerTest extends AbstractTestController
             'contacts_state',
             'visits_care_state',
             'bank_accounts_state',
-            'money_transfer_state',
+            'money_transfers_state',
             'money_in_state',
             'money_out_state',
             'money_in_short_state',

@@ -18,7 +18,7 @@ trait DeputyCostsEstimateSectionTrait
     {
         $this->iVisitReportOverviewPage();
         $this->iAmOnReportsOverviewPage();
-        $this->clickLink('edit-prof_deputy_costs_estimate');
+        $this->clickLink('Deputy costs estimate');
         $this->iAmOnDeputyCostsEstimateStartPage();
         $this->clickLink('Start');
     }

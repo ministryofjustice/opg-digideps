@@ -122,8 +122,8 @@ class ReportStatusService
 
     #[JMS\VirtualProperty]
     #[JMS\Type('array')]
-    #[JMS\Groups(['status', 'money-transfer-state'])]
-    public function getMoneyTransferState(): array
+    #[JMS\Groups(['status', 'money-transfers-state'])]
+    public function getMoneyTransfersState(): array
     {
         $hasAtLeastOneTransfer = count($this->report->getMoneyTransfers()) >= 1;
         $valid = $hasAtLeastOneTransfer || $this->report->getNoTransfersToAdd();
@@ -503,7 +503,7 @@ class ReportStatusService
             Report::SECTION_CLIENT_BENEFITS_CHECK => $this->getClientBenefitsCheckState(),
             Report::SECTION_BALANCE => $this->getBalanceState(),
             Report::SECTION_BANK_ACCOUNTS => $this->getBankAccountsState(),
-            Report::SECTION_MONEY_TRANSFERS => $this->getMoneyTransferState(),
+            Report::SECTION_MONEY_TRANSFERS => $this->getMoneyTransfersState(),
             Report::SECTION_MONEY_IN => $this->getMoneyInState(),
             Report::SECTION_MONEY_OUT => $this->getMoneyOutState(),
             Report::SECTION_MONEY_IN_SHORT => $this->getMoneyInShortState(),

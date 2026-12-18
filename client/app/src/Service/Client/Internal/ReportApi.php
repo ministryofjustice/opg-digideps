@@ -48,7 +48,7 @@ class ReportApi
         'gifts',
         'lifestyle',
         'mental-capacity',
-        'money-transfer',
+        'money-transfers',
         'moneyShortCategoriesIn',
         'moneyShortCategoriesOut',
         'moneyTransactionsShortIn',

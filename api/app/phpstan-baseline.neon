@@ -11469,7 +11469,7 @@ parameters:
 		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
-			count: 7
+			count: 8
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11697,7 +11697,7 @@ parameters:
 		-
 			message: '#^Cannot call method findAll\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 1
+			count: 2
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11853,7 +11853,7 @@ parameters:
 		-
 			message: '#^Cannot call method getHtml\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 3
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -12279,7 +12279,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$string of function strtolower expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 6
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -13545,7 +13545,7 @@ parameters:
 		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
-			count: 11
+			count: 12
 			path: tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
 
 		-
@@ -13797,7 +13797,7 @@ parameters:
 		-
 			message: '#^Cannot call method findAll\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 1
+			count: 2
 			path: tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
 
 		-
@@ -13917,7 +13917,7 @@ parameters:
 		-
 			message: '#^Cannot call method getHtml\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 4
 			path: tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
 
 		-
@@ -14223,7 +14223,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$string of function strtolower expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 1
+			count: 2
 			path: tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
 
 		-
@@ -16885,7 +16885,7 @@ parameters:
 			path: tests/Integration/ControllerReport/ReportControllerTest.php
 
 		-
-			message: '#^Cannot access offset ''actions_state''\|''assets_state''\|''balance_state''\|''bank_accounts_state''\|''contacts_state''\|''debts_state''\|''decisions_state''\|''expenses_state''\|''gifts_state''\|''money_in_short_state''\|''money_in_state''\|''money_out_short_state''\|''money_out_state''\|''money_transfer_state''\|''other_info_state''\|''pa_fees_expenses_state''\|''visits_care_state'' on mixed\.$#'
+			message: '#^Cannot access offset ''actions_state''\|''assets_state''\|''balance_state''\|''bank_accounts_state''\|''contacts_state''\|''debts_state''\|''decisions_state''\|''expenses_state''\|''gifts_state''\|''money_in_short_state''\|''money_in_state''\|''money_out_short_state''\|''money_out_state''\|''money_transfers_state''\|''other_info_state''\|''pa_fees_expenses_state''\|''visits_care_state'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
 			path: tests/Integration/ControllerReport/ReportControllerTest.php

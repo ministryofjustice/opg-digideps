@@ -12,13 +12,13 @@ use JMS\Serializer\Annotation as JMS;
 #[ORM\Entity, ORM\HasLifecycleCallbacks]
 class MoneyTransfer
 {
-    #[JMS\Groups(['money-transfer'])]
+    #[JMS\Groups(['money-transfers'])]
     #[ORM\Column(name: 'id', type: 'integer')]
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'AUTO')]
     private ?int $id = null;
 
-    #[JMS\Groups(['money-transfer'])]
+    #[JMS\Groups(['money-transfers'])]
     #[ORM\Column(name: 'amount', type: 'decimal', precision: 14, scale: 2, nullable: true)]
     private ?string $amount = null;
 
@@ -38,7 +38,7 @@ class MoneyTransfer
     #[ORM\ManyToOne(targetEntity: Report::class, inversedBy: 'moneyTransfers')]
     private Report $report;
 
-    #[JMS\Groups(['money-transfer'])]
+    #[JMS\Groups(['money-transfers'])]
     #[ORM\Column(name: 'description', type: 'text', nullable: true)]
     private ?string $description = null;
 
@@ -107,7 +107,7 @@ class MoneyTransfer
     }
 
     #[JMS\VirtualProperty]
-    #[JMS\Groups(['money-transfer'])]
+    #[JMS\Groups(['money-transfers'])]
     #[JMS\Type('integer')]
     #[JMS\SerializedName('reportId')]
     public function getReportId(): int

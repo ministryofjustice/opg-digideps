@@ -349,6 +349,9 @@ services:
           priority: -256,
         }
 
+  OPG\Digideps\Frontend\Service\ReportSectionsMetaService:
+    arguments: ["@router"]
+
   OPG\Digideps\Frontend\Service\RequestIdLoggerProcessor:
     arguments: ["@service_container"]
     tags:

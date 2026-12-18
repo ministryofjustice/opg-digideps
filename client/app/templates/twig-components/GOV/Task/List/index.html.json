@@ -1,0 +1,11 @@
+{
+    "link": "https://design-system.service.gov.uk/components/task-list/",
+    "props": [
+        {
+            "name": "list",
+            "type": "TaskList",
+            "info": "Build it inside PHP with TaskListBuilder"
+        }
+    ],
+    "examples": ["task-list"]
+}

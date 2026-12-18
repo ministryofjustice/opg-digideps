@@ -21,7 +21,7 @@ trait DeputyExpensesSectionTrait
     public function iNavigateToAndStartDeputyExpensesSection(): void
     {
         $this->iVisitReportOverviewPage();
-        $this->clickLink('edit-deputy_expenses');
+        $this->clickLink('start-deputyExpenses');
 
         $currentUrl = $this->getCurrentUrl();
         $reportPrefix = $this->loggedInUserDetails->getCurrentReport();
