@@ -5,11 +5,14 @@ framework:
     storage_id: session.storage.mock_file
     storage_factory_id: session.storage.factory.native
   http_client:
-    default_options:
-      verify_host: false
-      verify_peer: false
     scoped_clients:
+      pwned_passwords.client:
+        base_uri: "https://api.pwnedpasswords.com"
+        verify_host: true
+        verify_peer: true
       # by setting base_uri, relative URLs (e.g. request("GET", "/registration/new"))
       # will default to these options
       php.api.client:
         base_uri: "%api_base_url%/v3/"
+        verify_host: false
+        verify_peer: false
