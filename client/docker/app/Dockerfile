@@ -37,7 +37,7 @@ RUN composer install --prefer-dist --no-interaction --no-scripts \
 ##############################
 # Stage 2: Base PHP + Shared Files
 ##############################
-FROM php:8.4.28-fpm-alpine3.24@sha256:1c3d5f8dd7f56ae38dfaf33934c7d5f326d5291b611df1e3ea18a332d8ef9407 AS base
+FROM php:8.4.29-fpm-alpine3.24@sha256:fc7f7fa618b5551960a95f08d65193dcd9af35eebb166ab7ffc07b34e08e4729 AS base
 
 # TODO Remove as temporary workaround until Alpine ships the patched package
 RUN apk update && apk add --upgrade "zlib==1.4-r0"
