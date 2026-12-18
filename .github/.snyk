@@ -20,3 +20,13 @@ ignore:
     - '*':
         reason: "No fix currently"
         expires: '2027-01-01T00:00:00.000Z'
+  SNYK-ALPINE325-SQLITE-24443798:
+      - '*':
+          reason: 3.54.1-r1 is not available in Alpine 3.25 yet
+          expires: 2026-12-28T08:00:00.000Z
+          created: 2026-12-21T09:28:00.000Z
+  SNYK-ALPINE325-BUSYBOX-24543456:
+      - '*':
+          reason: Busybox 1.38.0-r12 is not available in Alpine 3.25 yet
+          expires: 2026-12-28T08:00:00.000Z
+          created: 2026-12-18T11:06:00.000Z
