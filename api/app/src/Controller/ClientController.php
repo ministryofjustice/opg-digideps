@@ -56,7 +56,7 @@ class ClientController extends RestController
         }
 
         if (!is_null($user) && $request->getMethod() === 'POST') {
-            $client = new Client();
+            $client = new Client($data['case_number']);
             $client->addUser($user);
         } else {
             $client = $this->findEntityBy(Client::class, $data['id'], 'Client not found');

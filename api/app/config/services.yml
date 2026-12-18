@@ -445,10 +445,6 @@ services:
                       "active",
                   ]
                 - [
-                      '@OPG\Digideps\Backend\Factory\ClientPurgeDataFactory',
-                      "active",
-                  ]
-                - [
                       '@OPG\Digideps\Backend\Factory\MissingDeputyDataFactory',
                       "active",
                   ]
@@ -465,10 +461,6 @@ services:
                   ]
                 - [
                       '@OPG\Digideps\Backend\Factory\UpdateDeputyTypeDataFactory',
-                      "active",
-                  ]
-                - [
-                      '@OPG\Digideps\Backend\Factory\ClientIdFixDataFactory',
                       "active",
                   ]
                 - [

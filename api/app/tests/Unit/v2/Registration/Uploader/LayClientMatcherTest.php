@@ -41,8 +41,8 @@ final class LayClientMatcherTest extends TestCase
         $dto->setOrderType('pfa');
         $dto->setHybrid(null);
 
-        $client = new Client();
-        $report = new Report($this->makeCourtOrder($client), '102', new \DateTime(), new \DateTime(), false);
+        $client = new Client('1234567T');
+        $report = new Report($this->makeCourtOrder($client), '102', new \DateTime(), new \DateTime());
         $client->addReport($report);
 
         $clientRepository = $this->createMock(ClientRepository::class);
@@ -84,31 +84,6 @@ final class LayClientMatcherTest extends TestCase
         $this->assertEquals($expectedMatch, $actualMatch);
     }
 
-    public function testMatchDtoWithDeletedClient(): void
-    {
-        $dto = new LayDeputyshipDto();
-        $dto->setCaseNumber('1234567T');
-
-        $client = new Client();
-        $client->setDeletedAt(new \DateTime());
-
-        $clientRepository = $this->createMock(ClientRepository::class);
-        $clientRepository->expects($this->once())
-            ->method('findByCaseNumberIncludingDischarged')
-            ->with('1234567T')
-            ->willReturn([$client]);
-
-        $this->em->expects($this->once())
-            ->method('getRepository')
-            ->with(Client::class)
-            ->willReturn($clientRepository);
-
-        $expectedMatch = new ClientMatch(null, null, null, false);
-        $actualMatch = $this->sut->matchDto($dto);
-
-        $this->assertEquals($expectedMatch, $actualMatch);
-    }
-
     public function testMatchDtoWithIncompatibleReport(): void
     {
         $dto = new LayDeputyshipDto();
@@ -117,8 +92,8 @@ final class LayClientMatcherTest extends TestCase
         $dto->setOrderType('pfa');
         $dto->setHybrid(null);
 
-        $client = new Client();
-        $report = new Report($this->makeCourtOrder($client), '102', new \DateTime(), new \DateTime(), false);
+        $client = new Client('1234567T');
+        $report = new Report($this->makeCourtOrder($client), '102', new \DateTime(), new \DateTime());
         $client->addReport($report);
 
         $clientRepository = $this->createMock(ClientRepository::class);
@@ -146,8 +121,8 @@ final class LayClientMatcherTest extends TestCase
         $dto->setOrderType('hw');
         $dto->setHybrid('HYBRID');
 
-        $client = new Client();
-        $report = new Report($this->makeCourtOrder($client), '102', new \DateTime(), new \DateTime(), false);
+        $client = new Client('1234567T');
+        $report = new Report($this->makeCourtOrder($client), '102', new \DateTime(), new \DateTime());
         $client->addReport($report);
 
         $clientRepository = $this->createMock(ClientRepository::class);

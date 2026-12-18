@@ -45,10 +45,7 @@ class ReportingSectionsFeatureContext extends BaseFeatureContext
         $this->em->persist($deputy);
 
         $courtOrder = $this->fixtureHelper->createAndPersistCourtOrder(ReportType::from($type), $client, $deputy);
-        $report = $this->reportTestHelper->generateReport(
-            $courtOrder,
-            dateChecks: false,
-        );
+        $report = $this->reportTestHelper->generateReport($courtOrder);
 
         $report->setSubmitted(true);
         $report->setSubmitDate($submitDate);

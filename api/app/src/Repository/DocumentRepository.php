@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace OPG\Digideps\Backend\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Doctrine\Persistence\ManagerRegistry;
 use OPG\Digideps\Backend\Entity\Report\Document;
@@ -34,7 +36,28 @@ class DocumentRepository extends ServiceEntityRepository
             LEFT JOIN report as r on d.report_id = r.id
             LEFT JOIN report_submission as rs on d.report_submission_id  = rs.id
             LEFT JOIN client as c1 on r.client_id = c1.id
-            %s
+            WHERE (
+            :queryType = 'queued'
+            AND d.synchronisation_status = 'QUEUED'
+            )
+            OR (
+                :queryType = 'resubmittable'
+                AND (
+                    (
+                        d.synchronisation_status = 'PERMANENT_ERROR'
+                        AND (
+                            d.synchronisation_error LIKE 'Report PDF failed to sync%'
+                            OR d.synchronisation_error LIKE 'Document failed to sync after%'
+                            OR d.synchronisation_error LIKE '%OPGDATA-API-FORBIDDEN%'
+                            OR rs.created_on > (CURRENT_DATE - INTERVAL '3 days')
+                        )
+                    )
+                    OR (
+                        d.synchronisation_status = 'IN_PROGRESS'
+                        AND rs.created_on < (CURRENT_DATE - 1)
+                    )
+                )
+            )
         ) docs
         LEFT JOIN (
             SELECT r.id AS report_id, STRING_AGG(co.court_order_uid, ',') AS court_order_uids
@@ -46,7 +69,7 @@ class DocumentRepository extends ServiceEntityRepository
         ) court_orders
         ON docs.report_id = court_orders.report_id
         ORDER BY docs.is_report_pdf DESC, docs.report_submission_id ASC
-        LIMIT %d;
+        LIMIT :limit;
         ";
 
     public function __construct(ManagerRegistry $registry)
@@ -59,16 +82,19 @@ class DocumentRepository extends ServiceEntityRepository
      */
     public function getQueuedDocumentsAndSetToInProgress(int $limit): array
     {
-        $whereClause = "
-        WHERE synchronisation_status='QUEUED'
-        ";
-
-        $queuedDocumentsQuery = sprintf(self::DOCUMENTS_SQL, $whereClause, $limit);
-
         $conn = $this->getEntityManager()->getConnection();
 
-        $docStmt = $conn->prepare($queuedDocumentsQuery);
-        $result = $docStmt->executeQuery();
+        $result = $conn->executeQuery(
+            self::DOCUMENTS_SQL,
+            [
+                'queryType' => 'queued',
+                'limit' => $limit,
+            ],
+            [
+                'queryType' => ParameterType::STRING,
+                'limit' => ParameterType::INTEGER,
+            ]
+        );
 
         $documents = $this->convertDbResult($result);
 
@@ -83,14 +109,21 @@ class DocumentRepository extends ServiceEntityRepository
         }
 
         if (count($documents) > 0) {
-            $reportIdsFilter = array_unique($reportIds);
-            $reportIdsString = implode(",", $reportIdsFilter);
+            $reportIdsFilter = array_values(array_unique(array_map('intval', $reportIds)));
 
-            $sql = "SELECT * FROM report_submission WHERE report_id IN ($reportIdsString) ORDER BY created_on";
+            if ($reportIdsFilter === []) {
+                $submissions = [];
+            } else {
+                $sql = "SELECT * FROM report_submission WHERE report_id IN (:reportIds) ORDER BY created_on";
 
-            $submissionStmt = $conn->prepare($sql);
-            $result = $submissionStmt->executeQuery();
-            $submissions = $result->fetchAllAssociative();
+                $result = $conn->executeQuery(
+                    $sql,
+                    ['reportIds' => $reportIdsFilter],
+                    ['reportIds' => ArrayParameterType::INTEGER]
+                );
+
+                $submissions = $result->fetchAllAssociative();
+            }
 
             $reportPdfFlaggedSubmissions = $this->flagSubmissionsContainingReportPdfs($submissions, $conn);
             $groupedSubmissions = $this->groupSubmissionsByReportId($reportPdfFlaggedSubmissions);
@@ -110,34 +143,19 @@ class DocumentRepository extends ServiceEntityRepository
      */
     public function getResubmittableErrorDocumentsAndSetToQueued(string $limit): array
     {
-        $whereClause = "
-        WHERE
-            (
-                d.synchronisation_status='PERMANENT_ERROR'
-                AND
-                    (
-                        d.synchronisation_error LIKE 'Report PDF failed to sync%'
-                        OR
-                        d.synchronisation_error LIKE 'Document failed to sync after%'
-                        OR
-                        d.synchronisation_error LIKE '%OPGDATA-API-FORBIDDEN%'
-                        OR
-                        rs.created_on > (CURRENT_DATE - INTERVAL '3 days')
-                    )
-            ) OR
-            (
-                d.synchronisation_status='IN_PROGRESS'
-                AND
-                rs.created_on < (CURRENT_DATE - 1)
-            )
-        ";
-
-        $resubmittableErrorDocumentsQuery = sprintf(self::DOCUMENTS_SQL, $whereClause, $limit);
-
         $conn = $this->getEntityManager()->getConnection();
 
-        $docStmt = $conn->prepare($resubmittableErrorDocumentsQuery);
-        $result = $docStmt->executeQuery();
+        $result = $conn->executeQuery(
+            self::DOCUMENTS_SQL,
+            [
+                'queryType' => 'resubmittable',
+                'limit' => (int) $limit,
+            ],
+            [
+                'queryType' => ParameterType::STRING,
+                'limit' => ParameterType::INTEGER,
+            ]
+        );
 
         $documents = $this->convertDbResult($result);
 
@@ -161,20 +179,48 @@ class DocumentRepository extends ServiceEntityRepository
         $permanentErrorStatus = Document::SYNC_STATUS_PERMANENT_ERROR;
 
         $queuedDocumentsQuery = "
-            SELECT
-              COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$queuedStatus}' AND rs.created_on < (NOW() AT TIME ZONE 'Europe/London') - INTERVAL '1 HOUR' THEN 1 ELSE 0 END), 0) AS queued_over_1_hour,
-              COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$inProgressStatus}' AND rs.created_on < (NOW() AT TIME ZONE 'Europe/London') - INTERVAL '1 HOUR' THEN 1 ELSE 0 END), 0) AS in_progress_over_1_hour,
-              COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$temporaryErrorStatus}' THEN 1 ELSE 0 END), 0) AS temporary_error_count,
-              COALESCE(SUM(CASE WHEN d.synchronisation_status = '{$permanentErrorStatus}' THEN 1 ELSE 0 END), 0) AS permanent_error_count
-            FROM document d
-            INNER JOIN report_submission rs ON d.report_submission_id = rs.id
-            WHERE rs.archived is false
-            AND d.synchronisation_status IN ('{$queuedStatus}', '{$permanentErrorStatus}', '{$temporaryErrorStatus}', '{$inProgressStatus}')
-        ";
+    SELECT
+        COALESCE(SUM(CASE WHEN d.synchronisation_status = :queuedStatus
+            AND rs.created_on < (NOW() AT TIME ZONE 'Europe/London') - INTERVAL '1 HOUR'
+            THEN 1 ELSE 0 END), 0) AS queued_over_1_hour,
+
+        COALESCE(SUM(CASE WHEN d.synchronisation_status = :inProgressStatus
+            AND rs.created_on < (NOW() AT TIME ZONE 'Europe/London') - INTERVAL '1 HOUR'
+            THEN 1 ELSE 0 END), 0) AS in_progress_over_1_hour,
+
+        COALESCE(SUM(CASE WHEN d.synchronisation_status = :temporaryErrorStatus
+            THEN 1 ELSE 0 END), 0) AS temporary_error_count,
+
+        COALESCE(SUM(CASE WHEN d.synchronisation_status = :permanentErrorStatus
+            THEN 1 ELSE 0 END), 0) AS permanent_error_count
+
+    FROM document d
+    INNER JOIN report_submission rs ON d.report_submission_id = rs.id
+
+    WHERE rs.archived IS FALSE
+    AND d.synchronisation_status IN (:statuses)
+";
+
         $conn = $this->getEntityManager()->getConnection();
 
-        $failedDocumentStmt = $conn->prepare($queuedDocumentsQuery);
-        $result = $failedDocumentStmt->executeQuery();
+        $result = $conn->executeQuery(
+            $queuedDocumentsQuery,
+            [
+                'queuedStatus' => $queuedStatus,
+                'inProgressStatus' => $inProgressStatus,
+                'temporaryErrorStatus' => $temporaryErrorStatus,
+                'permanentErrorStatus' => $permanentErrorStatus,
+                'statuses' => [
+                    $queuedStatus,
+                    $permanentErrorStatus,
+                    $temporaryErrorStatus,
+                    $inProgressStatus,
+                ],
+            ],
+            [
+                'statuses' => ArrayParameterType::STRING,
+            ]
+        );
 
         $results = $result->fetchAllAssociative();
 
@@ -196,23 +242,36 @@ class DocumentRepository extends ServiceEntityRepository
         return $failedCounts[0];
     }
 
-    public function updateSupportingDocumentStatusByReportSubmissionIds(array $reportSubmissionIds, ?string $syncErrorMessage = null): int
-    {
-        $idsString = implode(',', $reportSubmissionIds);
-        $status = Document::SYNC_STATUS_PERMANENT_ERROR;
+    public function updateSupportingDocumentStatusByReportSubmissionIds(
+        array $reportSubmissionIds,
+        ?string $syncErrorMessage = null
+    ): int {
+        if ($reportSubmissionIds === []) {
+            return 0;
+        }
 
         $updateStatusQuery = "
-            UPDATE document
-            SET synchronisation_status = '$status', synchronisation_error = '$syncErrorMessage'
-            WHERE report_submission_id IN ($idsString)
-            AND is_report_pdf=false
-        ";
+        UPDATE document
+        SET synchronisation_status = :status,
+            synchronisation_error = :syncErrorMessage
+        WHERE report_submission_id IN (:ids)
+        AND is_report_pdf = false
+    ";
 
         $conn = $this->getEntityManager()->getConnection();
-        $stmt = $conn->prepare($updateStatusQuery);
-
-        return $stmt->executeStatement();
+        return (int) $conn->executeStatement(
+            $updateStatusQuery,
+            [
+                'status' => Document::SYNC_STATUS_PERMANENT_ERROR,
+                'syncErrorMessage' => $syncErrorMessage,
+                'ids' => array_map($this->toIntId(...), $reportSubmissionIds),
+            ],
+            [
+                'ids' => ArrayParameterType::INTEGER,
+            ]
+        );
     }
+
     /** @param Mixed[] $reportSubmissions */
     private function flagSubmissionsContainingReportPdfs(array $reportSubmissions, Connection $connection): array
     {
@@ -220,11 +279,22 @@ class DocumentRepository extends ServiceEntityRepository
             return $submission['id'];
         }, $reportSubmissions);
 
-        $submissionIdStrings = implode(',', $submissionIds);
+        $documents = [];
 
-        $stmt = $connection->prepare("SELECT * FROM document WHERE report_submission_id IN ($submissionIdStrings) ORDER BY created_on ASC");
-        $result = $stmt->executeQuery();
-        $documents = $result->fetchAllAssociative();
+        if ($submissionIds !== []) {
+            $result = $connection->executeQuery(
+                "
+        SELECT *
+        FROM document
+        WHERE report_submission_id IN (:submissionIds)
+        ORDER BY created_on ASC
+        ",
+                ['submissionIds' => array_map($this->toIntId(...), $submissionIds)],
+                ['submissionIds' => ArrayParameterType::INTEGER]
+            );
+
+            $documents = $result->fetchAllAssociative();
+        }
 
         foreach ($reportSubmissions as $i => $submission) {
             foreach ($documents as $document) {
@@ -318,46 +388,57 @@ class DocumentRepository extends ServiceEntityRepository
     /**
      * @throws Exception
      */
-    private function setQueuedDocumentsToInProgress(array $documents, Connection $connection): void
-    {
-        if (count($documents)) {
-            // Set documents to in progress to ensure additional runs won't pick up the same documents
+    private function setQueuedDocumentsToInProgress(
+        array $documents,
+        Connection $connection
+    ): void {
+        if (count($documents) > 0) {
             $ids = [];
+
             foreach ($documents as $data) {
-                $ids[] = $data['document_id'];
+                $ids[] = $this->toIntId($data['document_id']);
             }
-            $idsString = implode(',', $ids);
 
-            $updateStatusQuery = "UPDATE document SET synchronisation_status = 'IN_PROGRESS' WHERE id IN ($idsString)";
-            $stmt = $connection->prepare($updateStatusQuery);
+            $updateStatusQuery = "
+            UPDATE document
+            SET synchronisation_status = 'IN_PROGRESS'
+            WHERE id IN (:ids)
+        ";
 
-            $stmt->executeQuery();
+            $connection->executeStatement(
+                $updateStatusQuery,
+                ['ids' => $ids],
+                ['ids' => ArrayParameterType::INTEGER]
+            );
         }
     }
 
     /**
      * @throws Exception
      */
-    private function setErrorDocumentsToQueued(array $documents, Connection $connection): void
-    {
-        if (count($documents)) {
-            // Set documents to queued where they are re-submittable
+    private function setErrorDocumentsToQueued(
+        array $documents,
+        Connection $connection
+    ): void {
+        if (count($documents) > 0) {
             $ids = [];
+
             foreach ($documents as $data) {
-                $ids[] = $data['document_id'];
+                $ids[] = $this->toIntId($data['document_id']);
             }
 
-            $idsString = implode(',', $ids);
-
             $updateStatusQuery = "
-                UPDATE document
-                SET synchronisation_status = 'QUEUED', synchronisation_error = ''
-                WHERE id IN ($idsString)
-            ";
+            UPDATE document
+            SET synchronisation_status = 'QUEUED',
+                synchronisation_error = ''
+            WHERE id IN (:ids)
+        ";
 
-            $stmt = $connection->prepare($updateStatusQuery);
-
-            $stmt->executeQuery();
+            $connection->executeStatement(
+                $updateStatusQuery,
+                ['ids' => $ids],
+                ['ids' => ArrayParameterType::INTEGER]
+            );
         }
     }
 
@@ -395,5 +476,14 @@ class DocumentRepository extends ServiceEntityRepository
         }
 
         return $documents;
+    }
+
+    private function toIntId(mixed $id): int
+    {
+        if (!is_int($id) && !is_string($id)) {
+            throw new \UnexpectedValueException('Invalid database ID');
+        }
+
+        return (int) $id;
     }
 }

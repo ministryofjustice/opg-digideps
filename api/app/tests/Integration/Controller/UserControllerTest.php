@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\OPG\Digideps\Backend\Integration\Controller;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Doctrine\Common\Collections\ArrayCollection;
 use OPG\Digideps\Common\CourtOrder\CourtOrderKind;
 use OPG\Digideps\Common\CourtOrder\CourtOrderType;
 use OPG\Digideps\Backend\Entity\User;
@@ -342,10 +341,6 @@ class UserControllerTest extends AbstractTestController
         $deputy3->setRoleName(User::ROLE_LAY_DEPUTY);
         self::fixtures()->flush();
 
-        $client = self::fixtures()->createClient();
-        $client->setUsers(new ArrayCollection([$deputy3]));
-        self::fixtures()->flush();
-
         $userToDeleteId = $deputy3->getId();
 
         $url = '/user/' . $userToDeleteId;
@@ -356,7 +351,6 @@ class UserControllerTest extends AbstractTestController
         ]);
 
         $this->assertTrue(self::fixtures()->clear()->getRepo(User::class)->find($userToDeleteId) === null);
-        $this->assertTrue($client->getDeletedAt() === null);
     }
 
     public function testDeleteNotPermittedForAdmin(): void

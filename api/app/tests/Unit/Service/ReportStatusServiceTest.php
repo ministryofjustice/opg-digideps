@@ -369,10 +369,9 @@ final class ReportStatusServiceTest extends TestCase
         $this->assertEquals($expectedStatus, $sut->getProfDeputyCostsEstimateState()['state']);
     }
 
-    private function setProfDeputyCostsEstimateHasMoreInfo(?string $value): static
+    private function setProfDeputyCostsEstimateHasMoreInfo(?string $value): void
     {
         $this->report->setProfDeputyCostsEstimateHasMoreInfo($value);
-        return $this;
     }
 
     private function setProfDeputyCostsEstimateHowCharged(?string $value): static
@@ -390,7 +389,7 @@ final class ReportStatusServiceTest extends TestCase
                 CourtOrderReportType::OPG102,
                 CourtOrderKind::Single,
                 new \DateTime(),
-                new Client()
+                new Client('12345678')
             ), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime(), new \DateTime()])
             ->onlyMethods(['hasSection'])
             ->getMock();

@@ -113,7 +113,7 @@ trait CourtOrderTrait
             }
 
             $now = new \DateTime();
-            $report = new Report($courtOrder, $type, $now, $now, false);
+            $report = new Report($courtOrder, $type, $now, $now);
             $report->setClient($client);
 
             $this->em->persist($report);
@@ -498,7 +498,7 @@ trait CourtOrderTrait
             Report::TYPE_HEALTH_WELFARE;
 
         $now = new \DateTime();
-        $report = new Report($courtOrder, $type, $now, $now, false);
+        $report = new Report($courtOrder, $type, $now, $now);
         $report->setClient($client);
 
         $courtOrder->addReport($report);

@@ -14,7 +14,7 @@ resource "aws_cloudwatch_metric_alarm" "nat_gateway_bytes_out" {
   alarm_description = "BytesOutToDestination for NAT Gateway ${each.key}"
 
   actions_enabled = var.account.alarms_active
-  alarm_actions   = [aws_sns_topic.alerts.arn]
+  alarm_actions   = [aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions      = var.account.pagerduty_enabled ? [aws_sns_topic.alerts.arn] : []
 
   comparison_operator = "GreaterThanThreshold"

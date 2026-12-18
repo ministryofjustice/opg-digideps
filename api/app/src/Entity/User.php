@@ -19,7 +19,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 #[ORM\Table(name: 'dd_user')]
-#[ORM\Index(columns: ['created_by_id'], name: 'created_by_idx')]
+#[ORM\Index(name: 'created_by_idx', columns: ['created_by_id'])]
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\HasLifecycleCallbacks]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
@@ -575,17 +575,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[JMS\Groups(['user'])]
     #[JMS\Type('integer')]
     #[JMS\SerializedName('number_of_submitted_reports')]
-    public function getNumberOfSubmittedReports(): ?int
+    public function getNumberOfSubmittedReports(): int
     {
-        $firstClient = $this->getFirstClient();
-
-        if ($firstClient === null) {
-            return 0;
-        }
-
-        return count($firstClient->getReports()->filter(
-            fn ($report) => $report->getSubmitDate() !== null
-        ));
+        return count($this->getFirstClient()?->getReports()?->filter(fn ($report) => $report->getSubmitDate() !== null) ?? []);
     }
 
     public function getFirstClient(): ?Client
@@ -792,31 +784,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function hasAdminRole(): bool
     {
         return $this->isAdmin() || $this->isSuperAdmin() || $this->isAdminManager();
-    }
-
-    /**
-     * Set role to team member.
-     */
-    public function setDefaultRoleIfEmpty(): void
-    {
-        if (empty($this->getRoleName())) {
-            if ($this->isProfDeputy()) {
-                $this->setRoleName(User::ROLE_PROF_TEAM_MEMBER);
-            } elseif ($this->isPaDeputy()) {
-                $this->setRoleName(User::ROLE_PA_TEAM_MEMBER);
-            }
-        }
-    }
-
-    public function hasReports(): bool
-    {
-        $firstClient = $this->getFirstClient();
-
-        if ($firstClient === null) {
-            return false;
-        }
-
-        return !$firstClient->getReports()->isEmpty();
     }
 
     public function isCoDeputyWith(User $coDeputy): bool
