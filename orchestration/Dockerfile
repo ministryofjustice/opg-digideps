@@ -38,10 +38,9 @@ RUN rm -rf /root/.npm /root/.cach
 # -----------------------------------------
 # 3) Final runtime image: NO npm installed
 # -----------------------------------------
-FROM alpine:3.24.3@sha256:b3413572228e34bd1c9245f5565e6cd127005655e8a7899aef33d8e83255c9e6
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 RUN apk update && apk upgrade
-RUN apk add --no-cache "busybox>=1.37.0-r35" "busybox-binsh>=1.37.0-r35"
 
 ENV POSTGRES_DATABASE=**None**
 ENV POSTGRES_HOST=**None**
