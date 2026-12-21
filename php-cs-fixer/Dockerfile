@@ -1,7 +1,7 @@
-FROM php:8.4.28-alpine3.24@sha256:5b84d9d7524ac30fe65dc50de6117efa54b777c38b4f3d9060d7f2dfe070bf9c
+FROM php:8.4.29-alpine3.24@sha256:b9905d52e8e714e6b2c4c05dac08428059799882d0ce68a75cccdcdf0d5df7af
 
 # TODO Remove as temporary workaround until Alpine ships the patched package
-RUN apk update && apk add --upgrade "zlib==1.4-r0"
+RUN apk update && apk upgrade && apk add --upgrade "zlib==1.4-r0"
 
 RUN apk add --no-cache curl
 
