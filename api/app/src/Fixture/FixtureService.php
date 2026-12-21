@@ -274,8 +274,7 @@ final class FixtureService
     private function makeClient(): Client
     {
         $address = explode("\n", $this->faker->streetAddress());
-        $client = new Client()
-            ->setCaseNumber($this->counter->nextString(size: 8, postfix: 'T'))
+        $client = new Client($this->counter->nextString(size: 8, postfix: 'T'))
             ->setFirstname($this->faker->firstName())
             ->setLastname($this->faker->lastName())
             ->setAddress($address[0])
@@ -289,7 +288,6 @@ final class FixtureService
             ->setDateOfBirth(new \DateTime()->sub(new \DateInterval('P50Y')))
             ->setCountry('GB')
             ->setCourtDate(null)
-            ->setDeletedAt(null)
             ->setArchivedAt(null)
             ->setCreatedAt(null);
 
@@ -312,7 +310,6 @@ final class FixtureService
         )->setId($this->counter->nextInt());
 
         $client->setCourtDate($madeDate);
-        $client->addCourtOrder($courtOrder);
 
         return $this->persist($courtOrder);
     }
@@ -431,7 +428,6 @@ final class FixtureService
             "{$reportType}",
             \DateTime::createFromImmutable($reportDescriptor->startDate),
             \DateTime::createFromImmutable($reportDescriptor->endDate),
-            false
         )
             ->setId($this->counter->nextInt())
             ->setDueDate(\DateTime::createFromImmutable($reportDescriptor->dueDate))

@@ -1,7 +1,7 @@
 # -------------------------
 # 1) Go builder
 # -------------------------
-FROM golang:1.27.3-alpine3.24@sha256:d530cf60723abf1ffae0cd16bb546b379ec0550d2f3815e5b16ed69dbc00fba4 AS gobuilder
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS gobuilder
 
 # TODO Remove as temporary workaround until Alpine ships the patched package
 RUN apk update && apk add --upgrade "zlib==1.4-r0"
@@ -38,7 +38,7 @@ RUN rm -rf /root/.npm /root/.cach
 # -----------------------------------------
 # 3) Final runtime image: NO npm installed
 # -----------------------------------------
-FROM alpine:3.24.3@sha256:b3413572228e34bd1c9245f5565e6cd127005655e8a7899aef33d8e83255c9e6
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 RUN apk update && apk upgrade
 
@@ -114,5 +114,7 @@ RUN uv export --locked -o /tests/smoke-tests-python/requirements-smoke.txt \
     -r /tests/smoke-tests-python/requirements-smoke.txt
 
 ENV PYTHONPATH="/tests/smoke-tests-python"
+
+RUN apk update && apk upgrade && apk add --no-cache "sqlite-libs>=3.54.1-r1" "busybox>=1.38.0-r12" "busybox-binsh>=1.38.0-r12"
 
 WORKDIR /

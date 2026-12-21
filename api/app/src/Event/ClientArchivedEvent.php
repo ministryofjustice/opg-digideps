@@ -11,16 +11,10 @@ use Symfony\Contracts\EventDispatcher\Event;
 class ClientArchivedEvent extends Event
 {
     public const string NAME = 'client.archived';
-
     private User $currentUser;
-
     private Client $client;
-
     private string $trigger;
 
-    /**
-     * ClientDeletedEvent constructor.
-     */
     public function __construct(Client $client, User $currentUser, string $trigger)
     {
         $this->setClient($client);

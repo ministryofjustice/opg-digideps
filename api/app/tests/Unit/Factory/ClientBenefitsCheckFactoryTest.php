@@ -210,6 +210,6 @@ final class ClientBenefitsCheckFactoryTest extends TestCase
 
     private function makeCourtOrder(): CourtOrder
     {
-        return new CourtOrder('', CourtOrderType::PFA, CourtOrderReportType::OPG102, CourtOrderKind::Single, new \DateTime(), new Client());
+        return new CourtOrder('', CourtOrderType::PFA, CourtOrderReportType::OPG102, CourtOrderKind::Single, new \DateTime(), new Client(random_int(1000000, 9999999) . 't'));
     }
 }

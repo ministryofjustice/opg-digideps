@@ -21,14 +21,6 @@ trait IShouldBeOnAdminTrait
     }
 
     /**
-     * @Then I should be on the admin client discharge page
-     */
-    public function iAmOnAdminClientDischargePage(): true
-    {
-        return $this->iAmOnPage('/admin\/client\/.*\/discharge/');
-    }
-
-    /**
      * @Then I should be on the admin users search page
      */
     public function iAmOnAdminUsersSearchPage(): true

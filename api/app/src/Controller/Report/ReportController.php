@@ -3,7 +3,6 @@
 namespace OPG\Digideps\Backend\Controller\Report;
 
 use OPG\Digideps\Backend\Controller\RestController;
-use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\Report\Checklist;
 use OPG\Digideps\Backend\Entity\Report\ChecklistInformation;
 use OPG\Digideps\Backend\Entity\Report\Debt;
@@ -20,7 +19,6 @@ use OPG\Digideps\Backend\Service\Formatter\RestFormatter;
 use OPG\Digideps\Backend\Service\ReportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NonUniqueResultException;
-use Gedmo\SoftDeleteable\Filter\SoftDeleteableFilter;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -68,16 +66,9 @@ class ReportController extends RestController
             ? $request->query->all('groups') : ['report'];
 
         $this->formatter->setJmsSerialiserGroups($groups);
+        $report = $this->findEntityBy(Report::class, $id);
 
-        if ($this->isGranted(User::ROLE_ADMIN)) {
-            /** @var SoftDeleteableFilter $filter */
-            $filter = $this->em->getFilters()->getFilter('softdeleteable');
-            $filter->disableForEntity(Client::class);
-
-            $report = $this->findEntityBy(Report::class, $id);
-            $this->em->getFilters()->enable('softdeleteable');
-        } else {
-            $report = $this->findEntityBy(Report::class, $id);
+        if (!$this->isGranted(User::ROLE_ADMIN)) {
             $this->denyAccessIfReportDoesNotBelongToUser($report);
         }
 
@@ -466,19 +457,6 @@ class ReportController extends RestController
             ]);
         }
 
-        if (array_key_exists('previous_prof_fees_estimate_given', $data)) {
-            $report->setPreviousProfFeesEstimateGiven($data['previous_prof_fees_estimate_given']);
-            if ($data['previous_prof_fees_estimate_given'] === 'no') {
-                $report->setProfFeesEstimateSccoReason(null);
-            } else {
-                $report->setProfFeesEstimateSccoReason($data['prof_fees_estimate_scco_reason']);
-            }
-            $this->em->flush();
-            $report->updateSectionsStatusCache([
-                Report::SECTION_PROF_CURRENT_FEES,
-            ]);
-        }
-
         if (array_key_exists('submitted', $data)) {
             $report->setSubmitted($data['submitted']);
         }
@@ -863,9 +841,6 @@ class ReportController extends RestController
 
         $reports = [];
         foreach ($queuedReportIds as $reportId) {
-            $filter = $this->em->getFilters()->getFilter('softdeleteable');
-            $filter->disableForEntity(Client::class);
-
             $reports[] = $this->findEntityBy(Report::class, $reportId);
         }
 

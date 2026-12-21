@@ -108,7 +108,7 @@ class OrgDashboardFeatureContext extends BaseFeatureContext
             $this->em->persist($deputy);
 
             // create report on client
-            $report = $this->reportTestHelper->generateReport($courtOrder, dateChecks: false);
+            $report = $this->reportTestHelper->generateReport($courtOrder);
 
             if ($reportStatus === "notFinished") {
                 // complete one section so that the report status is "notFinished" and *not* "notStarted"

@@ -129,7 +129,6 @@ class Report
     public const string SECTION_PA_DEPUTY_EXPENSES = 'paDeputyExpenses'; // 106, AKA Fee and expenses
 
     // prof only
-    public const string SECTION_PROF_CURRENT_FEES = 'profCurrentFees';
     public const string SECTION_PROF_DEPUTY_COSTS = 'profDeputyCosts';
     public const string SECTION_PROF_DEPUTY_COSTS_ESTIMATE = 'profDeputyCostsEstimate';
 
@@ -332,14 +331,6 @@ class Report
     #[ORM\Column(name: 'current_prof_payments_received', type: 'string', nullable: true)]
     private ?string $currentProfPaymentsReceived = null;
 
-    /**
-     * yes/no/null
-     */
-    #[JMS\Type('string')]
-    #[JMS\Groups(['report', 'report-prof-estimate-fees'])]
-    #[ORM\Column(name: 'previous_prof_fees_estimate_given', type: 'string', length: 3, nullable: true)]
-    private ?string $previousProfFeesEstimateGiven = null;
-
     #[JMS\Type('string')]
     #[JMS\Groups(['report', 'report-prof-estimate-fees'])]
     #[ORM\Column(name: 'prof_fees_estimate_scco_reason', type: 'text', nullable: true)]
@@ -417,13 +408,12 @@ class Report
     private Sections $sections;
     private ?\DateTime $benefitsSectionReleaseDate = null;
 
-    /**
-     * Report constructor.
-     *
-     * @param bool $dateChecks if true, perform checks around multiple reports and dates. Useful for PA upload
-     */
-    public function __construct(CourtOrder $courtOrder, string $type, \DateTime $startDate, \DateTime $endDate, bool $dateChecks = true)
-    {
+    public function __construct(
+        CourtOrder $courtOrder,
+        string $type,
+        \DateTime $startDate,
+        \DateTime $endDate,
+    ) {
         $this->setCourtOrder($courtOrder);
         $reportType = ReportType::tryFrom($type);
         if ($reportType === null) {
@@ -432,29 +422,10 @@ class Report
         $this->reportType = $reportType;
         $this->sections = Sections::new($this->reportType);
         $this->type = $type;
-        $this->client = $this->getCourtOrder()->getClient();
+        $this->client = $courtOrder->getClient();
         $this->startDate = new \DateTime($startDate->format('Y-m-d'), new \DateTimeZone('Europe/London'));
         $this->endDate = new \DateTime($endDate->format('Y-m-d'), new \DateTimeZone('Europe/London'));
         $this->updateDueDateBasedOnEndDate();
-
-        if ($dateChecks && count($this->client->getUnsubmittedReports()) > 0) {
-            throw new \RuntimeException('Client ' . $this->client->getId() . ' already has an unsubmitted report. Cannot create another one');
-        }
-
-        // check date interval overlapping other reports
-        if ($dateChecks && count($this->client->getSubmittedReports())) {
-            $unsubmittedEndDates = array_map(function ($report) {
-                return $report->getEndDate();
-            }, $this->client->getSubmittedReports()->toArray());
-            rsort($unsubmittedEndDates); // order by last first
-            $endDateLastReport = $unsubmittedEndDates[0];
-            $expectedStartDate = clone $endDateLastReport;
-            $expectedStartDate->modify('+1 day');
-            $daysDiff = (int) $expectedStartDate->diff($this->startDate)->format('%a');
-            if ($daysDiff !== 0) {
-                throw new \RuntimeException(sprintf('Incorrect start date. Last submitted report was on %s, therefore the new report is expected to start on %s, not on %s', $endDateLastReport->format('d/m/Y'), $expectedStartDate->format('d/m/Y'), $this->startDate->format('d/m/Y')));
-            }
-        }
 
         $this->contacts = new ArrayCollection();
         $this->bankAccounts = new ArrayCollection();
@@ -694,11 +665,6 @@ class Report
         return $this;
     }
 
-    public function belongsToUser(User $user): bool
-    {
-        return in_array($user->getId(), $this->getClient()->getUserIds());
-    }
-
     public function getAgreedBehalfDeputy(): ?string
     {
         return $this->agreedBehalfDeputy;
@@ -839,18 +805,6 @@ class Report
     public function setCurrentProfPaymentsReceived(?string $currentProfPaymentsReceived): void
     {
         $this->currentProfPaymentsReceived = $currentProfPaymentsReceived;
-    }
-
-    public function getPreviousProfFeesEstimateGiven(): ?string
-    {
-        return $this->previousProfFeesEstimateGiven;
-    }
-
-    public function setPreviousProfFeesEstimateGiven(?string $previousProfFeesEstimateGiven): static
-    {
-        $this->previousProfFeesEstimateGiven = $previousProfFeesEstimateGiven;
-
-        return $this;
     }
 
     public function getProfFeesEstimateSccoReason(): ?string

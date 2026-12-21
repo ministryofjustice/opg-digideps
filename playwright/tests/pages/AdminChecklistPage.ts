@@ -1,5 +1,5 @@
 import { getAdminURL } from "../fixtures/fixtures";
-import { Page } from "@playwright/test";
+import { expect, Page } from "@playwright/test";
 
 /**
  * <ADMIN_URL>/admin/report/<reportId>/checklist
@@ -108,6 +108,58 @@ export default class AdminChecklistPage {
 
   async submitChecklistAndContinue() {
     await this.page
+      .getByRole("button", { name: "Submit checklist and continue" })
+      .click();
+  }
+
+  async referForStaffReview() {
+    await this.page
+      .getByRole("radio", {
+        name: "I am referring the case for a staff review",
+      })
+      .check();
+  }
+
+  private fullReviewChecklist() {
+    return this.page.locator("[data-role='full-review-checklist']");
+  }
+
+  async expectFullReviewChecklist() {
+    await expect(this.fullReviewChecklist()).toBeVisible();
+  }
+
+  async markFullReviewSectionsSatisfactory() {
+    for (const question of [
+      "R1.1",
+      "R2.1",
+      "R3.1",
+      "R3.2",
+      "R3.3",
+      "R3.4",
+      "R3.5",
+      "R4.1",
+    ]) {
+      await this.fullReviewChecklist()
+        .getByRole("group", { name: question })
+        .getByLabel("Yes")
+        .check();
+    }
+  }
+
+  async chooseFinalDecision(decision: string) {
+    await this.fullReviewChecklist()
+      .getByRole("radio", { name: decision })
+      .check();
+  }
+
+  async enterFinalDecisionReason(reason: string) {
+    await this.fullReviewChecklist()
+      .getByRole("textbox", { name: "Reason for final decision" })
+      .fill(reason);
+  }
+
+  async submitFullReviewChecklistAndContinue() {
+    await this.fullReviewChecklist()
       .getByRole("button", { name: "Submit checklist and continue" })
       .click();
   }

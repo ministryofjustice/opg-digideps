@@ -57,7 +57,7 @@ class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
 
     public function testCourtOrderStatusChange(): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $courtOrder = new CourtOrder(
             '700000001101',
             CourtOrderType::PFA,
@@ -80,7 +80,7 @@ class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
 
     public function testDeputyStatusChangeOnCourtOrder(): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $courtOrder = new CourtOrder(
             '700000001102',
             CourtOrderType::HW,
@@ -118,7 +118,7 @@ class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
 
     public function testNewDeputyAddedToCourtOrder(): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         $courtOrder = new CourtOrder(
             '700000001103',
             CourtOrderType::HW,
@@ -168,9 +168,6 @@ class DeputyshipsCandidatesSelectorIntegrationTest extends KernelTestCase
         $courtOrder = new CourtOrder('StuartOne7827', CourtOrderType::HW, CourtOrderReportType::OPG104, CourtOrderKind::Single, new \DateTime('2019-01-21'), $client);
         self::$entityManager->persist($courtOrder);
         $report = ReportTestHelper::create()->generateReport($courtOrder, new \DateTime('2019-01-21'), new \DateTime('2020-01-21'));
-
-        $client->addReport($report);
-        $report->setClient($client);
 
         self::$entityManager->persist($client);
         self::$entityManager->persist($report);

@@ -6,14 +6,15 @@ use Psr\Http\Message\ResponseInterface;
 
 class ClientsResponseComparer extends ResponseComparer
 {
-    public function getSqlStatement(string $userIds): string
+    public function getSqlStatement(): string
     {
-        return '
-            SELECT d.id as user_id, c.id as id1
-            FROM dd_user d
-            INNER JOIN deputy_case dc on dc.user_id = d.id
-            INNER JOIN client c on c.id = dc.client_id;
-        ';
+        return <<<'SQL'
+        SELECT d.id AS user_id, c.id AS id1
+        FROM dd_user d
+        INNER JOIN deputy_case dc ON dc.user_id = d.id
+        INNER JOIN client c ON c.id = dc.client_id
+        WHERE (:allUsers = true OR d.id IN (:userIds))
+    SQL;
     }
 
     public function getRoute(): string

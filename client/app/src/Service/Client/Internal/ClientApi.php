@@ -6,7 +6,6 @@ namespace OPG\Digideps\Frontend\Service\Client\Internal;
 
 use OPG\Digideps\Frontend\Entity\Client;
 use OPG\Digideps\Frontend\Entity\Report\Report;
-use OPG\Digideps\Frontend\Event\ClientDeletedEvent;
 use OPG\Digideps\Frontend\Event\ClientUpdatedEvent;
 use OPG\Digideps\Frontend\EventDispatcher\ObservableEventDispatcher;
 use OPG\Digideps\Frontend\Service\Client\RestClient;
@@ -17,7 +16,6 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 class ClientApi
 {
     private const string GET_CLIENT_BY_ID = 'client/%s';
-    private const string DELETE_CLIENT_BY_ID = 'client/%s/delete';
     private const string UPDATE_CLIENT = 'client/upsert';
     private const string CREATE_CLIENT = 'client/upsert';
     private const string UNARCHIVE_CLIENT = 'client/%s/unarchive';
@@ -102,18 +100,6 @@ class ClientApi
                 'court-order-basic',
             ]
         );
-    }
-
-    public function delete(int $id, string $trigger): void
-    {
-        $clientWithUsers = $this->getWithUsersV2($id);
-        $currentUser = $this->tokenStorage->getToken()->getUser();
-
-        $clientDeletedEvent = new ClientDeletedEvent($clientWithUsers, $currentUser, $trigger);
-
-        $this->restClient->delete(sprintf(self::DELETE_CLIENT_BY_ID, $id));
-
-        $this->eventDispatcher->dispatch($clientDeletedEvent, ClientDeletedEvent::NAME);
     }
 
     public function update(Client $preUpdateClient, Client $postUpdateClient, string $trigger)

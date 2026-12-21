@@ -841,12 +841,6 @@ parameters:
 			path: api/app/src/Controller/Report/ReportController.php
 
 		-
-			message: '#^Call to an undefined method Doctrine\\ORM\\Query\\Filter\\SQLFilter\:\:disableForEntity\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/src/Controller/Report/ReportController.php
-
-		-
 			message: '#^Cannot access offset ''amount'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 4
@@ -1094,18 +1088,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$paidForAnything of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setPaidForAnything\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$previousProfFeesEstimateGiven of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setPreviousProfFeesEstimateGiven\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/Controller/Report/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$profFeesEstimateSccoReason of method OPG\\Digideps\\Backend\\Entity\\Report\\Report\:\:setProfFeesEstimateSccoReason\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/src/Controller/Report/ReportController.php
@@ -1789,6 +1771,12 @@ parameters:
 			path: api/app/src/Domain/Deputyship/DeputyshipProcessingRawDbAccess.php
 
 		-
+			message: '#^Parameter \#1 \$array \(list\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: api/app/src/Entity/Client.php
+
+		-
 			message: '#^Method OPG\\Digideps\\Backend\\Entity\\PreRegistration\:\:getCaseNumber\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -2095,12 +2083,6 @@ parameters:
 			path: api/app/src/EventListener/RestInputOutputFormatter.php
 
 		-
-			message: '#^Parameter \#2 \$caseNumber of method OPG\\Digideps\\Backend\\Service\\Audit\\AuditEvents\:\:clientArchived\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/EventSubscriber/ClientArchivedSubscriber.php
-
-		-
 			message: '#^Property OPG\\Digideps\\Backend\\Exception\\InvalidRegistrationTokenException\:\:\$code has no type specified\.$#'
 			identifier: missingType.property
 			count: 1
@@ -2324,12 +2306,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$address3 of method OPG\\Digideps\\Backend\\Entity\\Client\:\:setAddress3\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/FixtureFactory/ClientFactory.php
-
-		-
-			message: '#^Parameter \#1 \$caseNumber of method OPG\\Digideps\\Backend\\Entity\\Client\:\:setCaseNumber\(\) expects string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/src/FixtureFactory/ClientFactory.php
@@ -2605,12 +2581,6 @@ parameters:
 			path: api/app/src/Repository/ClientBenefitsCheckRepository.php
 
 		-
-			message: '#^Call to an undefined method Doctrine\\ORM\\Query\\Filter\\SQLFilter\:\:disableForEntity\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: api/app/src/Repository/ClientRepository.php
-
-		-
 			message: '#^Class OPG\\Digideps\\Backend\\Repository\\ClientRepository extends generic class Doctrine\\Bundle\\DoctrineBundle\\Repository\\ServiceEntityRepository but does not specify its types\: T$#'
 			identifier: missingType.generics
 			count: 1
@@ -2631,12 +2601,6 @@ parameters:
 		-
 			message: '#^Method OPG\\Digideps\\Backend\\Repository\\ClientRepository\:\:findByFiltersWithCounts\(\) has parameter \$q with no type specified\.$#'
 			identifier: missingType.parameter
-			count: 1
-			path: api/app/src/Repository/ClientRepository.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Backend\\Repository\\ClientRepository\:\:findByIdIncludingDischarged\(\) should return OPG\\Digideps\\Backend\\Entity\\Client\|null but returns object\|null\.$#'
-			identifier: return.type
 			count: 1
 			path: api/app/src/Repository/ClientRepository.php
 
@@ -2901,7 +2865,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Doctrine\\ORM\\Query\\Filter\\SQLFilter\:\:disableForEntity\(\)\.$#'
 			identifier: method.notFound
-			count: 3
+			count: 1
 			path: api/app/src/Repository/ReportSubmissionRepository.php
 
 		-
@@ -4795,12 +4759,6 @@ parameters:
 			path: api/app/src/v2/Assembler/ClientAssembler.php
 
 		-
-			message: '#^Parameter \#1 \$caseNumber of method OPG\\Digideps\\Backend\\v2\\DTO\\ClientDto\:\:setCaseNumber\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/v2/Assembler/ClientAssembler.php
-
-		-
 			message: '#^Parameter \#1 \$object_or_class of function method_exists expects object\|string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -4921,24 +4879,6 @@ parameters:
 			path: api/app/src/v2/Controller/ClientController.php
 
 		-
-			message: '#^Parameter \#1 \$email of class OPG\\Digideps\\Backend\\v2\\DTO\\InviteeDto constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/v2/Controller/CourtOrderController.php
-
-		-
-			message: '#^Parameter \#2 \$firstname of class OPG\\Digideps\\Backend\\v2\\DTO\\InviteeDto constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/v2/Controller/CourtOrderController.php
-
-		-
-			message: '#^Parameter \#3 \$lastname of class OPG\\Digideps\\Backend\\v2\\DTO\\InviteeDto constructor expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/v2/Controller/CourtOrderController.php
-
-		-
 			message: '#^Cannot access offset 0 on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -5035,12 +4975,6 @@ parameters:
 			path: api/app/src/v2/Fixture/Controller/FixtureController.php
 
 		-
-			message: '#^Cannot access offset ''courtOrder'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/src/v2/Fixture/Controller/FixtureController.php
-
-		-
 			message: '#^Cannot access offset ''deputyEmail'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
@@ -5078,12 +5012,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$caseNumber of method OPG\\Digideps\\Backend\\FixtureFactory\\PreRegistrationFactory\:\:createCoDeputy\(\) expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/src/v2/Fixture/Controller/FixtureController.php
-
-		-
-			message: '#^Parameter \#1 \$courtOrder of method OPG\\Digideps\\Backend\\Entity\\Deputy\:\:associateWithCourtOrder\(\) expects OPG\\Digideps\\Backend\\Entity\\CourtOrder, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: api/app/src/v2/Fixture/Controller/FixtureController.php
@@ -5615,6 +5543,12 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: api/app/src/v2/Registration/DeputyshipProcessing/DeputyshipBuilder.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 5
+			path: api/app/src/v2/Registration/DeputyshipProcessing/DeputyshipCandidatesGroup.php
 
 		-
 			message: '#^Parameter \#1 \$object of method Doctrine\\Persistence\\ObjectManager\:\:persist\(\) expects object, mixed given\.$#'
@@ -6571,12 +6505,6 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/FeatureContext.php
 
 		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\FeatureContext\:\:iDischargeTheDeputiesFromCase\(\) has parameter \$caseNumber with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Behat/bootstrap/FeatureContext.php
-
-		-
 			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\FeatureContext\:\:iFillThePasswordFieldsWith\(\) has parameter \$password with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
@@ -7131,7 +7059,7 @@ parameters:
 		-
 			message: '#^Part \$caseNumber \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/FeatureContext.php
 
 		-
@@ -7971,7 +7899,7 @@ parameters:
 		-
 			message: '#^Cannot call method getClientId\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
 		-
@@ -8019,13 +7947,7 @@ parameters:
 		-
 			message: '#^Cannot call method getHtml\(\) on Behat\\Mink\\Element\\NodeElement\|null\.$#'
 			identifier: method.nonObject
-			count: 10
-			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
-
-		-
-			message: '#^Cannot call method getId\(\) on OPG\\Digideps\\Backend\\Entity\\Organisation\|null\.$#'
-			identifier: method.nonObject
-			count: 1
+			count: 9
 			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
 		-
@@ -8035,21 +7957,9 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
 		-
-			message: '#^Cannot call method getName\(\) on OPG\\Digideps\\Backend\\Entity\\Organisation\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
-
-		-
-			message: '#^Cannot call method getOrganisationEmailIdentifier\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
-
-		-
 			message: '#^Cannot call method getOrganisationName\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
 		-
@@ -8107,12 +8017,6 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
 		-
-			message: '#^Cannot call method setDeputy\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
-
-		-
 			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\ClientManagement\\ClientManagementFeatureContext\:\:iSelectTheLinkIShouldSeeTheDetailsOfTheChosenClient\(\) has parameter \$link with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
@@ -8139,7 +8043,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$object of method Doctrine\\Persistence\\ObjectManager\:\:persist\(\) expects object, OPG\\Digideps\\Backend\\Entity\\Client\|null given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
 		-
@@ -8199,12 +8103,6 @@ parameters:
 		-
 			message: '#^Part \$userEmail \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\ClientManagement\\ClientManagementFeatureContext\:\:\$organisationEmail \(string\) does not accept string\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/ClientManagement/ClientManagementFeatureContext.php
 
@@ -8277,7 +8175,7 @@ parameters:
 		-
 			message: '#^Cannot access constant ADMIN_ROLES on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: classConstant.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
@@ -8505,7 +8403,7 @@ parameters:
 		-
 			message: '#^Cannot call method getUserRole\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 10
+			count: 9
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
@@ -8834,12 +8732,6 @@ parameters:
 
 		-
 			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\BaseFeatureContext\:\:theUserClicksOnTheRegistrationLinkSentToTheirEmailWhichHasAnToken\(\) has parameter \$arg1 with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\BaseFeatureContext\:\:theyDischargeTheDeputyFromNonPrimaryClient\(\) has parameter \$countOfClientAccounts with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
@@ -9345,7 +9237,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of function in_array expects array, mixed given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/Common/BaseFeatureContext.php
 
 		-
@@ -9825,7 +9717,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''address1'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
@@ -9849,7 +9741,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''country'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
@@ -9879,31 +9771,31 @@ parameters:
 		-
 			message: '#^Cannot access offset ''email'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 6
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''firstName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
+			count: 3
 			path: api/app/tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''lastName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 5
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''phone'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''postcode'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/CourtOrder/CourtOrderFeatureContext.php
 
 		-
@@ -11397,7 +11289,7 @@ parameters:
 		-
 			message: '#^Cannot call method getClientId\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
 
 		-
@@ -11433,31 +11325,13 @@ parameters:
 		-
 			message: '#^Cannot call method getHtml\(\) on Behat\\Mink\\Element\\NodeElement\|null\.$#'
 			identifier: method.nonObject
-			count: 10
-			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
-
-		-
-			message: '#^Cannot call method getId\(\) on OPG\\Digideps\\Backend\\Entity\\Organisation\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
-
-		-
-			message: '#^Cannot call method getName\(\) on OPG\\Digideps\\Backend\\Entity\\Organisation\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
-
-		-
-			message: '#^Cannot call method getOrganisationEmailIdentifier\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
-			identifier: method.nonObject
-			count: 1
+			count: 9
 			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
 
 		-
 			message: '#^Cannot call method getOrganisationName\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
 
 		-
@@ -11497,12 +11371,6 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
 
 		-
-			message: '#^Cannot call method setDeputy\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
-
-		-
 			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\OrgDashboard\\OrgDashboardFeatureContext\:\:iSelectTheLinkIShouldSeeTheDetailsOfTheChosenClient\(\) has parameter \$link with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
@@ -11517,7 +11385,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$object of method Doctrine\\Persistence\\ObjectManager\:\:persist\(\) expects object, OPG\\Digideps\\Backend\\Entity\\Client\|null given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
 
 		-
@@ -11565,12 +11433,6 @@ parameters:
 		-
 			message: '#^Parameter \#2 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, DateTime\|null given\.$#'
 			identifier: argument.type
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\OrgDashboard\\OrgDashboardFeatureContext\:\:\$organisationEmail \(string\) does not accept string\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/OrgDashboard/OrgDashboardFeatureContext.php
 
@@ -11721,7 +11583,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''address1'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11775,7 +11637,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''country'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11805,7 +11667,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''email'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 16
+			count: 15
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11817,7 +11679,7 @@ parameters:
 		-
 			message: '#^Cannot access offset ''firstName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
+			count: 3
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -11829,19 +11691,19 @@ parameters:
 		-
 			message: '#^Cannot access offset ''lastName'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 5
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''phone'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
 			message: '#^Cannot access offset ''postcode'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -12153,7 +12015,7 @@ parameters:
 		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -12170,12 +12032,6 @@ parameters:
 
 		-
 			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Registration\\RegistrationFeatureContext\:\:aLayDeputyRegistersToDeputiseForAClientWithADigitCaseNumber\(\) has parameter \$arg1 with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
-
-		-
-			message: '#^Method Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Registration\\RegistrationFeatureContext\:\:aSuperAdminDischargesDeputyFromClient\(\) has parameter \$caseNumber with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
@@ -12609,7 +12465,7 @@ parameters:
 		-
 			message: '#^Part \$caseNumber \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 4
+			count: 3
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
@@ -12639,12 +12495,6 @@ parameters:
 		-
 			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Registration\\RegistrationFeatureContext\:\:\$courtOrder \(OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\) does not accept mixed\.$#'
 			identifier: assign.propertyType
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
-
-		-
-			message: '#^Variable \$foundHtml might not be defined\.$#'
-			identifier: variable.undefined
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
@@ -13261,12 +13111,6 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/ReportSubmission/ReportSubmissionFeatureContext.php
 
 		-
-			message: '#^Variable \$html might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/ReportSubmission/ReportSubmissionFeatureContext.php
-
-		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 6
@@ -13359,7 +13203,7 @@ parameters:
 		-
 			message: '#^Cannot call method getClientId\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -13419,13 +13263,7 @@ parameters:
 		-
 			message: '#^Cannot call method getHtml\(\) on Behat\\Mink\\Element\\NodeElement\|null\.$#'
 			identifier: method.nonObject
-			count: 11
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
-
-		-
-			message: '#^Cannot call method getId\(\) on OPG\\Digideps\\Backend\\Entity\\Organisation\|null\.$#'
-			identifier: method.nonObject
-			count: 1
+			count: 10
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -13435,21 +13273,9 @@ parameters:
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
-			message: '#^Cannot call method getName\(\) on OPG\\Digideps\\Backend\\Entity\\Organisation\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
-
-		-
-			message: '#^Cannot call method getOrganisationEmailIdentifier\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
-
-		-
 			message: '#^Cannot call method getOrganisationName\(\) on Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Common\\UserDetails\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 2
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -13520,12 +13346,6 @@ parameters:
 
 		-
 			message: '#^Cannot call method setDeletedAt\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
-
-		-
-			message: '#^Cannot call method setDeputy\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
@@ -13653,7 +13473,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$object of method Doctrine\\Persistence\\ObjectManager\:\:persist\(\) expects object, OPG\\Digideps\\Backend\\Entity\\Client\|null given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
 		-
@@ -13737,12 +13557,6 @@ parameters:
 		-
 			message: '#^Parameter \#3 \.\.\.\$values of function sprintf expects bool\|float\|int\|string\|null, mixed given\.$#'
 			identifier: argument.type
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
-
-		-
-			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\Reporting\\Admin\\ReportingAdminFeatureContext\:\:\$organisationEmail \(string\) does not accept string\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Admin/ReportingAdminFeatureContext.php
 
@@ -14619,18 +14433,6 @@ parameters:
 		-
 			message: '#^Possibly invalid array key type mixed\.$#'
 			identifier: array.invalidKey
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
-
-		-
-			message: '#^Variable \$foundHtml might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: api/app/tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
-
-		-
-			message: '#^Variable \$html might not be defined\.$#'
-			identifier: variable.undefined
 			count: 1
 			path: api/app/tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
 
@@ -17689,18 +17491,6 @@ parameters:
 			path: api/app/tests/Integration/DBAL/ConnectionWrapperTest.php
 
 		-
-			message: '#^Call to an undefined method object\:\:getDeletedAt\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: api/app/tests/Integration/Entity/ClientSoftDeleteableIntegrationTest.php
-
-		-
-			message: '#^Call to an undefined method object\:\:setDeletedAt\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: api/app/tests/Integration/Entity/ClientSoftDeleteableIntegrationTest.php
-
-		-
 			message: '#^Cannot call method getCourtOrderUid\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -18181,12 +17971,6 @@ parameters:
 			path: api/app/tests/Integration/Model/DeputyshipProcessingRawDbAccessIntegrationIntegrationTest.php
 
 		-
-			message: '#^Cannot access offset ''isActive'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: api/app/tests/Integration/Model/DeputyshipProcessingRawDbAccessIntegrationIntegrationTest.php
-
-		-
 			message: '#^Cannot access offset ''action'' on array\<string, mixed\>\|object\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -18515,90 +18299,6 @@ parameters:
 			identifier: staticClassAccess.privateMethod
 			count: 15
 			path: api/app/tests/Integration/Stats/Query/SatisfactionQueryIntegrationTest.php
-
-		-
-			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Binary operation "\." between mixed and '' '' results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 2
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method contains\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getClients\(\) on object\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getDeputy\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getOrganisation\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getReports\(\) on OPG\\Digideps\\Backend\\Entity\\Client\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getType\(\) on OPG\\Digideps\\Backend\\Entity\\Report\\Report\|false\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Cannot call method getType\(\) on OPG\\Digideps\\Backend\\Entity\\Report\\Report\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$data of function gzcompress expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$email1 of method OPG\\Digideps\\Backend\\Entity\\Deputy\:\:setEmail1\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$row of method OPG\\Digideps\\Backend\\v2\\Registration\\Assembler\\SiriusToOrgDeputyshipDtoAssembler\:\:assembleSingleDtoFromArray\(\) expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#1 \$string of function base64_encode expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
-
-		-
-			message: '#^Parameter \#2 \$string of function explode expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Integration/TestHelpers/OrgDeputyshipDTOTestHelper.php
 
 		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
@@ -19369,12 +19069,6 @@ parameters:
 			path: api/app/tests/Unit/Transformer/ReportSubmission/ReportSubmissionSummaryTransformerTest.php
 
 		-
-			message: '#^Parameter \#1 \$caseNumber of method OPG\\Digideps\\Backend\\Entity\\Client\:\:setCaseNumber\(\) expects string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: api/app/tests/Unit/Transformer/ReportSubmission/ReportSubmissionSummaryTransformerTest.php
-
-		-
 			message: '#^Parameter \#1 \$document of method Tests\\OPG\\Digideps\\Backend\\Unit\\Transformer\\ReportSubmission\\ReportSubmissionSummaryTransformerTest\:\:buildDocumentWith\(\) expects array, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -19519,6 +19213,18 @@ parameters:
 			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
 
 		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: preInc.type
+			count: 1
+			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
+
+		-
 			message: '#^Cannot access property \$insertOrder on OPG\\Digideps\\Backend\\v2\\Registration\\DeputyshipProcessing\\DeputyshipCandidatesGroup\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -19567,6 +19273,18 @@ parameters:
 			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVIngesterTest.php
 
 		-
+			message: '#^Binary operation "\-" between mixed and 1 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVLoaderTest.php
+
+		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: preInc.type
+			count: 1
+			path: api/app/tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVLoaderTest.php
+
+		-
 			message: '#^Method OPG\\Digideps\\Backend\\v2\\Registration\\SelfRegistration\\Factory\\LayDeputyshipDtoCollectionAssemblerFactory\:\:create\(\) invoked with 1 parameter, 0 required\.$#'
 			identifier: arguments.count
 			count: 1
@@ -19581,25 +19299,25 @@ parameters:
 		-
 			message: '#^Call to an undefined method Doctrine\\ORM\\EntityManagerInterface\:\:expects\(\)\.$#'
 			identifier: method.notFound
-			count: 5
+			count: 4
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayClientMatcherTest.php
 
 		-
 			message: '#^Cannot call method method\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayClientMatcherTest.php
 
 		-
 			message: '#^Cannot call method willReturn\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayClientMatcherTest.php
 
 		-
 			message: '#^Cannot call method with\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayClientMatcherTest.php
 
 		-
@@ -19673,12 +19391,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: api/app/tests/Unit/v2/Registration/Uploader/LayDeputyshipUploaderTest.php
-
-		-
-			message: '#^Parameter \#2 \$haystack of static method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, string\|null given\.$#'
-			identifier: argument.type
-			count: 6
-			path: api/app/tests/Unit/v2/Service/CourtOrderInviteServiceTest.php
 
 		-
 			message: '#^Property OPG\\Digideps\\Backend\\Domain\\Deputyship\\DeputyshipProcessingRawDbAccessResult\:\:\$data \(Doctrine\\DBAL\\Result\|int\|null\) does not accept mixed\.$#'
@@ -20007,7 +19719,7 @@ parameters:
 		-
 			message: '#^Cannot call method getDeputy\(\) on mixed\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 2
 			path: client/app/src/Controller/Admin/Client/ClientController.php
 
 		-
@@ -21637,36 +21349,6 @@ parameters:
 			path: client/app/src/Controller/Report/PaFeeExpenseController.php
 
 		-
-			message: '#^Call to an undefined method Symfony\\Component\\Form\\FormInterface\:\:getClickedButton\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: client/app/src/Controller/Report/ProfCurrentFeesController.php
-
-		-
-			message: '#^Call to an undefined method Symfony\\Component\\HttpFoundation\\Session\\SessionInterface\:\:getFlashBag\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: client/app/src/Controller/Report/ProfCurrentFeesController.php
-
-		-
-			message: '#^Cannot call method add\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Controller/Report/ProfCurrentFeesController.php
-
-		-
-			message: '#^Cannot call method getName\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Controller/Report/ProfCurrentFeesController.php
-
-		-
-			message: '#^Parameter \#2 \$mixed of method OPG\\Digideps\\Frontend\\Service\\Client\\RestClient\:\:put\(\) expects array\|object\|string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Controller/Report/ProfCurrentFeesController.php
-
-		-
 			message: '#^Call to an undefined method Symfony\\Component\\HttpFoundation\\Session\\SessionInterface\:\:getFlashBag\(\)\.$#'
 			identifier: method.notFound
 			count: 3
@@ -22759,24 +22441,6 @@ parameters:
 			path: client/app/src/Entity/Report/MoneyTransfer.php
 
 		-
-			message: '#^Binary operation "\+\=" between float and mixed results in an error\.$#'
-			identifier: assignOp.invalid
-			count: 2
-			path: client/app/src/Entity/Report/Report.php
-
-		-
-			message: '#^Cannot call method getAmountCharged\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Entity/Report/Report.php
-
-		-
-			message: '#^Cannot call method getAmountReceived\(\) on mixed\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/src/Entity/Report/Report.php
-
-		-
 			message: '#^Cannot call method setReport\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -23431,12 +23095,6 @@ parameters:
 			path: client/app/src/Event/CSVUploadedEvent.php
 
 		-
-			message: '#^Property OPG\\Digideps\\Frontend\\Event\\ClientDeletedEvent\:\:\$currentUser \(OPG\\Digideps\\Frontend\\Entity\\User\) does not accept Symfony\\Component\\Security\\Core\\User\\UserInterface\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: client/app/src/Event/ClientDeletedEvent.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Event\\ClientUpdatedEvent\:\:getPostUpdateClient\(\) should return OPG\\Digideps\\Frontend\\Entity\\Client but returns mixed\.$#'
 			identifier: return.type
 			count: 1
@@ -23603,12 +23261,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: client/app/src/EventSubscriber/CSVUploadedSubscriber.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\EventSubscriber\\ClientDeletedSubscriber\:\:logEvent\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/EventSubscriber/ClientDeletedSubscriber.php
 
 		-
 			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getEmail\(\)\.$#'
@@ -23877,12 +23529,6 @@ parameters:
 		-
 			message: '#^Cannot access offset non\-falsy\-string on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: client/app/src/Form/Admin/AddUserType.php
-
-		-
-			message: '#^Cannot call method getRoleName\(\) on Symfony\\Component\\Security\\Core\\User\\UserInterface\|null\.$#'
-			identifier: method.nonObject
 			count: 1
 			path: client/app/src/Form/Admin/AddUserType.php
 
@@ -24535,36 +24181,6 @@ parameters:
 			path: client/app/src/Form/Report/ProfDeputyOtherCostSingleType.php
 
 		-
-			message: '#^Cannot cast mixed to int\.$#'
-			identifier: cast.int
-			count: 1
-			path: client/app/src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Form\\Report\\ProfServiceFeeType\:\:getServiceFeeTypes\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Method OPG\\Digideps\\Frontend\\Form\\Report\\ProfServiceFeeType\:\:getValidationGroups\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: client/app/src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_flip expects array\<int\|string\>, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/src/Form/Report/ProfServiceFeeType.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''translation_domain'' \(''translation_domain'', ''translation_domain''\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: client/app/src/Form/Report/ProfServicePreviousFeesEstimateType.php
-
-		-
 			message: '#^Parameter \#1 \$action of method Symfony\\Component\\Form\\FormConfigBuilderInterface\:\:setAction\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -25173,7 +24789,7 @@ parameters:
 		-
 			message: '#^Cannot call method getUser\(\) on Symfony\\Component\\Security\\Core\\Authentication\\Token\\TokenInterface\|null\.$#'
 			identifier: method.nonObject
-			count: 4
+			count: 3
 			path: client/app/src/Service/Client/Internal/ClientApi.php
 
 		-
@@ -25221,12 +24837,6 @@ parameters:
 		-
 			message: '#^Method OPG\\Digideps\\Frontend\\Service\\Client\\Internal\\ClientApi\:\:updateDeputy\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: client/app/src/Service/Client/Internal/ClientApi.php
-
-		-
-			message: '#^Parameter \#1 \$clientWithUsers of class OPG\\Digideps\\Frontend\\Event\\ClientDeletedEvent constructor expects OPG\\Digideps\\Frontend\\Entity\\Client, mixed given\.$#'
-			identifier: argument.type
 			count: 1
 			path: client/app/src/Service/Client/Internal/ClientApi.php
 
@@ -28373,18 +27983,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: client/app/tests/Unit/Entity/Report/MoneyReceivedOnClientsBehalfTest.php
-
-		-
-			message: '#^Cannot call method format\(\) on DateTime\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: client/app/tests/Unit/EventSubscriber/ClientDeletedSubscriberTest.php
-
-		-
-			message: '#^Parameter \#1 \$deputy of method OPG\\Digideps\\Frontend\\Entity\\Client\:\:setDeputy\(\) expects OPG\\Digideps\\Frontend\\Entity\\Deputy, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: client/app/tests/Unit/EventSubscriber/ClientDeletedSubscriberTest.php
 
 		-
 			message: '#^Parameter \#1 \$email of method OPG\\Digideps\\Frontend\\Entity\\Client\:\:setEmail\(\) expects string, null given\.$#'

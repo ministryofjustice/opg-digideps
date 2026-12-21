@@ -13,20 +13,13 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 class AddUserType extends AbstractType
 {
-    /**
-     * @var TokenStorageInterface
-     */
-    protected $tokenStorage;
-
-    public function __construct(TokenStorageInterface $tokenStorage)
+    public function __construct(private readonly TokenStorageInterface $tokenStorage)
     {
-        $this->tokenStorage = $tokenStorage;
     }
 
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $deputyRoles = [
-            User::ROLE_LAY_DEPUTY,
             User::ROLE_PA_NAMED,
             User::ROLE_PA_ADMIN,
             User::ROLE_PA_TEAM_MEMBER,
@@ -37,6 +30,9 @@ class AddUserType extends AbstractType
 
         $staffRoles = [User::ROLE_ADMIN];
 
+        /**
+         * @var User $loggedInUser
+         */
         $loggedInUser = $this->tokenStorage->getToken()->getUser();
         if ($loggedInUser->getRoleName() === User::ROLE_SUPER_ADMIN) {
             $staffRoles[] = User::ROLE_SUPER_ADMIN;
@@ -99,7 +95,7 @@ class AddUserType extends AbstractType
         });
     }
 
-    public function configureOptions(OptionsResolver $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'translation_domain' => 'admin',
@@ -107,7 +103,7 @@ class AddUserType extends AbstractType
         ]);
     }
 
-    public function getBlockPrefix()
+    public function getBlockPrefix(): string
     {
         return 'admin';
     }

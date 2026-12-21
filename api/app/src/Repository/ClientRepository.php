@@ -8,7 +8,6 @@ use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Exception;
 use Doctrine\Persistence\ManagerRegistry;
-use Gedmo\SoftDeleteable\Filter\SoftDeleteableFilter;
 
 class ClientRepository extends ServiceEntityRepository
 {
@@ -28,10 +27,6 @@ class ClientRepository extends ServiceEntityRepository
      */
     public function searchClients(string $query = '', string $orderBy = 'lastname', string $sortOrder = 'ASC', int $limit = 100, int $offset = 0): array
     {
-        /** @var SoftDeleteableFilter $filter */
-        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
-        $filter->disableForEntity(Client::class);
-
         $alias = 'c';
         $qb = $this->createQueryBuilder($alias);
 
@@ -43,8 +38,6 @@ class ClientRepository extends ServiceEntityRepository
         $qb->setMaxResults($limit);
         $qb->setFirstResult((int) $offset);
         $qb->orderBy($alias . '.' . $orderBy, $sortOrder);
-
-        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         return $qb->getQuery()->getResult();
     }
@@ -67,10 +60,6 @@ class ClientRepository extends ServiceEntityRepository
      */
     public function getArrayById($id)
     {
-        /** @var SoftDeleteableFilter $filter */
-        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
-        $filter->disableForEntity(Client::class);
-
         $table = Client::class;
         $dql = <<<DQL
         SELECT c, r, o, nd, u, hwCo, pfaCo
@@ -90,8 +79,6 @@ class ClientRepository extends ServiceEntityRepository
             ->setParameter(1, $id);
 
         $result = $query->getArrayResult();
-
-        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         return count($result) === 0 ? null : $result[0];
     }
@@ -146,9 +133,6 @@ class ClientRepository extends ServiceEntityRepository
 
     public function findByCaseNumberIncludingDischarged(string $caseNumber): mixed
     {
-        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
-        $filter->disableForEntity(Client::class);
-
         $table = Client::class;
         $clients = $this
             ->getEntityManager()
@@ -156,22 +140,7 @@ class ClientRepository extends ServiceEntityRepository
             ->setParameter('caseNumber', $caseNumber)
             ->getResult();
 
-        $this->getEntityManager()->getFilters()->enable('softdeleteable');
-
         return $clients;
-    }
-
-    public function findByIdIncludingDischarged(int $id): ?Client
-    {
-        /** @var SoftDeleteableFilter $filter */
-        $filter = $this->getEntityManager()->getFilters()->getFilter('softdeleteable');
-        $filter->disableForEntity(Client::class);
-
-        $client = $this->find($id);
-
-        $this->getEntityManager()->getFilters()->enable('softdeleteable');
-
-        return $client;
     }
 
     public function findByFiltersWithCounts(
@@ -204,9 +173,7 @@ class ClientRepository extends ServiceEntityRepository
             ->addOrderBy('c.firstname', 'ASC')
             ->setFirstResult($offset)
             ->setMaxResults($limit);
-        $this->getEntityManager()->getFilters()->getFilter('softdeleteable')->disableForEntity(Client::class); // disable softdelete for createdBy, needed from admin area
         $records = $qbSelect->getQuery()->getResult(); /* @var $records User[] */
-        $this->getEntityManager()->getFilters()->enable('softdeleteable');
 
         // run counts on the base query for each status (new/archived)
         $qbCount = clone $qb;
@@ -268,44 +235,17 @@ class ClientRepository extends ServiceEntityRepository
      *
      * @return array<string, int>
      */
-    public function getActiveCasenumberToIdMapping(): array
+    public function getActiveCaseNumberToIdMapping(): array
     {
-        $clients = $this->findBy(['archivedAt' => null, 'deletedAt' => null]);
+        $clients = $this->findBy(['archivedAt' => null]);
 
         $mapping = [];
 
         /** @var Client $client */
         foreach ($clients as $client) {
-            $caseNumber = $client->getCaseNumber();
-
-            // ignore any clients without a case number
-            if (is_null($caseNumber)) {
-                continue;
-            }
-
-            $mapping[strtolower($caseNumber)] = $client->getId();
+            $mapping[strtolower($client->getCaseNumber())] = $client->getId();
         }
 
         return $mapping;
-    }
-
-    /**
-     * Find all clients that do not have a report.
-     *
-     * @return Client[] of case numbers for clients without a report
-     */
-    public function findClientsWithoutAReport(): array
-    {
-        /** @var Client[] $clientsWithoutAReport */
-        $clientsWithoutAReport = $this->getEntityManager()->createQueryBuilder()
-            ->select('c')
-            ->from(Client::class, 'c')
-            ->where('c.archivedAt IS NULL')
-            ->andWhere('c.deletedAt IS NULL')
-            ->andWhere('c.reports IS EMPTY')
-            ->getQuery()
-            ->getResult();
-
-        return $clientsWithoutAReport;
     }
 }

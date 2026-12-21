@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OPG\Digideps\Frontend\Controller\Admin\Client;
 
 use OPG\Digideps\Frontend\Controller\AbstractController;
-use OPG\Digideps\Frontend\Service\Audit\AuditEvents;
 use OPG\Digideps\Frontend\Service\Client\Internal\ClientApi;
 use Symfony\Bridge\Twig\Attribute\Template;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -46,31 +45,6 @@ class ClientController extends AbstractController
         $client = $this->clientApi->getByCaseNumber($caseNumber);
 
         return $this->redirectToRoute('admin_client_details', ['id' => $client->getId()]);
-    }
-
-    #[Route(path: '/{id}/discharge', name: 'admin_client_discharge', requirements: ['id' => '\d+'])]
-    #[IsGranted(attribute: 'ROLE_ADMIN_MANAGER')]
-    #[Template('@App/Admin/Client/Client/discharge.html.twig')]
-    public function dischargeAction(int $id): array
-    {
-        $client = $this->clientApi->getWithUsersV2($id);
-
-        return [
-            'client' => $client,
-            'deputy' => $client->getDeputy(),
-        ];
-    }
-
-    /**
-     * @throws \Exception
-     */
-    #[Route(path: '/{id}/discharge-confirm', name: 'admin_client_discharge_confirm', requirements: ['id' => '\d+'])]
-    #[IsGranted(attribute: 'ROLE_ADMIN_MANAGER')]
-    public function dischargeConfirmAction(int $id): RedirectResponse
-    {
-        $this->clientApi->delete($id, AuditEvents::TRIGGER_ADMIN_BUTTON);
-
-        return $this->redirectToRoute('admin_client_search');
     }
 
     #[Route(path: '/{id}/archived', name: 'admin_client_archived', requirements: ['id' => '\d+'])]

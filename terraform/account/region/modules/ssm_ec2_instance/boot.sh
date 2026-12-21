@@ -261,10 +261,11 @@ EOF
 
 cat << 'EOF' > /etc/systemd/system/autoshutdown.timer
 [Unit]
-Description=Run auto shutdown check at 12 AM daily
+Description=Run auto shutdown check every 15 minutes
 
 [Timer]
-OnCalendar=*-*-* 00:00:00
+OnActiveSec=15min
+OnUnitActiveSec=15min
 
 [Install]
 WantedBy=timers.target

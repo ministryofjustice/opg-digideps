@@ -79,7 +79,6 @@ class OrganisationRepository extends ServiceEntityRepository
             ->createQuery('SELECT o, c FROM OPG\Digideps\Backend\Entity\Organisation o
             INNER JOIN o.clients c
             WHERE o.id = ?1
-            AND c.deletedAt is null
             AND c.archivedAt is null')
             ->setParameter(1, $id);
 

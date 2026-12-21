@@ -62,7 +62,7 @@ final class EntityTest extends TestCase
 
     public function testClientValidOnConstruction(): void
     {
-        $client = new Client();
+        $client = new Client('');
         $this->testEntity($client);
     }
 
@@ -277,13 +277,13 @@ final class EntityTest extends TestCase
             CourtOrderReportType::OPG102,
             CourtOrderKind::Single,
             new \DateTime(),
-            new Client()
+            new Client('')
         );
     }
 
     private function makeReport(): Report
     {
-        return new Report($this->makeCourtOrder(), '102', new \DateTime(), new \DateTime(), false);
+        return new Report($this->makeCourtOrder(), '102', new \DateTime(), new \DateTime());
     }
 
     /**

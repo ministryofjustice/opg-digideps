@@ -84,7 +84,7 @@ final class DeputyshipProcessingLookupCacheTest extends TestCase
             ->willReturn($deputyUidToIdMap);
 
         $clientRepository->expects($this->once())
-            ->method('getActiveCasenumberToIdMapping')
+            ->method('getActiveCaseNumberToIdMapping')
             ->willReturn($clientCasenumberToIdMap);
 
         $expected = $sut->init();

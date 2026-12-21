@@ -7,14 +7,11 @@ namespace OPG\Digideps\Backend\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Gedmo\Mapping\Annotation as Gedmo;
 use JMS\Serializer\Annotation as JMS;
 use OPG\Digideps\Backend\Entity\Report\Report;
 use OPG\Digideps\Backend\Entity\Traits\CreateUpdateTimestamps;
-use OPG\Digideps\Backend\Entity\Traits\IsSoftDeleteableEntity;
 use OPG\Digideps\Backend\Repository\ClientRepository;
 
-#[Gedmo\SoftDeleteable(fieldName: 'deletedAt', timeAware: false)]
 #[ORM\Table(name: 'client', options: ['collate' => 'utf8_general_ci', 'charset' => 'utf8'])]
 #[ORM\Index(name: 'case_number_idx', columns: ['case_number'])]
 #[ORM\Index(name: 'archived_at_idx', columns: ['archived_at'])]
@@ -23,7 +20,6 @@ use OPG\Digideps\Backend\Repository\ClientRepository;
 class Client
 {
     use CreateUpdateTimestamps;
-    use IsSoftDeleteableEntity;
 
     #[JMS\Groups(['related', 'basic', 'client', 'client-id'])]
     #[JMS\Type('integer')]
@@ -55,8 +51,8 @@ class Client
 
     #[JMS\Type('string')]
     #[JMS\Groups(['client', 'client-case-number', 'deputy-court-order-basic'])]
-    #[ORM\Column(name: 'case_number', type: 'string', length: 20, nullable: true)]
-    private ?string $caseNumber = null;
+    #[ORM\Column(name: 'case_number', type: 'string', length: 8, unique: true)]
+    private string $caseNumber;
 
     #[JMS\Type('string')]
     #[JMS\Groups(['client', 'client-email'])]
@@ -152,8 +148,9 @@ class Client
     #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'clients')]
     private ?Organisation $organisation = null;
 
-    public function __construct()
+    public function __construct(string $caseNumber)
     {
+        $this->caseNumber = strtolower($caseNumber);
         $this->users = new ArrayCollection();
         $this->reports = new ArrayCollection();
         $this->courtOrders = new ArrayCollection();
@@ -177,14 +174,14 @@ class Client
         return $this;
     }
 
-    public function setCaseNumber(?string $caseNumber): static
+    public function setCaseNumber(string $caseNumber): static
     {
-        $this->caseNumber = $caseNumber ? strtolower($caseNumber) : null;
+        $this->caseNumber = strtolower($caseNumber);
 
         return $this;
     }
 
-    public function getCaseNumber(): ?string
+    public function getCaseNumber(): string
     {
         return $this->caseNumber;
     }
@@ -305,20 +302,6 @@ class Client
         return $this;
     }
 
-    /**
-     * @return array<int>
-     */
-    public function getUserIds(): array
-    {
-        $userIds = [];
-
-        foreach ($this->users as $user) {
-            $userIds[] = $user->getId();
-        }
-
-        return $userIds;
-    }
-
     public function addReport(Report $report): static
     {
         if (!$this->reports->contains($report)) {
@@ -329,11 +312,6 @@ class Client
         return $this;
     }
 
-    public function removeReport(Report $reports): void
-    {
-        $this->reports->removeElement($reports);
-    }
-
     /**
      * @return Collection<int, Report>
      */
@@ -342,27 +320,9 @@ class Client
         return $this->reports;
     }
 
-    /**
-     * @param Collection<int, Report> $reports
-     */
-    public function setReports(Collection $reports): static
-    {
-        $this->reports = $reports;
-
-        return $this;
-    }
-
     public function getReportByEndDate(\DateTime $endDate): ?Report
     {
-        $report = $this->reports->filter(function ($report) use ($endDate): bool {
-            return $endDate->format('Y-m-d') == $report->getEndDate()->format('Y-m-d');
-        })->first();
-
-        if (!$report) {
-            return null;
-        }
-
-        return $report;
+        return $this->getReports()->findFirst(fn ($_, $report): bool => $endDate->format('Y-m-d') == $report->getEndDate()->format('Y-m-d'));
     }
 
     /**
@@ -374,15 +334,9 @@ class Client
      */
     public function getSubmittedReports(): Collection
     {
-        $reports = $this->reports->filter(function (Report $report): bool {
-            return $report->getSubmitted() === true;
-        })->toArray();
-
+        $reports = $this->getReports()->filter(fn ($report): bool => $report->getSubmitted() === true)->toArray();
         // Sort by submitted date so the most recently submitted are first
-        uasort($reports, function ($first, $second): int {
-            return $first->getSubmitDate() < $second->getSubmitDate() ? 1 : -1;
-        });
-
+        uasort($reports, fn ($first, $second): int => $first->getSubmitDate() < $second->getSubmitDate() ? 1 : -1);
         return new ArrayCollection($reports);
     }
 
@@ -402,20 +356,6 @@ class Client
             }
         }
         return null;
-    }
-
-    /**
-     * @return array<int> $reportIds
-     */
-    public function getReportIds(): array
-    {
-        $reportIds = [];
-
-        foreach ($this->reports as $report) {
-            $reportIds[] = $report->getId();
-        }
-
-        return $reportIds;
     }
 
     /**
@@ -546,9 +486,7 @@ class Client
     #[JMS\Exclude]
     public function getUnsubmittedReports(): Collection
     {
-        return $this->getReports()->filter(function (Report $report): bool {
-            return $report->getSubmitted() === null || $report->getSubmitted() === false;
-        });
+        return $this->getReports()->filter(fn (Report $report): bool => $report->getSubmitted() === null || $report->getSubmitted() === false);
     }
 
     /**
@@ -614,21 +552,6 @@ class Client
         return !$this->getUsers()->isEmpty();
     }
 
-    public function hasLayDeputy(): bool
-    {
-        if (!$this->hasDeputies()) {
-            return false;
-        }
-
-        foreach ($this->getUsers() as $user) {
-            if ($user->isLayDeputy()) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /**
      * Get Active From date == earliest report start date for this client.
      */
@@ -669,16 +592,6 @@ class Client
         return $this;
     }
 
-    public function userBelongsToClientsOrganisation(User $user): bool
-    {
-        $org = $this->getOrganisation();
-        if ($org instanceof Organisation && $org->isActivated()) {
-            return $org->containsUser($user);
-        }
-
-        return false;
-    }
-
     /**
      * @return Collection<int, CourtOrder>
      */
@@ -693,16 +606,6 @@ class Client
     public function getActiveCourtOrders(): Collection
     {
         return $this->courtOrders->filter(fn (CourtOrder $courtOrder) => $courtOrder->isActive());
-    }
-
-    /**
-     * @param Collection<int, CourtOrder> $courtOrders
-     */
-    public function setCourtOrders(Collection $courtOrders): static
-    {
-        $this->courtOrders = $courtOrders;
-
-        return $this;
     }
 
     public function filterReports(int ...$reportIds): void

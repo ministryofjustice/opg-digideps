@@ -5,6 +5,11 @@ data "aws_sns_topic" "availability_alert" {
   name     = "availability-alert-${local.primary_region_name}"
 }
 
+data "aws_sns_topic" "extended_support_availability_alert" {
+  provider = aws.us-east-1
+  name     = "extended-support-sns-topic"
+}
+
 resource "aws_route53_health_check" "availability_front" {
   fqdn              = local.front_fqdn
   resource_path     = "/health-check"
@@ -27,7 +32,7 @@ resource "aws_cloudwatch_metric_alarm" "availability_front" {
   period              = 60
   evaluation_periods  = 3
   namespace           = "AWS/Route53"
-  alarm_actions       = [data.aws_sns_topic.availability_alert.arn]
+  alarm_actions       = [data.aws_sns_topic.availability_alert.arn, data.aws_sns_topic.extended_support_availability_alert.arn]
   ok_actions          = local.account.environment.is_production == 1 ? [data.aws_sns_topic.availability_alert.arn] : []
   actions_enabled     = local.account.environment.alarms_active
   tags                = local.default_tags
@@ -59,7 +64,7 @@ resource "aws_cloudwatch_metric_alarm" "availability_admin" {
   period              = 60
   evaluation_periods  = 3
   namespace           = "AWS/Route53"
-  alarm_actions       = [data.aws_sns_topic.availability_alert.arn]
+  alarm_actions       = [data.aws_sns_topic.availability_alert.arn, data.aws_sns_topic.extended_support_availability_alert.arn]
   ok_actions          = local.account.environment.is_production == 1 ? [data.aws_sns_topic.availability_alert.arn] : []
   actions_enabled     = local.account.environment.alarms_active
   tags                = local.default_tags

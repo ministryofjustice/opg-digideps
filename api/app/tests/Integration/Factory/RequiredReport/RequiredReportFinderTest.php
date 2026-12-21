@@ -62,14 +62,14 @@ class RequiredReportFinderTest extends ApiIntegrationTestCase
 
     private function persistReport(CourtOrder $courtOrder, ?bool $submitted): void
     {
-        $report = new Report($courtOrder, '102', new \DateTime(), new \DateTime(), false);
+        $report = new Report($courtOrder, '102', new \DateTime(), new \DateTime());
         $report->setSubmitted($submitted);
         self::$entityManager->persist($report);
     }
 
     private function persistTest(int $id, ?bool ...$submittedFlags): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         self::$entityManager->persist($client);
         $courtOrder = $this->persistCourtOrder($id, $client);
         foreach ($submittedFlags as $submitted) {

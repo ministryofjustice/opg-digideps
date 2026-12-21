@@ -8,7 +8,6 @@ Feature: Admin - View client details
     Then I should see the clients court order number
     And I should see the Lay deputies name, address and contact details
     And I should see the reports associated with the client
-    And I should not see "Discharge deputy"
 
   @admin @prof-admin-health-welfare-submitted
   Scenario: An admin user views client details associated with an Org deputy
@@ -23,4 +22,4 @@ Feature: Admin - View client details
   Scenario: A super admin user views client details associated with a Lay deputy
     Given a super admin user accesses the admin app
     When I visit the admin client details page for an existing client linked to a Lay deputy
-    And I should see "Discharge deputy"
+    Then I should see the clients court order number

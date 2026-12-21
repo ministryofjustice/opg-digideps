@@ -50,7 +50,7 @@ class CourtOrderRelationshipIngesterTest extends ApiIntegrationTestCase
 
     private function persistCourtOrder(int $id, CourtOrderKind $kind, ?int $siblingId = null, bool $active = true, ?bool $activeSibling = null, ?CourtOrderType $orderType = null): void
     {
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
         self::$entityManager->persist($client);
         $courtOrder = new CourtOrder(
             "UID-{$id}",

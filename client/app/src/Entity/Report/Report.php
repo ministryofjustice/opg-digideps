@@ -36,7 +36,6 @@ class Report implements StartEndDateComparableInterface
     use ReportTraits\ReportMoneyTransactionTrait;
     use ReportTraits\ReportMoreInfoTrait;
     use ReportTraits\ReportPaFeeExpensesTrait;
-    use ReportTraits\ReportProfServiceFeesTrait;
     use ReportTraits\ReportProfDeputyCostsTrait;
     use ReportTraits\ReportProfDeputyCostsEstimateTrait;
     use ReportTraits\ReportUnsubmittedSections;
@@ -1342,6 +1341,6 @@ class Report implements StartEndDateComparableInterface
     // true if checklist exists for this report
     public function isCheckable(): bool
     {
-        return ($this->submitted || $this->submitDate !== null) && !$this->hasSection('profCurrentFees');
+        return ($this->submitted || $this->submitDate !== null);
     }
 }

@@ -39,7 +39,7 @@ class DeputyIntegrationTest extends ApiIntegrationTestCase
         $deputy = $deputyHelper->generateDeputy();
         $deputy->setLastname('MONK');
 
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
 
         $courtOrder = new CourtOrder(
             $fakeUid,
@@ -86,7 +86,7 @@ class DeputyIntegrationTest extends ApiIntegrationTestCase
         $deputyHelper = new DeputyTestHelper();
         $deputy = $deputyHelper->generateDeputy(deputyUid: $fakeDeputyUid);
         $deputy->setLastname('VOLO');
-        $client = new Client();
+        $client = new Client(random_int(1000000, 9999999) . 't');
 
         $courtOrder = new CourtOrder(
             $fakeCourtOrderUid,

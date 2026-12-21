@@ -28,42 +28,6 @@ class AuditEventsTest extends TestCase
         $this->dateTimeProvider->expects(self::once())->method('getDateTime')->willReturn($this->now);
     }
 
-    #[DataProvider('startDateProvider')]
-    public function testClientDischarged(?string $expectedStartDate, ?\DateTime $actualStartDate): void
-    {
-        $expected = [
-            'trigger' => 'ADMIN_BUTTON',
-            'case_number' => '19348522',
-            'discharged_by' => 'me@test.com',
-            'deputy_name' => 'Bjork Gudmundsdottir',
-            'discharged_on' => $this->now->format(\DateTime::ATOM),
-            'deputyship_start_date' => $expectedStartDate,
-            'event' => 'CLIENT_DELETED',
-            'type' => 'audit',
-        ];
-
-        $actual = new AuditEvents($this->dateTimeProvider)->clientDischarged(
-            'ADMIN_BUTTON',
-            '19348522',
-            'me@test.com',
-            'Bjork Gudmundsdottir',
-            $actualStartDate
-        );
-
-        self::assertEquals($expected, $actual);
-    }
-
-    public static function startDateProvider(): array
-    {
-        return [
-            'Start date present' => [
-                '2019-07-08T09:36:00+01:00',
-                new \DateTime('2019-07-08T09:36', new \DateTimeZone('+0100')),
-            ],
-            'Null start date' => [null, null],
-        ];
-    }
-
     public function testUserEmailChanged(): void
     {
         $expected = [

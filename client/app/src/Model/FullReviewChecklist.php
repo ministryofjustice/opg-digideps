@@ -87,5 +87,6 @@ class FullReviewChecklist
     #[JMS\Groups(['full-review-checklist'])]
     #[JMS\Type('string')]
     #[Assert\Type('string')]
+    #[Assert\NotBlank(message: 'checklist.finalDecisionExplanation.notBlank')]
     public $decisionExplanation;
 }

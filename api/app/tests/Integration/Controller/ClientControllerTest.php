@@ -18,7 +18,6 @@ class ClientControllerTest extends AbstractTestController
     private static $coDeputy;
     private static $primaryUserAccount;
     private static $primaryAccountClient;
-    private static $primaryAccountDischargedClient;
     private static $tokenAdmin;
     private static $tokenDeputy;
     private static $tokenCoDeputy;
@@ -97,7 +96,6 @@ class ClientControllerTest extends AbstractTestController
         // multi-client deputy
         self::$primaryUserAccount = self::fixtures()->getRepo(User::class)->findOneByEmail('multi-client-primary-deputy@example.org');
         self::$primaryAccountClient = self::fixtures()->createClient(self::$primaryUserAccount, ['setFirstname' => 'Multi-Client1', 'setCaseNumber' => '34566543']);
-        self::$primaryAccountDischargedClient = self::fixtures()->createClient(self::$primaryUserAccount, ['setFirstname' => 'clientName', 'setCaseNumber' => '34566544', 'setDeletedAt' => new \DateTime()]);
 
         ['client' => self::$pa1Client1, 'persons' => ['users' => ['admin1' => $pa1]]] = self::$fixtureService->instantiateScenario(Scenario::newSimpleAdminPaScenario());
         self::fixtures()->flush()->clear();
@@ -213,13 +211,6 @@ class ClientControllerTest extends AbstractTestController
         $this->assertEndpointNotAllowedFor('GET', $url, self::$tokenProf);
     }
 
-    public function testFindByIdDischargedClientNotFound(): void
-    {
-        $url = '/client/' . self::$primaryAccountDischargedClient->getId();
-
-        $this->assertEndpointNotFoundFor('GET', $url, self::$tokenMultiClientPrimaryDeputy);
-    }
-
     public function testFindByIdAclAllowed(): void
     {
         $url = '/client/' . self::$primaryAccountClient->getId();
@@ -324,7 +315,7 @@ class ClientControllerTest extends AbstractTestController
             'AuthToken' => self::$tokenAdmin,
         ])['data'];
 
-        $this->assertCount(6, $data);
+        $this->assertCount(5, $data);
     }
 
     public function testUpdateDeputy(): void

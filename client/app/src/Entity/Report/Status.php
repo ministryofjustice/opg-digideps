@@ -84,9 +84,6 @@ class Status
     private string $status = self::STATE_NOT_STARTED;
 
     #[JMS\Type('array')]
-    private array $profCurrentFeesState = ['state' => self::STATE_NOT_STARTED];
-
-    #[JMS\Type('array')]
     private array $profDeputyCostsState = ['state' => self::STATE_NOT_STARTED];
 
     #[JMS\Type('array')]
@@ -344,18 +341,6 @@ class Status
     public function setLifestyleState(array $lifestyleState): static
     {
         $this->lifestyleState = $lifestyleState;
-
-        return $this;
-    }
-
-    public function getProfCurrentFeesState(): array
-    {
-        return $this->profCurrentFeesState;
-    }
-
-    public function setProfCurrentFeesState(array $profCurrentFeesState): static
-    {
-        $this->profCurrentFeesState = $profCurrentFeesState;
 
         return $this;
     }
