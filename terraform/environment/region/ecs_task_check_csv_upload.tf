@@ -29,6 +29,35 @@ module "check_csv_uploaded_service_security_group" {
   environment = local.environment
 }
 
+resource "aws_iam_role" "check_csv_uploaded" {
+  name                 = "check-csv-uploaded.${local.environment}"
+  assume_role_policy   = data.aws_iam_policy_document.task_role_assume_policy.json
+  permissions_boundary = data.aws_iam_policy.default_boundary.arn
+  tags                 = var.default_tags
+}
+
+data "aws_iam_policy_document" "check_csv_uploaded_audit" {
+  statement {
+    sid       = "DescribeAuditStreams"
+    effect    = "Allow"
+    actions   = ["logs:DescribeLogStreams"]
+    resources = ["arn:aws:logs:eu-west-1:${var.account.environment.account_id}:log-group:audit-${local.environment}:*"]
+  }
+
+  statement {
+    sid       = "ReadCSVUploadEvents"
+    effect    = "Allow"
+    actions   = ["logs:GetLogEvents"]
+    resources = ["arn:aws:logs:eu-west-1:${var.account.environment.account_id}:log-group:audit-${local.environment}:log-stream:CSV_UPLOADED"]
+  }
+}
+
+resource "aws_iam_role_policy" "check_csv_uploaded_audit" {
+  name   = "check-csv-uploaded-audit.${local.environment}"
+  role   = aws_iam_role.check_csv_uploaded.id
+  policy = data.aws_iam_policy_document.check_csv_uploaded_audit.json
+}
+
 resource "aws_ecs_task_definition" "check_csv_uploaded" {
   family                   = "check-csv-uploaded-${local.environment}"
   requires_compatibilities = ["FARGATE"]
@@ -36,7 +65,7 @@ resource "aws_ecs_task_definition" "check_csv_uploaded" {
   cpu                      = 512
   memory                   = 1024
   container_definitions    = "[${local.check_csv_uploaded_container}]"
-  task_role_arn            = aws_iam_role.front.arn
+  task_role_arn            = aws_iam_role.check_csv_uploaded.arn
   execution_role_arn       = aws_iam_role.execution_role.arn
   runtime_platform {
     cpu_architecture        = "ARM64"
