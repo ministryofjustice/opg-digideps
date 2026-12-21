@@ -40,7 +40,7 @@ RUN composer install --prefer-dist --no-interaction --no-scripts \
 FROM php:8.4.29-fpm-alpine3.24@sha256:fc7f7fa618b5551960a95f08d65193dcd9af35eebb166ab7ffc07b34e08e4729 AS base
 
 # TODO Remove as temporary workaround until Alpine ships the patched package
-RUN apk update && apk add --upgrade "zlib==1.4-r0"
+RUN apk update && apk upgrade && apk add --upgrade "zlib==1.4-r0"
 
 WORKDIR /var/www
 

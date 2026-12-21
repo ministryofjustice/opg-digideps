@@ -115,4 +115,6 @@ RUN uv export --locked -o /tests/smoke-tests-python/requirements-smoke.txt \
 
 ENV PYTHONPATH="/tests/smoke-tests-python"
 
+RUN apk update && apk upgrade && apk add --no-cache "sqlite-libs>=3.54.1-r1" "busybox>=1.38.0-r12" "busybox-binsh>=1.38.0-r12"
+
 WORKDIR /
