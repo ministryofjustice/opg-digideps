@@ -335,7 +335,7 @@ resource "aws_cloudwatch_event_target" "deputyships_csv_processing_check" {
 resource "aws_cloudwatch_event_rule" "check_csv_uploaded_check" {
   name                = "check-csv-uploaded-${terraform.workspace}"
   description         = "Execute the check csv upload check for ${terraform.workspace}"
-  schedule_expression = "cron(20 09 ? * 1 *)"
+  schedule_expression = "cron(20 13 ? * MON-FRI *)"
   state               = var.account.environment.is_production == 1 ? "ENABLED" : "DISABLED"
 }
 
