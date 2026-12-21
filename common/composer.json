@@ -15,12 +15,12 @@
     }
   },
   "require": {
-    "jms/serializer-bundle": "^5.5.2",
-    "symfony/form": "^6.4.48",
+    "jms/serializer-bundle": "^5.5.3",
+    "symfony/form": "^6.4.49",
     "symfony/uid": "^6.4.48",
-    "symfony/validator": "^6.4.49",
+    "symfony/validator": "^6.4.50",
     "monolog/monolog": "^3.13.0",
-    "symfony/security-core": "^6.4.50"
+    "symfony/security-core": "^6.4.51"
   },
   "require-dev": {
     "symfony/http-kernel": "^6.4.43",
