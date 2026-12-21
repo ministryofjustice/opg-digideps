@@ -6,8 +6,8 @@ resource "aws_cloudwatch_metric_alarm" "ecs_network_tx_bytes" {
   ok_actions        = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
 
   comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = 1
-  datapoints_to_alarm = 1
+  evaluation_periods  = 5
+  datapoints_to_alarm = 3
   threshold           = 400000
   period              = 60
 

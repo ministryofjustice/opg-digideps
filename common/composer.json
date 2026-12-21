@@ -6,7 +6,7 @@
   "minimum-stability": "stable",
   "config": {
     "platform": {
-      "php": "8.4.28"
+      "php": "8.4.29"
     },
     "policy": {
       "cooldown": {
@@ -15,16 +15,16 @@
     }
   },
   "require": {
-    "jms/serializer-bundle": "^5.5.2",
-    "symfony/form": "^6.4.48",
+    "jms/serializer-bundle": "^5.5.3",
+    "symfony/form": "^6.4.53",
     "symfony/uid": "^6.4.48",
-    "symfony/validator": "^6.4.49",
-    "monolog/monolog": "^3.13.0",
-    "symfony/security-core": "^6.4.50"
+    "symfony/validator": "^6.4.53",
+    "monolog/monolog": "^3.14.0",
+    "symfony/security-core": "^6.4.53"
   },
   "require-dev": {
-    "symfony/http-kernel": "^6.4.43",
-    "dg/bypass-finals": "^1.11.0",
+    "symfony/http-kernel": "^6.4.53",
+    "dg/bypass-finals": "^1.11.2",
     "phpstan/phpstan": "^2.2.6",
     "phpunit/phpunit": "^13.2.5",
     "phpstan/phpstan-phpunit": "^2.0.18"
