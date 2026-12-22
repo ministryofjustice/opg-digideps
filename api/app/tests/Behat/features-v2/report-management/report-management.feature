@@ -7,7 +7,7 @@ Feature: Report Management (applies to all admin roles)
         And a super admin user accesses the admin app
         When I visit the admin client details page associated with the deputy I'm interacting with
         And I manage the deputy's 'completed' report
-        And I change the report due date to '3' weeks from now
+        And I change the report due date to '15' working days from now
         And I submit the new report details
         Then the report details should be updated
 
@@ -20,7 +20,7 @@ Feature: Report Management (applies to all admin roles)
         And I manage the deputy's 'submitted' report
         And I change the report 'start' date to '29 June 2021'
         And I change the report 'end' date to '28 June 2022'
-        And I change the report due date to '4' weeks from now
+        And I change the report due date to '20' working days from now
         And I confirm all report sections are incomplete
         And I submit the new report details
         Then the report details should be updated
@@ -50,7 +50,7 @@ Feature: Report Management (applies to all admin roles)
         And I confirm all report sections are incomplete
         And I submit the new report details
         And I manage the deputy's 'un-submitted' report
-        And I change the report due date to '5' weeks from now
+        And I change the report due date to '25' working days from now
         And I submit the new report details
         Then the report details should be updated
 

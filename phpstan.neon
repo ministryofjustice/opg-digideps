@@ -9,6 +9,6 @@ parameters:
   treatPhpDocTypesAsCertain: false
   reportUnmatchedIgnoredErrors: false
   stubFiles:
-    - api/app/phpstan-stubs/Carbon.stub
+    - common/phpstan-stubs/Carbon.stub
   ignoreErrors:
     - identifier: missingType.iterableValue

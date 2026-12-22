@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace OPG\Digideps\Backend\Fixture;
 
-use OPG\Digideps\Backend\Entity\Report\ReportDueDate;
+use OPG\Digideps\Common\Report\ReportDueDate;
 
 final readonly class ReportDescriptor
 {

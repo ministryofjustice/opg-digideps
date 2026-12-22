@@ -444,8 +444,6 @@ class Report implements StartEndDateComparableInterface
     /**
      * Due date.
      *
-     * as a default, 8 weeks after the end date
-     *
      * @return \DateTime|null $dueDate
      */
     public function getDueDate()

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "81d56bf22b61953efd9fc248067bbc0e",
+    "content-hash": "5f18428cf0654788f32374ab42cbd5e0",
     "packages": [
         {
             "name": "alphagov/notifications-php-client",
@@ -356,11 +356,13 @@
             "dist": {
                 "type": "path",
                 "url": "../../common",
-                "reference": "c1289f6e2a51147f833c475e5f82291e61e9ab3c"
+                "reference": "d5acc5337322e3dc7164b4fd073f3c8f7ce2ddc3"
             },
             "require": {
+                "cmixin/business-day": "^1.21.4",
                 "jms/serializer-bundle": "^5.5.3",
                 "monolog/monolog": "^3.14.0",
+                "nesbot/carbon": "^3.15.2",
                 "symfony/form": "^6.4.53",
                 "symfony/security-core": "^6.4.53",
                 "symfony/uid": "^6.4.48",
@@ -13208,5 +13210,5 @@
     "platform-overrides": {
         "php": "8.4.29"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
