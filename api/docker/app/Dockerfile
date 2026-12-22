@@ -106,7 +106,7 @@ RUN apk --no-cache add \
 
 RUN pie install pecl/pcov:^1.0.12 && docker-php-ext-enable pcov
 
-RUN docker-php-ext-install pdo pdo_pgsql opcache
+RUN docker-php-ext-install pdo pdo_pgsql opcache calendar
 
 # Install Xdebug if directed to with build arg from docker-compose.yml
 ARG REQUIRE_XDEBUG=0

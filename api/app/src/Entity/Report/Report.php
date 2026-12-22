@@ -500,12 +500,7 @@ class Report
 
     public function updateDueDateBasedOnEndDate(): void
     {
-        $this->dueDate = clone $this->endDate;
-        if ($this->isLayReport()) {
-            $this->dueDate->add(new \DateInterval('P21D'));
-        } else {
-            $this->dueDate->add(new \DateInterval('P56D'));
-        }
+        $this->dueDate = ReportDueDate::fromReportEnd($this->endDate, $this->isLayReport());
     }
 
     /**

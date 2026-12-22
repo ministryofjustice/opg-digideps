@@ -1,4 +1,5 @@
 includes:
+  - vendor/cmixin/business-day/extension.neon
   - vendor/phpstan/phpstan-phpunit/extension.neon
   - phpstan-fragment.neon
   - phpstan-baseline.neon
