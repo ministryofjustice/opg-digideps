@@ -80,7 +80,7 @@ Feature: Report Management (applies to all admin roles)
         Then the link to download the submitted report should not be visible
 
     @admin @admin-manager @pa-admin-combined-high-submitted
-    Scenario:An admin cannot download a submitted report PDF
+    Scenario: An admin cannot download a submitted report PDF
         Given a Public Authority Deputy has submitted a Combined High Assets report
         And an admin manager user accesses the admin app
         When I visit the admin client details page associated with the deputy I'm interacting with
