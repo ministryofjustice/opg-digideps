@@ -1,0 +1,9 @@
+<?php
+
+namespace Carbon;
+
+// prevent phpstan from complaining about the missing addBusinessDays method on Carbon
+/** @method Carbon addBusinessDays(int $days = 1) */
+class Carbon
+{
+}

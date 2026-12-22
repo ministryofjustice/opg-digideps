@@ -8,5 +8,7 @@ parameters:
   level: max
   treatPhpDocTypesAsCertain: false
   reportUnmatchedIgnoredErrors: false
+  stubFiles:
+    - api/app/phpstan-stubs/CarbonImmutable.stub
   ignoreErrors:
     - identifier: missingType.iterableValue

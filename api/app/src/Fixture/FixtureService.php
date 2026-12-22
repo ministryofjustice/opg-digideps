@@ -430,8 +430,11 @@ final class FixtureService
             \DateTime::createFromImmutable($reportDescriptor->endDate),
         )
             ->setId($this->counter->nextInt())
-            ->setDueDate(\DateTime::createFromImmutable($reportDescriptor->dueDate))
             ->setSubmitted($reportDescriptor->submitted);
+
+        if ($reportDescriptor->dueDate !== null) {
+            $report->setDueDate(\DateTime::createFromImmutable($reportDescriptor->dueDate));
+        }
 
         if ($reportDescriptor->submitDate !== null) {
             $report->setSubmitDate(\DateTime::createFromImmutable($reportDescriptor->submitDate));
