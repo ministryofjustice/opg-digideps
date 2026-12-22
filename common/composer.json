@@ -15,6 +15,7 @@
     }
   },
   "require": {
+    "ext-calendar": "*",
     "cmixin/business-day": "^1.21.4",
     "jms/serializer-bundle": "^5.5.3",
     "nesbot/carbon": "^3.15.2",
