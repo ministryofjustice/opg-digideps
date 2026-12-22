@@ -58,7 +58,7 @@ resource "aws_cloudwatch_metric_alarm" "scale_up" {
   comparison_operator       = "GreaterThanOrEqualToThreshold"
   evaluation_periods        = "2"
   threshold                 = "1"
-  alarm_description         = "Scale up based on Mem, Cpu and Task Count"
+  alarm_description         = "DigiDeps ECS service ${var.aws_ecs_service_name} needs to scale up due to CPU or memory utilisation. Check ECS scaling metrics."
   insufficient_data_actions = []
 
   metric_query {
@@ -124,7 +124,7 @@ resource "aws_cloudwatch_metric_alarm" "scale_down" {
   comparison_operator       = "GreaterThanOrEqualToThreshold"
   evaluation_periods        = "10"
   threshold                 = "1"
-  alarm_description         = "Scale down based on Mem, Cpu and Task Count"
+  alarm_description         = "DigiDeps ECS service ${var.aws_ecs_service_name} is scaling down based on CPU, memory and task count."
   insufficient_data_actions = []
 
   metric_query {

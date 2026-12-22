@@ -8,7 +8,7 @@ resource "aws_cloudwatch_metric_alarm" "aurora_high_cpu" {
   for_each = module.database.instance_identifiers
 
   alarm_name          = "${local.environment}-aurora-${each.key}-high-cpu"
-  alarm_description   = "Aurora instance ${each.value} has had average CPU utilisation at or above 85% for 45 minutes."
+  alarm_description   = "DigiDeps Aurora ${each.value} has been at or above 85% CPU for 45 minutes. Check RDS metrics and database workload."
   namespace           = "AWS/RDS"
   metric_name         = "CPUUtilization"
   statistic           = "Average"
@@ -34,7 +34,7 @@ resource "aws_cloudwatch_metric_alarm" "aurora_high_acu" {
   for_each = module.database.instance_identifiers
 
   alarm_name          = "${local.environment}-aurora-${each.key}-high-acu"
-  alarm_description   = "Aurora instance ${each.value} has used at least 85% of its configured maximum ACU capacity for 45 minutes."
+  alarm_description   = "DigiDeps Aurora ${each.value} has used at least 85% of maximum ACU capacity for 45 minutes. Check RDS capacity metrics."
   namespace           = "AWS/RDS"
   metric_name         = "ACUUtilization"
   statistic           = "Average"
@@ -75,7 +75,7 @@ resource "aws_cloudwatch_metric_alarm" "aurora_unusual_throughput" {
   for_each = var.account.environment.is_production == 1 ? module.database.instance_identifiers : tomap({})
 
   alarm_name          = "${local.environment}-aurora-${each.key}-unusual-network-transmit"
-  alarm_description   = "Aurora instance ${each.value} has experienced unusually high network transmit throughput."
+  alarm_description   = "DigiDeps Aurora ${each.value} has unusually high network transmit throughput. Check RDS metrics and database activity."
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 1
   threshold           = 1
@@ -128,7 +128,7 @@ resource "aws_cloudwatch_metric_alarm" "aurora_unusual_read_iops" {
   for_each = var.account.environment.is_production == 1 ? module.database.instance_identifiers : tomap({})
 
   alarm_name          = "${local.environment}-aurora-${each.key}-unusual-read-iops"
-  alarm_description   = "Aurora instance ${each.value} has experienced unusually high read IOPS for at least 10 minutes."
+  alarm_description   = "DigiDeps Aurora ${each.value} has unusually high read IOPS. Check RDS metrics and database activity."
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 2
   datapoints_to_alarm = 2

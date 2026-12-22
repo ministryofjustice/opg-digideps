@@ -24,6 +24,7 @@ resource "aws_route53_health_check" "availability_front" {
 resource "aws_cloudwatch_metric_alarm" "availability_front" {
   provider            = aws.us-east-1
   alarm_name          = "${local.environment}-availability-front"
+  alarm_description   = "The DigiDeps frontend Route 53 health check has failed for 3 minutes. Check frontend availability and ECS target health."
   statistic           = "Minimum"
   metric_name         = "HealthCheckStatus"
   comparison_operator = "LessThanThreshold"
@@ -56,6 +57,7 @@ resource "aws_route53_health_check" "availability_admin" {
 resource "aws_cloudwatch_metric_alarm" "availability_admin" {
   provider            = aws.us-east-1
   alarm_name          = "${local.environment}-availability-admin"
+  alarm_description   = "The DigiDeps admin Route 53 health check has failed for 3 minutes. Check admin availability and ECS target health."
   statistic           = "Minimum"
   metric_name         = "HealthCheckStatus"
   comparison_operator = "LessThanThreshold"

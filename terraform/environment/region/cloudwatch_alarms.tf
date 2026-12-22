@@ -24,7 +24,7 @@ resource "aws_cloudwatch_log_metric_filter" "pingdom_health_checks" {
 
 resource "aws_cloudwatch_metric_alarm" "pingdom_health_checks_missing" {
   alarm_name        = "${local.environment}-external-service-pings-failed"
-  alarm_description = "No successful Pingdom health checks received within the last 5 minutes. Check service!"
+  alarm_description = "No successful DigiDeps Pingdom health checks were recorded in 5 minutes. Check external availability and application logs."
 
   namespace   = aws_cloudwatch_log_metric_filter.pingdom_health_checks.metric_transformation[0].namespace
   metric_name = aws_cloudwatch_log_metric_filter.pingdom_health_checks.metric_transformation[0].name
@@ -64,6 +64,7 @@ resource "aws_cloudwatch_log_metric_filter" "php_critical_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "php_critical_errors" {
   alarm_name          = "${local.environment}-critical-php-errors"
+  alarm_description   = "DigiDeps has logged critical PHP errors across 5 consecutive minutes. Check CloudWatch application logs."
   statistic           = "Sum"
   metric_name         = aws_cloudwatch_log_metric_filter.php_critical_errors.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -93,6 +94,7 @@ resource "aws_cloudwatch_log_metric_filter" "php_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "php_errors" {
   alarm_name          = "${local.environment}-php-errors"
+  alarm_description   = "DigiDeps has logged PHP errors across 5 consecutive minutes. Check CloudWatch application logs."
   statistic           = "Sum"
   metric_name         = aws_cloudwatch_log_metric_filter.php_errors.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -124,6 +126,7 @@ resource "aws_cloudwatch_log_metric_filter" "frontend_5xx_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "frontend_5xx_errors" {
   alarm_name          = "${local.environment}-frontend-5xx-errors"
+  alarm_description   = "DigiDeps frontend has logged HTTP 5XX errors across 5 consecutive minutes. Check frontend application logs."
   statistic           = "Sum"
   metric_name         = aws_cloudwatch_log_metric_filter.frontend_5xx_errors.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -154,6 +157,7 @@ resource "aws_cloudwatch_log_metric_filter" "admin_5xx_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "admin_5xx_errors" {
   alarm_name          = "${local.environment}-admin-5xx-errors"
+  alarm_description   = "DigiDeps admin has logged HTTP 5XX errors across 5 consecutive minutes. Check admin application logs."
   statistic           = "Sum"
   metric_name         = aws_cloudwatch_log_metric_filter.admin_5xx_errors.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -184,6 +188,7 @@ resource "aws_cloudwatch_log_metric_filter" "api_5xx_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "api_5xx_errors" {
   alarm_name          = "${local.environment}-api-5xx-errors"
+  alarm_description   = "DigiDeps API has logged HTTP 5XX errors across 5 consecutive minutes. Check API application logs."
   statistic           = "Sum"
   metric_name         = aws_cloudwatch_log_metric_filter.api_5xx_errors.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -203,7 +208,7 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "frontend_alb_5xx_errors" {
   alarm_name          = "${local.environment}-frontend-alb-5xx-errors"
-  alarm_description   = "Number of 5XX Errors returned to Public Users from the ${local.environment} Frontend ALB."
+  alarm_description   = "The DigiDeps frontend ALB has recorded elevated target 5XX errors. Check frontend ALB metrics and ECS task logs."
   actions_enabled     = var.account.environment.alarms_active
   alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
@@ -224,7 +229,7 @@ resource "aws_cloudwatch_metric_alarm" "frontend_alb_5xx_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "admin_alb_5xx_errors" {
   alarm_name          = "${local.environment}-admin-alb-5xx-errors"
-  alarm_description   = "Number of 5XX Errors returned to Internal Users from the ${local.environment} Admin ALB."
+  alarm_description   = "The DigiDeps admin ALB has recorded more than 3 target 5XX errors in an hour. Check admin ALB metrics and logs."
   actions_enabled     = var.account.environment.alarms_active
   alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
@@ -246,7 +251,7 @@ resource "aws_cloudwatch_metric_alarm" "admin_alb_5xx_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "frontend_alb_average_response_time" {
   alarm_name          = "${local.environment}-frontend-alb-response-time"
-  alarm_description   = "Response Time for Frontend ALB in ${local.environment}"
+  alarm_description   = "DigiDeps frontend response time has exceeded 1 second in 7 of the last 10 minutes. Check ALB and ECS metrics."
   actions_enabled     = var.account.environment.alarms_active
   alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
@@ -284,7 +289,7 @@ resource "aws_cloudwatch_metric_alarm" "admin_alb_average_response_time" {
   alarm_actions             = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions                = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   comparison_operator       = "GreaterThanOrEqualToThreshold"
-  alarm_description         = "Response Time for Admin ALB in ${local.environment} (ignoring csv upload)"
+  alarm_description         = "DigiDeps admin has sustained slow responses. Check admin ALB metrics and application logs, including CSV processing."
   datapoints_to_alarm       = 7
   evaluation_periods        = 10
   threshold                 = 1.5
@@ -330,7 +335,7 @@ resource "aws_cloudwatch_metric_alarm" "admin_alb_average_response_time" {
 
 resource "aws_cloudwatch_metric_alarm" "api_task_count_max" {
   alarm_name          = "${local.environment}-api-task-count-max"
-  alarm_description   = "API ECS task has hit maximum scaling ${local.environment}."
+  alarm_description   = "DigiDeps API ECS task count has exceeded the configured scaling limit. Check API service scaling and task count."
   actions_enabled     = var.account.environment.alarms_active
   alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
@@ -350,7 +355,7 @@ resource "aws_cloudwatch_metric_alarm" "api_task_count_max" {
 
 resource "aws_cloudwatch_metric_alarm" "front_task_count_max" {
   alarm_name          = "${local.environment}-front-task-count-max"
-  alarm_description   = "API ECS task has hit maximum scaling ${local.environment}."
+  alarm_description   = "DigiDeps frontend ECS task count has exceeded the configured scaling limit. Check frontend service scaling and task count."
   actions_enabled     = var.account.environment.alarms_active
   alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
@@ -379,7 +384,7 @@ resource "aws_cloudwatch_metric_alarm" "admin_ddos_attack_external" {
   period              = "60"
   statistic           = "Average"
   threshold           = "0"
-  alarm_description   = "Triggers when AWS Shield Advanced detects a DDoS attack"
+  alarm_description   = "AWS Shield has detected a potential DDoS attack against the DigiDeps admin service. Check Shield and ALB metrics."
   treat_missing_data  = "notBreaching"
   alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
@@ -397,7 +402,7 @@ resource "aws_cloudwatch_metric_alarm" "front_ddos_attack_external" {
   period              = "60"
   statistic           = "Average"
   threshold           = "0"
-  alarm_description   = "Triggers when AWS Shield Advanced detects a DDoS attack"
+  alarm_description   = "AWS Shield has detected a potential DDoS attack against the DigiDeps frontend. Check Shield and ALB metrics."
   treat_missing_data  = "notBreaching"
   alarm_actions       = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions          = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
@@ -462,6 +467,7 @@ resource "aws_cloudwatch_log_metric_filter" "document_permanent_error" {
 
 resource "aws_cloudwatch_metric_alarm" "document_queued_more_than_hour" {
   alarm_name          = "${local.environment}-document-queued-over-1hr"
+  alarm_description   = "DigiDeps documents have been queued for over an hour. Check document processing and application logs."
   statistic           = "Maximum"
   metric_name         = aws_cloudwatch_log_metric_filter.document_queued_more_than_hour.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -478,6 +484,7 @@ resource "aws_cloudwatch_metric_alarm" "document_queued_more_than_hour" {
 
 resource "aws_cloudwatch_metric_alarm" "document_progress_more_than_hour" {
   alarm_name          = "${local.environment}-document-progress-over-1hr"
+  alarm_description   = "DigiDeps documents have been in progress for over an hour. Check document processing and application logs."
   statistic           = "Maximum"
   metric_name         = aws_cloudwatch_log_metric_filter.document_in_progress_more_than_hour.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -494,6 +501,7 @@ resource "aws_cloudwatch_metric_alarm" "document_progress_more_than_hour" {
 
 resource "aws_cloudwatch_metric_alarm" "document_temporary_error" {
   alarm_name          = "${local.environment}-document-temporary-error"
+  alarm_description   = "DigiDeps has reported temporary document processing errors. Check document processing logs and retry status."
   statistic           = "Maximum"
   metric_name         = aws_cloudwatch_log_metric_filter.document_temporary_error.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -510,6 +518,7 @@ resource "aws_cloudwatch_metric_alarm" "document_temporary_error" {
 
 resource "aws_cloudwatch_metric_alarm" "document_permanent_error" {
   alarm_name          = "${local.environment}-document-permanent-error"
+  alarm_description   = "DigiDeps has reported permanent document processing errors. Check application logs for failed documents."
   statistic           = "Maximum"
   metric_name         = aws_cloudwatch_log_metric_filter.document_permanent_error.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -544,6 +553,7 @@ resource "aws_cloudwatch_log_metric_filter" "authentication_breach" {
 
 resource "aws_cloudwatch_metric_alarm" "authentication_breach" {
   alarm_name          = "${local.environment}-authentication-breach"
+  alarm_description   = "DigiDeps security monitoring has detected possible authentication breaches. Check security Lambda logs."
   statistic           = "Sum"
   metric_name         = aws_cloudwatch_log_metric_filter.authentication_breach.metric_transformation[0].name
   comparison_operator = "GreaterThanOrEqualToThreshold"
