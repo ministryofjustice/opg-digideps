@@ -25,7 +25,20 @@ class LayCsvProcessingLogReader
         $status = null;
 
         foreach ($pages as $page) {
-            foreach ($page['events'] ?? [] as $event) {
+            $events = $page['events'] ?? [];
+
+            if (!is_array($events)) {
+                throw new \UnexpectedValueException('Invalid CloudWatch events response');
+            }
+
+            foreach ($events as $event) {
+                if (!is_array($event)
+                    || !isset($event['message'], $event['timestamp'])
+                    || !is_string($event['message'])
+                    || !is_int($event['timestamp'])) {
+                    throw new \UnexpectedValueException('Invalid CloudWatch log event');
+                }
+
                 if (!preg_match('/\blay_csv_processing\s+-\s+(success|failure)\s+-/i', $event['message'], $matches)) {
                     continue;
                 }
