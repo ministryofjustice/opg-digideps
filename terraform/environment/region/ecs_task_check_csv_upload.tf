@@ -38,17 +38,10 @@ resource "aws_iam_role" "check_csv_uploaded" {
 
 data "aws_iam_policy_document" "check_csv_uploaded_audit" {
   statement {
-    sid       = "DescribeAuditStreams"
+    sid       = "ReadLayProcessingLogs"
     effect    = "Allow"
-    actions   = ["logs:DescribeLogStreams"]
-    resources = ["arn:aws:logs:eu-west-1:${var.account.environment.account_id}:log-group:audit-${local.environment}:*"]
-  }
-
-  statement {
-    sid       = "ReadCSVUploadEvents"
-    effect    = "Allow"
-    actions   = ["logs:GetLogEvents"]
-    resources = ["arn:aws:logs:eu-west-1:${var.account.environment.account_id}:log-group:audit-${local.environment}:log-stream:CSV_UPLOADED"]
+    actions   = ["logs:FilterLogEvents"]
+    resources = ["arn:aws:logs:eu-west-1:${var.account.environment.account_id}:log-group:${local.environment}:*"]
   }
 }
 
