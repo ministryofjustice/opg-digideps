@@ -26,6 +26,8 @@ interface DeputySpec {
 interface OrderSpec {
   reportType?: string;
   active?: boolean;
+  single?: boolean;
+  dual?: boolean;
   reports?: ReportSpec[];
   deputies?: DeputySpec[];
 }
@@ -49,7 +51,8 @@ export interface DeputyDetails {
 interface ReportDetails {
   id: number;
   submitted: boolean;
-  startDate: Date;
+  startDate: string;
+  type: string;
   submitDate: Date;
   unSubmitDate: Date;
 }
@@ -104,7 +107,7 @@ async function getAuthToken(user: TestUser): Promise<string | null> {
 // path should include leading "/"
 export function createFixtureViaApi(
   path: string,
-  body: UserSpec[] | OrderSpec | { [key: string]: string | string[] },
+  body: UserSpec[] | OrderSpec[] | { [key: string]: string | string[] },
 ): FixtureCallback {
   return async (authToken: string): Promise<Fixture> => {
     const res = await fetch(

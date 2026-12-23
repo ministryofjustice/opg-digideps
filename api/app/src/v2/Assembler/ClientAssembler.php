@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OPG\Digideps\Backend\v2\Assembler;
 
 use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\Organisation;
+use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\v2\Assembler\Report\ReportSummaryAssembler;
 use OPG\Digideps\Backend\v2\DTO\ClientDto;
 use OPG\Digideps\Backend\v2\DTO\DtoPropertySetterTrait;
@@ -18,7 +21,7 @@ class ClientAssembler
 
     public function __construct(
         private readonly ReportSummaryAssembler $reportDtoAssembler,
-        private readonly DeputyAssembler $deputyAssembler
+        private readonly DeputyAssembler $deputyAssembler,
     ) {
     }
 
@@ -64,7 +67,39 @@ class ClientAssembler
         $dto->setCaseNumber($client->getCaseNumber());
         $dto->setFirstName($client->getFirstname());
         $dto->setLastName($client->getLastname());
-        $dto->setReportCount($client->getTotalReportCount());
+        $dto->setPossibleReportReplacements($client->findPossibleReportReplacements());
+
+        $email = $client->getEmail();
+        if (!empty($email)) {
+            $dto->setEmail($email);
+        }
+
+        $archivedAt = $client->getArchivedAt();
+        if ($archivedAt !== null) {
+            $dto->setArchivedAt($archivedAt);
+        }
+
+        $reportsIndexed = [];
+        foreach ($client->getCourtOrders() as $courtOrder) {
+            foreach ($courtOrder->getReports() as $report) {
+                $reportsIndexed[$report->getId()] = $this->reportDtoAssembler->assembleFromEntity($report);
+            }
+        }
+
+        $reports = array_values($reportsIndexed);
+        $dto->setReports($reports);
+        $dto->setReportCount(count($reports));
+
+        $deputy = $client->getDeputy();
+        if ($deputy !== null) {
+            $dto->setDeputy($this->deputyAssembler->assembleFromEntity($deputy));
+        }
+
+        $users = [];
+        foreach ($client->getUsers() as $user) {
+            $users[] = $this->assembleUserDtoFromEntity($user);
+        }
+        $dto->setDeputies($users);
 
         return $dto;
     }
@@ -125,5 +160,31 @@ class ClientAssembler
         }
 
         return $dtos;
+    }
+
+    // built here rather than via UserAssembler, which depends on this class
+    private function assembleUserDtoFromEntity(User $user): UserDto
+    {
+        $dto = new UserDto();
+
+        $this->setPropertiesFromData($dto, [
+            'id' => $user->getId(),
+            'firstName' => $user->getFirstname(),
+            'lastName' => $user->getLastname(),
+            'email' => $user->getEmail(),
+            'roleName' => $user->getRoleName(),
+            'address1' => $user->getAddress1(),
+            'address2' => $user->getAddress2(),
+            'address3' => $user->getAddress3(),
+            'addressPostcode' => $user->getAddressPostcode(),
+            'addressCountry' => $user->getAddressCountry(),
+            'active' => $user->getActive(),
+            'jobTitle' => $user->getJobTitle(),
+            'phoneMain' => $user->getPhoneMain(),
+            'lastLoggedIn' => $user->getLastLoggedIn(),
+            'deputyUid' => $user->getDeputyUid(),
+        ]);
+
+        return $dto;
     }
 }

@@ -2581,12 +2581,6 @@ parameters:
 			path: src/Repository/ClientRepository.php
 
 		-
-			message: '#^Method OPG\\Digideps\\Backend\\Repository\\ClientRepository\:\:getArrayById\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: src/Repository/ClientRepository.php
-
-		-
 			message: '#^Method OPG\\Digideps\\Backend\\Repository\\ClientRepository\:\:searchClients\(\) should return array but returns mixed\.$#'
 			identifier: return.type
 			count: 1
@@ -4799,30 +4793,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/v2/Assembler/UserAssembler.php
-
-		-
-			message: '#^Cannot access offset ''organisation'' on mixed\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: src/v2/Controller/ClientController.php
-
-		-
-			message: '#^Parameter \#1 \$data of method OPG\\Digideps\\Backend\\v2\\Assembler\\ClientAssembler\:\:assembleFromArray\(\) expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/v2/Controller/ClientController.php
-
-		-
-			message: '#^Parameter \#1 \$data of method OPG\\Digideps\\Backend\\v2\\Assembler\\OrganisationAssembler\:\:assembleFromArray\(\) expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/v2/Controller/ClientController.php
-
-		-
-			message: '#^Parameter \#2 \$criteriaOrId of method OPG\\Digideps\\Backend\\Controller\\RestController\:\:findEntityBy\(\) expects array\|int, mixed given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/v2/Controller/ClientController.php
 
 		-
 			message: '#^Cannot access offset 0 on mixed\.$#'

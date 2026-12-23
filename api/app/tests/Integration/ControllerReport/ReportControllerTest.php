@@ -7,7 +7,6 @@ use OPG\Digideps\Common\CourtOrder\CourtOrderReportType;
 use OPG\Digideps\Backend\Entity\Report\Document;
 use OPG\Digideps\Backend\Entity\Report\Fee;
 use OPG\Digideps\Backend\Entity\Report\Report;
-use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Fixture\CourtOrderDescriptor;
 use OPG\Digideps\Backend\Fixture\DeputyDescriptor;
 use OPG\Digideps\Backend\Fixture\DeputySet;
@@ -28,6 +27,73 @@ class ReportControllerTest extends AbstractTestController
         $this->assertEndpointNeedsAuth('GET', $url);
         $this->assertEndpointAllowedFor('GET', $url, $tokenAdmin);
         $this->assertEndpointAllowedFor('GET', $url, $tokenDeputy);
+    }
+
+    public function testRestoreSwapsCourtOrderLinksAndUpdatesReportTypes(): void
+    {
+        $deputies = DeputySet::oneLay();
+        ['orders' => [
+            ['pfa' => ['order' => $activePfa, 'reports' => [$active]]],
+            ['pfa' => ['order' => $closedPfa, 'reports' => [$archived]], 'hw' => ['order' => $closedHw]],
+        ]] = self::$fixtureService->instantiateScenario(new Scenario(
+            new CourtOrderDescriptor($deputies),
+            new Scenario(new CourtOrderDescriptor($deputies, active: false, single: false))
+        ));
+        // The archived report still has both links even if the orders are no longer siblings.
+        $closedPfa->setSibling(null);
+        $closedHw->setSibling(null);
+        self::$em->flush();
+        self::assertSame('103', $active->getType());
+        self::assertSame('103-4', $archived->getType());
+
+        $options = [
+            'AuthToken' => $this->loginAsAdmin(),
+            'data' => ['replaceReportId' => $active->getId(), 'withReportId' => $archived->getId()],
+        ];
+        $result = $this->assertJsonRequest('POST', '/report/restore', $options);
+        self::assertEquals(['success' => true, 'error' => null], $result);
+        $this->assertJsonRequest('POST', '/report/restore', $options + ['mustFail' => true]);
+
+        $connection = self::$em->getConnection();
+        $sql = 'SELECT pfa_court_order_id, hw_court_order_id, type FROM report WHERE id = ?';
+        self::assertSame([$activePfa->getId(), null, '103'], $connection->fetchNumeric($sql, [$archived->getId()]));
+        self::assertSame([$closedPfa->getId(), $closedHw->getId(), '103'], $connection->fetchNumeric($sql, [$active->getId()]));
+    }
+
+    public function testRestoreRejectsInvalidRequests(): void
+    {
+        $this->assertEndpointNotAllowedFor('POST', '/report/restore', $this->loginAsDeputy());
+        $options = ['AuthToken' => $this->loginAsAdmin(), 'mustFail' => true];
+
+        $this->assertJsonRequest('POST', '/report/restore', $options + ['data' => [], 'assertResponseCode' => 400]);
+
+        $deputySet = DeputySet::oneLay();
+
+        ['orders' => [
+            ['pfa' => ['reports' => $activePfaReports]],
+            ['hw' => ['reports' => $activeHwReports]],
+        ]] = self::$fixtureService->instantiateScenario(new Scenario(
+            new CourtOrderDescriptor($deputySet, reportType: CourtOrderReportType::OPG102, active: true),
+            new Scenario(new CourtOrderDescriptor($deputySet, reportType: CourtOrderReportType::OPG104, active: true))
+        ));
+
+        $id = $activeHwReports[0]->getId();
+
+        // a report cannot replace itself, and IDs must be positive.
+        foreach ([$id, -1] as $otherId) {
+            $this->assertJsonRequest('POST', '/report/restore', $options + [
+                'data' => ['replaceReportId' => $id, 'withReportId' => $otherId],
+                'assertResponseCode' => 400,
+            ]);
+        }
+
+        // PFA cannot replace an HW
+        $result = $this->assertJsonRequest('POST', '/report/restore', $options + [
+            'data' => ['replaceReportId' => $id, 'withReportId' => $activePfaReports[0]->getId()],
+            'assertResponseCode' => 400
+        ]);
+
+        self::assertSame('These reports are not eligible for restoration.', $result['error']);
     }
 
     public function testGetByIdAuthPa(): void
