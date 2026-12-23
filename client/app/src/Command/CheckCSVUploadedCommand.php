@@ -14,11 +14,14 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class CheckCSVUploadedCommand extends DaemonableCommand
 {
-    public const string CSV_NOT_UPLOADED_MESSAGE = 'check_csv_uploaded - failure - The %s CSV has not been uploaded within the past 24 hours';
+    public const string CSV_NOT_UPLOADED_MESSAGE = 'check_csv_uploaded - failure - No %s CSV_UPLOADED audit event in the past 24 hours';
     public const string FAILED_TO_RETRIEVE_BANK_HOLIDAYS_MESSAGE = 'check_csv_uploaded - failure - Failed to retrieve bank holidays from Gov.uk. Error message: %s';
     public const string FAILED_TO_RETRIEVE_AUDIT_LOG_MESSAGE = 'check_csv_uploaded - failure - Failed to retrieve audit logs during CSV upload check. Error message: %s';
     public const string LOG_GROUP_NOT_CREATED_MESSAGE = 'check_csv_uploaded - failure - A log group with the name "%s" could not be found. Unable to determine if CSVs have been uploaded.';
     public const string UNEXPECTED_ERROR_MESSAGE = 'check_csv_uploaded - failure - An unexpected error occurred during CSV upload check. Error message: %s';
+
+    public const string MISSING_AUDIT_STREAM_MESSAGE = 'check_csv_uploaded - failure - Audit log group %s or stream CSV_UPLOADED was not found. Unable to verify LAY and ORG uploads.';
+    public const string EMPTY_AUDIT_WINDOW_MESSAGE = 'check_csv_uploaded - failure - Stream CSV_UPLOADED in %s contains no events in the past 24 hours. Unable to verify LAY and ORG uploads.';
 
     public const string LAY_CSV = 'LAY';
     public const string ORG_CSV = 'ORG';
@@ -68,10 +71,14 @@ class CheckCSVUploadedCommand extends DaemonableCommand
         if ($isBankHoliday === false) {
             $logStreams = $this->getLogStreams();
 
-            if (empty($logStreams)) {
-                $this->alertNoCSVsWereUploaded();
+            if ($logStreams === null) {
+                return 1;
+            }
 
-                return 0;
+            if (empty($logStreams)) {
+                $this->logger->warning(sprintf(self::MISSING_AUDIT_STREAM_MESSAGE, $this->auditLogGroupName));
+
+                return 1;
             }
 
             $logEvents = $this->getLogEvents();
@@ -81,13 +88,15 @@ class CheckCSVUploadedCommand extends DaemonableCommand
                 return $logEvents;
             }
 
-            if (!empty($logEvents)) {
-                // Check and alert for CSV types which have not been uploaded
-                $messages = array_column($logEvents, 'message');
-                $csvMissing = $this->checkCsvsHaveBeenUploadedAndAlert($messages);
-                if ($csvMissing) {
-                    return 0;
-                }
+            if (empty($logEvents)) {
+                $this->logger->warning(sprintf(self::EMPTY_AUDIT_WINDOW_MESSAGE, $this->auditLogGroupName));
+
+                return 1;
+            }
+
+            $messages = array_column($logEvents, 'message');
+            if ($this->checkCsvsHaveBeenUploadedAndAlert($messages)) {
+                return 0;
             }
         } else {
             $output->writeln('check_csv_uploaded - success - Bank Holiday so no uploads expected');
@@ -114,9 +123,9 @@ class CheckCSVUploadedCommand extends DaemonableCommand
         } catch (AwsException $e) {
             // AWS returns a 400 response if the log stream is empty or log group does not exist with ResourceNotFoundException code
             if ($e->getAwsErrorCode() === 'ResourceNotFoundException') {
-                $this->alertNoCSVsWereUploaded();
+                $this->logger->warning(sprintf(self::MISSING_AUDIT_STREAM_MESSAGE, $this->auditLogGroupName));
 
-                return 0;
+                return 1;
             } else {
                 $this->logger->warning(sprintf(self::FAILED_TO_RETRIEVE_AUDIT_LOG_MESSAGE, $e->getMessage()));
 
@@ -139,13 +148,6 @@ class CheckCSVUploadedCommand extends DaemonableCommand
             }
         }
         return null;
-    }
-
-    private function alertNoCSVsWereUploaded(): void
-    {
-        foreach ([self::LAY_CSV, self::ORG_CSV] as $csvType) {
-            $this->logger->error(sprintf(self::CSV_NOT_UPLOADED_MESSAGE, $csvType));
-        }
     }
 
     private function checkCsvsHaveBeenUploadedAndAlert(array $events): bool

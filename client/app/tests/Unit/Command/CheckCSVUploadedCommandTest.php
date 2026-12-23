@@ -19,7 +19,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 class CheckCSVUploadedCommandTest extends KernelTestCase
 {
-    private const string NO_UPLOAD_MESSAGE_REGEX = '/check_csv_uploaded - failure - The (LAY|ORG) CSV has not been uploaded within the past 24 hours/';
+    private const string NO_UPLOAD_MESSAGE_REGEX = '/check_csv_uploaded - failure - No (LAY|ORG) CSV_UPLOADED audit event in the past 24 hours/';
 
     private DateTimeProvider&MockObject $dateTimeProvider;
     private AwsAuditLogHandler&MockObject $awsAuditLogHandler;
@@ -88,18 +88,16 @@ class CheckCSVUploadedCommandTest extends KernelTestCase
         self::assertEquals(0, $result, sprintf('Expected command to return 0, got %d', $result));
     }
 
-    public function testExecuteOnNonBankHolidaysWhenAllCSVsHaveNotBeenUploadedSlackIsPostedTo(): void
+    public function testMissingAuditStreamsReportsTheProblem(): void
     {
         $this->todayIsABankHoliday(false);
         $this->aCsvUploadedEventExists(false);
 
-        $this->logger->expects(self::exactly(2))
-            ->method('error')
-            ->with(new RegularExpression(self::NO_UPLOAD_MESSAGE_REGEX));
+        $this->logger->expects(self::once())
+            ->method('warning')
+            ->with(sprintf(CheckCSVUploadedCommand::MISSING_AUDIT_STREAM_MESSAGE, $this->auditLogGroupName));
 
-        $result = $this->commandTester->execute([]);
-
-        self::assertEquals(0, $result, sprintf('Expected command to return 0, got %d', $result));
+        self::assertSame(1, $this->commandTester->execute([]));
     }
 
     public function testExecuteOnNonBankHolidaysWhenASiriusLayCSVHasNotBeenUploadedSlackIsPostedTo(): void
@@ -109,7 +107,7 @@ class CheckCSVUploadedCommandTest extends KernelTestCase
 
         $this->logger->expects(self::once())
             ->method('error')
-            ->with('check_csv_uploaded - failure - The LAY CSV has not been uploaded within the past 24 hours');
+            ->with('check_csv_uploaded - failure - No LAY CSV_UPLOADED audit event in the past 24 hours');
 
         $result = $this->commandTester->execute([]);
 
