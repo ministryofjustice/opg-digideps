@@ -8,7 +8,7 @@ use OPG\Digideps\Frontend\Components\GOV\Tag;
 
 class Filters
 {
-    public static function statusToTagColour(string $status): string
+    public static function statusToTagColour(?string $status): string
     {
         return match ($status) {
             'notStarted', 'not-started' => Tag::GREY,

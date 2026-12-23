@@ -20,7 +20,7 @@ class MoneyTransfer
      * @var string
      */
     #[JMS\Type('string')]
-    #[JMS\Groups(['money-transfer'])]
+    #[JMS\Groups(['money-transfers'])]
     #[Assert\NotBlank(message: 'transfer.amount.notBlank', groups: ['money-transfer-amount'])]
     #[Assert\Range(notInRangeMessage: 'transfer.amount.notInRangeMessage', min: 0, max: 100000000000, groups: ['money-transfer-amount'])]
     private $amount;
@@ -33,7 +33,7 @@ class MoneyTransfer
     private $accountFrom;
 
     #[JMS\Type('integer')]
-    #[JMS\Groups(['money-transfer'])]
+    #[JMS\Groups(['money-transfers'])]
     #[Assert\NotBlank(message: 'transfer.accountFrom.notBlank', groups: ['money-transfer-account-from'])]
     private $accountFromId;
 
@@ -45,7 +45,7 @@ class MoneyTransfer
     private $accountTo;
 
     #[JMS\Type('integer')]
-    #[JMS\Groups(['money-transfer'])]
+    #[JMS\Groups(['money-transfers'])]
     #[Assert\NotBlank(message: 'transfer.accountTo.notBlank', groups: ['money-transfer-account-to'])]
     #[Assert\Expression("(value == '' or value != this.getAccountFromId() )", message: 'transfer.accountTo.sameAsFromAccount', groups: ['money-transfer-account-to'])]
     private $accountToId;
@@ -54,7 +54,7 @@ class MoneyTransfer
      * @var string
      */
     #[JMS\Type('string')]
-    #[JMS\Groups(['money-transfer'])]
+    #[JMS\Groups(['money-transfers'])]
     private $description;
 
     /**

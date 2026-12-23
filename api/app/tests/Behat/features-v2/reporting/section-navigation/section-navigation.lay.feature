@@ -79,7 +79,7 @@ Feature: Section navigation from summary pages - Lay
         And I visit the report overview page
         When I visit the money out summary section
         Then the previous section should be "Money in"
-        And the next section should be "Assets"
+        And the next section should be "Balance"
         And the link to the report overview page should display the correct reporting years
 
     @lay-pfa-high-completed
@@ -87,7 +87,7 @@ Feature: Section navigation from summary pages - Lay
         Given a Lay Deputy has a completed report
         And I visit the report overview page
         When I visit the assets summary report section
-        Then the previous section should be "Money out"
+        Then the previous section should be "Balance"
         And the next section should be "Debts"
         And the link to the report overview page should display the correct reporting years
 
