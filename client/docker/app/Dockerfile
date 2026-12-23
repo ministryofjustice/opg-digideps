@@ -85,7 +85,7 @@ RUN apk add --no-cache --virtual .build-deps \
     gmp-dev \
     linux-headers \
     libzip-dev \
- && docker-php-ext-install pcntl zip opcache gmp \
+ && docker-php-ext-install pcntl zip opcache gmp calendar \
  && pie install pecl/pcov:^1.0.12 \
  && docker-php-ext-enable pcov
 

@@ -5497,6 +5497,12 @@ parameters:
 			path: src/v2/Registration/DeputyshipProcessing/DeputyshipBuilder.php
 
 		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 5
+			path: src/v2/Registration/DeputyshipProcessing/DeputyshipCandidatesGroup.php
+
+		-
 			message: '#^Parameter \#1 \$object of method Doctrine\\Persistence\\ObjectManager\:\:persist\(\) expects object, mixed given\.$#'
 			identifier: argument.type
 			count: 1
@@ -5573,6 +5579,12 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/v2/Registration/Uploader/LayDeputyshipUploader.php
+
+		-
+			message: '#^Cannot call method format\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/v2/Transformer/ReportTransformer.php
 
 		-
 			message: '#^Method OPG\\Digideps\\Backend\\v2\\Transformer\\ReportTransformer\:\:transformDate\(\) has no return type specified\.$#'
@@ -12445,12 +12457,6 @@ parameters:
 			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
 
 		-
-			message: '#^Variable \$foundHtml might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: tests/Behat/bootstrap/v2/Registration/RegistrationFeatureContext.php
-
-		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
@@ -13059,12 +13065,6 @@ parameters:
 		-
 			message: '#^Property Tests\\OPG\\Digideps\\Backend\\Behat\\v2\\ReportSubmission\\ReportSubmissionFeatureContext\:\:\$courtOrder \(OPG\\Digideps\\Backend\\Entity\\CourtOrder\|null\) does not accept mixed\.$#'
 			identifier: assign.propertyType
-			count: 1
-			path: tests/Behat/bootstrap/v2/ReportSubmission/ReportSubmissionFeatureContext.php
-
-		-
-			message: '#^Variable \$html might not be defined\.$#'
-			identifier: variable.undefined
 			count: 1
 			path: tests/Behat/bootstrap/v2/ReportSubmission/ReportSubmissionFeatureContext.php
 
@@ -14391,18 +14391,6 @@ parameters:
 		-
 			message: '#^Possibly invalid array key type mixed\.$#'
 			identifier: array.invalidKey
-			count: 1
-			path: tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
-
-		-
-			message: '#^Variable \$foundHtml might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
-
-		-
-			message: '#^Variable \$html might not be defined\.$#'
-			identifier: variable.undefined
 			count: 1
 			path: tests/Behat/bootstrap/v2/Reporting/Sections/ReportingSectionsFeatureContext.php
 
@@ -16093,7 +16081,7 @@ parameters:
 			path: tests/Integration/Controller/SelfRegisterControllerTest.php
 
 		-
-			message: '#^Parameter \#1 \$needle of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, string\|false given\.$#'
+			message: '#^Parameter \#1 \$needle of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects non\-empty\-string, non\-empty\-string\|false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Integration/Controller/SelfRegisterControllerTest.php
@@ -16287,7 +16275,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 2
 			path: tests/Integration/Controller/UserControllerTest.php
 
 		-
@@ -16527,7 +16515,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 8
+			count: 1
 			path: tests/Integration/ControllerReport/ContactControllerTest.php
 
 		-
@@ -16575,7 +16563,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 1
 			path: tests/Integration/ControllerReport/DecisionControllerTest.php
 
 		-
@@ -18043,7 +18031,7 @@ parameters:
 			path: tests/Integration/Service/DeputyServiceIntegrationTest.php
 
 		-
-			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\(int\|string\), covariant mixed\>, mixed given\.$#'
+			message: '#^Parameter \#2 \$array of static method PHPUnit\\Framework\\Assert\:\:assertArrayHasKey\(\) expects array\<mixed\>\|ArrayAccess\<\*, \*\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Integration/Service/DeputyServiceIntegrationTest.php
@@ -19117,6 +19105,18 @@ parameters:
 			path: tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
 
 		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: preInc.type
+			count: 1
+			path: tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipBuilderTest.php
+
+		-
 			message: '#^Cannot access property \$insertOrder on OPG\\Digideps\\Backend\\v2\\Registration\\DeputyshipProcessing\\DeputyshipCandidatesGroup\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -19163,6 +19163,18 @@ parameters:
 			identifier: method.unresolvableReturnType
 			count: 1
 			path: tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVIngesterTest.php
+
+		-
+			message: '#^Binary operation "\-" between mixed and 1 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVLoaderTest.php
+
+		-
+			message: '#^Cannot use \+\+ on mixed\.$#'
+			identifier: preInc.type
+			count: 1
+			path: tests/Unit/v2/Registration/DeputyshipProcessing/DeputyshipsCSVLoaderTest.php
 
 		-
 			message: '#^Method OPG\\Digideps\\Backend\\v2\\Registration\\SelfRegistration\\Factory\\LayDeputyshipDtoCollectionAssemblerFactory\:\:create\(\) invoked with 1 parameter, 0 required\.$#'

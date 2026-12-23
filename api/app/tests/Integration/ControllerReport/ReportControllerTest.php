@@ -389,7 +389,7 @@ class ReportControllerTest extends AbstractTestController
         ])['data'];
         $this->assertEquals('2019-01-01', $data['start_date']);
         $this->assertEquals('2019-11-30', $data['end_date']);
-        $this->assertEquals('2019-12-21', $data['due_date']);
+        $this->assertEquals('2019-12-20', $data['due_date']);
     }
 
     public function testDebts(): void

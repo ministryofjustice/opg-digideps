@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OPG\Digideps\Frontend\Controller\Admin\Client;
 
+use OPG\Digideps\Common\Report\ReportDueDate;
 use OPG\Digideps\Common\Validating\ValidatingArray;
 use OPG\Digideps\Frontend\Components\OPG\Review\Section;
 use OPG\Digideps\Frontend\Controller\AbstractController;
@@ -426,8 +427,7 @@ class ReportController extends AbstractController
         $dueDateChoice = $form['dueDateChoice']->getData();
 
         if (!empty($dueDateChoice) && preg_match('/^\d+$/', "$dueDateChoice")) {
-            $dueDate = new \DateTime();
-            $dueDate->modify("+$dueDateChoice weeks");
+            $dueDate = ReportDueDate::addWorkingDays(new \DateTime(), (int) $dueDateChoice);
         } elseif ($dueDateChoice == 'custom') {
             /** @var ?\DateTime $dueDateCustom */
             $dueDateCustom = $form['dueDateCustom']->getData();
@@ -438,12 +438,7 @@ class ReportController extends AbstractController
         }
 
         if ($dueDateChoice === null && $dueDate < $endDate) {
-            $dueDate = clone $endDate;
-            if ($report->isLayReport()) {
-                $dueDate = $dueDate->add(new \DateInterval('P21D'));
-            } else {
-                $dueDate = $dueDate->add(new \DateInterval('P56D'));
-            }
+            $dueDate = ReportDueDate::fromReportEnd($endDate, $report->isLayReport());
         }
 
         return $dueDate;

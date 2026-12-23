@@ -1,0 +1,8 @@
+<?php
+
+namespace Carbon;
+
+/** @method Carbon addBusinessDays(int $days = 1) */
+class Carbon
+{
+}
