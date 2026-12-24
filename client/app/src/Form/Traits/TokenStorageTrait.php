@@ -3,24 +3,24 @@
 namespace OPG\Digideps\Frontend\Form\Traits;
 
 use OPG\Digideps\Frontend\Entity\User;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 trait TokenStorageTrait
 {
     /**
-     * @var TokenStorage
+     * @var TokenStorageInterface
      */
     private $tokenStorage;
 
     /**
-     * @return TokenStorage
+     * @return TokenStorageInterface
      */
     public function getTokenStorage()
     {
         return $this->tokenStorage;
     }
 
-    public function setTokenStorage(TokenStorage $tokenStorage)
+    public function setTokenStorage(TokenStorageInterface $tokenStorage)
     {
         $this->tokenStorage = $tokenStorage;
     }
