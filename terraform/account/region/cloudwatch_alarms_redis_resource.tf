@@ -9,7 +9,7 @@ resource "aws_cloudwatch_metric_alarm" "redis_high_cpu" {
   for_each = local.redis_replication_groups
 
   alarm_name          = "${var.account.name}-${each.key}-redis-high-cpu"
-  alarm_description   = "Redis replication group ${each.value} has had average engine CPU utilisation at or above 90% for 45 minutes."
+  alarm_description   = "DigiDeps Redis ${each.value} has been at or above 90% CPU for 45 minutes. Check ElastiCache metrics."
   namespace           = "AWS/ElastiCache"
   metric_name         = "EngineCPUUtilization"
   statistic           = "Average"
@@ -36,7 +36,7 @@ resource "aws_cloudwatch_metric_alarm" "redis_high_evictions" {
   for_each = local.redis_replication_groups
 
   alarm_name          = "${var.account.name}-${each.key}-redis-high-evictions"
-  alarm_description   = "Redis replication group ${each.value} has experienced unusually high key evictions for 15 minutes."
+  alarm_description   = "DigiDeps Redis ${each.value} has unusually high key evictions. Check ElastiCache memory usage and evictions."
   comparison_operator = "GreaterThanUpperThreshold"
   evaluation_periods  = 3
   datapoints_to_alarm = 3

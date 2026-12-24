@@ -14,7 +14,7 @@ resource "aws_cloudwatch_log_metric_filter" "waf_blocked_requests" {
 
 resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests_high_volume" {
   alarm_name        = "${var.account.name}-waf-high-block-volume"
-  alarm_description = "Triggers when AWS WAF blocks more than 25,000 requests within 5 minutes, indicating a potential attack, bot activity, or misconfiguration."
+  alarm_description = "DigiDeps WAF has blocked at least 25,000 requests in 5 minutes. Check WAF sampled requests and blocking rules."
 
   namespace   = aws_cloudwatch_log_metric_filter.waf_blocked_requests.metric_transformation[0].namespace
   metric_name = aws_cloudwatch_log_metric_filter.waf_blocked_requests.metric_transformation[0].name

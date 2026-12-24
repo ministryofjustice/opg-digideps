@@ -13,7 +13,7 @@ resource "aws_cloudwatch_metric_alarm" "ecs_high_cpu" {
   for_each = local.live_ecs_services
 
   alarm_name          = "${local.environment}-${each.key}-ecs-high-cpu"
-  alarm_description   = "ECS service ${each.value} has had average CPU utilisation at or above 85% for 45 minutes."
+  alarm_description   = "DigiDeps ECS service ${each.value} has been at or above 85% CPU for 45 minutes. Check ECS service metrics and task logs."
   namespace           = "AWS/ECS"
   metric_name         = "CPUUtilization"
   statistic           = "Average"
@@ -40,7 +40,7 @@ resource "aws_cloudwatch_metric_alarm" "ecs_high_memory" {
   for_each = local.live_ecs_services
 
   alarm_name          = "${local.environment}-${each.key}-ecs-high-memory"
-  alarm_description   = "ECS service ${each.value} has had average memory utilisation at or above 85% for 45 minutes."
+  alarm_description   = "DigiDeps ECS service ${each.value} has been at or above 85% memory for 45 minutes. Check ECS service metrics and task logs."
   namespace           = "AWS/ECS"
   metric_name         = "MemoryUtilization"
   statistic           = "Average"

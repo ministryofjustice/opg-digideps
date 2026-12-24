@@ -11,7 +11,7 @@ resource "aws_cloudwatch_metric_alarm" "nat_gateway_bytes_out" {
   for_each = toset(data.aws_nat_gateways.main.ids)
 
   alarm_name        = "${var.account.name}-${each.key}-nat-bytes-out"
-  alarm_description = "BytesOutToDestination for NAT Gateway ${each.key}"
+  alarm_description = "DigiDeps NAT Gateway ${each.key} has unusually high outbound traffic. Check NAT Gateway metrics and database activity."
 
   actions_enabled = var.account.alarms_active
   alarm_actions   = [aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
