@@ -289,7 +289,7 @@ resource "aws_cloudwatch_metric_alarm" "admin_alb_average_response_time" {
   alarm_actions             = [data.aws_sns_topic.alerts.arn, data.aws_sns_topic.extended_support_alarms.arn]
   ok_actions                = var.account.environment.is_production == 1 ? [data.aws_sns_topic.alerts.arn] : []
   comparison_operator       = "GreaterThanOrEqualToThreshold"
-  alarm_description         = "DigiDeps admin has sustained slow responses. Check admin ALB metrics and application logs, including CSV processing."
+  alarm_description         = "DigiDeps admin has sustained slow responses outside CSV upload periods. Check admin ALB metrics and application logs."
   datapoints_to_alarm       = 7
   evaluation_periods        = 10
   threshold                 = 1.5
