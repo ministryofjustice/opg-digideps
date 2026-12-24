@@ -7,14 +7,26 @@ doctrine:
                 host: "%database_host%"
                 port: "%database_port%"
                 dbname: "%database_name%"
-                user: "%database_user%"
-                password: "%database_password%"
+                user: "%database_application_user%"
+                password: "%database_application_password%"
                 sslmode: "%database_ssl_mode%"
                 sslrootcert: "%kernel.project_dir%/certs/eu-west-1-bundle.pem"
                 server_version: 16.15
                 wrapper_class: OPG\Digideps\Backend\DBAL\ConnectionWrapper
                 charset: UTF8
             ingestwriter:
+                driver: pdo_pgsql
+                host: "%database_host%"
+                port: "%database_port%"
+                dbname: "%database_name%"
+                user: "%database_application_user%"
+                password: "%database_application_password%"
+                sslmode: "%database_ssl_mode%"
+                sslrootcert: "%kernel.project_dir%/certs/eu-west-1-bundle.pem"
+                server_version: 16.15
+                wrapper_class: OPG\Digideps\Backend\DBAL\ConnectionWrapper
+                charset: UTF8
+            migrations:
                 driver: pdo_pgsql
                 host: "%database_host%"
                 port: "%database_port%"
@@ -26,6 +38,8 @@ doctrine:
                 server_version: 16.15
                 wrapper_class: OPG\Digideps\Backend\DBAL\ConnectionWrapper
                 charset: UTF8
+                options:
+                    redis: "@snc_redis.default"
 
     orm:
         default_entity_manager: default
@@ -55,6 +69,18 @@ doctrine:
                 auto_mapping: false
                 mappings:
                     ingestEntities:
+                        type: attribute
+                        dir: "%kernel.project_dir%/src/Entity"
+                        prefix: OPG\Digideps\Backend\Entity
+                        is_bundle: false
+                filters:
+                    softdeleteable:
+                        class: Gedmo\SoftDeleteable\Filter\SoftDeleteableFilter
+                        enabled: true
+            migrations:
+                connection: migrations
+                mappings:
+                    commonEntities:
                         type: attribute
                         dir: "%kernel.project_dir%/src/Entity"
                         prefix: OPG\Digideps\Backend\Entity

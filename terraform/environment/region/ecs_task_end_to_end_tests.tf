@@ -97,6 +97,10 @@ locals {
           valueFrom = data.aws_secretsmanager_secret.front_api_client_secret.arn
         },
         {
+          name      = "APP_DB_PASSWORD",
+          valueFrom = data.aws_secretsmanager_secret.application_db_password.arn
+        },
+        {
           name      = "VALIDATION_KEY_PEPPER",
           valueFrom = data.aws_secretsmanager_secret.validation_key_pepper.arn
         },
