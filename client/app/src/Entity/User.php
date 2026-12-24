@@ -3,7 +3,6 @@
 namespace OPG\Digideps\Frontend\Entity;
 
 use OPG\Digideps\Frontend\Entity\Traits\LoginInfoTrait;
-use OPG\Digideps\Frontend\Validator\Constraints\CommonPassword;
 use OPG\Digideps\Frontend\Validator\Constraints\EmailSameDomain;
 use JMS\Serializer\Annotation as JMS;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -124,7 +123,7 @@ class User implements UserInterface, DeputyInterface, PasswordAuthenticatedUserI
     #[Assert\Regex(pattern: '/[a-z]/', message: 'user.password.noLowerCaseChars', groups: ['user_set_password', 'user_change_password'])]
     #[Assert\Regex(pattern: '/[A-Z]/', message: 'user.password.noUpperCaseChars', groups: ['user_set_password', 'user_change_password'])]
     #[Assert\Regex(pattern: '/[0-9]/', message: 'user.password.noNumber', groups: ['user_set_password', 'user_change_password'])]
-    #[CommonPassword(options: ['message' => 'user.password.notCommonPassword', 'groups' => ['user_set_password', 'user_change_password']])]
+    #[Assert\NotCompromisedPassword(message: 'user.password.notCommonPassword', groups: ['user_set_password', 'user_change_password'])]
     private $password;
 
     /**

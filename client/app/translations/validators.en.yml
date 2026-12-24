@@ -30,6 +30,7 @@ user:
     noLowerCaseChars: The password must have at least one lowercase letter
     noUpperCaseChars: The password must have at least one capital letter
     notCommonPassword: Your password is too easy for someone to guess. Please choose a different password.
+    breachCheckUnavailable: We cannot check your password right now. Please try again.
     noNumber: The password must have at least one number
     existing:
       notBlank: Please enter your correct current password
