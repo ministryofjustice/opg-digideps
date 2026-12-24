@@ -52,7 +52,7 @@ class Deputy
     #[ORM\Column(name: 'deputy_type', type: 'string', length: 3, nullable: false)]
     private string $deputyType;
 
-    #[ORM\ManyToOne(targetEntity: Organisation::class)]
+    #[ORM\ManyToOne(targetEntity: Organisation::class, inversedBy: 'deputies')]
     #[ORM\JoinColumn(onDelete: "SET NULL")]
     private ?Organisation $organisation = null;
 
@@ -505,6 +505,23 @@ class Deputy
         }
 
         return $result;
+    }
+
+    /**
+     * @return array<CourtOrder>
+     */
+    public function getActiveCourtOrders(): array
+    {
+        $result = [];
+
+        foreach ($this->courtOrderDeputyRelationships as $element) {
+            $courtOrder = $element->getCourtOrder();
+            if ($element->isActive() && $courtOrder->isActive()) {
+                $result[$courtOrder->getId()] = $courtOrder;
+            }
+        }
+
+        return array_values($result);
     }
 
     public function getOrganisation(): ?Organisation

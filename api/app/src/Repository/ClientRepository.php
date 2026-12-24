@@ -2,6 +2,7 @@
 
 namespace OPG\Digideps\Backend\Repository;
 
+use Doctrine\ORM\Query\Expr\Join;
 use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\User;
 use OPG\Digideps\Backend\Service\Search\ClientSearchFilter;
@@ -62,14 +63,13 @@ class ClientRepository extends ServiceEntityRepository
     {
         $table = Client::class;
         $dql = <<<DQL
-        SELECT c, r, o, nd, u, hwCo, pfaCo
+        SELECT c, r, nd, u, hwCo, pfaCo
         FROM {$table} c
         LEFT JOIN c.reports r
-        LEFT JOIN c.deputy nd
-        LEFT JOIN c.organisation o
-        LEFT JOIN c.users u
         LEFT JOIN r.hwCourtOrder hwCo
         LEFT JOIN r.pfaCourtOrder pfaCo
+        LEFT JOIN c.deputy nd
+        LEFT JOIN c.users u
         WHERE c.id = ?1
         DQL;
 
@@ -151,7 +151,11 @@ class ClientRepository extends ServiceEntityRepository
     ): array {
         // BASE QUERY BUILDER with filters (for both count and results)
         $qb = $this->createQueryBuilder('c');
-        $qb->andWhere('c.organisation = :id');
+        $qb->join('c.courtOrders', 'co', Join::WITH, "co.status = 'ACTIVE'");
+        $qb->join('co.courtOrderDeputyRelationships', 'cod', Join::WITH, 'cod.isActive = true');
+        $qb->join('cod.deputy', 'd');
+        $qb->join('d.organisation', 'o');
+        $qb->andWhere('o.id = :id');
         $qb->setParameter('id', $id);
 
         // search filter
@@ -160,14 +164,12 @@ class ClientRepository extends ServiceEntityRepository
                 'lower(c.firstname) LIKE :qLike',
                 'lower(c.lastname) LIKE :qLike',
             ]));
-
             $qb->setParameter('qLike', '%' . strtolower($q) . '%');
-            $qb->setParameter('q', strtolower($q));
         }
 
         // get results (base query + ordered + pagination + status filter)
         $qbSelect = clone $qb;
-        $qbSelect->select('c');
+        $qbSelect->select('c')->distinct();
         $qbSelect
             ->addOrderBy('c.lastname', 'ASC')
             ->addOrderBy('c.firstname', 'ASC')

@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\OPG\Digideps\Backend\Behat\v2\Common;
 
-use OPG\Digideps\Backend\Entity\Client;
 use OPG\Digideps\Backend\Entity\User;
 use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait AuthTrait
 {
-    private array $activeClientIds;
-
     /**
      * @Given :email logs in
      */
@@ -428,27 +425,6 @@ trait AuthTrait
     }
 
     /**
-     * @Given /^have access to all active client dashboards$/
-     */
-    public function haveAccessToAllActiveClientDashboards(): void
-    {
-        $this->getActiveClientIds();
-
-        if (count($this->activeClientIds) > 1) {
-            foreach ($this->activeClientIds as $activeClientId) {
-                $urlRegex = sprintf('/client\/%d$/', $activeClientId);
-                $this->iClickOnNthElementBasedOnRegex($urlRegex, 0);
-                $this->iAmOnPage($urlRegex);
-                $this->clickLink('Your reports');
-            }
-        } else {
-            $urlRegex = sprintf('/client\/%d$/', $this->activeClientIds[0]);
-            $this->iClickOnNthElementBasedOnRegex($urlRegex, 0);
-            $this->iAmOnPage('/client\/%d$/');
-        }
-    }
-
-    /**
      * @Then /^they should be on the "primary" Client's dashboard$/
      */
     public function theyShouldBeOnThatClientSDashboard(): void
@@ -458,37 +434,6 @@ trait AuthTrait
 
         $this->iAmOnPage(sprintf('/client\/%d\/edit#edit-client$/', $clientId));
         $this->assertPageContainsText($clientFirstName);
-    }
-
-    /**
-     * @Then /^should arrive on the client dashboard of their only active client$/
-     */
-    public function shouldArriveOnTheClientDashboardOfTheirOnlyActiveClient(): void
-    {
-        $singleActiveClient = 0;
-
-        foreach ($this->activeClientIds as $activeClientId) {
-            $isClientStillActive = $this->em->getRepository(Client::class)->find($activeClientId);
-            if ($isClientStillActive->getDeletedAt() == null) {
-                $singleActiveClient = $activeClientId;
-            }
-        }
-
-        $this->iAmOnPage(sprintf('/client\/%d$/', $singleActiveClient));
-    }
-
-    private function getActiveClientIds(): void
-    {
-        foreach ($this->fixtureUsers as $fixtureUser) {
-            if ($fixtureUser != null && $fixtureUser->getUserRole() != 'ROLE_SUPER_ADMIN') {
-                $clientId = $fixtureUser->getClientId();
-                $activeClient = $this->em->getRepository(Client::class)->find($clientId);
-
-                if ($activeClient->getDeletedAt() == null) {
-                    $this->activeClientIds[] = $clientId;
-                }
-            }
-        }
     }
 
     /**

@@ -73,8 +73,7 @@ class FixtureController extends AbstractController
             $deputyEmail = $fromRequest['deputyEmail'];
             /** @var Organisation $org */
             $org = $this->organisationRepository->findByEmailIdentifier($deputyEmail);
-            /** @var Client $client */
-            $client = $org->getClients()->first();
+            $client = $org->getClients()[0];
         }
         $user = new User('', '', '');
 
@@ -447,8 +446,6 @@ class FixtureController extends AbstractController
             $client->setDeputy($deputy);
         }
 
-        $client->setOrganisation($organisation);
-
         $this->em->persist($client);
         $this->em->flush();
         $this->em->clear();
@@ -602,129 +599,6 @@ class FixtureController extends AbstractController
         return $this->buildSuccessResponse($fromRequest, 'User deleted');
     }
 
-    #[Route(path: '/createClientAttachDeputy', methods: ['POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
-    public function createClientAndAttachToDeputy(Request $request): JsonResponse
-    {
-        if (!$this->fixturesEnabled) {
-            throw $this->createNotFoundException();
-        }
-
-        $fromRequest = json_decode($request->getContent(), true);
-
-        $client = $this->clientFactory->create([
-            'firstName' => $fromRequest['firstName'],
-            'lastName' => $fromRequest['lastName'],
-            'phone' => $fromRequest['phone'],
-            'address' => $fromRequest['address'],
-            'address2' => $fromRequest['address2'],
-            'county' => $fromRequest['county'],
-            'postCode' => $fromRequest['postCode'],
-            'caseNumber' => $fromRequest['caseNumber'],
-        ]);
-
-        /** @var User $deputy */
-        $deputy = $this->userRepository->findOneBy(['email' => $fromRequest['deputyEmail']]);
-
-        if ($deputy === null) {
-            return $this->buildNotFoundResponse(sprintf("Could not find user with email address '%s'", $fromRequest['deputyEmail']));
-        }
-
-        $deputy->addClient($client);
-
-        $this->em->persist($deputy);
-        $this->em->flush();
-
-        return $this->buildSuccessResponse($fromRequest, 'User created');
-    }
-
-    #[Route(path: '/createClientAttachOrgs', methods: ['POST'])]
-    #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
-    public function createClientAndAttachToOrgs(Request $request): JsonResponse
-    {
-        if (!$this->fixturesEnabled) {
-            throw $this->createNotFoundException();
-        }
-
-        $fromRequest = json_decode($request->getContent(), true);
-        if (!is_array($fromRequest)) {
-            throw new \InvalidArgumentException('Invalid request payload: expected array.');
-        }
-
-        $client = $this->clientFactory->create([
-            'firstName' => $fromRequest['firstName'],
-            'lastName' => $fromRequest['lastName'],
-            'phone' => $fromRequest['phone'],
-            'address' => $fromRequest['address'],
-            'address2' => $fromRequest['address2'],
-            'county' => $fromRequest['county'],
-            'postCode' => $fromRequest['postCode'],
-            'caseNumber' => $fromRequest['caseNumber'],
-        ]);
-
-        /** @var Organisation $org */
-        $org = $this->organisationRepository->findOneBy(['emailIdentifier' => $fromRequest['orgEmailIdentifier']]);
-
-        if (is_null($org)) {
-            return $this->buildNotFoundResponse(sprintf("Could not find org with email identifier '%s'", $fromRequest['orgEmailIdentifier']));
-        }
-
-        if (!empty($fromRequest['deputyEmail'])) {
-            $deputy = $this->createUserByExistingUser($fromRequest['deputyEmail']);
-            $client->setDeputy($deputy);
-        }
-
-        $client->setOrganisation($org);
-        $org->addClient($client);
-
-        $this->em->persist($org);
-        $this->em->persist($client);
-
-        $this->em->flush();
-
-        return $this->buildSuccessResponse($fromRequest, 'User created');
-    }
-
-    private function createUserByExistingUser(string $userEmail): Deputy|null
-    {
-        $deputy = $this->deputyRepository->findOneBy(['email1' => $userEmail]);
-
-        if (is_null($deputy)) {
-            /**
-             * @var User|null $user
-             */
-            $user = $this->userRepository->findOneBy(['email' => $userEmail]);
-
-            if ($user) {
-                $deputyType = $user->deriveDeputyType() ?? DeputyType::LAY;
-                $organisation = null;
-                if ($deputyType !== DeputyType::LAY) {
-                    /**
-                     * @var OrganisationRepository $repository
-                     */
-                    $repository = $this->em->getRepository(Organisation::class);
-                    $organisation = $repository->findByEmailIdentifier($user->getEmail());
-                }
-
-                $deputy = new Deputy((string)rand(10000000, 99999999), $deputyType, $user->getFirstname(), $user->getLastname())
-                    ->setEmail1($user->getEmail())
-                    ->setOrganisation($organisation);
-
-                $this->em->persist($deputy);
-
-                return $deputy;
-            } else {
-                throw new \RuntimeException(
-                    sprintf(
-                        "Could not find user or deputy with email identifier '%s'. Ensure one exists before using this function.",
-                        $userEmail
-                    )
-                );
-            }
-        }
-        return null;
-    }
-
     #[Route(path: '/create-pre-registration', methods: ['POST'])]
     #[IsGranted(attribute: new Expression("is_granted('ROLE_ADMIN')"))]
     public function createPreRegistration(Request $request): JsonResponse
@@ -780,37 +654,6 @@ class FixtureController extends AbstractController
         $this->em->flush();
 
         return $this->buildSuccessResponse($data, 'PreRegistration rows created');
-    }
-
-    #[Route(path: '/move-users-clients-to-users-org/{userEmail}', name: 'move_users_clients_to_org', methods: ['GET'])]
-    #[IsGranted(attribute: 'ROLE_ADMIN')]
-    public function moveUsersClientsToUsersOrg(string $userEmail): JsonResponse
-    {
-        if (!$this->fixturesEnabled) {
-            throw $this->createNotFoundException();
-        }
-
-        /** @var User $user */
-        $user = $this->userRepository->findOneBy(['email' => $userEmail]);
-
-        if (is_null($user)) {
-            $this->buildErrorResponse("User $userEmail not found");
-        }
-
-        $clients = $user->getClients();
-
-        foreach ($clients as $client) {
-            if (!$user->getOrganisations()->first()) {
-                $this->buildErrorResponse("User $userEmail has no Organisations associated with them");
-            }
-
-            $client->setOrganisation($user->getOrganisations()[0]);
-            $this->em->persist($client);
-        }
-
-        $this->em->flush();
-
-        return $this->buildSuccessResponse([json_encode($clients, JSON_PRETTY_PRINT)], 'Clients added to Users first Org');
     }
 
     #[Route(path: '/activateOrg/{orgName}', name: 'activate_org', methods: ['GET'])]

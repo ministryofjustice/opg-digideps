@@ -6,14 +6,12 @@ use JMS\Serializer\Annotation as JMS;
 use OPG\Digideps\Common\Deputy\DeputyType;
 use OPG\Digideps\Frontend\Entity\Report\Report;
 use OPG\Digideps\Frontend\Entity\Traits\ActiveAudit;
-use OPG\Digideps\Frontend\Entity\Traits\IsSoftDeleteableEntity;
 use OPG\Digideps\Frontend\Validator\Constraints\YearMustBeFourDigitsAndValid;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[YearMustBeFourDigitsAndValid(groups: ['client-court-date'])]
 class Client
 {
-    use IsSoftDeleteableEntity;
     use ActiveAudit;
 
     /**
@@ -180,11 +178,9 @@ class Client
     #[JMS\Groups(['total-report-count'])]
     private $totalReportCount;
 
-    /**
-     * @var Organisation
-     */
-    #[JMS\Type('OPG\Digideps\Frontend\Entity\Organisation')]
-    private $organisation;
+    /** @var array<Organisation> */
+    #[JMS\Type('array<OPG\Digideps\Frontend\Entity\Organisation>')]
+    private array $organisations = [];
 
     /**
      * @var int
@@ -749,32 +745,18 @@ class Client
         return $this->activeTo;
     }
 
-    /**
-     * @return Organisation
-     */
-    public function getOrganisation()
+    /** @return array<Organisation> */
+    public function getOrganisations(): array
     {
-        return $this->organisation;
+        return $this->organisations;
     }
 
-    public function setOrganisation(Organisation $organisation): static
+    /** @param array<Organisation> $organisations */
+    public function setOrganisations(array $organisations): static
     {
-        $this->organisation = $organisation;
+        $this->organisations = $organisations;
 
         return $this;
-    }
-
-    public function userBelongsToClientsOrganisation(User $user): bool
-    {
-        if ($this->getOrganisation() instanceof Organisation && $this->getOrganisation()->isActivated()) {
-            foreach ($user->getOrganisations() as $organisation) {
-                if ($organisation->getId() === $this->getOrganisation()->getId()) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -786,17 +768,7 @@ class Client
             return $this->deputy;
         }
 
-        if ($this->getDeletedAt() instanceof \DateTime) {
-            return null;
-        }
-
-        foreach ($this->getUsers() as $user) {
-            if ($user->isLayDeputy() && !is_null($user->getDeputyUid())) {
-                return $user;
-            }
-        }
-
-        return null;
+        return array_find($this->getUsers(), fn ($user) => $user->isLayDeputy() && !is_null($user->getDeputyUid()));
     }
 
     /**

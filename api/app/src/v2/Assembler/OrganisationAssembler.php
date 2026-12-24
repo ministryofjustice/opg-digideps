@@ -41,7 +41,7 @@ class OrganisationAssembler
         return $dto;
     }
 
-    public function assembleFromEntity(Organisation $organisation): OrganisationDto
+    public function assembleFromEntity(Organisation $organisation, int $totalClientCount, int $totalUserCount): OrganisationDto
     {
         $dto = new OrganisationDto();
 
@@ -49,8 +49,8 @@ class OrganisationAssembler
         $dto->setName($organisation->getName());
         $dto->setEmailIdentifier($organisation->getEmailIdentifier());
         $dto->setIsActivated($organisation->isActivated());
-        $dto->setTotalUserCount($organisation->getTotalUserCount());
-        $dto->setTotalClientCount($organisation->getTotalClientCount());
+        $dto->setTotalUserCount($totalUserCount);
+        $dto->setTotalClientCount($totalClientCount);
 
         return $dto;
     }
@@ -84,8 +84,7 @@ class OrganisationAssembler
             if ($client instanceof Client) {
                 $dtos[] = $this->clientDtoAssembler->assembleFromEntity($client);
             } else {
-                $orgDto = $this->assembleFromArray($client['organisation']);
-                $dtos[] = $this->clientDtoAssembler->assembleFromArray($client, $orgDto);
+                $dtos[] = $this->clientDtoAssembler->assembleFromArray($client);
             }
         }
 

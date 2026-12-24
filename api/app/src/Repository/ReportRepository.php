@@ -110,9 +110,8 @@ class ReportRepository extends ServiceEntityRepository
         }
 
         $qb = $this->createQueryBuilder('r')
-            ->select(($select === 'count') ? 'COUNT(DISTINCT r)' : 'r,c,o')
+            ->select(($select === 'count') ? 'COUNT(DISTINCT r)' : 'r,c')
             ->leftJoin('r.client', 'c')
-            ->leftJoin('c.organisation', 'o')
             ->andWhere('r.submitted = false OR r.submitted is null');
         $qb->andWhere($qb->expr()->in('r.id', $reportIds));
 
@@ -146,15 +145,21 @@ class ReportRepository extends ServiceEntityRepository
         return (int)$count;
     }
 
+    /**
+     * @return array<Report>
+     */
     public function getAllByUserId(int $userId, ParameterBag $query, string $status): array
     {
-        return $this->getAllByUserIdQuery($userId, $query, 'reports', $status)
+        /** @var array<Report> $result */
+        $result = $this->getAllByUserIdQuery($userId, $query, 'reports', $status)
             ?->setFirstResult($query->getInt('offset', 0))
             ?->setMaxResults($query->getInt('limit', 15))
             ?->addOrderBy('r.dueDate', 'ASC')
             ?->addOrderBy('c.caseNumber', 'ASC')
             ?->getQuery()
-            ?->getArrayResult() ?? [];
+            ?->getResult() ?? [];
+
+        return $result;
     }
 
     public function getReportsIdsWithQueuedChecklistsAndSetChecklistsToInProgress(int $limit): array
