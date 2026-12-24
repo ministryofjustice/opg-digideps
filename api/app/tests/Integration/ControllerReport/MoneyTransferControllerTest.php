@@ -62,7 +62,7 @@ class MoneyTransferControllerTest extends AbstractTestController
     public function testGetTransfers(): void
     {
         $url = '/report/' . self::$report1->getId()
-            . '?' . http_build_query(['groups' => ['money-transfer', 'account']]);
+            . '?' . http_build_query(['groups' => ['money-transfers', 'account']]);
 
         // assert data is retrieved
         $data = $this->assertJsonRequest('GET', $url, [

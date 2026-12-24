@@ -349,6 +349,9 @@ services:
           priority: -256,
         }
 
+  OPG\Digideps\Frontend\Service\ReportSectionsMetaService:
+    arguments: ["@router"]
+
   OPG\Digideps\Frontend\Service\RequestIdLoggerProcessor:
     arguments: ["@service_container"]
     tags:
@@ -402,7 +405,7 @@ services:
   OPG\Digideps\Frontend\Command\CheckCSVUploadedCommand:
     class: OPG\Digideps\Frontend\Command\CheckCSVUploadedCommand
     arguments:
-      $auditLogGroupName: "%env(AUDIT_LOG_GROUP_NAME)%"
+      $processingLogGroup: "%env(ENVIRONMENT)%"
 
   OPG\Digideps\Frontend\EventListener\NotFoundExceptionListener:
     arguments:

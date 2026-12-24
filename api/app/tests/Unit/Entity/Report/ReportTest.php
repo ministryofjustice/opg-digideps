@@ -32,8 +32,8 @@ final class ReportTest extends TestCase
 {
     public function testDueDate(): void
     {
-        $report = new Report($this->makeCourtOrder(), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2017-01-01'), new \DateTime('2018-12-31'));
-        self::assertEquals('2019-01-21', $report->getDueDate()->format('Y-m-d'));
+        $report = new Report($this->makeCourtOrder(), Report::LAY_PFA_HIGH_ASSETS_TYPE, new \DateTime('2025-01-01'), new \DateTime('2025-12-31'));
+        self::assertEquals('2026-01-22', $report->getDueDate()->format('Y-m-d'));
     }
 
     public function testGetMoneyTotal(): void
@@ -528,10 +528,11 @@ final class ReportTest extends TestCase
     public static function reportTypesWithEndDateProvider(): array
     {
         return [
-            // lay post (21 days)
-            ['102', '2019-11-13', '2019-12-04'],
-            // non-lay (56 days)
-            ['102-5', '2019-11-12', '2020-01-07'],
+            'lay: 15 working days from a Saturday' => ['102', '2026-03-07', '2026-03-27'],
+            'lay: Easter bank holidays' => ['102', '2026-04-02', '2026-04-27'],
+            'lay: England and Wales summer bank holiday' => ['102', '2026-08-28', '2026-09-21'],
+            'professional: 40 working days over Christmas and New Year' => ['102-5', '2025-11-12', '2026-01-12'],
+            'public authority: 40 working days over Christmas and New Year' => ['102-6', '2025-11-12', '2026-01-12'],
         ];
     }
 
@@ -571,14 +572,14 @@ final class ReportTest extends TestCase
     }
 
     #[DataProvider('reportTypesWithEndDateProvider')]
-    public function testUpdateDuetDateBasedOnEndDate(string $type, string $endDate, string $expectedDueDate): void
+    public function testUpdateDueDateBasedOnEndDate(string $type, string $endDate, string $expectedDueDate): void
     {
-        $endDate = new \DateTime($endDate);
+        $endDate = new \DateTime($endDate, new \DateTimeZone('Europe/London'));
         $startDate = clone $endDate;
         $startDate = $startDate->modify('-1 year');
 
-        $report = new Report($this->makeCourtOrder(), $type, $startDate, $endDate);
-
+        $report = new Report($this->makeCourtOrder(), $type, $startDate, clone $startDate);
+        $report->setEndDate($endDate);
         $report->updateDueDateBasedOnEndDate();
 
         self::assertEquals($expectedDueDate, $report->getDueDate()->format('Y-m-d'));

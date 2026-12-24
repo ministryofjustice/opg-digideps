@@ -6,6 +6,7 @@
 {% trans_default_domain translationDomain %}
 {% set transOptions = {'%client%': report.client.firstname | striptags } %}
 {% set hideEditLink = hideEditLink | default(false) %}
+{% set sectionName = 'paDeputyExpenses' %}
 
 {# Page Titles #}
 {% block htmlTitle %}{{ 'summaryPage.htmlTitle' | trans }}{% endblock %}
@@ -31,7 +32,7 @@
             {% endif %}
         </div>
         <div class="govuk-grid-column-one-third">
-            {{ macros.relatedSections(report, 'paFeeExpense') }}
+            {{ macros.relatedSections(report, sectionName) }}
         </div>
     </div>
 
@@ -53,7 +54,7 @@
     {# Pagination #}
     {% include '@App/Report/_nextprevious.html.twig' with {
         'report': report,
-        'sectionId': 'paFeeExpense',
+        'sectionId': sectionName,
     } %}
 
 {% endblock %}

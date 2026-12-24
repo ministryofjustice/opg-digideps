@@ -1,6 +1,6 @@
 @v2 @v2_reporting_1 @section-navigation
 Feature: Section navigation - Lay combined
-#
+
     @lay-combined-high-not-started
     Scenario: Actions
         Given a Lay Deputy has not started a Combined High Assets report
@@ -14,12 +14,12 @@ Feature: Section navigation - Lay combined
         When I visit the any other information report section
         Then the previous section should be "Actions you plan to take"
         And the next section should be "Supporting documents"
-#
+
     @lay-combined-high-not-started
     Scenario: Assets
         Given a Lay Deputy has not started a Combined High Assets report
         When I visit the assets report section
-        Then the previous section should be "Money out"
+        Then the previous section should be "Balance"
         And the next section should be "Debts"
 
     @lay-combined-high-not-started
@@ -83,7 +83,7 @@ Feature: Section navigation - Lay combined
         Given a Lay Deputy has not started a Combined High Assets report
         When I visit the money out report section
         Then the previous section should be "Money in"
-        And the next section should be "Assets"
+        And the next section should be "Balance"
 
     @lay-combined-high-not-started
     Scenario: Money Transfers

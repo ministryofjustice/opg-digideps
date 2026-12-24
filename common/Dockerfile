@@ -9,6 +9,7 @@ COPY src src
 COPY tests tests
 
 ENV COMPOSER_ROOT_VERSION="1.0.0"
-RUN composer install
+RUN docker-php-ext-install calendar && \
+    composer install
 
 ENTRYPOINT ["composer", "run"]

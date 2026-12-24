@@ -14,7 +14,7 @@ trait MoneyTransferTrait
     /**
      * @var Collection<int, MoneyTransfer> $moneyTransfers
      */
-    #[JMS\Groups(['money-transfer'])]
+    #[JMS\Groups(['money-transfers'])]
     #[JMS\Type('ArrayCollection<OPG\Digideps\Backend\Entity\Report\MoneyTransfer>')]
     #[ORM\OneToMany(mappedBy: 'report', targetEntity: MoneyTransfer::class, cascade: ['persist'])]
     private Collection $moneyTransfers;
@@ -23,7 +23,7 @@ trait MoneyTransferTrait
      * Deputy declaration saying there are no transfers. Required (true/false) if no transfers are added.
      */
     #[JMS\Type('boolean')]
-    #[JMS\Groups(['report', 'money-transfer'])]
+    #[JMS\Groups(['report', 'money-transfers'])]
     #[ORM\Column(name: 'no_transfers_to_add', type: 'boolean', nullable: true, options: ['default' => false])]
     private ?bool $noTransfersToAdd = false;
 

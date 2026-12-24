@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OPG\Digideps\Backend\Fixture;
 
+use OPG\Digideps\Common\Report\ReportDueDate;
+
 final readonly class ReportDescriptor
 {
     public \DateTimeImmutable $endDate;
@@ -22,6 +24,8 @@ final readonly class ReportDescriptor
         public bool $submitted = false
     ) {
         $this->endDate = $endDate ?? $this->startDate->add(new \DateInterval('P12M'))->sub(new \DateInterval('P1D'));
-        $this->dueDate = $dueDate ?? $this->endDate->add(new \DateInterval('P1M'));
+        $this->dueDate = $dueDate ?? \DateTimeImmutable::createFromInterface(
+            ReportDueDate::fromReportEnd($this->endDate, isLayReport: true),
+        );
     }
 }

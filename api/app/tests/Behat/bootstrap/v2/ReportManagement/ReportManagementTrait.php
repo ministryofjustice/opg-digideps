@@ -7,6 +7,7 @@ namespace Tests\OPG\Digideps\Backend\Behat\v2\ReportManagement;
 use Behat\Step\Then;
 use OPG\Digideps\Backend\Entity\Report\Report;
 use OPG\Digideps\Backend\Entity\User;
+use OPG\Digideps\Common\Report\ReportDueDate;
 use Tests\OPG\Digideps\Backend\Behat\BehatException;
 
 trait ReportManagementTrait
@@ -126,17 +127,17 @@ trait ReportManagementTrait
     }
 
     /**
-     * @When I change the report due date to :numberOfWeeks weeks from now
+     * @When I change the report due date to :numberOfDays working days from now
      */
-    public function iChangeReportDueDateToWeeks(string $numberOfWeeks): void
+    public function iChangeReportDueDateToWorkingDays(string $numberOfDays): void
     {
         $this->iAmOnAdminManageReportPage();
 
-        if (!in_array($numberOfWeeks, ['3', '4', '5'])) {
-            throw new BehatException('Due date weeks available are 3, 4 or 5 - rewrite this step to use a valid option');
+        if (!in_array($numberOfDays, ['15', '20', '25'], true)) {
+            throw new BehatException('Due date options are 15, 20 or 25 working days');
         }
 
-        $this->fillInField('manage_report[dueDateChoice]', $numberOfWeeks, 'manage-report');
+        $this->fillInField('manage_report[dueDateChoice]', $numberOfDays, 'manage-report');
     }
 
     /**
@@ -184,24 +185,16 @@ trait ReportManagementTrait
             throw new BehatException(sprintf('Could not find a table data element with text %s on the page. HTML of page: %s', $reportPeriod, $this->getSession()->getPage()->find('xpath', '//main')->getHtml()));
         }
 
-        $numberWeeksExtended = $this->getSectionAnswers('manage-report')[0] ?? null;
-
-        if ($numberWeeksExtended['manage_report[dueDateChoice]'] ?? null) {
-            if ($numberWeeksExtended['manage_report[dueDateChoice]'] == 'custom') {
-                $expectedDueDate = $this->customDueDate->format('j F Y');
-            } else {
-                $expectedDueDate = new \DateTime()
-                    ->modify(
-                        sprintf('+ %s weeks', $numberWeeksExtended['manage_report[dueDateChoice]'])
-                    )
-                    ->format('j F Y');
-            }
-        } else {
-            $expectedDueDate = $reportDueDate->format('j F Y');
-        }
+        $answers = $this->getSectionAnswers('manage-report')[0] ?? [];
+        $dueDateChoice = $answers['manage_report[dueDateChoice]'] ?? null;
+        $expectedDueDate = match (true) {
+            $dueDateChoice === 'custom' => $this->customDueDate,
+            is_numeric($dueDateChoice) => ReportDueDate::addWorkingDays(new \DateTime(), (int) $dueDateChoice),
+            default => $reportDueDate,
+        };
 
         $this->assertStringContainsString(
-            $expectedDueDate,
+            $expectedDueDate->format('j F Y'),
             $reportRow->getHtml(),
             'Comparing form answers against report row of client details page'
         );

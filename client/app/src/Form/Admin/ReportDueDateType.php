@@ -14,9 +14,9 @@ class ReportDueDateType extends AbstractType
         $resolver->setDefaults([
             'choices' => array_flip([
                 'keep' => 'reportManage.form.dueDateChoice.choices.keep',
-                3 => 'reportManage.form.dueDateChoice.choices.3weeks',
-                4 => 'reportManage.form.dueDateChoice.choices.4weeks',
-                5 => 'reportManage.form.dueDateChoice.choices.5weeks',
+                15 => 'reportManage.form.dueDateChoice.choices.15WorkingDays',
+                20 => 'reportManage.form.dueDateChoice.choices.20WorkingDays',
+                25 => 'reportManage.form.dueDateChoice.choices.25WorkingDays',
                 'custom' => 'reportManage.form.dueDateChoice.choices.custom',
             ]),
             'translation_domain' => 'admin-clients',

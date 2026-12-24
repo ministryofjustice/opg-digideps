@@ -2,10 +2,13 @@
 
 namespace OPG\Digideps\Frontend\Twig;
 
+use OPG\Digideps\Common\Report\Section\Link\RoutedUrl;
+use OPG\Digideps\Common\Report\Section\ReportSection;
 use OPG\Digideps\Frontend\Entity\Report\Report;
 use OPG\Digideps\Frontend\Entity\User;
-use OPG\Digideps\Frontend\Service\ReportSectionsLinkService;
+use OPG\Digideps\Frontend\Service\ReportSectionsMetaService;
 use Symfony\Component\Intl\Countries;
+use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use Twig\Extension\AbstractExtension;
@@ -14,18 +17,11 @@ use Twig\TwigFunction;
 
 class ComponentsExtension extends AbstractExtension
 {
-    private TranslatorInterface $translator;
-    private ReportSectionsLinkService $reportSectionsLinkService;
-
-    /**
-     * ComponentsExtension constructor.
-     */
     public function __construct(
-        TranslatorInterface $translator,
-        ReportSectionsLinkService $reportSectionsLinkService,
+        private readonly TranslatorInterface $translator,
+        private readonly ReportSectionsMetaService $reportSectionsMetaService,
+        private readonly RouterInterface $router,
     ) {
-        $this->translator = $translator;
-        $this->reportSectionsLinkService = $reportSectionsLinkService;
     }
 
     public function getFunctions(): array
@@ -35,10 +31,17 @@ class ComponentsExtension extends AbstractExtension
             new TwigFunction('progress_bar_report_submission', [$this, 'progressBarReportSubmission'], ['needs_environment' => true]),
             new TwigFunction('accordionLinks', [$this, 'renderAccordionLinks']),
             new TwigFunction('section_link_params', function (Report $report, string $sectionId, int $offset) {
-                return $this->reportSectionsLinkService->getSectionParams($report, $sectionId, $offset);
+                return $this->reportSectionsMetaService->getSectionParams($report, $sectionId, $offset);
             }),
             new TwigFunction('class_const', function ($className, $constant) {
                 return constant("$className::$constant");
+            }),
+            // Todo Remove function after subsection componentization
+            new TwigFunction('link_to_section', function (string $section, int $reportId) {
+                $sectionEnum = ReportSection::from($section);
+                $routeName = RoutedUrl::snakeCase($sectionEnum->getValueForRouting());
+
+                return $this->router->generate($routeName, ['reportId' => $reportId]);
             }),
         ];
     }
@@ -93,7 +96,7 @@ class ComponentsExtension extends AbstractExtension
             }),
             'status_to_tag_css' => new TwigFilter(
                 'status_to_tag_css',
-                fn (string $status) => 'govuk-tag--' . Filters::statusToTagColour($status)
+                fn (?string $status) => 'govuk-tag--' . Filters::statusToTagColour($status)
             ),
             'account_balance_status_to_tag_css' => new TwigFilter('account_balance_status_to_tag_css', function ($status) {
                 return match ($status) {
