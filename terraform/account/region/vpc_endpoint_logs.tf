@@ -20,6 +20,7 @@ data "aws_iam_policy_document" "logs_endpoint" {
     actions = [
       "rum:ListAppMonitors",
       "logs:Get*",
+      "logs:FilterLogEvents",
       "logs:List*",
       "logs:Describe*",
       "logs:Create*",
